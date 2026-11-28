@@ -77,7 +77,10 @@ create table if not exists wip_rutas (modelo text primary key, ruta jsonb not nu
     const semilla = (f) => JSON.parse(readFileSync(new URL(`./semilla/${f}`, import.meta.url), 'utf8'));
     const f = semilla('flujo.json');
     await db.query(`insert into wip_flujo (archivo, usuario, pasos) select $1, 'sistema', $2 where not exists (select 1 from wip_flujo)`, [f.archivo, JSON.stringify(f.pasos)]);
-    for (const r of semilla('rutas.json')) await db.query(`insert into wip_rutas (modelo, ruta, usuario) select $1, $2, 'sistema' where not exists (select 1 from wip_rutas)`, [r.model, JSON.stringify(r)]);
+    // 0.58: las rutas se nombran por su última estación antes de STOCKIN
+    await db.query(`update wip_rutas set modelo = 'KANBAN_IN', ruta = jsonb_set(ruta, '{model}', '"KANBAN_IN"') where modelo = 'Final Assy · SA029400' and not exists (select 1 from wip_rutas where modelo = 'KANBAN_IN')`);
+    // shortcut: una ruta sembrada que un administrador quite vuelve al reiniciar; si estorba, guardar qué semillas ya se pusieron
+    for (const r of semilla('rutas.json')) await db.query(`insert into wip_rutas (modelo, ruta, usuario) values ($1, $2, 'sistema') on conflict (modelo) do nothing`, [r.model, JSON.stringify(r)]);
   })
   // cuenta principal (super administrador) desde el entorno: ADMIN_USER (y ADMIN_PASSWORD si hay que crearla)
   .then(async () => {

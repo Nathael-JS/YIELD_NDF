@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 // Flujo de unidades para piso (sistema de diseño): UnitIcon (ícono de producto con el color del tiempo en la estación, late si hay urgentes)
 // y FlowMap (árbol Process Stage → Board → estaciones en el orden de la ruta, con UnitIcon y su conteo). Estilos en yc.css («Flujo de unidades»).
 
@@ -15,7 +16,8 @@ export function UnitIcon({ tone, n, urgent = false, label, onClick }: { tone: Un
   const cls = `yc-unit is-${tone}${urgent ? ' is-urgent' : ''}`;
   return onClick
     ? <button type="button" className={cls} onClick={onClick} aria-label={label} title={label}>{body}</button>
-    : <span className={cls} role="img" aria-label={label} title={label}>{body}</span>;
+    // sin label es decorativo (p. ej. dentro de un botón que ya dice lo mismo)
+    : label ? <span className={cls} role="img" aria-label={label} title={label}>{body}</span> : <span className={cls} aria-hidden>{body}</span>;
 }
 
 export interface FlowStation { station: string; n: number; tone: UnitTone; urgent: number }
@@ -75,12 +77,22 @@ export function RouteMap({ title, nodes, bands = [], retornos = [], saltos = [],
 }) {
   const x = (i: number) => i * RW + RW / 2, W = nodes.length * RW;
   const stop = (s: RouteStop, rep: boolean) => (
-    <UnitIcon tone={s.n ? s.tone : 'idle'} n={s.n} urgent={s.urgent > 0}
+    <UnitIcon tone={s.n ? s.tone : 'idle'} n={s.n || undefined} urgent={s.urgent > 0}
       label={`${s.station}${rep ? ' (reparación)' : ''}: ${s.n} piezas${s.urgent ? `, ${s.urgent} urgentes` : ''}${s.n && onPick ? '. Ver seriales' : ''}`}
       onClick={s.n && onPick ? () => onPick(s.station) : undefined} />
   );
+  // dónde se acumula: las 3 paradas con más piezas, a la vista aunque la ruta no quepa (llevan a su columna y abren sus seriales)
+  const calientes = nodes.flatMap((s, i) => [{ s, i }, ...(s.rep ? [{ s: s.rep, i }] : [])]).filter((x) => x.s.n).sort((a, b) => b.s.n - a.s.n).slice(0, 3);
+  const caja = useRef<HTMLDivElement>(null);
+  const ir = (i: number, st: string) => { caja.current?.scrollTo({ left: x(i) - caja.current.clientWidth / 2, behavior: 'smooth' }); onPick?.(st); };
   return (
-    <div className="yc-route" role="group" aria-label={title}>
+    <div className="yc-route-wrap">
+      {calientes.length > 0 && (
+        <p className="yc-route-hot"><span>Dónde se acumula</span>
+          {calientes.map(({ s, i }) => <button key={s.station} type="button" onClick={() => ir(i, s.station)} aria-label={`${s.station}: ${s.n} piezas${s.urgent ? `, ${s.urgent} urgentes` : ''}. Ir a la estación y ver seriales`}><UnitIcon tone={s.tone} n={s.n} urgent={s.urgent > 0} label="" />{s.station}</button>)}
+        </p>
+      )}
+    <div className="yc-route" role="group" aria-label={title} ref={caja}>
       <div className="yc-route-inner" style={{ width: W }}>
         {bands.map((row, k) => (
           <div key={k} className={`yc-route-bands is-${k ? 'sub' : 'top'}`} style={{ gridTemplateColumns: `repeat(${nodes.length}, ${RW}px)` }}>
@@ -108,6 +120,7 @@ export function RouteMap({ title, nodes, bands = [], retornos = [], saltos = [],
           </ol>
         </div>
       </div>
+    </div>
     </div>
   );
 }

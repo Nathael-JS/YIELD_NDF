@@ -509,3 +509,9 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app-hh-corte th, .app-hh-corte td { font-size: 12px; color: var(--ink-muted); }
 .app-hh tfoot th, .app-hh tfoot td { font-weight: 600; border-top: 2px solid var(--line-strong); }
 .app-db-tree-t { margin-top: var(--space-5, 20px); }
+.app-rutas-res { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.app-rutas-res > li { display: grid; gap: var(--space-2); padding: var(--space-4); }
+.app-rutas-res header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.app-rutas-dif { margin: 0; padding-left: var(--space-5, 20px); font-size: 13px; }
+.app-rutas-dif.is-nota { color: var(--ink-muted); }
+.app-rutas-nombre { max-width: 360px; }

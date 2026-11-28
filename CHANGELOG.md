@@ -8,6 +8,39 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.58.0] — 2026-11-28
+
+### Cambiado
+- **«Validar ruta» en lugar de «cargar ruta»** (Base de datos → Rutas de flujo · WIP). Se suben las capturas del MES de una o varias rutas; cada una se lee y se compara con las guardadas:
+  - **Coincide:** las imágenes son de una ruta guardada y no cambia nada. Lo que la ruta tiene y no se ve (una línea que cruza de una imagen a otra) va como nota.
+  - **Cambia:** lista cada diferencia (estación nueva o que falta, orden, reparación, retorno o salto nuevo) y permite actualizarla. Se conservan los retornos y saltos guardados que la imagen no muestra.
+  - **Nueva:** se agrega con el nombre de su última estación antes de STOCKIN.
+  - Varias imágenes de la misma ruta se juntan (también dos capturas de la ruta nueva).
+- **Las rutas se llaman por su última estación:** «KANBAN_IN» (antes «Final Assy · SA029400») y «VI» (SMT, nueva: 14 estaciones, 12 reparaciones y 4 saltos). El servidor renombra la guardada y siembra las que falten.
+- **Ruta en el Dashboard:**
+  - Arriba de cada ruta, **«Dónde se acumula»**: las 3 paradas con más piezas, a la vista aunque la ruta no quepa. Un clic lleva a su columna y abre sus seriales.
+  - Las estaciones vacías ya no muestran «0».
+
+### Agregado
+- **El OCR detecta los saltos** (arcos azul marino), también uno que sale por el borde de una imagen y entra por la siguiente (FATP_VI → KANBAN_IN).
+  - Cuando un nombre mal leído empata entre dos estaciones (AOI1_T y AOI2_T), gana la que sigue a la anterior en la estructura o en una ruta.
+  - Una lectura segura que no está en ninguna se queda como estación nueva.
+
+### Corregido
+- **OCR con capturas en JPG:** los pedazos de una caja que el ruido parte ya no cuentan como reparaciones, y los extremos de un arco se toman en su punta.
+- **Menos peticiones:** la estructura y las rutas se piden una vez por sesión (las rutas se vuelven a pedir al guardar), y Hora por hora usa el listado de cortes que ya pidió el Dashboard.
+- **Revisión de código:**
+  - «Editar antes de guardar» en una ruta que cambia abre esa ruta y se puede guardar.
+  - Una ruta nueva en dos capturas se junta en una sola.
+  - De dos capturas iguales vale la que tuvo menos nombres dudosos.
+  - Las rutas se vuelven a pedir cada 10 minutos, así llegan las que agregue otro administrador.
+  - El ícono dentro de «Dónde se acumula» es decorativo para el lector de pantalla.
+  - Segunda revisión (PR 40):
+    - una ruta nueva en 3 o más imágenes se encadena completa, y dos rutas nuevas no se cruzan;
+    - «Editar antes de guardar» en una ruta nueva no reemplaza otra con el mismo nombre;
+    - una lectura segura a 1 letra de una estación conocida («SPI_8») se corrige a esa estación.
+
+
 ## [0.57.0] — 2026-11-28
 
 ### Cambiado

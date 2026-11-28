@@ -95,10 +95,16 @@ Sigue a [WIP.md](WIP.md) (W1–W7 terminados). Todo va a **un solo PR**, que se 
 - **Nueva ruta desde la imagen del MES** (OCR en el navegador): estaciones, reparaciones y retornos. Los saltos y las líneas que cruzan de una imagen a otra se agregan a mano.
 - **Árbol del flujo rediseñado:** etapa → board → chips de estación.
 
+## Fase 2c (0.58, 28 nov)
+
+- **Validar ruta:** las capturas se comparan con las rutas guardadas (coincide / cambia / nueva). Las rutas se llaman por su última estación antes de STOCKIN: KANBAN_IN (sistema) y VI (SMT).
+- El OCR detecta saltos (también entre imágenes). Sigue sin detectar una línea verde que cruza de una imagen a otra: va como nota.
+- Ruta en el Dashboard con «Dónde se acumula».
+
 ## Pendientes de la fase 2
 
 - **Estación en dos boards en WIP · piezas:** queda en el grupo del modelo de su primera pieza, con todas sus piezas (los filtros sí las separan). Se arregla partiendo `stations()` por etapa · board si estorba.
-- **Más rutas:** solo está la de SA029400; las demás se agregan desde su imagen del MES en Base de datos. El OCR no detecta los saltos (la curva azul).
+- **Más rutas:** están KANBAN_IN y VI; faltan las otras 4 imágenes que mandará el usuario (se validan en Base de datos).
 
 ## Pendientes que siguen de WIP.md
 

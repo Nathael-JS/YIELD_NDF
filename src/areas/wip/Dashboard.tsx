@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { Badge, Button, KpiTile, Segmented } from '../../components/ui.tsx';
 import { BarChart, ParetoChart } from '../../components/charts.tsx';
 import { FlowMap, RouteMap, UnitIcon } from '../../components/flow.tsx';
-import { loadWipCorte, loadWipCortes, loadWipFlujo, loadWipRutas, type WipDetalle, type WipResumen, type WipRuta } from '../../lib/db.ts';
+import { loadWipCorte, loadWipCortes, loadWipFlujo, loadWipRutas, type WipCorte, type WipDetalle, type WipResumen, type WipRuta } from '../../lib/db.ts';
 import { mapaDe } from '../../lib/ruta.ts';
 import { agrupar, detalleWip, filtrar, flujoDe, local, lugarDe, nivel, readWip, semana, turno, urgente, type Dim, type Filtro, type Paso } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
@@ -61,7 +61,7 @@ function Graficos({ ps, onVer }: { ps: P[]; onVer: (titulo: string, xs: P[]) => 
 
 /** El último corte de la base; sin base o sin cortes, el WIP cargado en este equipo. */
 export function useDatos() {
-  const file = useApp((s) => s.files.WIP), [d, setD] = useState<Datos | null>(), [pasos, setPasos] = useState<Paso[]>([]), [fallo, setFallo] = useState<string>(), [rutas, setRutas] = useState<WipRuta[]>([]);
+  const file = useApp((s) => s.files.WIP), [d, setD] = useState<Datos | null>(), [pasos, setPasos] = useState<Paso[]>([]), [fallo, setFallo] = useState<string>(), [rutas, setRutas] = useState<WipRuta[]>([]), [cortes, setCortes] = useState<WipCorte[]>([]);
   useEffect(() => {
     const delArchivo = (aviso?: string): Datos | null => {
       if (!file) return null;
@@ -72,6 +72,7 @@ export function useDatos() {
     loadWipRutas().then(setRutas, () => {});
     const sinBase = (e: Error) => { setFallo(e.message); setD(delArchivo(`Sin conexión con la base (${e.message}): se muestra el WIP cargado en este equipo.`)); };
     loadWipCortes().then(async (cs) => {
+      setCortes(cs);
       if (!cs.length) return setD(delArchivo());
       const [c, a] = await Promise.all([loadWipCorte(cs[0].id, true), cs[1] ? loadWipCorte(cs[1].id).catch(() => undefined) : undefined]);
       const antes = a && { corte: cs[1].corte, resumen: a.resumen };
@@ -79,7 +80,7 @@ export function useDatos() {
         : delArchivo('El último corte de la base es de antes de 0.45 y no trae sus piezas.') ?? { fuente: 'base', corte: cs[0].corte, archivo: cs[0].archivo, piezas: [], terminadas: cs[0].terminadas, fin: [], aviso: 'El último corte de la base no trae sus piezas: vuelve a cargar el WIP.' });
     }).catch(sinBase); // también si falla leer el corte (dentro del then)
   }, [file]);
-  return { d, pasos, fallo, rutas };
+  return { d, pasos, fallo, rutas, cortes };
 }
 
 export default function Dashboard() {

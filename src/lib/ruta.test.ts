@@ -27,10 +27,12 @@ test('mapaDe: piezas por estación (holds con su estación), reparación debajo,
 });
 
 
-test('la ruta sembrada en el servidor es válida (21 estaciones, 18 con reparación)', async () => {
-  const [r] = JSON.parse((await import('node:fs')).readFileSync(new URL('../../server/semilla/rutas.json', import.meta.url), 'utf8'));
-  assert.equal(textoARuta(r.model, rutaATexto(r)).error, '');
-  assert.deepEqual([r.estaciones.length, r.estaciones.filter((e: { rep: boolean }) => e.rep).length, r.estaciones[0].station, r.estaciones.at(-1).station], [21, 18, 'ASSY_SA_SWB', 'STOCKIN']);
+test('las rutas sembradas en el servidor son válidas y se llaman por su última estación (KANBAN_IN, VI)', async () => {
+  const rs = JSON.parse((await import('node:fs')).readFileSync(new URL('../../server/semilla/rutas.json', import.meta.url), 'utf8'));
+  const { nombreDe } = await import('./ocrRuta.ts');
+  for (const r of rs) { assert.equal(textoARuta(r.model, rutaATexto(r)).error, ''); assert.equal(r.model, nombreDe(r)); }
+  const rep = (r: { estaciones: { rep: boolean }[] }) => r.estaciones.filter((e) => e.rep).length;
+  assert.deepEqual(rs.map((r: { estaciones: unknown[]; saltos: unknown[] }) => [r.estaciones.length, rep(r as never), r.saltos.length]), [[21, 18, 1], [14, 12, 4]]);
 });
 
 test('OCR: ajustar un nombre leído a la estación conocida más parecida', async () => {
@@ -41,4 +43,45 @@ test('OCR: ajustar un nombre leído a la estación conocida más parecida', asyn
   assert.equal(ajustar('FRONT_PANEL_WV1', k), 'FRONT_PANEL_VI');
   assert.equal(ajustar('NUEVA_ESTACION', k), 'NUEVA_ESTACION'); // lejos de todas: se queda como se leyó
   assert.equal(ajustar('FX', k), 'FX'); // corto: a 1 de FT, pero no se ajusta
+  const smt = ['AOI1_B', 'AOI2_B', 'AOI1_T', 'AOI2_T'];
+  assert.equal(ajustar('AOI_T', smt), 'AOI_T'); // empate AOI1_T / AOI2_T sin contexto: se queda y se marca
+  assert.equal(ajustar('AOI_T', smt, ['AOI1_T']), 'AOI1_T'); // después de SPI_T viene AOI1_T
+  assert.equal(ajustar('AOHM_B', smt, ['AOI1_B']), 'AOI1_B');
+});
+
+test('validar: las imágenes de una ruta guardada coinciden (con un salto entre imágenes) y la de SMT es nueva', async () => {
+  const { validar, nombreDe } = await import('./ocrRuta.ts');
+  const g = textoARuta('KANBAN_IN', 'A R\nB R\nC R\nD\nKANBAN_IN R\nSTOCKIN\nR_C > A\nB > KANBAN_IN').ruta;
+  g.retornos.push(['R_KANBAN_IN', 'C']); // cruza de imagen: no se ve
+  const fr = (archivo: string, t: string, extra = {}) => ({ archivo, ruta: textoARuta('', t).ruta, ...extra });
+  const smt = 'SMTLOADING\nSPI_B R\nAOI1_B R\nAOI2_B R\nVI R\nSTOCKIN\nAOI1_B > AOI2_B';
+  const r = validar([fr('9', smt), fr('10', 'D\nKANBAN_IN R\nSTOCKIN', { entrada: 'KANBAN_IN' }), fr('11', 'A R\nB R\nC R\nR_C > A', { salida: 'B' }), fr('12', smt)], [g]);
+  assert.equal(r.length, 2);
+  const [n, k] = [r.find((x) => x.estado === 'nueva')!, r.find((x) => x.nombre === 'KANBAN_IN')!];
+  assert.deepEqual([n.nombre, n.archivos, n.ruta.saltos], ['VI', ['9', '12'], [['AOI1_B', 'AOI2_B']]]);
+  assert.equal(k.estado, 'coincide'); assert.deepEqual(k.archivos, ['10', '11']); assert.deepEqual(k.diferencias, []);
+  assert.equal(k.notas.length, 1); // R_KANBAN_IN > C no se ve
+  assert.ok(k.ruta.saltos.some(([a, b]) => a === 'B' && b === 'KANBAN_IN')); // salto armado entre las dos imágenes
+  // una diferencia: C sin reparación y una estación nueva
+  const c = validar([fr('x', 'A R\nB R\nC\nE\nD\nKANBAN_IN R\nSTOCKIN')], [g])[0];
+  assert.equal(c.estado, 'cambia'); assert.deepEqual(c.diferencias, ['Nueva en la imagen: E', 'C: ya no tiene reparación']);
+  assert.equal(nombreDe(textoARuta('', 'A\nZ').ruta), 'Z');
+});
+
+test('validar: una ruta nueva en dos imágenes se junta (arco entre imágenes) y de dos capturas vale la menos dudosa', async () => {
+  const { validar } = await import('./ocrRuta.ts');
+  const fr = (archivo: string, t: string, extra = {}) => ({ archivo, ruta: textoARuta('', t).ruta, ...extra });
+  const r = validar([fr('b', 'P\nQ R\nSTOCKIN', { entrada: 'Q' }), fr('a', 'L\nM R\nN', { salida: 'M' })], []);
+  assert.equal(r.length, 1);
+  assert.deepEqual([r[0].nombre, r[0].archivos, r[0].ruta.estaciones.map((e) => e.station), r[0].ruta.saltos], ['Q', ['a', 'b'], ['L', 'M', 'N', 'P', 'Q', 'STOCKIN'], [['M', 'Q']]]);
+  const d = validar([fr('9', 'S\nAOHM_B\nT\nSTOCKIN', { dudas: 1 }), fr('12', 'S\nAOI1_B\nT\nSTOCKIN', { dudas: 0 })], []);
+  assert.deepEqual([d.length, d[0].ruta.estaciones[1].station], [1, 'AOI1_B']);
+});
+
+test('validar: ruta nueva en 3 imágenes (encadenada en orden) y no se cruza con otra', async () => {
+  const { validar } = await import('./ocrRuta.ts');
+  const fr = (archivo: string, t: string, extra = {}) => ({ archivo, ruta: textoARuta('', t).ruta, ...extra });
+  const r = validar([fr('1', 'A\nB', { salida: 'B' }), fr('2', 'C\nD', { entrada: 'C', salida: 'D' }), fr('3', 'E\nSTOCKIN', { entrada: 'E' })], []);
+  assert.deepEqual([r.length, r[0].archivos, r[0].nombre], [1, ['1', '2', '3'], 'E']);
+  assert.deepEqual(r[0].ruta.saltos, [['B', 'C'], ['D', 'E']]);
 });
