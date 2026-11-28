@@ -77,3 +77,11 @@ test('validar: una ruta nueva en dos imágenes se junta (arco entre imágenes) y
   const d = validar([fr('9', 'S\nAOHM_B\nT\nSTOCKIN', { dudas: 1 }), fr('12', 'S\nAOI1_B\nT\nSTOCKIN', { dudas: 0 })], []);
   assert.deepEqual([d.length, d[0].ruta.estaciones[1].station], [1, 'AOI1_B']);
 });
+
+test('validar: ruta nueva en 3 imágenes (encadenada en orden) y no se cruza con otra', async () => {
+  const { validar } = await import('./ocrRuta.ts');
+  const fr = (archivo: string, t: string, extra = {}) => ({ archivo, ruta: textoARuta('', t).ruta, ...extra });
+  const r = validar([fr('1', 'A\nB', { salida: 'B' }), fr('2', 'C\nD', { entrada: 'C', salida: 'D' }), fr('3', 'E\nSTOCKIN', { entrada: 'E' })], []);
+  assert.deepEqual([r.length, r[0].archivos, r[0].nombre], [1, ['1', '2', '3'], 'E']);
+  assert.deepEqual(r[0].ruta.saltos, [['B', 'C'], ['D', 'E']]);
+});

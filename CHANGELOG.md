@@ -35,6 +35,10 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
   - De dos capturas iguales vale la que tuvo menos nombres dudosos.
   - Las rutas se vuelven a pedir cada 10 minutos, así llegan las que agregue otro administrador.
   - El ícono dentro de «Dónde se acumula» es decorativo para el lector de pantalla.
+  - Segunda revisión (PR 40):
+    - una ruta nueva en 3 o más imágenes se encadena completa, y dos rutas nuevas no se cruzan;
+    - «Editar antes de guardar» en una ruta nueva no reemplaza otra con el mismo nombre;
+    - una lectura segura a 1 letra de una estación conocida («SPI_8») se corrige a esa estación.
 
 
 ## [0.57.0] — 2026-11-28

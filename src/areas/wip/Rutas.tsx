@@ -49,7 +49,7 @@ export default function RutasWip() {
     } catch (e) { setMsg(['bad', (e as Error).message]); } finally { setBusy(undefined); }
   }
   // una ruta que ya existe se edita con su nombre (para actualizarla); una nueva, como «+ Nueva ruta»
-  const editar = (r: Ruta) => { const destino = rutas.some((x) => x.model === r.model) ? r.model : NUEVA; if (sel === destino) { setNombre(r.model); setTexto(rutaATexto(r)); } else { pendiente.current = r; setSel(destino); } };
+  const editar = (r: Ruta, existe: boolean) => { const destino = existe ? r.model : NUEVA; if (sel === destino) { setNombre(r.model); setTexto(rutaATexto(r)); } else { pendiente.current = r; setSel(destino); } };
   async function enviar(borrar: boolean) {
     if (!leida || (!borrar && error)) return;
     if (borrar && !confirm(`¿Quitar la ruta «${sel}»?`)) return;
@@ -83,7 +83,7 @@ export default function RutasWip() {
               {admin && r.estado !== 'coincide' && (
                 <div className="yc-row">
                   <Button variant="primary" disabled={!!busy} onClick={() => guardarLeida(r.ruta, r.estado === 'nueva')}>{r.estado === 'nueva' ? `Agregar «${r.nombre}»` : `Actualizar «${r.nombre}»`}</Button>
-                  <Button disabled={!!busy} onClick={() => editar(r.ruta)}>Editar antes de guardar</Button>
+                  <Button disabled={!!busy} onClick={() => editar(r.ruta, r.estado === 'cambia')}>Editar antes de guardar</Button>
                 </div>
               )}
             </li>
