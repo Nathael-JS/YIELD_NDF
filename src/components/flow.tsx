@@ -16,7 +16,8 @@ export function UnitIcon({ tone, n, urgent = false, label, onClick }: { tone: Un
   const cls = `yc-unit is-${tone}${urgent ? ' is-urgent' : ''}`;
   return onClick
     ? <button type="button" className={cls} onClick={onClick} aria-label={label} title={label}>{body}</button>
-    : <span className={cls} role="img" aria-label={label} title={label}>{body}</span>;
+    // sin label es decorativo (p. ej. dentro de un botón que ya dice lo mismo)
+    : label ? <span className={cls} role="img" aria-label={label} title={label}>{body}</span> : <span className={cls} aria-hidden>{body}</span>;
 }
 
 export interface FlowStation { station: string; n: number; tone: UnitTone; urgent: number }

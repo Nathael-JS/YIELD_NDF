@@ -140,7 +140,7 @@ function recorte(lienzo: HTMLCanvasElement, c: Caja, bn: boolean) {
 }
 
 /** Lo que se lee de una imagen: su tramo de ruta y, si un arco sigue en otra imagen, de dónde sale o a dónde entra. */
-export interface Fragmento { archivo: string; ruta: Ruta; salida?: string; entrada?: string }
+export interface Fragmento { archivo: string; ruta: Ruta; salida?: string; entrada?: string; /** nombres leídos con poca seguridad */ dudas?: number }
 
 /** Lee cada imagen por separado. `secuencias`: estaciones en orden (de la estructura y de las rutas guardadas), para ajustar lo que el
  * OCR lea mal: una lectura segura (80 %+) que no está en ellas se queda como estación nueva. */
@@ -160,7 +160,7 @@ export async function leerFragmentos(files: File[], secuencias: string[][] = [])
       g.drawImage(img, 0, 0);
       const px = g.getImageData(0, 0, img.width, img.height), cs = cajas(px);
       if (!cs.length) { dudosas.push(`${f.name}: no se encontraron cajas de estación`); continue; }
-      const { linea, reps } = filas(cs), nombres: string[] = [];
+      const { linea, reps } = filas(cs), nombres: string[] = [], antes = dudosas.length;
       for (const c of linea) {
         // dos lecturas (la original y en blanco y negro, ampliadas 4× con margen: el texto del MES es de ~9 px); vale la más segura
         const [x, y] = await Promise.all([false, true].map(async (bn) => (await w.recognize(recorte(lienzo, c, bn))).data))
@@ -179,7 +179,7 @@ export async function leerFragmentos(files: File[], secuencias: string[][] = [])
       }
       const a = arcos(px, linea);
       r.saltos = a.saltos.map(([i, j]) => [nombres[i], nombres[j]]);
-      fragmentos.push({ archivo: f.name, ruta: r, salida: a.salida === undefined ? undefined : nombres[a.salida], entrada: a.entrada === undefined ? undefined : nombres[a.entrada] });
+      fragmentos.push({ archivo: f.name, ruta: r, dudas: dudosas.length - antes, salida: a.salida === undefined ? undefined : nombres[a.salida], entrada: a.entrada === undefined ? undefined : nombres[a.entrada] });
     }
     return { fragmentos, dudosas };
   } finally { await w.terminate(); }
@@ -210,7 +210,7 @@ export interface Resultado { estado: 'coincide' | 'cambia' | 'nueva'; nombre: st
  * y la imagen no muestra (retornos o saltos que cruzan de una imagen a otra) va como nota, no como diferencia. */
 export function validar(fs: Fragmento[], rutas: Ruta[]): Resultado[] {
   // cada imagen va al grupo (ruta guardada o ruta nueva ya vista) con el que comparte al menos el 60 % de sus estaciones
-  const grupos: { contra?: Ruta; fs: Fragmento[] }[] = [];
+  const grupos: { contra?: Ruta; fs: Fragmento[]; antes?: { fs: Fragmento[] }; dentro?: boolean }[] = [];
   for (const f of fs) {
     const e = est(f.ruta), parte = (r: Ruta) => e.filter((s) => est(r).includes(s)).length / Math.max(1, e.length);
     const mejor = grupos.map((g) => ({ g, p: parte(g.contra ?? g.fs[0].ruta) })).sort((a, b) => b.p - a.p)[0];
@@ -220,10 +220,20 @@ export function validar(fs: Fragmento[], rutas: Ruta[]): Resultado[] {
       grupos.push({ contra: r && r.p >= 0.6 ? r.x : undefined, fs: [f] });
     }
   }
-  return grupos.map(({ contra, fs: g }) => {
-    const archivos = g.map((f) => f.archivo);
+  // una ruta nueva en varias imágenes: un grupo nuevo que no termina en STOCKIN sigue en otro grupo nuevo, el que recibe su arco
+  // (salida → entrada) o, si no hay arco, el único grupo nuevo que sí termina en STOCKIN
+  const fin = (g: (typeof grupos)[number]) => est(g.fs[0].ruta).at(-1) === 'STOCKIN';
+  for (const a of grupos.filter((g) => !g.contra && !fin(g))) {
+    const libres = grupos.filter((b) => b !== a && !b.contra && !b.antes);
+    const b = libres.find((x) => a.fs[0].salida && x.fs[0].entrada) ?? (libres.filter(fin).length === 1 ? libres.find(fin) : undefined);
+    if (b) { b.antes = a; a.dentro = true; }
+  }
+  return grupos.filter((g) => !g.dentro).map(({ contra, fs: g, antes }) => {
+    const archivos = [...(antes?.fs ?? []), ...g].map((f) => f.archivo);
     if (!contra) {
-      const ruta = juntar([g[0]]), nombre = nombreDe(ruta);
+      // de varias capturas iguales vale la que tuvo menos nombres dudosos
+      const mejor = (xs: Fragmento[]) => [...xs].sort((p, q) => (p.dudas ?? 0) - (q.dudas ?? 0))[0];
+      const ruta = juntar(antes ? [mejor(antes.fs), mejor(g)] : [mejor(g)]), nombre = nombreDe(ruta);
       const notas = est(ruta).at(-1) === 'STOCKIN' ? [] : ['No termina en STOCKIN: si la ruta sigue en otra imagen, súbelas juntas.'];
       return { estado: 'nueva' as const, nombre, ruta: { ...ruta, model: nombre }, archivos, diferencias: [], notas };
     }

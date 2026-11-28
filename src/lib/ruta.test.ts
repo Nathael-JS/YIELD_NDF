@@ -67,3 +67,13 @@ test('validar: las imágenes de una ruta guardada coinciden (con un salto entre 
   assert.equal(c.estado, 'cambia'); assert.deepEqual(c.diferencias, ['Nueva en la imagen: E', 'C: ya no tiene reparación']);
   assert.equal(nombreDe(textoARuta('', 'A\nZ').ruta), 'Z');
 });
+
+test('validar: una ruta nueva en dos imágenes se junta (arco entre imágenes) y de dos capturas vale la menos dudosa', async () => {
+  const { validar } = await import('./ocrRuta.ts');
+  const fr = (archivo: string, t: string, extra = {}) => ({ archivo, ruta: textoARuta('', t).ruta, ...extra });
+  const r = validar([fr('b', 'P\nQ R\nSTOCKIN', { entrada: 'Q' }), fr('a', 'L\nM R\nN', { salida: 'M' })], []);
+  assert.equal(r.length, 1);
+  assert.deepEqual([r[0].nombre, r[0].archivos, r[0].ruta.estaciones.map((e) => e.station), r[0].ruta.saltos], ['Q', ['a', 'b'], ['L', 'M', 'N', 'P', 'Q', 'STOCKIN'], [['M', 'Q']]]);
+  const d = validar([fr('9', 'S\nAOHM_B\nT\nSTOCKIN', { dudas: 1 }), fr('12', 'S\nAOI1_B\nT\nSTOCKIN', { dudas: 0 })], []);
+  assert.deepEqual([d.length, d[0].ruta.estaciones[1].station], [1, 'AOI1_B']);
+});

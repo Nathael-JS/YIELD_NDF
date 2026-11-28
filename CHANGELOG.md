@@ -29,6 +29,13 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 ### Corregido
 - **OCR con capturas en JPG:** los pedazos de una caja que el ruido parte ya no cuentan como reparaciones, y los extremos de un arco se toman en su punta.
 - **Menos peticiones:** la estructura y las rutas se piden una vez por sesión (las rutas se vuelven a pedir al guardar), y Hora por hora usa el listado de cortes que ya pidió el Dashboard.
+- **Revisión de código:**
+  - «Editar antes de guardar» en una ruta que cambia abre esa ruta y se puede guardar.
+  - Una ruta nueva en dos capturas se junta en una sola.
+  - De dos capturas iguales vale la que tuvo menos nombres dudosos.
+  - Las rutas se vuelven a pedir cada 10 minutos, así llegan las que agregue otro administrador.
+  - El ícono dentro de «Dónde se acumula» es decorativo para el lector de pantalla.
+
 
 ## [0.57.0] — 2026-11-28
 

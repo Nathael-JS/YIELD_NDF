@@ -22,7 +22,7 @@ export default function RutasWip() {
   useEffect(() => { recargar(); loadWipFlujo().then((f) => setPasos(f.pasos), () => {}); }, []);
   const guardada = rutas.find((r) => r.model === sel), pendiente = useRef<Ruta | undefined>(undefined); // «Editar antes de guardar» llena el editor con lo leído
   // al elegir una ruta, el texto parte de la guardada; una nueva empieza vacía (o con lo que lea la imagen)
-  useEffect(() => { if (sel === NUEVA) { const p = pendiente.current; pendiente.current = undefined; setNombre(p?.model ?? ''); setTexto(p ? rutaATexto(p) : ''); } else if (guardada) { setNombre(guardada.model); setTexto(rutaATexto(guardada)); } }, [sel, guardada]);
+  useEffect(() => { const p = pendiente.current; pendiente.current = undefined; if (p || sel === NUEVA) { setNombre(p?.model ?? ''); setTexto(p ? rutaATexto(p) : ''); } else if (guardada) { setNombre(guardada.model); setTexto(rutaATexto(guardada)); } }, [sel, guardada]);
   const leida = sel ? textoARuta(nombre.trim(), texto) : undefined;
   const error = leida && (!nombre.trim() ? 'Ponle nombre a la ruta' : sel === NUEVA && rutas.some((r) => r.model === nombre.trim()) ? 'Ya hay una ruta con ese nombre' : leida.error);
   const mapa = leida && !leida.error ? mapaDe(leida.ruta, [], (s) => lugarDe(pasos, '', s)) : undefined;
@@ -48,7 +48,8 @@ export default function RutasWip() {
       setMsg(['ok', `Ruta «${r.model}» guardada para todos.`]);
     } catch (e) { setMsg(['bad', (e as Error).message]); } finally { setBusy(undefined); }
   }
-  const editar = (r: Ruta) => { if (sel === NUEVA) { setNombre(r.model); setTexto(rutaATexto(r)); } else { pendiente.current = r; setSel(NUEVA); } };
+  // una ruta que ya existe se edita con su nombre (para actualizarla); una nueva, como «+ Nueva ruta»
+  const editar = (r: Ruta) => { const destino = rutas.some((x) => x.model === r.model) ? r.model : NUEVA; if (sel === destino) { setNombre(r.model); setTexto(rutaATexto(r)); } else { pendiente.current = r; setSel(destino); } };
   async function enviar(borrar: boolean) {
     if (!leida || (!borrar && error)) return;
     if (borrar && !confirm(`¿Quitar la ruta «${sel}»?`)) return;
