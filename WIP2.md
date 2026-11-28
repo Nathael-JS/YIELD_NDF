@@ -104,7 +104,7 @@ Sigue a [WIP.md](WIP.md) (W1–W7 terminados). Todo va a **un solo PR**, que se 
 ## Pendientes de la fase 2
 
 - **Estación en dos boards en WIP · piezas:** queda en el grupo del modelo de su primera pieza, con todas sus piezas (los filtros sí las separan). Se arregla partiendo `stations()` por etapa · board si estorba.
-- **Más rutas:** están KANBAN_IN y VI; faltan las otras 4 imágenes que mandará el usuario (se validan en Base de datos).
+- **Rutas:** están las 4 (KANBAN_IN, VI, ICT, CHK_PALT), de las 8 capturas. El OCR no lee una línea verde que cruza de una imagen a otra (avisa cuántas) ni sabe cuál de varios arcos entre imágenes llega a dónde (los empareja en orden y avisa).
 
 ## Pendientes que siguen de WIP.md
 

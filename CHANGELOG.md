@@ -8,6 +8,24 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.59.0] — 2026-11-28
+
+### Agregado
+- **Dos rutas nuevas, validadas desde las capturas del MES:**
+  - **ICT** (SMT largo, 2 imágenes): 25 estaciones, 21 reparaciones, 7 retornos y 3 saltos.
+  - **CHK_PALT** (empaque, 2 imágenes): 20 estaciones, 17 reparaciones, 5 retornos y 4 saltos.
+  - Junto con KANBAN_IN y VI, están las 8 capturas. El servidor las siembra si faltan.
+  - Lo que cruza de una imagen a otra se agregó revisando las capturas: los 3 retornos de PRESS_FIT y el salto PACK_CTN_WEIGHT → PACK_PALT.
+
+### Cambiado
+- **Validar ruta con varias rutas nuevas a la vez.** Las imágenes se emparejan por su **firma de borde**: lo que cruza el borde derecho de una (arcos azules y líneas verdes) es lo que entra por el izquierdo de la otra. Así, 14 → 13 y 16 → 15 no se cruzan aunque se suban en otro orden.
+- **Varios arcos entre dos imágenes** (de PACK_CTN_WEIGHT y OOBA a FAI y PACK_PALT) se emparejan en orden, con una nota para revisarlos. Si cruzan retornos, una nota dice cuántos hay que agregar a mano.
+- **Lectura de nombres:**
+  - de las dos lecturas de cada caja gana la que es una estación conocida;
+  - una lectura segura solo se corrige por confusiones típicas del OCR (8/B, 0/O, 1/I, 5/S);
+  - nunca se corrige a un nombre que ya salió en la misma imagen (PACKING_VI no se vuelve PACKING_AVI);
+  - un nombre corto dudoso se ajusta a 1 letra con contexto (VI1, VI2).
+
 ## [0.58.0] — 2026-11-28
 
 ### Cambiado

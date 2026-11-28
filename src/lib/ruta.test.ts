@@ -27,12 +27,12 @@ test('mapaDe: piezas por estación (holds con su estación), reparación debajo,
 });
 
 
-test('las rutas sembradas en el servidor son válidas y se llaman por su última estación (KANBAN_IN, VI)', async () => {
+test('las rutas sembradas en el servidor son válidas y se llaman por su última estación (KANBAN_IN, VI, ICT, CHK_PALT)', async () => {
   const rs = JSON.parse((await import('node:fs')).readFileSync(new URL('../../server/semilla/rutas.json', import.meta.url), 'utf8'));
   const { nombreDe } = await import('./ocrRuta.ts');
   for (const r of rs) { assert.equal(textoARuta(r.model, rutaATexto(r)).error, ''); assert.equal(r.model, nombreDe(r)); }
   const rep = (r: { estaciones: { rep: boolean }[] }) => r.estaciones.filter((e) => e.rep).length;
-  assert.deepEqual(rs.map((r: { estaciones: unknown[]; saltos: unknown[] }) => [r.estaciones.length, rep(r as never), r.saltos.length]), [[21, 18, 1], [14, 12, 4]]);
+  assert.deepEqual(rs.map((r: { estaciones: unknown[]; saltos: unknown[] }) => [r.estaciones.length, rep(r as never), r.saltos.length]), [[21, 18, 1], [14, 12, 4], [25, 21, 3], [20, 17, 4]]);
 });
 
 test('OCR: ajustar un nombre leído a la estación conocida más parecida', async () => {
@@ -42,7 +42,9 @@ test('OCR: ajustar un nombre leído a la estación conocida más parecida', asyn
   assert.equal(ajustar('SYS_ASSY_W1', k), 'SYS_ASSY_VI');
   assert.equal(ajustar('FRONT_PANEL_WV1', k), 'FRONT_PANEL_VI');
   assert.equal(ajustar('NUEVA_ESTACION', k), 'NUEVA_ESTACION'); // lejos de todas: se queda como se leyó
-  assert.equal(ajustar('FX', k), 'FX'); // corto: a 1 de FT, pero no se ajusta
+  assert.equal(ajustar('FX', k), 'FT'); // corto y dudoso: a 1 de FT (y de nada más)
+  assert.equal(ajustar('V1', ['VI1', 'VI', 'VI2']), 'V1'); // empate VI1 / VI sin contexto
+  assert.equal(ajustar('V1', ['VI1', 'VI', 'VI2'], ['VI1']), 'VI1');
   const smt = ['AOI1_B', 'AOI2_B', 'AOI1_T', 'AOI2_T'];
   assert.equal(ajustar('AOI_T', smt), 'AOI_T'); // empate AOI1_T / AOI2_T sin contexto: se queda y se marca
   assert.equal(ajustar('AOI_T', smt, ['AOI1_T']), 'AOI1_T'); // después de SPI_T viene AOI1_T
@@ -55,7 +57,7 @@ test('validar: las imágenes de una ruta guardada coinciden (con un salto entre 
   g.retornos.push(['R_KANBAN_IN', 'C']); // cruza de imagen: no se ve
   const fr = (archivo: string, t: string, extra = {}) => ({ archivo, ruta: textoARuta('', t).ruta, ...extra });
   const smt = 'SMTLOADING\nSPI_B R\nAOI1_B R\nAOI2_B R\nVI R\nSTOCKIN\nAOI1_B > AOI2_B';
-  const r = validar([fr('9', smt), fr('10', 'D\nKANBAN_IN R\nSTOCKIN', { entrada: 'KANBAN_IN' }), fr('11', 'A R\nB R\nC R\nR_C > A', { salida: 'B' }), fr('12', smt)], [g]);
+  const r = validar([fr('9', smt), fr('10', 'D\nKANBAN_IN R\nSTOCKIN', { entradas: ['KANBAN_IN'] }), fr('11', 'A R\nB R\nC R\nR_C > A', { salidas: ['B'] }), fr('12', smt)], [g]);
   assert.equal(r.length, 2);
   const [n, k] = [r.find((x) => x.estado === 'nueva')!, r.find((x) => x.nombre === 'KANBAN_IN')!];
   assert.deepEqual([n.nombre, n.archivos, n.ruta.saltos], ['VI', ['9', '12'], [['AOI1_B', 'AOI2_B']]]);
@@ -71,7 +73,7 @@ test('validar: las imágenes de una ruta guardada coinciden (con un salto entre 
 test('validar: una ruta nueva en dos imágenes se junta (arco entre imágenes) y de dos capturas vale la menos dudosa', async () => {
   const { validar } = await import('./ocrRuta.ts');
   const fr = (archivo: string, t: string, extra = {}) => ({ archivo, ruta: textoARuta('', t).ruta, ...extra });
-  const r = validar([fr('b', 'P\nQ R\nSTOCKIN', { entrada: 'Q' }), fr('a', 'L\nM R\nN', { salida: 'M' })], []);
+  const r = validar([fr('b', 'P\nQ R\nSTOCKIN', { entradas: ['Q'] }), fr('a', 'L\nM R\nN', { salidas: ['M'] })], []);
   assert.equal(r.length, 1);
   assert.deepEqual([r[0].nombre, r[0].archivos, r[0].ruta.estaciones.map((e) => e.station), r[0].ruta.saltos], ['Q', ['a', 'b'], ['L', 'M', 'N', 'P', 'Q', 'STOCKIN'], [['M', 'Q']]]);
   const d = validar([fr('9', 'S\nAOHM_B\nT\nSTOCKIN', { dudas: 1 }), fr('12', 'S\nAOI1_B\nT\nSTOCKIN', { dudas: 0 })], []);
@@ -81,7 +83,22 @@ test('validar: una ruta nueva en dos imágenes se junta (arco entre imágenes) y
 test('validar: ruta nueva en 3 imágenes (encadenada en orden) y no se cruza con otra', async () => {
   const { validar } = await import('./ocrRuta.ts');
   const fr = (archivo: string, t: string, extra = {}) => ({ archivo, ruta: textoARuta('', t).ruta, ...extra });
-  const r = validar([fr('1', 'A\nB', { salida: 'B' }), fr('2', 'C\nD', { entrada: 'C', salida: 'D' }), fr('3', 'E\nSTOCKIN', { entrada: 'E' })], []);
+  const r = validar([fr('1', 'A\nB', { salidas: ['B'] }), fr('2', 'C\nD', { entradas: ['C'], salidas: ['D'] }), fr('3', 'E\nSTOCKIN', { entradas: ['E'] })], []);
   assert.deepEqual([r.length, r[0].archivos, r[0].nombre], [1, ['1', '2', '3'], 'E']);
   assert.deepEqual(r[0].ruta.saltos, [['B', 'C'], ['D', 'E']]);
+});
+
+test('validar: dos rutas nuevas de dos imágenes cada una se emparejan por la firma del borde, con dos saltos entre imágenes', async () => {
+  const { validar } = await import('./ocrRuta.ts');
+  const fr = (archivo: string, t: string, extra = {}) => ({ archivo, ruta: textoARuta('', t).ruta, ...extra });
+  const r = validar([
+    fr('13', 'X\nY\nICT\nSTOCKIN', { entradas: ['Y'], izq: '2·3', der: '1·0' }),
+    fr('14', 'SMTLOADING\nA\nB', { salidas: ['B'], izq: '1·0', der: '3·3' }),
+    fr('15', 'FAI\nPACK_PALT\nCHK_PALT\nSTOCKIN', { entradas: ['FAI', 'PACK_PALT'], izq: '3·0', der: '1·0' }),
+    fr('16', 'KANBAN_OUT\nP\nPACK_CTN_WEIGHT\nOOBA', { salidas: ['PACK_CTN_WEIGHT', 'OOBA'], izq: '1·0', der: '3·0' }),
+  ], []);
+  assert.deepEqual(r.map((x) => [x.nombre, x.archivos]), [['ICT', ['14', '13']], ['CHK_PALT', ['16', '15']]]);
+  assert.deepEqual(r[1].ruta.saltos, [['PACK_CTN_WEIGHT', 'FAI'], ['OOBA', 'PACK_PALT']]); // varios de cada lado: en orden, con nota
+  assert.ok(r[1].notas.some((x) => x.startsWith('Varios saltos')));
+  assert.deepEqual(r[0].notas, ['3 retornos cruzan de una imagen a otra y no se leen: agrégalos a mano.']);
 });

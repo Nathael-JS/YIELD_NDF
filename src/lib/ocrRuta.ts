@@ -62,9 +62,11 @@ export function unidas({ data, width: W, height: H }: Px, a: Caja, b: Caja) {
 /** Saltos: arcos azul marino encima de la línea, como pares de índices de `linea`. Se ignora una franja de 8 px sobre las cajas para
  * separar arcos que llegan a la misma estación; si aun así quedan juntos (3+ extremos), un extremo de en medio por el que el arco
  * pasa por arriba va al último (AOI2_T > ROUTER y X_RAY_T > ROUTER); si no, en cadena (AOI1_B > AOI2_B > SPI_T).
- * `salida`/`entrada`: arco que sale por el borde derecho / entra por el izquierdo (sigue en la otra imagen). */
+ * `salidas`/`entradas`: estaciones de donde sale un arco por el borde derecho / a donde llega uno que entra por el izquierdo (sigue en
+ * otra imagen); un arco que toca un borde no se encadena: todas sus estaciones son salidas o entradas. `borde`: cuántas líneas azules
+ * y verdes cruzan cada borde (la misma cuenta a la derecha de una imagen y a la izquierda de otra = son seguidas). */
 export function arcos({ data, width: W }: Px, linea: Caja[]) {
-  const out: { saltos: [number, number][]; salida?: number; entrada?: number } = { saltos: [] };
+  const out = { saltos: [] as [number, number][], salidas: [] as number[], entradas: [] as number[] };
   const lim = Math.min(...linea.map((c) => c.y0)) - 8;
   if (lim < 6) return out;
   const visto = new Uint8Array(W * lim), pila: number[] = [];
@@ -86,20 +88,32 @@ export function arcos({ data, width: W }: Px, linea: Caja[]) {
     // extremos: donde el arco toca el borde de abajo de la zona, agrupados (o el borde de la imagen)
     // la punta de cada extremo: la orilla del grupo que se aleja del centro del arco (el tramo bajo de un arco ancho es largo)
     const xs = xy.map(([x]) => x), medio = (Math.min(...xs) + Math.max(...xs)) / 2;
-    const ex = [...new Set(xy.filter(([x, y]) => y >= lim - 3 || x < 4 || x > W - 5).map(([x]) => x))].sort((a, b) => a - b)
+    const ex = [...new Set(xy.filter(([x, y]) => y >= lim - 1 || x < 4 || x > W - 5).map(([x]) => x))].sort((a, b) => a - b)
       .reduce<number[][]>((g, x) => (g.length && x - g.at(-1)!.at(-1)! <= 6 ? g.at(-1)!.push(x) : g.push([x]), g), [])
       .map((g) => (g[0] + g.at(-1)! < 2 * medio ? g[0] : g.at(-1)!))
       .filter((x, i, a) => i === 0 || caja(x) !== caja(a[i - 1]));
     const idx = ex.map(caja);
+    if (idx.includes(-1) || idx.includes(-2)) { // cruza de imagen
+      for (const i of idx) if (i >= 0) (idx.includes(-1) ? out.entradas : out.salidas).push(i);
+      continue;
+    }
     const pasa = (x: number) => xy.some(([X, Y]) => Math.abs(X - x) <= 2 && Y <= arriba + (lim - arriba) / 2);
     for (let i = 0; i < idx.length - 1; i++) {
       const a = idx[i], b = i < idx.length - 2 && !pasa(ex[i + 1]) ? idx[i + 1] : idx.at(-1)!;
-      if (a === -1 && b >= 0) out.entrada = b;
-      else if (b === -2 && a >= 0) out.salida = a;
-      else if (a >= 0 && b >= 0 && a !== b) out.saltos.push(a < b ? [a, b] : [b, a]);
+      if (a !== b) out.saltos.push(a < b ? [a, b] : [b, a]);
     }
   }
   return out;
+}
+
+/** Firma de los bordes: «azules·verdes» que cruzan la columna a 2 px de cada orilla (el riel cuenta como una azul). */
+export function borde({ data, width: W, height: H }: Px) {
+  const cuenta = (x: number, f: (d: Uint8ClampedArray, i: number) => boolean) => {
+    let n = 0, antes = false;
+    for (let y = 0; y < H; y++) { const v = f(data, (y * W + x) * 4); if (v && !antes) n++; antes = v; }
+    return n;
+  };
+  return { izq: `${cuenta(2, marino)}·${cuenta(2, verde)}`, der: `${cuenta(W - 3, marino)}·${cuenta(W - 3, verde)}` };
 }
 
 /** Distancia de edición (Levenshtein). */
@@ -112,16 +126,19 @@ export function distancia(a: string, b: string) {
   }
   return fila[b.length];
 }
-/** Un nombre leído con poca seguridad se ajusta a la estación conocida más parecida (hasta 2 letras de diferencia; un nombre de
- * menos de 5 letras, 1 por cada 5): «SYS_ASSY_W1» → «SYS_ASSY_VI». Si empatan varias («AOI_T»: AOI1_T y AOI2_T), gana la que en
+/** Un nombre leído con poca seguridad se ajusta a la estación conocida más parecida (hasta 2 letras de diferencia; uno de menos de
+ * 5 letras, hasta 1): «SYS_ASSY_W1» → «SYS_ASSY_VI», «V1» → VI1 o VI según el contexto. Si empatan varias («AOI_T»: AOI1_T y AOI2_T), gana la que en
  * la estructura o en una ruta sigue a la estación anterior (`despues`); si no, se queda como se leyó y se marca para revisar. */
 export function ajustar(t: string, conocidas: string[], despues: string[] = []) {
   if (!t || conocidas.includes(t)) return t;
-  const max = t.length >= 5 ? 2 : Math.floor(t.length / 5);
+  const max = t.length >= 5 ? 2 : 1;
   const cerca = conocidas.map((k) => [k, distancia(t, k)] as const).filter(([, d]) => d <= max).sort((a, b) => a[1] - b[1]);
   const mejores = cerca.filter(([, d]) => d === cerca[0]?.[1]), ctx = mejores.filter(([k]) => despues.includes(k));
   return mejores.length === 1 ? mejores[0][0] : ctx.length === 1 ? ctx[0][0] : t;
 }
+
+/** Letras que el OCR confunde, iguales: 8/B, 0/O, 1/I, 5/S. */
+const parecida = (s: string) => s.replace(/8/g, 'B').replace(/0/g, 'O').replace(/1/g, 'I').replace(/5/g, 'S');
 
 /** Recorte de una caja, ampliado 4× con margen blanco; `bn`: en blanco y negro. */
 function recorte(lienzo: HTMLCanvasElement, c: Caja, bn: boolean) {
@@ -140,7 +157,10 @@ function recorte(lienzo: HTMLCanvasElement, c: Caja, bn: boolean) {
 }
 
 /** Lo que se lee de una imagen: su tramo de ruta y, si un arco sigue en otra imagen, de dónde sale o a dónde entra. */
-export interface Fragmento { archivo: string; ruta: Ruta; salida?: string; entrada?: string; /** nombres leídos con poca seguridad */ dudas?: number }
+export interface Fragmento {
+  archivo: string; ruta: Ruta; /** arcos que siguen en otra imagen: de dónde salen y a dónde llegan */ salidas?: string[]; entradas?: string[];
+  /** nombres leídos con poca seguridad */ dudas?: number; /** firma de los bordes (ver `borde`) */ izq?: string; der?: string;
+}
 
 /** Lee cada imagen por separado. `secuencias`: estaciones en orden (de la estructura y de las rutas guardadas), para ajustar lo que el
  * OCR lea mal: una lectura segura (80 %+) que no está en ellas se queda como estación nueva. */
@@ -163,11 +183,14 @@ export async function leerFragmentos(files: File[], secuencias: string[][] = [])
       const { linea, reps } = filas(cs), nombres: string[] = [], antes = dudosas.length;
       for (const c of linea) {
         // dos lecturas (la original y en blanco y negro, ampliadas 4× con margen: el texto del MES es de ~9 px); vale la más segura
-        const [x, y] = await Promise.all([false, true].map(async (bn) => (await w.recognize(recorte(lienzo, c, bn))).data))
-          .then(([a, b]) => [a, b].sort((p, q) => q.confidence - p.confidence));
-        const leido = x.text.replace(/[^A-Z0-9_]/g, '') || y.text.replace(/[^A-Z0-9_]/g, '');
-        // segura: solo se corrige a 1 letra de una conocida («SPI_8» → SPI_B); dudosa: hasta 2, con desempate por contexto
-        const t = x.confidence >= 80 ? ajustar(leido, conocidas.filter((k) => distancia(leido, k) <= 1), despues(nombres.at(-1))) : ajustar(leido, conocidas, despues(nombres.at(-1)));
+        // gana la lectura que es una estación conocida; si no, la más segura; a igual seguridad, la más larga
+        const lect = (await Promise.all([false, true].map(async (bn) => (await w.recognize(recorte(lienzo, c, bn))).data)))
+          .map((d) => ({ t: d.text.replace(/[^A-Z0-9_]/g, ''), c: d.confidence }))
+          .sort((p, q) => Number(conocidas.includes(q.t)) - Number(conocidas.includes(p.t)) || q.c - p.c || q.t.length - p.t.length);
+        const x = { confidence: lect[0].c }, leido = lect[0].t || lect[1].t, ya = (k: string) => !nombres.includes(k);
+        // segura: solo se corrige una confusión típica del OCR («SPI_8» → SPI_B); dudosa: hasta 2 letras, con desempate por contexto.
+        // Nunca a un nombre que ya salió en la imagen (PACKING_VI no es PACKING_AVI)
+        const t = x.confidence >= 80 ? ajustar(leido, conocidas.filter((k) => ya(k) && parecida(k) === parecida(leido))) : ajustar(leido, conocidas.filter(ya), despues(nombres.at(-1)));
         if (!t || (x.confidence < 80 && !conocidas.includes(t))) dudosas.push(`${f.name}: ${t || '(sin texto)'} (${Math.round(x.confidence)} %)`);
         nombres.push(t || `ESTACION_${nombres.length + 1}`);
       }
@@ -180,7 +203,7 @@ export async function leerFragmentos(files: File[], secuencias: string[][] = [])
       }
       const a = arcos(px, linea);
       r.saltos = a.saltos.map(([i, j]) => [nombres[i], nombres[j]]);
-      fragmentos.push({ archivo: f.name, ruta: r, dudas: dudosas.length - antes, salida: a.salida === undefined ? undefined : nombres[a.salida], entrada: a.entrada === undefined ? undefined : nombres[a.entrada] });
+      fragmentos.push({ archivo: f.name, ruta: r, dudas: dudosas.length - antes, salidas: [...new Set(a.salidas.map((i) => nombres[i]))], entradas: [...new Set(a.entradas.map((i) => nombres[i]))], ...borde(px) });
     }
     return { fragmentos, dudosas };
   } finally { await w.terminate(); }
@@ -198,11 +221,20 @@ export function juntar(fs: Fragmento[], model = ''): Ruta {
   fs.forEach((f, i) => {
     for (const e of f.ruta.estaciones) { const x = r.estaciones.find((y) => y.station === e.station); if (x) x.rep ||= e.rep; else r.estaciones.push({ ...e }); }
     r.retornos = unir(r.retornos, f.ruta.retornos); r.saltos = unir(r.saltos, f.ruta.saltos);
-    const sig = fs[i + 1];
-    if (f.salida && sig?.entrada) r.saltos = unir(r.saltos, [[f.salida, sig.entrada]]);
+    // arcos entre imágenes: una salida con cada entrada (o en orden si hay varias de las dos)
+    const sal = f.salidas ?? [], ent = fs[i + 1]?.entradas ?? [];
+    const pares: [string, string][] = sal.length === 1 || ent.length === 1 ? sal.flatMap((a) => ent.map((b) => [a, b] as [string, string])) : sal.slice(0, ent.length).map((a, k) => [a, ent[k]]);
+    r.saltos = unir(r.saltos, pares);
   });
   return r;
 }
+
+/** Varios arcos de un lado y del otro entre dos imágenes: se emparejan en orden y hay que revisarlos. */
+const AMBIGUO = 'Varios saltos cruzan de una imagen a otra: se emparejaron en orden, revísalos antes de guardar.';
+const ambiguo = (fs: Fragmento[]) => fs.some((f, i) => (f.salidas?.length ?? 0) > 1 && (fs[i + 1]?.entradas?.length ?? 0) > 1);
+/** Líneas verdes (retornos) que cruzan de una imagen a la siguiente: no se leen, se agregan a mano. */
+const verdesQueCruzan = (fs: Fragmento[]) => fs.slice(0, -1).reduce((t, f) => t + Number(f.der?.split('·')[1] ?? 0), 0);
+const notaVerdes = (fs: Fragmento[]) => { const n = verdesQueCruzan(fs); return n ? [`${n} ${n === 1 ? 'retorno cruza' : 'retornos cruzan'} de una imagen a otra y no se leen: agrégalos a mano.`] : []; };
 
 export interface Resultado { estado: 'coincide' | 'cambia' | 'nueva'; nombre: string; ruta: Ruta; archivos: string[]; diferencias: string[]; notas: string[] }
 
@@ -228,8 +260,13 @@ export function validar(fs: Fragmento[], rutas: Ruta[]): Resultado[] {
   for (const [i, a] of grupos.entries()) {
     if (a.contra || fin(a)) continue;
     const libres = grupos.filter((b) => b !== a && !b.contra && !b.dentro && b.sig !== a);
-    const con = a.fs[0].salida ? libres.filter((x) => x.fs[0].entrada) : [];
-    const b = con.find((x) => grupos.indexOf(x) > i) ?? (con.length === 1 ? con[0] : undefined) ?? (libres.filter(fin).length === 1 ? libres.find(fin) : undefined);
+    // primero la que tiene en su borde izquierdo lo mismo que cruza el borde derecho de `a` (si algo cruza: más que el riel)
+    const cruza = (g: (typeof grupos)[number]) => g.fs[0].der && g.fs[0].der !== '1·0' && g.fs[0].der !== '0·0';
+    // mismas verdes y azules ±1 (el ruido de un JPG puede partir una línea en dos)
+    const igual = (p = '', q = '') => { const [a1, v1] = p.split('·').map(Number), [a2, v2] = q.split('·').map(Number); return v1 === v2 && Math.abs(a1 - a2) <= 1; };
+    const misma = cruza(a) ? libres.filter((x) => igual(x.fs[0].izq, a.fs[0].der)) : [];
+    const con = a.fs[0].salidas?.length ? libres.filter((x) => x.fs[0].entradas?.length) : [];
+    const b = (misma.length === 1 ? misma[0] : undefined) ?? con.find((x) => grupos.indexOf(x) > i) ?? (con.length === 1 ? con[0] : undefined) ?? (libres.filter(fin).length === 1 ? libres.find(fin) : undefined);
     if (b) { a.sig = b; b.dentro = true; }
   }
   return grupos.filter((g) => !g.dentro).map(({ contra, fs: g, sig }) => {
@@ -239,7 +276,7 @@ export function validar(fs: Fragmento[], rutas: Ruta[]): Resultado[] {
       // de varias capturas iguales vale la que tuvo menos nombres dudosos
       const mejor = (xs: Fragmento[]) => [...xs].sort((p, q) => (p.dudas ?? 0) - (q.dudas ?? 0))[0];
       const ruta = juntar(cadena.map(mejor)), nombre = nombreDe(ruta);
-      const notas = est(ruta).at(-1) === 'STOCKIN' ? [] : ['No termina en STOCKIN: si la ruta sigue en otra imagen, súbelas juntas.'];
+      const notas = [...(est(ruta).at(-1) === 'STOCKIN' ? [] : ['No termina en STOCKIN: si la ruta sigue en otra imagen, súbelas juntas.']), ...(ambiguo(cadena.map(mejor)) ? [AMBIGUO] : []), ...notaVerdes(cadena.map(mejor))];
       return { estado: 'nueva' as const, nombre, ruta: { ...ruta, model: nombre }, archivos, diferencias: [], notas };
     }
     const orden = (f: Fragmento) => est(contra).indexOf(est(f.ruta).find((s) => est(contra).includes(s))!);
@@ -258,6 +295,7 @@ export function validar(fs: Fragmento[], rutas: Ruta[]): Resultado[] {
     }
     // al actualizar se conservan los retornos y saltos guardados que la imagen no muestra
     const ruta = { ...m, retornos: unir(m.retornos, contra.retornos), saltos: unir(m.saltos, contra.saltos) };
+    if (ambiguo(g)) n.push(AMBIGUO);
     return { estado: d.length ? 'cambia' as const : 'coincide' as const, nombre: contra.model, ruta, archivos, diferencias: d, notas: n };
   });
 }
