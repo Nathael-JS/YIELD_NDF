@@ -2,12 +2,13 @@
 // La conexión vive solo aquí (DATABASE_URL en Render), nunca en el navegador. Toda la API de datos exige sesión.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { brotliCompressSync, gzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { extname, join, normalize, resolve } from 'node:path';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, failed, hashPassword, HOURS, limited, newSecret, otpUri, sign, verify } from './auth.js';
-import { validate, validateEntregas, validateTarima, validateItems, validateCorte, validateFlujo, validateRuta } from './validate.js';
+import { validate, validateEntregas, validateTarima, validateItems, validateCorte, validateRuta } from './validate.js';
 
 const DIST = resolve('dist');
 const TYPES = { '.ico': 'image/x-icon', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json' };
@@ -71,6 +72,13 @@ alter table wip_cortes add column if not exists detalle jsonb not null default '
 alter table wip_cortes add column if not exists fin jsonb not null default '[]'::jsonb;
 -- 0.54: ruta de cada modelo (línea principal, reparaciones, retornos y saltos), como el diagrama de ruta del MES
 create table if not exists wip_rutas (modelo text primary key, ruta jsonb not null, usuario text not null, guardada timestamptz not null default now())`)
+  // la estructura de flujo (yield W48) y la ruta base viven en la base para todos: se siembran solo si la tabla está vacía
+  .then(async () => {
+    const semilla = (f) => JSON.parse(readFileSync(new URL(`./semilla/${f}`, import.meta.url), 'utf8'));
+    const f = semilla('flujo.json');
+    await db.query(`insert into wip_flujo (archivo, usuario, pasos) select $1, 'sistema', $2 where not exists (select 1 from wip_flujo)`, [f.archivo, JSON.stringify(f.pasos)]);
+    for (const r of semilla('rutas.json')) await db.query(`insert into wip_rutas (modelo, ruta, usuario) select $1, $2, 'sistema' where not exists (select 1 from wip_rutas)`, [r.model, JSON.stringify(r)]);
+  })
   // cuenta principal (super administrador) desde el entorno: ADMIN_USER (y ADMIN_PASSWORD si hay que crearla)
   .then(async () => {
     // si la cuenta ya existe (creada desde «Crear cuenta») se activa como administradora y conserva su contraseña
@@ -290,16 +298,10 @@ async function wip(req, res, me, url) {
     return json(res, 200, { guardada: true });
   }
   if (url.pathname === '/api/wip/flujo') {
-    if (req.method === 'GET') {
-      const { rows: [f] } = await db.query('select archivo, usuario, pasos, guardado_en from wip_flujo order by id desc limit 1');
-      return json(res, 200, f ?? { pasos: [] });
-    }
-    if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-    if (!me.admin) return json(res, 403, { error: 'Solo un administrador cambia la estructura de flujo' });
-    const v = validateFlujo(await body(req));
-    if (v.error) return json(res, 400, { error: v.error });
-    await db.query('insert into wip_flujo (archivo, usuario, pasos) values ($1, $2, $3)', [v.archivo, me.nombre, JSON.stringify(v.pasos)]);
-    return json(res, 200, { guardados: v.pasos.length });
+    // solo lectura: la estructura se siembra al arrancar (server/semilla/flujo.json) y no se vuelve a cargar
+    if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido' });
+    const { rows: [f] } = await db.query('select archivo, usuario, pasos, guardado_en from wip_flujo order by id desc limit 1');
+    return json(res, 200, f ?? { pasos: [] });
   }
   if (url.pathname !== '/api/wip/cortes') return json(res, 404, { error: 'No encontrado' });
   if (req.method === 'GET') {
@@ -573,7 +575,8 @@ const cache = new Map();
 async function servido(target) {
   if (cache.has(target)) return cache.get(target);
   const data = await readFile(target), texto = /\.(html|js|css|svg|json)$/.test(target) && data.length > 1024;
-  const f = { data, br: texto ? brotliCompressSync(data) : null };
+  // calidad 5: casi lo mismo que la 11 y en milisegundos (el núcleo del OCR pesa 4 MB y la 11 tardaría segundos)
+  const f = { data, br: texto ? brotliCompressSync(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }) : null };
   cache.set(target, f);
   return f;
 }

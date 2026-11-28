@@ -6,7 +6,7 @@ import { Badge, Button, KpiTile, Segmented } from '../../components/ui.tsx';
 import { BarChart, ParetoChart } from '../../components/charts.tsx';
 import { FlowMap, RouteMap, UnitIcon } from '../../components/flow.tsx';
 import { loadWipCorte, loadWipCortes, loadWipFlujo, loadWipRutas, type WipDetalle, type WipResumen, type WipRuta } from '../../lib/db.ts';
-import { armarRuta, mapaDe, RUTAS_BASE } from '../../lib/ruta.ts';
+import { mapaDe } from '../../lib/ruta.ts';
 import { agrupar, detalleWip, filtrar, flujoDe, local, lugarDe, nivel, readWip, semana, turno, urgente, type Dim, type Filtro, type Paso } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
@@ -89,16 +89,8 @@ export default function Dashboard() {
   const fin = useMemo(() => filtrar(d?.fin ?? [], pasos, { ...f, station: '' }).ps, [d, pasos, f]);
   // el corte anterior con el mismo filtro y solo los modelos de este corte (un WIP de una orden no se compara con el general);
   // por orden no se puede: el resumen guardado es por estación × modelo
-  // ruta del modelo en vista (elegido, o el único que queda con los filtros): la guardada o la base, más lo que enseñan
-  // la estructura de yield y todas las piezas del corte (sin filtrar, para aprender la ruta completa)
-  const ruta = useMemo(() => {
-    const ms = new Set(filtrado.ps.map((p) => p.model)), model = ms.size === 1 ? [...ms][0] : '';
-    if (!model || !d) return undefined;
-    const guardada = rutas.find((r) => r.model === model), base = RUTAS_BASE.find((r) => r.model === model);
-    const r = armarRuta(model, guardada ?? base, pasos.filter((p) => p.model === model).map((p) => p.station), d.piezas);
-    return { model, r, origen: guardada ? `guardada por ${guardada.usuario}` : base ? 'del diagrama de ruta del MES' : 'aprendida del WIP y la estructura de yield',
-      mapa: mapaDe(r, filtrado.ps, (s) => lugarDe(pasos, model, s)) };
-  }, [filtrado, d, pasos, rutas]);
+  // las rutas son generales: siempre completas (todas sus estaciones), con las piezas que dejan los filtros
+  const mapas = useMemo(() => rutas.map((r) => ({ r, mapa: mapaDe(r, filtrado.ps, (s) => lugarDe(pasos, '', s)) })), [rutas, filtrado, pasos]);
   const antes = useMemo(() => {
     if (!d?.antes || f.mo) return undefined;
     const modelos = new Set(d.piezas.map((p) => p.model));
@@ -114,7 +106,7 @@ export default function Dashboard() {
     </>
   );
   const { ps, opciones, activos } = filtrado, t = turno(d.corte), edad = (ms(local()) - ms(d.corte)) / 36e5;
-  const { stages, piezasDe } = flujoDe(pasos, ps), urg = ps.filter((p) => urgente(p.hours)), bloq = ps.filter((p) => p.blocked);
+  const { stages, piezasDe } = flujoDe(pasos, ps, d.piezas), urg = ps.filter((p) => urgente(p.hours)), bloq = ps.filter((p) => p.blocked);
   const prom = ps.length ? ps.reduce((a, p) => a + p.hours, 0) / ps.length : 0;
   return (
     <>
@@ -166,15 +158,17 @@ export default function Dashboard() {
       </section>
 
       <section className="yc-card yc-pad app-db-flow" aria-labelledby="flow-t">
-        <h2 id="flow-t" className="app-h3">Dónde están · por etapa {!pasos.length && <span className="app-muted">(sin estructura de flujo: cárgala en <Link to="/base">Base de datos</Link>)</span>}</h2>
-        <FlowMap stages={stages} onPick={(stage, board, station) => setVer({ titulo: `${station} · ${board || stage}`, ps: piezasDe(stage, board, station) })} />
-        {ruta ? (
-          <div className="app-db-route">
-            <h3 className="app-h3">Ruta de {ruta.model} <span className="app-muted">· {ruta.origen}</span></h3>
-            <RouteMap title={`Ruta de ${ruta.model}`} {...ruta.mapa} onPick={(s) => setVer({ titulo: `${s} · ${ruta.model}`, ps: ruta.mapa.piezasDe(s) })} />
-            <p className="app-muted app-db-route-leg"><span className="is-rail" /> línea principal <span className="is-back" /> regresa de reparación <span className="is-skip" /> salto de la línea · debajo, la reparación (R_) de cada estación</p>
+        <h2 id="flow-t" className="app-h3">Dónde están</h2>
+        {mapas.map(({ r, mapa }) => (
+          <div key={r.model} className="app-db-route">
+            <h3 className="app-h3">Ruta {r.model} <span className="app-muted">· {n(mapa.nodes.reduce((t, x) => t + x.n + (x.rep?.n ?? 0), 0))} piezas en la ruta</span></h3>
+            <RouteMap title={`Ruta ${r.model}`} {...mapa} onPick={(st) => setVer({ titulo: `${st} · ruta ${r.model}`, ps: mapa.piezasDe(st) })} />
           </div>
-        ) : <p className="app-muted">Elige un modelo en los filtros (o carga un WIP de una sola orden) para ver su ruta: la línea de estaciones, sus reparaciones y los retornos.</p>}
+        ))}
+        {mapas.length > 0 && <p className="app-muted app-db-route-leg"><span className="is-rail" /> línea principal <span className="is-back" /> regresa de reparación <span className="is-skip" /> salto de la línea · debajo, la reparación (R_) de cada estación · los filtros cambian los conteos, no la ruta</p>}
+        {!rutas.length && <p className="app-muted">Sin rutas de flujo: agrégalas desde la imagen del MES en <Link to="/base">Base de datos</Link>.</p>}
+        <h3 className="app-h3 app-db-tree-t">Por etapa y board {!pasos.length && <span className="app-muted">(sin estructura de flujo en la base)</span>}</h3>
+        <FlowMap stages={stages} onPick={(stage, board, station) => setVer({ titulo: `${station} · ${board || stage}`, ps: piezasDe(stage, board, station) })} />
       </section>
       <Graficos ps={ps} onVer={(titulo, xs) => setVer({ titulo, ps: xs })} />
       {ver && <Seriales titulo={ver.titulo} ps={ver.ps} onClose={() => setVer(undefined)} />}

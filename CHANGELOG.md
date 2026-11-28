@@ -8,6 +8,32 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.57.0] — 2026-11-28
+
+### Cambiado
+- **La estructura de flujo vive en la base y no se vuelve a cargar.**
+  - El servidor la siembra al arrancar si la base no la tiene (yield W48: 81 estaciones, 6 etapas), también en Render.
+  - Cada WIP se ubica con ella al cargarlo.
+  - Base de datos solo la muestra.
+- **Las rutas son generales (para todos los modelos) y viven en la base.**
+  - El servidor siembra la de SA029400 («Final Assy · SA029400»).
+  - El Dashboard dibuja **todas** las rutas, **siempre completas**: los filtros cambian los conteos, no las estaciones.
+  - El árbol también muestra todo el flujo aunque haya filtros.
+- **Árbol del flujo rediseñado** («Dónde están · por etapa y board»):
+  - cada etapa es un tronco con su total y cuántas estaciones tienen piezas;
+  - cada board, una rama con su conteo;
+  - cada estación, un chip con el ícono de semáforo que se acomoda a lo ancho.
+  - Se acaban la columna estirada y el scroll de lado.
+- Las bandas de etapa y board de una ruta ya no alternan con «Sin etapa»: una estación fuera de la estructura toma la de su vecina.
+
+### Agregado
+- **Nueva ruta desde la imagen del MES** (Base de datos → Rutas de flujo · WIP). Se sube la captura del diagrama (varias, en orden, si no cabe en una) y se lee en el navegador, sin mandarla a ningún lado.
+  - Cada caja de estación se lee con OCR. Lo que no coincide con una estación conocida (de la estructura o de las rutas) se ajusta a la más parecida.
+  - Las reparaciones (fila de abajo) van con su estación.
+  - Las líneas verdes diagonales se vuelven retornos.
+  - Con el diagrama de SA029400 lee las 21 estaciones, las 18 reparaciones y 6 de los 7 retornos. El que cruza de una imagen a otra y los saltos se agregan a mano en el texto antes de guardar.
+  - Las rutas también se pueden renombrar y quitar.
+
 ## [0.56.0] — 2026-11-27
 
 ### Agregado

@@ -87,7 +87,6 @@ export const loadWipCortes = () => call<{ cortes: WipCorte[] }>('/api/wip/cortes
 export const loadWipCorte = (id: number, detalle = false) => call<{ resumen: WipResumen; detalle?: WipDetalle; fin?: WipDetalle }>(`/api/wip/cortes?id=${id}${detalle ? '&detalle=1' : ''}`);
 export interface WipFlujo { pasos: Paso[]; archivo?: string; usuario?: string; guardado_en?: string }
 export const loadWipFlujo = () => call<WipFlujo>('/api/wip/flujo');
-export const saveWipFlujo = (archivo: string, pasos: Paso[]) => post<{ guardados: number }>('/api/wip/flujo', { archivo, pasos });
 
 /** Rutas por modelo guardadas por un administrador (src/lib/ruta.ts). */
 export type WipRuta = import('./ruta.ts').Ruta & { usuario?: string; guardada?: string };

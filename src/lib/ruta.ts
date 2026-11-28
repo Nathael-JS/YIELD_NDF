@@ -1,11 +1,11 @@
-// Ruta de un modelo, como el diagrama de ruta del MES: la línea principal de estaciones en orden, la reparación R_ de cada una
-// debajo, los retornos de una reparación a otra estación (líneas verdes) y los saltos de la línea (la curva azul).
+// Ruta de flujo general (para todos los modelos), como el diagrama de ruta del MES: la línea principal de estaciones en orden,
+// la reparación R_ de cada una debajo, los retornos de una reparación a otra estación (líneas verdes) y los saltos (la curva azul).
+// Viven en la base (wip_rutas, sembrada con server/semilla/rutas.json); se agregan desde la imagen del MES en Base de datos.
 import type { RouteBand, RouteNode, RouteStop } from '../components/flow.tsx';
 import { nivel, urgente } from './wip.ts';
 
-// Se arma con la ruta guardada (o la base de abajo), la estructura de yield y lo que enseña cada WIP (GROUP_NAME → WIP_GROUP).
-
 export interface Ruta {
+  /** Nombre de la ruta (en la base, columna `modelo`): «Final Assy · SA029400». */
   model: string;
   /** Línea principal, en orden; `rep`: tiene estación de reparación R_<estación>. */
   estaciones: { station: string; rep: boolean }[];
@@ -16,46 +16,9 @@ export interface Ruta {
 }
 
 export const esRep = (s: string) => s.startsWith('R_');
+const sumar = (xs: [string, string][], x: [string, string]) => { if (!xs.some(([a, b]) => a === x[0] && b === x[1])) xs.push(x); };
 /** Estación de la línea a la que pertenece: R_FT y HOLD-FT → FT. */
 export const base = (s: string) => s.replace(/^(R_|HOLD-)/, '');
-
-/** Mete `s` en la línea después de `antes` (o al final), sin repetir. */
-function meter(r: Ruta, s: string, antes?: string) {
-  if (r.estaciones.some((e) => e.station === s)) return;
-  const i = antes ? r.estaciones.findIndex((e) => e.station === antes) : -1;
-  r.estaciones.splice(i < 0 ? r.estaciones.length : i + 1, 0, { station: s, rep: false });
-}
-const sumar = (xs: [string, string][], x: [string, string]) => { if (!xs.some(([a, b]) => a === x[0] && b === x[1])) xs.push(x); };
-
-/** La ruta de un modelo: la guardada (o vacía), más las estaciones de la estructura de yield en su orden,
- * más lo que enseñan las piezas del WIP (estación anterior → estación actual). No cambia la guardada. */
-export function armarRuta(model: string, guardada: Ruta | undefined, yieldEstaciones: string[], piezas: { model: string; station: string; prev: string }[]) {
-  const r: Ruta = guardada
-    ? { model, estaciones: guardada.estaciones.map((e) => ({ ...e })), retornos: guardada.retornos.map(([a, b]) => [a, b]), saltos: guardada.saltos.map(([a, b]) => [a, b]) }
-    : { model, estaciones: [], retornos: [], saltos: [] };
-  yieldEstaciones.forEach((s, i) => meter(r, s, yieldEstaciones[i - 1]));
-  const mias = piezas.filter((p) => p.model === model);
-  // primero las estaciones nuevas (después de su anterior), luego las líneas: así el orden ya está completo
-  for (const p of mias) {
-    const s = base(p.station), prev = p.prev && base(p.prev);
-    meter(r, s, prev && r.estaciones.some((e) => e.station === prev) ? prev : undefined);
-  }
-  const at = (s: string) => r.estaciones.findIndex((e) => e.station === s);
-  // un hold (HOLD-FT) cuenta como su estación; una reparación se queda como R_
-  const norm = (s: string) => (esRep(s) ? s : base(s));
-  for (const p of mias) {
-    const st = norm(p.station), pv = p.prev && norm(p.prev);
-    if (esRep(st)) r.estaciones[at(base(st))].rep = true; // base(st) ya se metió arriba
-    if (!pv || pv === st) continue;
-    // la estación anterior puede no estar en la ruta (solo se meten las actuales): sin ella no hay línea que dibujar
-    if (at(base(pv)) < 0) continue;
-    if (esRep(pv) && !esRep(st)) {
-      if (base(pv) !== st) sumar(r.retornos, [pv, st]); // de la reparación a otra estación
-      r.estaciones[at(base(pv))].rep = true;
-    } else if (!esRep(pv) && !esRep(st) && at(st) > at(pv) + 1) sumar(r.saltos, [pv, st]);
-  }
-  return r;
-}
 
 /** Lo que dibuja `RouteMap`: cada estación con sus piezas (los holds HOLD-X cuentan en X) y su reparación,
  * las bandas de etapa y board (`lugar`, la misma ubicación de los filtros) y los retornos y saltos como índices. */
@@ -67,8 +30,11 @@ export function mapaDe<P extends { station: string; hours: number }>(r: Ruta, ps
     return { station, n: xs.length, tone: xs.length ? nivel(Math.max(...xs.map((p) => p.hours))) : 'idle', urgent: xs.filter((p) => urgente(p.hours)).length };
   };
   const nodes: RouteNode[] = r.estaciones.map((e) => ({ ...parada(e.station), ...(e.rep ? { rep: parada(`R_${e.station}`) } : {}) }));
-  const banda = (k: 'stage' | 'board') => r.estaciones.reduce<RouteBand[]>((bs, e, i) => {
-    const label = lugar(e.station)[k], ult = bs.at(-1);
+  // una estación fuera de la estructura («Sin etapa») toma la etapa y board de su vecina conocida (antes, o si no, después)
+  const conocido = r.estaciones.map((e) => lugar(e.station)), ok = (l: { stage: string }) => l.stage !== 'Sin etapa';
+  const lugares = conocido.map((l, i) => (ok(l) ? l : [...conocido.slice(0, i)].reverse().find(ok) ?? conocido.slice(i + 1).find(ok) ?? l));
+  const banda = (k: 'stage' | 'board') => r.estaciones.reduce<RouteBand[]>((bs, _e, i) => {
+    const label = lugares[i][k], ult = bs.at(-1);
     if (ult && ult.label === label) ult.to = i; else bs.push({ label, from: i, to: i });
     return bs;
   }, []);
@@ -119,35 +85,3 @@ export function textoARuta(model: string, texto: string): { ruta: Ruta; error: s
   if (!r.estaciones.length) errores.push('La ruta no tiene estaciones');
   return { ruta: r, error: errores.slice(0, 3).join(' · ') };
 }
-
-/** Ruta de SA029400 según el diagrama del MES (27 nov). Vale hasta que un administrador guarde otra en Base de datos. */
-export const RUTAS_BASE: Ruta[] = [textoARuta('SA029400', `
-ASSY_SA_SWB R
-ASSY_SA_MGMT R
-SYS_ASSY_AVI R
-SYS_ASSY_VI R
-J_TAG R
-ASSY_CHASSIS R
-ASSEMBLY_EJECT R
-FRONT_PANEL_VI R
-CURING_IN R
-CURING_OUT R
-WC_PRESSURE R
-WC_WATER_FILL R
-FT R
-FATP_VI R
-PRESSURE_TEST R
-PUT_STATIC_OUT
-PRESSURE_CHECK R
-LEAKAGE_CHECK R
-RELEASE_PRESSURE
-KANBAN_IN R
-STOCKIN
-R_ASSY_CHASSIS > ASSY_SA_SWB
-R_ASSY_CHASSIS > ASSY_SA_MGMT
-R_J_TAG > SYS_ASSY_VI
-R_FT > J_TAG
-R_FT > CURING_IN
-R_FATP_VI > FT
-R_LEAKAGE_CHECK > PRESSURE_TEST
-FATP_VI > KANBAN_IN`).ruta];

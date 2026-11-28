@@ -88,10 +88,17 @@ Sigue a [WIP.md](WIP.md) (W1–W7 terminados). Todo va a **un solo PR**, que se 
 - **`/map-design`:** el sistema de diseño ya existe (L2) y está documentado en el artifact; un `DESIGN.md` aparte lo duplicaría.
 - **`/figma-setup`:** el conector de Figma no conecta desde esta sesión. El diseño se trabaja con el sistema de diseño y capturas.
 
+## Fase 2b (0.57, 28 nov)
+
+- La estructura de flujo y las rutas viven en la base: se siembran al arrancar (`server/semilla/`). La estructura ya no se carga.
+- **Rutas generales,** para todos los modelos: el Dashboard dibuja todas, siempre completas; los filtros cambian los conteos, no la ruta.
+- **Nueva ruta desde la imagen del MES** (OCR en el navegador): estaciones, reparaciones y retornos. Los saltos y las líneas que cruzan de una imagen a otra se agregan a mano.
+- **Árbol del flujo rediseñado:** etapa → board → chips de estación.
+
 ## Pendientes de la fase 2
 
 - **Estación en dos boards en WIP · piezas:** queda en el grupo del modelo de su primera pieza, con todas sus piezas (los filtros sí las separan). Se arregla partiendo `stations()` por etapa · board si estorba.
-- **Rutas de otros modelos:** solo SA029400 tiene base (el diagrama del MES); las demás se aprenden del WIP y la estructura de yield y un administrador las puede corregir en Base de datos.
+- **Más rutas:** solo está la de SA029400; las demás se agregan desde su imagen del MES en Base de datos. El OCR no detecta los saltos (la curva azul).
 
 ## Pendientes que siguen de WIP.md
 

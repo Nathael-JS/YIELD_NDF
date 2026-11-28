@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, stations, urgente, detalleWip, flujoDe, readFlujo, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe } from './wip.ts';
+import { agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, stations, urgente, detalleWip, flujoDe, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe } from './wip.ts';
 import type { Rec } from './tcqs.ts';
 
 const H = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'TARGET_QTY', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'HOUR', 'ERROR_FLAG'];
@@ -78,18 +78,12 @@ test('resumenWip: por estación × modelo, bloqueadas y horas promedio/máxima, 
   ]);
 });
 
-test('readFlujo: encabezado en otro renglón, celdas vacías heredan stage/board/model; ubicar por modelo + estación', () => {
-  const H = ['', '', '', '']; // el primer renglón del CSV viene vacío
-  const rows = [['Proces Stage', 'Board Name', 'Model', 'Station', 'Input'], ['SMT/PCBA', 'SWB', 'M-1', 'SPI_B', 1], ['', '', '', 'AOI1_B', 1],
-    ['', 'MGMT', 'M-2', 'SPI_B', 0], ['', '', '', 'VI', 0], ['SWB SA', 'SWB SA', 'SA1', 'ASSY_VI', 3], ['', '', 'SA2', 'ASSY_VI', 1], ['', '', '', '', '']];
-  const { pasos, error } = readFlujo({ headers: H, rows });
-  assert.equal(error, '');
-  assert.deepEqual(pasos.map((p) => `${p.stage}|${p.board}|${p.model}|${p.station}`), [
-    'SMT/PCBA|SWB|M-1|SPI_B', 'SMT/PCBA|SWB|M-1|AOI1_B', 'SMT/PCBA|MGMT|M-2|SPI_B', 'SMT/PCBA|MGMT|M-2|VI', 'SWB SA|SWB SA|SA1|ASSY_VI', 'SWB SA|SWB SA|SA2|ASSY_VI']);
+test('ubicar: por modelo + estación; si el modelo no está, por la estación sola', () => {
+  const pasos = [{ stage: 'SMT/PCBA', board: 'SWB', model: 'M-1', station: 'SPI_B' }, { stage: 'SMT/PCBA', board: 'MGMT', model: 'M-2', station: 'VI' },
+    { stage: 'SWB SA', board: 'SWB SA', model: 'SA1', station: 'ASSY_VI' }, { stage: 'SWB SA', board: 'SWB SA', model: 'SA2', station: 'ASSY_VI' }];
   assert.equal(ubicar(pasos, 'SA2', 'ASSY_VI')?.model, 'SA2');
   assert.equal(ubicar(pasos, 'OTRO', 'VI')?.board, 'MGMT');
   assert.equal(ubicar(pasos, 'OTRO', 'NADA'), undefined);
-  assert.ok(readFlujo({ headers: ['a'], rows: [['b']] }).error);
 });
 
 test('turno y semana del corte: T1 07:00–15:00, T2 15:00–22:30, pendiente de 22:30 a 07:00; semana ISO', () => {
@@ -171,4 +165,12 @@ test('porHora: llegadas por estación en las últimas horas hasta el corte', asy
   assert.deepEqual(r.cols, ['2026-11-27 08', '2026-11-27 09', '2026-11-27 10']);
   assert.deepEqual(r.filas.get('FT')!.horas.map((h) => h.length), [0, 1, 2]);
   assert.deepEqual([r.filas.get('ICT')!.antes, r.filas.get('ICT')!.horas.flat().length], [2, 0]); // 07:59 y sin hora: antes; 11:00 queda fuera
+});
+
+test('flujoDe con todas: el flujo se ve completo con filtros (estaciones sin piezas en 0)', async () => {
+  const { flujoDe } = await import('./wip.ts');
+  const pasos = [{ stage: 'S', board: 'B', model: 'M', station: 'A' }];
+  const todas = [{ model: 'M', station: 'A', hours: 1 }, { model: 'M', station: 'EXTRA', hours: 1 }];
+  const r = flujoDe(pasos, todas.slice(0, 1), todas);
+  assert.deepEqual(r.stages[0].boards[0].stations.map((s) => [s.station, s.n]), [['A', 1], ['EXTRA', 0]]);
 });
