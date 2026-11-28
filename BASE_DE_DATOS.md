@@ -161,7 +161,8 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `yield_modelos` | Modelos de Juliet (BOM) |
 | `yield_comentarios` | Comentarios en las gráficas |
 | `wip_cortes` | Cada WIP cargado: el resumen por estación × modelo y las piezas en proceso (`detalle`) |
-| `wip_flujo` | Estructura de flujo (Process Stage → Board → Model → Station) del reporte de yield; vale la más reciente |
+| `wip_flujo` | Estructura de flujo (Process Stage → Board → Model → Station) del reporte de yield W48. Se **siembra sola** al arrancar si está vacía (`server/semilla/flujo.json`) y no se vuelve a cargar |
+| `wip_rutas` | Rutas de flujo generales (línea, reparaciones, retornos y saltos). Se siembra con la de SA029400 si está vacía (`server/semilla/rutas.json`); un administrador agrega más desde la imagen del MES |
 | `pallet_cargas` | Cada SFC de embarque cargado (sin precios) |
 | `pallet_tarimas` | Tarimas, con la fecha en que se imprimió la etiqueta |
 | `pallet_items` | Un registro por DN, con sus piezas (sin precios) |
@@ -209,7 +210,7 @@ pg_restore --clean --no-owner -d "$DATABASE_URL" yield-AAAA-MM-DD.dump
 **Opción A: vaciar los datos y conservar las cuentas.** Es la recomendada para volver a probar. Primero saca un respaldo (paso 9); después:
 
 ```bash
-psql "$DATABASE_URL" -c "truncate yield_resumen, yield_cargas, yield_respaldos, yield_modelos, yield_comentarios, wip_cortes, wip_flujo, pallet_cargas, pallet_tarimas, pallet_items restart identity"
+psql "$DATABASE_URL" -c "truncate yield_resumen, yield_cargas, yield_respaldos, yield_modelos, yield_comentarios, wip_cortes, pallet_cargas, pallet_tarimas, pallet_items restart identity"
 ```
 
 **Opción B: borrar la base completa.** Se pierde todo, incluidas las cuentas y el MFA:
@@ -218,7 +219,7 @@ psql "$DATABASE_URL" -c "truncate yield_resumen, yield_cargas, yield_respaldos, 
 sudo -u postgres psql -c "drop database yield" -c "create database yield owner yield_app"
 ```
 
-Al arrancar, la app vuelve a crear las tablas y la cuenta principal (paso 5).
+Al arrancar, la app vuelve a crear las tablas, la cuenta principal (paso 5), la estructura de flujo y la ruta base.
 
 **Pruebas:** `npm test` no toca la base; usa datos inventados. Para probar la app completa en local, usa **otra** base (por ejemplo `yield_pruebas`) y bórrala al terminar. Nunca dejes en ella datos reales de producción.
 
@@ -229,7 +230,7 @@ Al arrancar, la app vuelve a crear las tablas y la cuenta principal (paso 5).
 | La app responde | `curl -s http://localhost:3000/api/salud` | `{"servidor":true,"base":true,…}` |
 | Tablas, columnas, índice y cuentas | `DATABASE_URL=… npm run check` | todo `OK` (es **solo lectura**; sale con código 1 si algo falla) |
 | La API pide sesión | `npm run check -- --api https://<servicio>.onrender.com` | `/api/salud` abierto, lo demás 401, y los rechazos 405 y 415 |
-| Tablas creadas | `psql "$DATABASE_URL" -c "\dt"` | las 11 tablas |
+| Tablas creadas | `psql "$DATABASE_URL" -c "\dt"` | las 12 tablas |
 | Los datos se guardan | cargar un WIP, reiniciar el servidor y abrir el Dashboard | el corte sigue ahí |
 
 En Render: *Shell* del servicio → `npm run check` (ya tiene `DATABASE_URL`).

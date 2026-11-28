@@ -107,17 +107,6 @@ export function validateCorte(b) {
   return { archivo: b.archivo.trim(), corte: b.corte, piezas: b.piezas, terminadas: b.terminadas, resumen, detalle, fin: terminadas };
 }
 
-// WIP: estructura de flujo; solo esas cuatro columnas, en orden.
-export function validateFlujo(b) {
-  if (!b || !corto(b.archivo, 300) || !b.archivo.trim()) return { error: 'Nombre de archivo inválido' };
-  if (!Array.isArray(b.pasos) || !b.pasos.length || b.pasos.length > 2000) return { error: 'Entre 1 y 2000 estaciones' };
-  const pasos = [];
-  for (const p of b.pasos) {
-    if (!p || !['stage', 'board', 'model', 'station'].every((k) => corto(p[k], 80)) || !p.station.trim() || !p.stage.trim()) return { error: 'Estación inválida en la estructura' };
-    pasos.push({ stage: p.stage, board: p.board, model: p.model, station: p.station });
-  }
-  return { archivo: b.archivo.trim(), pasos };
-}
 
 // WIP: ruta de un modelo (src/lib/ruta.ts): estaciones en orden, retornos de reparación y saltos; solo nombres de estación.
 const ESTACION = /^[A-Za-z0-9_.\-/]{1,80}$/;

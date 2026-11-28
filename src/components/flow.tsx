@@ -1,5 +1,5 @@
 // Flujo de unidades para piso (sistema de diseño): UnitIcon (ícono de producto con el color del tiempo en la estación, late si hay urgentes)
-// y FlowMap (Process Stage → Board → estaciones en el orden de la ruta, con UnitIcon y su conteo). Estilos en yc.css («Flujo de unidades»).
+// y FlowMap (árbol Process Stage → Board → estaciones en el orden de la ruta, con UnitIcon y su conteo). Estilos en yc.css («Flujo de unidades»).
 
 /** ok < 2 h · warn < 20 h · bad ≥ 20 h · idle sin piezas. */
 export type UnitTone = 'ok' | 'warn' | 'bad' | 'idle';
@@ -22,31 +22,40 @@ export interface FlowStation { station: string; n: number; tone: UnitTone; urgen
 export interface FlowBoard { board: string; stations: FlowStation[] }
 export interface FlowStage { stage: string; boards: FlowBoard[] }
 
-/** Columnas por etapa; en cada una, una tarjeta por board con sus estaciones en orden. Las estaciones sin piezas se ven tenues. */
+/** Árbol del flujo: cada etapa es un tronco (número, nombre, estaciones con piezas y total); cada board, una rama con su conteo;
+ * cada estación, un chip con su `UnitIcon` que se acomoda a lo ancho. Las estaciones sin piezas se ven tenues: se ve todo el flujo. */
 export function FlowMap({ stages, onPick }: { stages: FlowStage[]; onPick?: (stage: string, board: string, station: string) => void }) {
+  const suma = (xs: FlowStation[]) => xs.reduce((a, x) => a + x.n, 0);
   return (
-    <div className="yc-flow" role="list" aria-label="Flujo de unidades por etapa">
+    <ol className="yc-tree" aria-label="Flujo de unidades por etapa">
       {stages.map((s, i) => {
-        const total = s.boards.reduce((a, b) => a + b.stations.reduce((x, y) => x + y.n, 0), 0);
+        const todas = s.boards.flatMap((b) => b.stations), total = suma(todas);
         return (
-          <section key={s.stage} className="yc-flow-stage" role="listitem" aria-label={`${s.stage}: ${total} piezas`}>
-            <header><span className="yc-flow-step">{i + 1}</span><h3>{s.stage}</h3><b>{total.toLocaleString('es-MX')}</b></header>
-            {s.boards.map((b) => (
-              <div key={b.board} className="yc-flow-board">
-                <p>{b.board || '—'}</p>
-                <ol>{b.stations.map((st) => (
-                  <li key={st.station} className={st.n ? '' : 'is-empty'}>
-                    <UnitIcon tone={st.n ? st.tone : 'idle'} n={st.n} urgent={st.urgent > 0}
-                      label={`${st.station}: ${st.n} piezas${st.urgent ? `, ${st.urgent} urgentes` : ''}`} onClick={st.n && onPick ? () => onPick(s.stage, b.board, st.station) : undefined} />
-                    <span className="yc-flow-name">{st.station}</span>
-                  </li>
-                ))}</ol>
-              </div>
-            ))}
-          </section>
+          <li key={s.stage} className={`yc-tree-stage${total ? '' : ' is-empty'}`} aria-label={`${s.stage}: ${total} piezas`}>
+            <header>
+              <span className="yc-flow-step">{i + 1}</span><h3>{s.stage}</h3>
+              <span className="yc-tree-meta">{todas.filter((x) => x.n).length} de {todas.length} estaciones con piezas</span>
+              <b>{total.toLocaleString('es-MX')}</b>
+            </header>
+            <ul className="yc-tree-boards">
+              {s.boards.map((b) => (
+                <li key={b.board} className="yc-tree-board">
+                  <span className="yc-tree-bname">{b.board || '—'}<small>{suma(b.stations).toLocaleString('es-MX')}</small></span>
+                  <ol className="yc-tree-st">{b.stations.map((st) => (
+                    <li key={st.station} className={st.n ? '' : 'is-empty'}>
+                      <UnitIcon tone={st.n ? st.tone : 'idle'} n={st.n} urgent={st.urgent > 0}
+                        label={`${st.station}: ${st.n} piezas${st.urgent ? `, ${st.urgent} urgentes` : ''}${st.n && onPick ? '. Ver seriales' : ''}`}
+                        onClick={st.n && onPick ? () => onPick(s.stage, b.board, st.station) : undefined} />
+                      <span className="yc-flow-name">{st.station}</span>
+                    </li>
+                  ))}</ol>
+                </li>
+              ))}
+            </ul>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }
 
