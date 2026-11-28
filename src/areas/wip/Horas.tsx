@@ -1,10 +1,9 @@
 // Hora por hora del WIP: por estación (en el orden del flujo: etapa → board → ruta), cuántas piezas llegaron en cada una de las
 // últimas horas y siguen ahí, sacado de la hora de llegada (IN_STATION_TIME) del último corte. Arriba, el total en proceso de los
 // cortes guardados en esas horas. Un clic en una celda abre sus seriales.
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Segmented } from '../../components/ui.tsx';
-import { loadWipCortes, type WipCorte } from '../../lib/db.ts';
 import { filtrar, flujoDe, porHora, type Filtro } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useDatos } from './Dashboard.tsx';
@@ -13,10 +12,8 @@ import { FILTRO0, Filtros, n, QuitarFiltros, Seriales } from './wipParts.tsx';
 const HORAS = [{ value: '8', label: '8 h' }, { value: '12', label: '12 h' }, { value: '24', label: '24 h' }];
 
 export default function Horas() {
-  const { d, pasos, fallo } = useDatos();
+  const { d, pasos, fallo, cortes } = useDatos(); // el listado de cortes ya lo pidió useDatos
   const [f, setF] = useState<Filtro>(FILTRO0), [horas, setHoras] = useState(12), [ver, setVer] = useState<{ titulo: string; ps: NonNullable<typeof d>['piezas'] }>();
-  const [cortes, setCortes] = useState<WipCorte[]>([]);
-  useEffect(() => { loadWipCortes().then(setCortes, () => {}); }, []);
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   if (d === undefined) return <><PageHead title="Hora por hora · WIP" /><p className="app-muted">Cargando el último corte…</p></>;
   if (!d) return (

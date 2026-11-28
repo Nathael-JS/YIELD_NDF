@@ -356,3 +356,8 @@ button.yc-unit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .yc-route-stop .yc-unit.is-idle { background: var(--surface-000); }
 .yc-route-name { position: absolute; left: 4px; right: 4px; background: var(--surface-000); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font: 500 11px var(--font-mono); }
 .yc-route-name.is-rep, .yc-route-track li.is-empty .yc-route-name { color: var(--ink-muted); }
+/* RouteMap: «Dónde se acumula» (las 3 paradas con más piezas) encima de la ruta */
+.yc-route-wrap { display: grid; gap: var(--space-2); min-width: 0; }
+.yc-route-hot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; font-size: 12px; color: var(--ink-muted); }
+.yc-route-hot button { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 2px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface-100); color: var(--ink); font: 500 12px var(--font-mono); cursor: pointer; }
+.yc-route-hot button:hover { border-color: var(--line-strong); }

@@ -86,10 +86,17 @@ export const loadWipCortes = () => call<{ cortes: WipCorte[] }>('/api/wip/cortes
 /** `detalle`: también las piezas con sus seriales (solo el Dashboard las usa). */
 export const loadWipCorte = (id: number, detalle = false) => call<{ resumen: WipResumen; detalle?: WipDetalle; fin?: WipDetalle }>(`/api/wip/cortes?id=${id}${detalle ? '&detalle=1' : ''}`);
 export interface WipFlujo { pasos: Paso[]; archivo?: string; usuario?: string; guardado_en?: string }
-export const loadWipFlujo = () => call<WipFlujo>('/api/wip/flujo');
+/** Una petición por sesión: Dashboard, WIP, Hora por hora y Base de datos piden lo mismo; si falla, se vuelve a pedir la próxima vez. */
+const una = <T>(f: () => Promise<T>) => {
+  let p: Promise<T> | undefined;
+  const get = () => (p ??= f().catch((e) => { p = undefined; throw e; }));
+  return Object.assign(get, { olvidar: () => { p = undefined; } });
+};
+/** La estructura no cambia (se siembra en el servidor). */
+export const loadWipFlujo = una(() => call<WipFlujo>('/api/wip/flujo'));
 
-/** Rutas por modelo guardadas por un administrador (src/lib/ruta.ts). */
+/** Rutas de flujo generales (src/lib/ruta.ts); `model` es su nombre. */
 export type WipRuta = import('./ruta.ts').Ruta & { usuario?: string; guardada?: string };
-export const loadWipRutas = () => call<WipRuta[]>('/api/wip/rutas');
-/** Sin estaciones borra la guardada del modelo. */
-export const saveWipRuta = (r: import('./ruta.ts').Ruta) => post<{ guardada?: boolean; borrada?: boolean }>('/api/wip/rutas', r);
+export const loadWipRutas = una(() => call<WipRuta[]>('/api/wip/rutas'));
+/** Sin estaciones borra la ruta con ese nombre. */
+export const saveWipRuta = (r: import('./ruta.ts').Ruta) => post<{ guardada?: boolean; borrada?: boolean }>('/api/wip/rutas', r).finally(loadWipRutas.olvidar);
