@@ -38,7 +38,8 @@ function WipView() {
   const [vista, setVista] = useState<'estacion' | 'orden'>('estacion'), [tl, setTl] = useState(true), [lista, setLista] = useState<Lista>('linea');
   const [open, setOpen] = useState<string>(), [ver, setVer] = useState<{ titulo: string; ps: Pieza[] }>();
   const [ultimo, setUltimo] = useState<string>(); // último corte guardado en la base: si el archivo es anterior, son datos antiguos
-  useEffect(() => { loadWipCortes().then((cs) => setUltimo(cs[0]?.corte), () => {}); }, []);
+  const usuario = useApp((s) => s.cuenta.usuario);
+  useEffect(() => { loadWipCortes().then((cs) => setUltimo(cs.find((c) => !usuario || c.dueno === usuario)?.corte), () => {}); }, [usuario]);
 
   const all = useMemo(() => (read && !read.missing.length ? mine(read.piezas) : []), [read, mine]);
   const filtrado = useMemo(() => filtrar(all, pasos, f), [all, pasos, f]);

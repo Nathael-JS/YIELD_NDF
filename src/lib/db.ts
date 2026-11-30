@@ -23,7 +23,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 const post = <T>(path: string, data: unknown) => call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
 
-export interface Sesion { nombre: string; sesion: string; admin: boolean; principal: boolean; mfa: boolean; debeCambiar: boolean; mfaPendiente: boolean }
+export interface Sesion { nombre: string; usuario: string; sesion: string; admin: boolean; principal: boolean; mfa: boolean; debeCambiar: boolean; mfaPendiente: boolean }
 /** Con MFA activo, el primer paso devuelve un ticket de 5 min para el código. */
 export const apiLogin = (usuario: string, clave: string) => post<Sesion | { paso: 'codigo'; ticket: string }>('/api/login', { usuario, clave });
 export const apiCodigo = (ticket: string, codigo: string) => post<Sesion>('/api/login/codigo', { ticket, codigo });
@@ -74,7 +74,7 @@ export const loadItems = () => call<{ items: Omit<Item, 'price'>[] }>('/api/pall
 export const saveItems = (items: Item[]) => post<{ guardados: number }>('/api/pallets/items', { items: items.map(({ price: _, ...x }) => x) });
 
 // ── WIP ──
-export interface WipCorte { id: number; archivo: string; usuario: string; corte: string; piezas: number; terminadas: number; subida: string; bloqueadas: number }
+export interface WipCorte { id: number; archivo: string; usuario: string; dueno: string; corte: string; piezas: number; terminadas: number; subida: string; bloqueadas: number }
 export type WipResumen = { estacion: string; modelo: string; piezas: number; bloqueadas: number; horas: number; max: number }[];
 /** Piezas en proceso del corte (desde 0.45; los cortes anteriores vienen vacíos). */
 export type WipDetalle = { serial: string; model: string; mo: string; station: string; prev: string; at: string; hours: number; blocked: boolean }[];
@@ -104,7 +104,7 @@ export const saveWipRuta = (r: import('./ruta.ts').Ruta) => post<{ guardada?: bo
 /** HxH: movimientos entre cortes guardados (server/hxh.js), por hora («2026-11-30 08»), estación de salida y de llegada y modelo.
  * desde '' = entró al WIP; hacia '' = salió (empaque o fuera del reporte). */
 export type WipMov = { desde: string; hacia: string; modelo: string; hora: string; n: number };
-export const loadWipHxh = (desde: string, hasta: string) => call<{ movimientos: WipMov[] }>(`/api/wip/hxh?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}`).then((b) => b.movimientos);
+export const loadWipHxh = (desde: string, hasta: string, dueno?: string) => call<{ movimientos: WipMov[] }>(`/api/wip/hxh?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}${dueno !== undefined ? `&dueno=${encodeURIComponent(dueno)}` : ''}`).then((b) => b.movimientos);
 
 // ── Acceso compartido (0.61): cada quien ve lo suyo y lo que le compartieron ──
 export interface Acceso { dueno: string; lector: string; estado: 'pedido' | 'dado'; creado: string }

@@ -39,7 +39,7 @@ export default function Horas() {
       .then((xs) => vivo && setRes(new Map(xs)), () => {});
     return () => { vivo = false; };
   }, [enVentana]);
-  useEffect(() => { let vivo = true; setMovs([]); if (d) loadWipHxh(cols[0], cols.at(-1)!).then((m) => vivo && setMovs(m), () => {}); return () => { vivo = false; }; }, [d, cols.join()]);
+  useEffect(() => { let vivo = true; setMovs([]); if (d) loadWipHxh(cols[0], cols.at(-1)!, d.dueno).then((m) => vivo && setMovs(m), () => {}); return () => { vivo = false; }; }, [d, cols.join()]);
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   // HxH: por etapa · board · estación y hora, cuántas piezas entraron y salieron (con los mismos filtros, sin orden)
   const mov = useMemo(() => {

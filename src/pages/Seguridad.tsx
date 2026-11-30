@@ -71,7 +71,7 @@ export default function Seguridad() {
           </div>
         )}
       </section>
-      <Accesos />
+      {!cuenta.debeCambiar && !cuenta.mfaPendiente && <Accesos />}
     </>
   );
 }

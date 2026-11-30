@@ -8,6 +8,28 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.61.0] — 2026-11-30
+
+### Agregado
+- **Cada quien ve sus archivos:** los WIP y el Yield tienen dueño, la cuenta que los cargó. Un usuario ve lo suyo y lo que le compartieron; un administrador ve todo. Lo que ya existía se asigna por el nombre de quien lo cargó.
+- **Acceso compartido:** en Seguridad se pide ver los archivos de otra cuenta y en Cuentas un administrador lo aprueba, lo da o lo quita.
+- **Filtros de varios valores con buscador** en todo WIP (etapa, board, modelo, orden y estación): se marcan varios, se busca dentro de la lista y se pueden pegar varios valores separados por coma o espacio.
+- **Pantalla completa** en la tabla de Hora por hora, en Gráficos y en «Por etapa y board» del Dashboard.
+- **Recordatorio de carga del WIP:** dentro del turno, un aviso temporal si tu último WIP tiene más de 60 min. Un administrador ve el cronómetro junto a la campana y cambia los minutos o lo apaga en Base de datos.
+- **Avisos y vaciado:** un administrador avisa a todos de un vaciado con fecha (la campana brilla y pide respaldar) y después vacía lo viejo: deja el último corte WIP de cada usuario y todo el resumen de Yield.
+- **Vaciar notificaciones** en el panel de la campana.
+- **Comentarios** en el menú superior: feedback, recomendaciones y fallos, con hasta 3 imágenes o Excel de 2 MB.
+- Sistema de diseño: `MultiSelect`, `Ampliable` y `useCuenta`.
+
+### Cambiado
+- Ícono del Dashboard: medidor.
+- Animaciones: el avance de Hora por hora y el total del pastel cuentan hasta su valor, las filas entran escalonadas, los movimientos destellan y la rebanada señalada se ensancha (sin animación con «reducir movimiento»).
+- Hora por hora, el Dashboard y WIP · piezas siguen la serie de un solo dueño: con acceso compartido o como administrador, no mezclan los cortes de dos cuentas.
+
+### Seguridad
+- Los respaldos de Yield solo los ve y restaura quien los hizo (o un administrador), y solo se respalda una carga que se puede ver.
+- Tope de comentarios por cuenta: 20 al día y 30 MB de adjuntos. Los adjuntos se revisan por sus primeros bytes y se sirven aislados (las imágenes se ven; lo demás se descarga).
+
 ## [0.60.0] — 2026-11-30
 
 ### Agregado

@@ -2,6 +2,8 @@
 
 Sigue a [WIP2.md](WIP2.md) y [HxH.md](HxH.md). Todo va a **un solo PR**.
 
+> **Avance:** U1–U8 terminados (0.61.0). `/code-review`: 5 hallazgos, los 5 corregidos.
+
 ## Decisiones (con el usuario)
 
 - **Ícono del Dashboard:** medidor (arco con aguja).

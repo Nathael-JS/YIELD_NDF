@@ -81,7 +81,7 @@ export default function Login() {
             if (mode === 'code' && status === 401 && String((e as Error).message).startsWith('Vuelve')) setTicket(undefined);
             // sin servidor (sitio estático, sin base o sin conexión) la cuenta de prueba entra en modo local, sin Neon
             if (mode !== 'code' && (status === 0 || status === 503) && u === DEMO.user && p === DEMO.password)
-              return login({ nombre: DEMO.name, sesion: 'local', admin: false, principal: false, mfa: false, debeCambiar: false, mfaPendiente: false });
+              return login({ nombre: DEMO.name, usuario: DEMO.user, sesion: 'local', admin: false, principal: false, mfa: false, debeCambiar: false, mfaPendiente: false });
             setError(e instanceof Error ? e.message : 'No se pudo conectar con el servidor');
           }
         }}
