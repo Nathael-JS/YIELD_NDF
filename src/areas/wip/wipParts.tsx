@@ -1,6 +1,6 @@
 // Piezas del WIP que comparten la página y el reporte HTML (sin Motion: el HTML se dibuja sin JavaScript).
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Badge, Button, KpiTile, Select } from '../../components/ui.tsx';
+import { Badge, Button, KpiTile, Segmented, Select } from '../../components/ui.tsx';
 import { loadWipFlujo } from '../../lib/db.ts';
 import { modelKey, pctText } from '../../lib/tcqs.ts';
 import { CAMPOS, estadoOf, FILTRO0, nivel, readWip, urgente, type Estado, type Filtro, type ordenes, type Paso, type Pieza, type stations } from '../../lib/wip.ts';
@@ -175,5 +175,13 @@ export function Filtros({ f, set, opciones, conFlujo }: { f: Filtro; set: (f: Fi
     </>
   );
 }
-export const QuitarFiltros = ({ n: k, onClick }: { n: number; onClick: () => void }) => (k > 0 ? <Button variant="quiet" className="app-wip-clear" onClick={onClick}>Quitar filtros ({k})</Button> : null);
+/** Reparación (R_, REPAIR, bonpile) y hold (HOLD-) van en su propio apartado, fuera de la lista de la línea. */
+export type Lista = 'linea' | 'aparte';
+const aparte = (p: { station: string }) => estadoOf(p.station) !== 'Línea';
+export const deLista = <P extends { station: string }>(ps: P[], v: Lista) => ps.filter((p) => aparte(p) === (v === 'aparte'));
+export function Apartado({ v, set, ps }: { v: Lista; set: (v: Lista) => void; ps: { station: string }[] }) {
+  const k = ps.filter(aparte).length;
+  return <Segmented label="Lista" value={v} onChange={set} options={[{ value: 'linea', label: `En línea (${n(ps.length - k)})` }, { value: 'aparte', label: `Reparación y hold (${n(k)})` }]} />;
+}
+export const QuitarFiltros =({ n: k, onClick }: { n: number; onClick: () => void }) => (k > 0 ? <Button variant="quiet" className="app-wip-clear" onClick={onClick}>Quitar filtros ({k})</Button> : null);
 export { FILTRO0 };

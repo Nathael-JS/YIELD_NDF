@@ -80,8 +80,8 @@ export type WipResumen = { estacion: string; modelo: string; piezas: number; blo
 export type WipDetalle = { serial: string; model: string; mo: string; station: string; prev: string; at: string; hours: number; blocked: boolean }[];
 /** Guarda un corte; `repetido` = ese archivo con ese corte ya estaba. */
 /** Tope de piezas por corte entre en proceso y terminadas (server/validate.js, por los 5 MB del cuerpo). */
-export const MAX_PIEZAS_CORTE = 25000;
-export const saveWipCorte = (c: { archivo: string; corte: string; piezas: number; terminadas: number; resumen: WipResumen; detalle: WipDetalle; fin: WipDetalle }) => post<{ id: number | null; repetido: boolean }>('/api/wip/cortes', c);
+export const MAX_PIEZAS_CORTE = 50000;
+export const saveWipCorte = (c: { archivo: string; corte: string; piezas: number; terminadas: number; resumen: WipResumen; detalle: WipDetalle; fin: WipDetalle }) => post<{ id: number | null; repetido: boolean; movimientos?: number | null; antiguo?: string }>('/api/wip/cortes', c);
 export const loadWipCortes = () => call<{ cortes: WipCorte[] }>('/api/wip/cortes').then((b) => b.cortes);
 /** `detalle`: también las piezas con sus seriales (solo el Dashboard las usa). */
 export const loadWipCorte = (id: number, detalle = false) => call<{ resumen: WipResumen; detalle?: WipDetalle; fin?: WipDetalle }>(`/api/wip/cortes?id=${id}${detalle ? '&detalle=1' : ''}`);
@@ -101,3 +101,7 @@ export type WipRuta = import('./ruta.ts').Ruta & { usuario?: string; guardada?: 
 export const loadWipRutas = una(() => call<WipRuta[]>('/api/wip/rutas'), 10 * 60e3);
 /** Sin estaciones borra la ruta con ese nombre. */
 export const saveWipRuta = (r: import('./ruta.ts').Ruta) => post<{ guardada?: boolean; borrada?: boolean }>('/api/wip/rutas', r).finally(loadWipRutas.olvidar);
+/** HxH: movimientos entre cortes guardados (server/hxh.js), por hora («2026-11-30 08»), estación de salida y de llegada y modelo.
+ * desde '' = entró al WIP; hacia '' = salió (empaque o fuera del reporte). */
+export type WipMov = { desde: string; hacia: string; modelo: string; hora: string; n: number };
+export const loadWipHxh = (desde: string, hasta: string) => call<{ movimientos: WipMov[] }>(`/api/wip/hxh?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}`).then((b) => b.movimientos);

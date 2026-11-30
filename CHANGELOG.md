@@ -8,6 +8,21 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.60.0] — 2026-11-30
+
+### Agregado
+- **HxH (hora por hora con movimientos):** tabla `wip_hxh`. Al guardar un WIP, el servidor compara con el corte anterior y guarda solo los seriales que cambiaron de estación, entraron o salieron. Con los dos WIP total del 30/11: 825 filas en lugar de 23 mil. Ver [HxH.md](HxH.md).
+- **Gráficos del WIP como módulo propio** (`/wip/graficos`, en el menú): las mismas dimensiones y filtros, ahora con un **pastel** (las 5 mayores y «Otros»). Un carrusel cambia solo entre barras, pastel y datos, con un anillo contador y pausa.
+- **Datos antiguos y desfasados:** un WIP más viejo que el último corte guardado se marca como datos antiguos (Carga, WIP · piezas y un botón en el Dashboard); en Hora por hora, los cortes cargados fuera de orden quedan ocultos y se muestran solo si se confirma, con ⚠ y aviso.
+- **Reparación y hold aparte** en WIP · piezas y en el Dashboard: un selector «En línea / Reparación y hold» las saca de la lista normal.
+- Sistema de diseño (v49): `PieChart` y `ChartCarousel` con `auto` (anillo contador, pausa, se detiene con el puntero o el foco y empieza en pausa con «reducir movimiento»).
+
+### Cambiado
+- **Hora por hora:** por turno (T1 07:00–15:00, T2 15:00–22:30) o 8, 12 o 24 h. Ahora es un listado por etapa → board (grupos plegables) → estación, con dos vistas: avance entre cortes y llegadas. Arriba, solo el último corte y el avance total de la ventana. «Quitar filtros» regresa todo.
+- **Menos datos en la base:** las piezas con serial se guardan solo del último corte; las de los anteriores se vacían (su resumen se queda).
+- Tope por corte: 50,000 piezas entre en proceso y terminadas, y 12 MB por carga en `/api/wip/cortes`. Un WIP total ya traía 23,700.
+- El Dashboard ya no trae los gráficos; tiene un botón a «Gráficos».
+
 ## [0.59.0] — 2026-11-28
 
 ### Agregado

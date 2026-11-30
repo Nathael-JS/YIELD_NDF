@@ -1,20 +1,64 @@
-// Hora por hora del WIP: por estación (en el orden del flujo: etapa → board → ruta), cuántas piezas llegaron en cada una de las
-// últimas horas y siguen ahí, sacado de la hora de llegada (IN_STATION_TIME) del último corte. Arriba, el total en proceso de los
-// cortes guardados en esas horas. Un clic en una celda abre sus seriales.
-import { Fragment, useMemo, useState } from 'react';
+// Hora por hora del WIP, por turno (T1 07:00–15:00, T2 15:00–22:30) o las últimas 8, 12 o 24 horas. Un listado por etapa → board →
+// estación (no la ruta), con dos lecturas:
+// - Avance entre cortes: por hora, las piezas de cada estación en el último corte guardado en esa hora y cuánto cambió contra el anterior
+//   (FT 15 → 10: −5; las que salieron aparecen en la siguiente). Sale del resumen de cada corte (estación × modelo), sin seriales.
+// - Llegadas: del último corte, cuántas llegaron en cada hora (IN_STATION_TIME) y siguen ahí; un clic abre sus seriales.
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Segmented } from '../../components/ui.tsx';
-import { filtrar, flujoDe, porHora, type Filtro } from '../../lib/wip.ts';
+import { Badge, Button, Segmented } from '../../components/ui.tsx';
+import { loadWipCorte, loadWipHxh, type WipMov, type WipResumen } from '../../lib/db.ts';
+import { avance, desfasados, filtrar, flujoDe, lugarDe, porHora, turno, ventanaHoras, type Filtro, type VentanaHoras } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
-import { useDatos } from './Dashboard.tsx';
+import { useDatos, type P } from './Dashboard.tsx';
 import { FILTRO0, Filtros, n, QuitarFiltros, Seriales } from './wipParts.tsx';
 
-const HORAS = [{ value: '8', label: '8 h' }, { value: '12', label: '12 h' }, { value: '24', label: '24 h' }];
+const VENTANAS: { value: VentanaHoras; label: string }[] = [{ value: 'T1', label: 'Turno 1 · 7–15' }, { value: 'T2', label: 'Turno 2 · 15–22:30' }, { value: '8', label: '8 h' }, { value: '12', label: '12 h' }, { value: '24', label: '24 h' }];
+const VER = [{ value: 'avance' as const, label: 'Avance entre cortes' }, { value: 'llegadas' as const, label: 'Llegadas' }];
+const resumenes = new Map<number, Promise<WipResumen>>(); // un corte guardado no cambia: se pide una vez por sesión
+const signo = (d: number) => (d > 0 ? `+${n(d)}` : d < 0 ? `−${n(-d)}` : '0');
+const Cambio = ({ d }: { d?: number }) => (d ? <small className={`app-hh-d ${d > 0 ? 'is-up' : 'is-down'}`}>{signo(d)}</small> : null);
 
 export default function Horas() {
   const { d, pasos, fallo, cortes } = useDatos(); // el listado de cortes ya lo pidió useDatos
-  const [f, setF] = useState<Filtro>(FILTRO0), [horas, setHoras] = useState(12), [ver, setVer] = useState<{ titulo: string; ps: NonNullable<typeof d>['piezas'] }>();
+  const [f, setF] = useState<Filtro>(FILTRO0), [win, setWin] = useState<VentanaHoras>(), [ver, setVer] = useState<'avance' | 'llegadas'>('avance');
+  const [cerrados, setCerrados] = useState<Set<string>>(new Set()), [abrir, setAbrir] = useState<{ titulo: string; ps: NonNullable<typeof d>['piezas'] }>();
+  const [res, setRes] = useState<Map<number, WipResumen>>(new Map()), [movs, setMovs] = useState<WipMov[]>([]);
+  const v = win ?? (d && turno(d.corte) === 'T2' ? 'T2' : 'T1'); // de entrada, el turno del último corte
+  const { ini, horas } = d ? ventanaHoras(d.corte, v) : { ini: 0, horas: 8 };
+  const { cols } = porHora([], ini, horas);
+  // el último corte de cada hora de la ventana: solo esos se piden
+  // los desfasados (cargados fuera de orden) quedan fuera, salvo que se pidan
+  const [verDesf, setVerDesf] = useState(false), desf = useMemo(() => desfasados(cortes), [cortes]);
+  const enHoras = cortes.filter((x) => cols.includes(x.corte.slice(0, 13))), nDesf = enHoras.filter((x) => desf.has(x.id)).length;
+  const enVentana = useMemo(() => cols.map((c) => enHoras.filter((x) => x.corte.slice(0, 13) === c && (verDesf || !desf.has(x.id))).sort((a, b) => b.corte.localeCompare(a.corte))[0]).filter(Boolean), [cortes, cols.join(), verDesf, desf]);
+  const colDesf = new Set(enVentana.filter((c) => desf.has(c.id)).map((c) => c.corte.slice(0, 13)));
+  useEffect(() => {
+    let vivo = true;
+    Promise.all(enVentana.map((c) => (resumenes.get(c.id) ?? resumenes.set(c.id, loadWipCorte(c.id).then((r) => r.resumen).catch((e) => { resumenes.delete(c.id); throw e; })).get(c.id)!).then((r) => [c.id, r] as const)))
+      .then((xs) => vivo && setRes(new Map(xs)), () => {});
+    return () => { vivo = false; };
+  }, [enVentana]);
+  useEffect(() => { let vivo = true; setMovs([]); if (d) loadWipHxh(cols[0], cols.at(-1)!).then((m) => vivo && setMovs(m), () => {}); return () => { vivo = false; }; }, [d, cols.join()]);
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
+  // HxH: por etapa · board · estación y hora, cuántas piezas entraron y salieron (con los mismos filtros, sin orden)
+  const mov = useMemo(() => {
+    const m = new Map<string, { e: number; s: number }>(), lado = (station: string, model: string, hora: string, k: 'e' | 's', q: number) => {
+      if (!station || !filtrar([{ model, mo: '', station }], pasos, { ...f, mo: '' }).ps.length) return;
+      const l = lugarDe(pasos, model, station), key = `${l.stage}|${l.board}|${station}|${hora}`, x = m.get(key) ?? m.set(key, { e: 0, s: 0 }).get(key)!;
+      x[k] += q;
+    };
+    for (const x of movs) { if (x.desde !== x.hacia) lado(x.desde, x.modelo, x.hora, 's', x.n); lado(x.hacia, x.modelo, x.hora, 'e', x.n); }
+    return { de: (k: string, hora: string) => m.get(`${k}|${hora}`), total: movs.reduce((t, x) => t + x.n, 0) };
+  }, [movs, pasos, f]);
+  // resumen de cada corte con los mismos filtros (por orden no se puede: el resumen es estación × modelo); clave = etapa · board · estación
+  const av = useMemo(() => {
+    const filas = enVentana.filter((c) => res.has(c.id)).map((c) => {
+      const rs = filtrar(res.get(c.id)!.map((r) => ({ model: r.modelo, mo: '', station: r.estacion, piezas: r.piezas })), pasos, { ...f, mo: '' }).ps;
+      return { corte: c.corte, filas: rs.map((r) => { const l = lugarDe(pasos, r.model, r.station); return { k: `${l.stage}|${l.board}|${r.station}`, piezas: r.piezas, model: r.model, station: r.station }; }) };
+    });
+    return { a: avance(filas, cols), ubicar: filas.flatMap((x) => x.filas).map((r): P => ({ serial: '', model: r.model, mo: '', station: r.station, prev: '', at: '', hours: 0, blocked: false })) };
+  }, [enVentana, res, pasos, f, cols.join()]);
+
   if (d === undefined) return <><PageHead title="Hora por hora · WIP" /><p className="app-muted">Cargando el último corte…</p></>;
   if (!d) return (
     <>
@@ -23,73 +67,123 @@ export default function Horas() {
     </>
   );
 
-  const { cols } = porHora([], d.corte, horas);
-  // estaciones en el orden del flujo, solo las que tienen piezas; agrupadas por etapa · board. Cada fila cuenta solo sus piezas:
-  // una estación que está en dos boards (dos modelos) sale en los dos con las suyas, sin contarlas dos veces
-  const flujo = flujoDe(pasos, filtrado.ps);
-  const grupos = flujo.stages.flatMap((s) => s.boards.map((b) => ({
-    titulo: b.board ? `${s.stage} · ${b.board}` : s.stage,
-    filas: b.stations.filter((x) => x.n).map((x) => ({ station: x.station, ...porHora(flujo.piezasDe(s.stage, b.board, x.station), d.corte, horas).filas.get(x.station)! })),
-  }))).filter((g) => g.filas.length);
+  const { a } = av, esAvance = ver === 'avance';
+  // listado etapa → board → estación; en avance también las estaciones que solo traen los cortes anteriores
+  const flujo = flujoDe(pasos, filtrado.ps, esAvance ? av.ubicar : []);
+  const grupos = flujo.stages.flatMap((s) => s.boards.map((b) => {
+    const titulo = b.board ? `${s.stage} · ${b.board}` : s.stage;
+    const filas = b.stations.map((x) => {
+      const k = `${s.stage}|${b.board}|${x.station}`, ps = flujo.piezasDe(s.stage, b.board, x.station);
+      return { station: x.station, k, ps, serie: a.de(k), llegadas: porHora(ps, ini, horas).filas.get(x.station) };
+    }).filter((x) => (esAvance ? a.claves.has(x.k) || x.ps.length || cols.some((c) => mov.de(x.k, c)) : x.ps.length));
+    return { titulo, filas, piezas: filas.reduce((t, x) => t + x.ps.length, 0) };
+  })).filter((g) => g.filas.length);
   const todas = grupos.flatMap((g) => g.filas);
-  const total = cols.map((_, i) => todas.reduce((t, x) => t + x.horas[i].length, 0));
-  const tope = Math.max(1, ...todas.flatMap((x) => x.horas.map((h) => h.length)));
-  // total en proceso de los cortes guardados en cada hora (el último de la hora), sin filtros: es el número del corte.
-  // Sin cambio entre cortes: uno puede ser de una sola orden y otro el general, y no se comparan
-  const porCorte = cols.map((c) => cortes.filter((x) => x.corte.slice(0, 13) === c).sort((a, b) => b.corte.localeCompare(a.corte))[0]);
+  const llegaron = cols.map((_, i) => todas.reduce((t, x) => t + (x.llegadas?.horas[i].length ?? 0), 0));
+  const tope = Math.max(1, ...todas.flatMap((x) => (esAvance ? x.serie.map((s) => s.v ?? 0) : x.llegadas?.horas.map((h) => h.length) ?? [])));
   const hora = (c: string) => `${c.slice(11, 13)}:00`;
+  const fin = (xs: { v?: number }[]) => { const h = xs.filter((x) => x.v !== undefined); return h.length > 1 ? h.at(-1)!.v! - h[0].v! : undefined; };
+  const alternar = (t: string) => setCerrados((c) => { const x = new Set(c); if (!x.delete(t)) x.add(t); return x; });
+  const limpiar = () => { setF(FILTRO0); setWin(undefined); setVer('avance'); setCerrados(new Set()); setVerDesf(false); };
+  const activos = filtrado.activos + (win ? 1 : 0) + (esAvance ? 0 : 1) + (cerrados.size ? 1 : 0);
 
   return (
     <>
-      <PageHead title="Hora por hora · WIP" sub="Cuántas piezas llegaron a cada estación en cada hora y siguen ahí, en el orden del flujo. Toca una celda para ver sus seriales." />
-      <section className="yc-card app-db-head" aria-label="Corte">
+      <PageHead title="Hora por hora · WIP" sub="Por etapa, board y estación: cómo avanzan las piezas de un corte a otro en cada hora del turno." />
+      <section className="yc-card app-db-head app-hh-head" aria-label="Corte">
         <div>
           <span className="app-item-k">Último corte</span>
           <strong className="app-mono">{d.corte}</strong>
-          <span className="app-muted">{d.archivo} · {d.fuente === 'base' ? 'guardado en la base' : 'cargado en este equipo'}</span>
+          <span className="app-muted">{d.archivo}</span>
         </div>
-        <Segmented label="Últimas" value={String(horas)} onChange={(v) => setHoras(Number(v))} options={HORAS} />
+        <div className="app-hh-avance" role="status">
+          <span className="app-item-k">Avance en la ventana</span>
+          {a.cambio === undefined ? <span className="app-muted">Se necesitan dos cortes en estas horas</span>
+            : <strong className={`app-mono app-hh-d ${a.cambio > 0 ? 'is-up' : a.cambio < 0 ? 'is-down' : ''}`}>{signo(a.cambio)} piezas</strong>}
+          {a.cambio !== undefined && <span className="app-muted">de {n(a.total.find((x) => x.v !== undefined)!.v!)} a {n(a.total.filter((x) => x.v !== undefined).at(-1)!.v!)} en proceso</span>}
+          {mov.total > 0 && <span className="app-muted">{n(mov.total)} movimientos guardados (HxH)</span>}
+        </div>
       </section>
       <section className="yc-card app-wip-filters" aria-label="Filtros">
+        <div className="app-hh-ctrl">
+          <Segmented label="Horas" value={v} onChange={setWin} options={VENTANAS} />
+          <Segmented label="Ver" value={ver} onChange={setVer} options={VER} />
+        </div>
         <Filtros f={f} set={setF} opciones={filtrado.opciones} conFlujo={pasos.length > 0} />
-        <QuitarFiltros n={filtrado.activos} onClick={() => setF(FILTRO0)} />
+        <QuitarFiltros n={activos} onClick={limpiar} />
       </section>
       {d.aviso && <p className="app-muted" role="status"><Badge tone="warn">Aviso</Badge> {d.aviso}</p>}
+      {nDesf > 0 && (
+        <p className="app-muted yc-row" role="status">
+          <Badge tone={verDesf ? 'warn' : 'info'}>Datos desfasados</Badge>
+          {verDesf ? `${nDesf === 1 ? 'Se muestra 1 corte cargado' : `Se muestran ${nDesf} cortes cargados`} fuera de orden (marcados con ⚠): no corresponden al HxH actual y están desfasados.`
+            : `${nDesf === 1 ? '1 corte de estas horas se cargó' : `${nDesf} cortes de estas horas se cargaron`} después de uno más nuevo: no tienen HxH y no se muestran.`}
+          <Button variant="quiet" onClick={() => (verDesf ? setVerDesf(false) : confirm('Estos cortes se cargaron fuera de orden: no corresponden al HxH actual y están desfasados. ¿Mostrarlos de todos modos?') && setVerDesf(true))}>
+            {verDesf ? 'Ocultar datos desfasados' : 'Mostrar datos desfasados'}</Button>
+        </p>
+      )}
+      {esAvance && f.mo && <p className="app-muted" role="status"><Badge tone="info">Orden</Badge> El avance entre cortes no se separa por orden (cada corte guarda estación × modelo): se muestra sin ese filtro.</p>}
 
       <section className="yc-card yc-pad app-hh-sec">
+        {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : (
         <div className="yc-table-wrap">
-          <table className="yc-table app-hh" aria-label="Llegadas por estación y hora">
+          <table className="yc-table app-hh" aria-label={esAvance ? 'Piezas por estación en cada corte' : 'Llegadas por estación y hora'}>
             <thead>
-              <tr><th>Estación</th><th className="num" title="Llegaron antes de estas horas y siguen ahí">Antes</th>
-                {cols.map((c) => <th key={c} className="num" title={`${c}:00 a ${hora(c).slice(0, 2)}:59`}>{hora(c)}</th>)}<th className="num">Total</th></tr>
-              <tr className="app-hh-corte"><th scope="row">En proceso (corte)</th><td />
-                {porCorte.map((c, i) => <td key={cols[i]} className="num" title={c ? `${c.corte} · ${c.archivo}` : 'Sin corte en esta hora'}>{c ? n(c.piezas) : <span className="app-muted">·</span>}</td>)}<td /></tr>
+              <tr><th>Estación</th>{!esAvance && <th className="num" title="Llegaron antes de estas horas y siguen ahí">Antes</th>}
+                {cols.map((c) => <th key={c} className="num" title={colDesf.has(c) ? 'Corte desfasado: cargado fuera de orden, no corresponde al HxH actual' : `${hora(c)} a ${c.slice(11, 13)}:59`}>{colDesf.has(c) && esAvance ? '⚠ ' : ''}{hora(c)}</th>)}<th className="num">{esAvance ? 'Cambio' : 'Total'}</th></tr>
             </thead>
             <tbody>
-              {grupos.map((g) => (
-                <Fragment key={g.titulo}>
-                  <tr className="app-wip-sec"><th colSpan={cols.length + 3} scope="colgroup">{g.titulo}</th></tr>
-                  {g.filas.map((x) => {
-                    const s = x.station;
-                    return (
-                      <tr key={s}><td className="code">{s}</td><td className="num app-muted">{n(x.antes)}</td>
-                        {x.horas.map((h, i) => (
-                          <td key={cols[i]} className="num app-hh-c" style={{ '--hh': h.length / tope } as React.CSSProperties}>
-                            {h.length > 0 && <button type="button" onClick={() => setVer({ titulo: `${s} · llegaron de ${hora(cols[i])} a ${hora(cols[i]).slice(0, 2)}:59`, ps: h })} aria-label={`${s}, ${hora(cols[i])}: ${h.length} piezas. Ver seriales`}>{h.length}</button>}
-                          </td>
-                        ))}
-                        <td className="num">{n(x.horas.reduce((t, h) => t + h.length, 0))}</td></tr>
-                    );
-                  })}
-                </Fragment>
-              ))}
+              {grupos.map((g) => {
+                const cerrado = cerrados.has(g.titulo);
+                return (
+                  <Fragment key={g.titulo}>
+                    <tr className="app-wip-sec"><th colSpan={cols.length + (esAvance ? 2 : 3)} scope="colgroup">
+                      <button type="button" className="app-hh-grupo" aria-expanded={!cerrado} onClick={() => alternar(g.titulo)}>
+                        <span aria-hidden>{cerrado ? '▸' : '▾'}</span> {g.titulo} <span className="app-muted">· {g.filas.length} estaciones · {n(g.piezas)} piezas ahora</span>
+                      </button>
+                    </th></tr>
+                    {!cerrado && g.filas.map((x) => (
+                      <tr key={x.station}>
+                        <td className="code">{x.ps.length ? <button type="button" className="app-hh-st" onClick={() => setAbrir({ titulo: `${x.station} · ${g.titulo} · último corte`, ps: x.ps })} aria-label={`${x.station}: ${x.ps.length} piezas en el último corte. Ver seriales`}>{x.station}</button> : x.station}</td>
+                        {esAvance ? <>
+                          {x.serie.map((s, i) => {
+                            const m = mov.de(x.k, cols[i]);
+                            return (
+                              <td key={cols[i]} className="num app-hh-c" style={{ '--hh': (s.v ?? 0) / tope } as React.CSSProperties}
+                                title={m ? `${x.station}, ${hora(cols[i])}: entraron ${m.e}, salieron ${m.s}` : undefined}>
+                                {s.v === undefined ? <span className="app-muted">·</span> : n(s.v)}
+                                {m ? <small className="app-hh-mv" aria-label={`entraron ${m.e}, salieron ${m.s}`}>{m.e > 0 && <span className="is-in">↘{m.e}</span>}{m.s > 0 && <span className="is-out">↗{m.s}</span>}</small> : !mov.total && <Cambio d={s.d} />}
+                              </td>
+                            );
+                          })}
+                          <td className="num"><Cambio d={fin(x.serie)} />{!fin(x.serie) && <span className="app-muted">0</span>}</td>
+                        </> : <>
+                          <td className="num app-muted">{n(x.llegadas?.antes ?? 0)}</td>
+                          {x.llegadas?.horas.map((h, i) => (
+                            <td key={cols[i]} className="num app-hh-c" style={{ '--hh': h.length / tope } as React.CSSProperties}>
+                              {h.length > 0 && <button type="button" onClick={() => setAbrir({ titulo: `${x.station} · llegaron de ${hora(cols[i])} a ${cols[i].slice(11, 13)}:59`, ps: h })} aria-label={`${x.station}, ${hora(cols[i])}: ${h.length} piezas. Ver seriales`}>{h.length}</button>}
+                            </td>
+                          ))}
+                          <td className="num">{n(x.llegadas?.horas.reduce((t, h) => t + h.length, 0) ?? 0)}</td>
+                        </>}
+                      </tr>
+                    ))}
+                  </Fragment>
+                );
+              })}
             </tbody>
-            <tfoot><tr><th>Llegaron en total</th><td /> {total.map((t, i) => <td key={cols[i]} className="num">{n(t)}</td>)}<td className="num">{n(total.reduce((a, b) => a + b, 0))}</td></tr></tfoot>
+            <tfoot><tr><th>{esAvance ? 'En proceso' : 'Llegaron en total'}</th>
+              {esAvance ? <>{a.total.map((s, i) => <td key={cols[i]} className="num">{s.v === undefined ? <span className="app-muted">·</span> : <>{n(s.v)}<Cambio d={s.d} /></>}</td>)}<td className="num"><Cambio d={a.cambio} /></td></>
+                : <><td />{llegaron.map((t, i) => <td key={cols[i]} className="num">{n(t)}</td>)}<td className="num">{n(llegaron.reduce((x, y) => x + y, 0))}</td></>}
+            </tr></tfoot>
           </table>
         </div>
-        <p className="app-muted">Cuenta las piezas que <b>siguen</b> en la estación: las que llegaron y ya avanzaron aparecen en su estación actual. «Antes»: llegaron antes de estas horas. La fila «En proceso (corte)» es el total de cada corte guardado en esa hora, sin filtros (cada archivo con su alcance: uno de una sola orden no se compara con el general).</p>
+        )}
+        <p className="app-muted">{esAvance
+          ? 'Cada columna es el último corte guardado en esa hora («·»: sin corte). Debajo, las piezas que entraron (↘) y salieron (↗) de la estación en esa hora, según su hora de llegada (HxH); sin movimientos guardados, el cambio contra el corte anterior. Toca una estación para ver los seriales del último corte.'
+          : 'Del último corte: cuántas piezas llegaron a cada estación en cada hora y siguen ahí. «Antes»: llegaron antes de estas horas.'}</p>
       </section>
-      {ver && <Seriales titulo={ver.titulo} ps={ver.ps} onClose={() => setVer(undefined)} />}
+      {abrir && <Seriales titulo={abrir.titulo} ps={abrir.ps} onClose={() => setAbrir(undefined)} />}
     </>
   );
 }

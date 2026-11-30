@@ -1,11 +1,12 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { Badge, Button, Segmented } from '../../components/ui.tsx';
 import { cruce, desde, filtrar, lugarDe, nivel, ordenes, stations, type Filtro, type Paso, type Pieza, type Ventana } from '../../lib/wip.ts';
 import { useApp } from '../../store.ts';
+import { loadWipCortes } from '../../lib/db.ts';
 import { PageHead } from '../../pages/Layout.tsx';
-import { FILTRO0, Filtros, FlowTable, Kpis, Legend, n, OrderTable, QuitarFiltros, Seriales, UnitTable, useFlujo, useWip } from './wipParts.tsx';
+import { Apartado, deLista, FILTRO0, Filtros, FlowTable, type Lista, Kpis, Legend, n, OrderTable, QuitarFiltros, Seriales, UnitTable, useFlujo, useWip } from './wipParts.tsx';
 
 const WipTimeline = lazy(() => import('./WipTimeline.tsx'));
 const VENTANAS: { value: Ventana; label: string }[] = [
@@ -34,8 +35,10 @@ export default function Wip() {
 function WipView() {
   const { file, read, records, mine } = useWip();
   const pasos = useFlujo(), [f, setF] = useState<Filtro>(FILTRO0), [q, setQ] = useState(''), [win, setWin] = useState<Ventana>('todo');
-  const [vista, setVista] = useState<'estacion' | 'orden'>('estacion'), [tl, setTl] = useState(true);
+  const [vista, setVista] = useState<'estacion' | 'orden'>('estacion'), [tl, setTl] = useState(true), [lista, setLista] = useState<Lista>('linea');
   const [open, setOpen] = useState<string>(), [ver, setVer] = useState<{ titulo: string; ps: Pieza[] }>();
+  const [ultimo, setUltimo] = useState<string>(); // último corte guardado en la base: si el archivo es anterior, son datos antiguos
+  useEffect(() => { loadWipCortes().then((cs) => setUltimo(cs[0]?.corte), () => {}); }, []);
 
   const all = useMemo(() => (read && !read.missing.length ? mine(read.piezas) : []), [read, mine]);
   const filtrado = useMemo(() => filtrar(all, pasos, f), [all, pasos, f]);
@@ -54,12 +57,12 @@ function WipView() {
 
   const from = desde(read.corte, win), term = q.trim().toUpperCase();
   const otros = (p: Pieza) => (!term || p.serial.toUpperCase().includes(term)) && p.at >= from;
-  const ps = filtrado.ps.filter(otros), st = porEtapa(stations(ps, records), pasos), x = cruce(all, records);
+  const ps = filtrado.ps.filter(otros), st = porEtapa(stations(deLista(ps, lista), records), pasos), x = cruce(all, records);
   // terminadas y empaque: con los mismos filtros (su estación no se filtra: STOCKIN, PACK_CTN…)
   const fin = (xs: Pieza[]) => filtrar(xs, pasos, { ...f, station: '' }).ps.filter(otros);
   const term2 = fin(mine(read.terminadas)), ocultas = fin(mine(read.ocultas));
   const pick = (s: string) => { setVista('estacion'); setOpen(s); requestAnimationFrame(() => document.getElementById(`wip-${s}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })); };
-  const filtros = filtrado.activos + [term, win !== 'todo'].filter(Boolean).length;
+  const filtros = filtrado.activos + [term, win !== 'todo', lista !== 'linea'].filter(Boolean).length;
 
   return (
     <>
@@ -69,6 +72,7 @@ function WipView() {
       <p className="app-wip-times" role="status">
         <span><span className="yc-kpi-label">Tiempo contado hasta</span> <strong className="app-mono">{read.corte.slice(0, 16)}</strong> <span className="app-muted">({FUENTE[read.fuente]})</span></span>
         <span><span className="yc-kpi-label">Último movimiento</span> <strong className="app-mono">{read.ultimo.slice(0, 16)}</strong></span>
+        {ultimo && read.corte.slice(0, 16) < ultimo.slice(0, 16) && <span><Badge tone="warn">Datos antiguos</Badge> <span className="app-muted">anterior al último corte guardado ({ultimo})</span></span>}
       </p>
 
       <section className="yc-card app-wip-filters" aria-label="Filtros">
@@ -78,16 +82,17 @@ function WipView() {
           <Segmented label="Llegaron en la última" options={VENTANAS} value={win} onChange={setWin} />
           {from && <span className="app-muted">desde {from.slice(5, 16)}, contando hacia atrás desde {read.corte.slice(5, 16)}</span>}
         </div>
-        <QuitarFiltros n={filtros} onClick={() => { setF(FILTRO0); setQ(''); setWin('todo'); }} />
+        <QuitarFiltros n={filtros} onClick={() => { setF(FILTRO0); setQ(''); setWin('todo'); setLista('linea'); }} />
       </section>
 
       <Kpis ps={ps} terminadas={term2} onPick={(titulo, xs) => setVer({ titulo, ps: xs })} />
 
       <section className="yc-card app-wip" aria-labelledby="wip-flow">
         <header className="app-wip-head">
-          <h2 id="wip-flow" className="app-h3">{vista === 'orden' ? 'Por orden' : 'Flujo por estación'}</h2>
+          <h2 id="wip-flow" className="app-h3">{vista === 'orden' ? 'Por orden' : lista === 'aparte' ? 'Reparación y hold' : 'Flujo por estación'}</h2>
           <div className="app-wip-tools">
             <Legend />
+            {vista === 'estacion' && <Apartado v={lista} set={(v) => { setLista(v); setOpen(undefined); }} ps={ps} />}
             <Segmented label="Ver" options={VISTAS} value={vista} onChange={setVista} />
             <Button aria-expanded={tl} aria-controls="wip-tl" onClick={() => setTl(!tl)}>{tl ? 'Ocultar línea de tiempo' : 'Mostrar línea de tiempo'}</Button>
           </div>
@@ -99,7 +104,7 @@ function WipView() {
             </motion.div>
           )}
         </AnimatePresence>
-        {!ps.length ? <p className="app-muted">Ninguna pieza con estos filtros.</p>
+        {!ps.length || (vista === 'estacion' && !st.length) ? <p className="app-muted">Ninguna pieza {lista === 'aparte' ? 'en reparación ni en hold' : 'en línea'} con estos filtros.</p>
           : vista === 'orden' ? <OrderTable os={ordenes(ps, term2, ocultas)} onPick={(o) => { setF({ ...f, mo: o, station: '' }); setVista('estacion'); }} />
           : <FlowTable st={st} open={open} onOpen={setOpen} onPick={(station, k) => setVer({ titulo: `${station} · ${k === 'ok' ? 'menos de 2 h' : k === 'warn' ? 'menos de 20 h' : '20 h o más'}`, ps: ps.filter((p) => p.station === station && nivel(p.hours) === k) })} units={(s) => (
             <>

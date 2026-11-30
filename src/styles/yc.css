@@ -93,6 +93,33 @@ body { margin: 0; background: var(--surface-100); color: var(--ink); font: 400 1
 .yc-carousel-title { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
 .yc-carousel-ctrl { display: flex; align-items: center; gap: var(--space-2); }
 .yc-carousel-count { font: 400 12px/18px var(--font-mono); color: var(--ink-muted); white-space: nowrap; }
+/* avance automático: el anillo se llena en un ciclo; pausado, se queda donde iba */
+.yc-carousel-play { position: relative; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-muted); font-size: 9px; cursor: pointer; }
+.yc-carousel-play:hover { color: var(--ink); background: var(--surface-000); }
+.yc-carousel-play:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.yc-carousel-play svg { position: absolute; inset: 2px; transform: rotate(-90deg); }
+.yc-carousel-play circle { fill: none; stroke-width: 2.5; }
+.yc-carousel-ring-bg { stroke: var(--line); }
+.yc-carousel-ring { stroke: var(--brand); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: yc-ring linear forwards; }
+@keyframes yc-ring { to { stroke-dashoffset: 0; } }
+/* Pastel (dona): rebanadas que se dibujan al entrar */
+.yc-pie-body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.yc-pie-body svg { flex: 0 0 auto; width: min(240px, 100%); height: auto; }
+.yc-pie-s { fill: none; stroke-width: 34; }
+.yc-pie-body { --c1: var(--data-fail); --c2: var(--data-second); --c3: var(--data-pass); --c4: color-mix(in srgb, var(--data-fail) 50%, var(--surface-000)); --c5: color-mix(in srgb, var(--data-second) 50%, var(--surface-000)); --c0: var(--line-strong); }
+.yc-pie-s.is-c1 { stroke: var(--c1); } .yc-pie-s.is-c2 { stroke: var(--c2); } .yc-pie-s.is-c3 { stroke: var(--c3); } .yc-pie-s.is-c4 { stroke: var(--c4); } .yc-pie-s.is-c5 { stroke: var(--c5); } .yc-pie-s.is-otros { stroke: var(--c0); }
+.yc-pie-s.is-pickable { cursor: pointer; transition: opacity .15s; }
+.yc-pie-s.is-pickable:hover { opacity: .8; }
+.yc-pie-n { font: 600 24px var(--font-mono); fill: var(--ink); pointer-events: none; }
+.yc-pie-k { font: 400 11px var(--font-sans); fill: var(--ink-muted); pointer-events: none; }
+.yc-legend.yc-pie-leg { display: grid; gap: var(--space-1); flex: 1 1 200px; max-width: 420px; margin: 0; }
+.yc-pie-leg li { justify-content: space-between; gap: var(--space-3); }
+.yc-pie-leg li > span { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--ink); font-family: var(--font-mono); overflow-wrap: anywhere; }
+.yc-pie-leg i { flex: 0 0 10px; height: 10px; border-radius: 2px; background: currentColor; }
+.yc-pie-leg .is-c1 { color: var(--c1); } .yc-pie-leg .is-c2 { color: var(--c2); } .yc-pie-leg .is-c3 { color: var(--c3); }
+.yc-pie-leg .is-c4 { color: var(--c4); } .yc-pie-leg .is-c5 { color: var(--c5); } .yc-pie-leg .is-otros { color: var(--c0); }
+@media (prefers-reduced-motion: no-preference) { .yc-pie-s { animation: yc-pie-in .7s cubic-bezier(.2, .7, .2, 1) both; } }
+@keyframes yc-pie-in { from { stroke-dasharray: 0 600; } }
 .yc-icon-btn { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-000); font-size: 18px; line-height: 1; cursor: pointer; }
 .yc-icon-btn:hover { background: var(--surface-200); }
 .yc-carousel-body { min-height: 160px; }

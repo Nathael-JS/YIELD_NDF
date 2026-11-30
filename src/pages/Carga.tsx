@@ -36,10 +36,11 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
         setDb(undefined);
         if (!r.missing.length && corte) {
           setDb(['info', 'Guardando en el historial…']);
-          // las terminadas solo si caben (la base acepta 25,000 piezas por corte entre las dos): si no, el corte se guarda sin su lista
+          // las terminadas solo si caben (la base acepta 50,000 piezas por corte entre las dos): si no, el corte se guarda sin su lista
           const fin = r.piezas.length + r.terminadas.length <= MAX_PIEZAS_CORTE ? detalleWip(r.terminadas) : [];
           saveWipCorte({ archivo: name.slice(0, 300), corte, piezas: r.piezas.length, terminadas: r.terminadas.length, resumen: resumenWip(r), detalle: detalleWip(r.piezas), fin })
-            .then((x) => setDb(x.repetido ? ['neutral', `Este corte (${corte}) ya estaba en el historial.`] : ['ok', `Guardado en el historial: corte ${corte}, ${r.piezas.length} piezas en proceso.`]),
+            .then((x) => setDb(x.repetido ? ['neutral', `Este corte (${corte}) ya estaba en el historial.`]
+              : x.antiguo ? ['warn', `Datos antiguos: este corte (${corte}) es anterior al último guardado (${x.antiguo}). Se ve en WIP y en el Dashboard como datos antiguos; en Hora por hora queda como desfasado (sin HxH).`] : ['ok', `Guardado en el historial: corte ${corte}, ${r.piezas.length} piezas en proceso.${x.movimientos != null ? ` HxH: ${x.movimientos} piezas cambiaron desde el corte anterior.` : ''}`]),
               (e) => setDb(['warn', `No se guardó en el historial: ${e.message}`]));
         }
       }

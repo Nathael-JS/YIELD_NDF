@@ -27,6 +27,7 @@ const HistorialWip = lazy(() => import('./areas/wip/Historial.tsx'));
 const DashboardWip = lazy(() => import('./areas/wip/Dashboard.tsx'));
 const HistoricoWip = lazy(() => import('./areas/wip/Historico.tsx'));
 const HorasWip = lazy(() => import('./areas/wip/Horas.tsx'));
+const GraficosWip = lazy(() => import('./areas/wip/Graficos.tsx'));
 const Validacion = lazy(() => import('./pages/Validacion.tsx'));
 const Ndf = lazy(() => import('./areas/yield/Ndf.tsx'));
 const Historial = lazy(() => import('./areas/yield/Historial.tsx'));
@@ -57,6 +58,7 @@ const router = createBrowserRouter([
       { path: '/wip/piezas', element: <Wip /> },
       { path: '/wip/historico', element: <HistoricoWip /> },
       { path: '/wip/horas', element: <HorasWip /> },
+      { path: '/wip/graficos', element: <GraficosWip /> },
       { path: '/wip/historial', element: <HistorialWip /> },
       // PALLETS
       { path: '/pallets', element: <Pallets /> },
