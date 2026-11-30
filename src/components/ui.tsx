@@ -318,6 +318,7 @@ export function Ampliable({ children, className, label = 'esta vista' }: { child
           {on ? 'Salir' : 'Pantalla completa'}
         </button>
       )}
+      {on && <p className="yc-demo-leyenda" role="note">VERSION DEMO DEL SISTEMA "LINE CONTROL", NO ES UN SISTEMA 100% AUTOMATICO | SIGUE SUJETO A CAMBIOS.</p>}
       {children}
     </div>
   );

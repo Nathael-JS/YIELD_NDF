@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.61.1] — 2026-11-30
+
+### Agregado
+- **Leyenda de versión demo en pantalla completa** (Hora por hora, Gráficos y «Por etapa y board»): «VERSION DEMO DEL SISTEMA "LINE CONTROL", NO ES UN SISTEMA 100% AUTOMATICO | SIGUE SUJETO A CAMBIOS.» Solo aparece en pantalla completa (`Ampliable`).
+
 ## [0.61.0] — 2026-11-30
 
 ### Agregado
