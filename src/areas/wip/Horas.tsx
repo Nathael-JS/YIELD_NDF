@@ -5,7 +5,7 @@
 // - Llegadas: del último corte, cuántas llegaron en cada hora (IN_STATION_TIME) y siguen ahí; un clic abre sus seriales.
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ampliable, Badge, Button, Segmented } from '../../components/ui.tsx';
+import { Ampliable, Badge, Button, Segmented, useCuenta } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipHxh, type WipMov, type WipResumen } from '../../lib/db.ts';
 import { avance, desfasados, filtrar, flujoDe, lugarDe, porHora, turno, ventanaHoras, type Filtro, type VentanaHoras } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
@@ -16,6 +16,7 @@ const VENTANAS: { value: VentanaHoras; label: string }[] = [{ value: 'T1', label
 const VER = [{ value: 'avance' as const, label: 'Avance entre cortes' }, { value: 'llegadas' as const, label: 'Llegadas' }];
 const resumenes = new Map<number, Promise<WipResumen>>(); // un corte guardado no cambia: se pide una vez por sesión
 const signo = (d: number) => (d > 0 ? `+${n(d)}` : d < 0 ? `−${n(-d)}` : '0');
+const Cuenta = ({ n: x, f }: { n: number; f: (v: number) => string }) => <>{f(useCuenta(x))}</>;
 const Cambio = ({ d }: { d?: number }) => (d ? <small className={`app-hh-d ${d > 0 ? 'is-up' : 'is-down'}`}>{signo(d)}</small> : null);
 
 export default function Horas() {
@@ -99,7 +100,7 @@ export default function Horas() {
         <div className="app-hh-avance" role="status">
           <span className="app-item-k">Avance en la ventana</span>
           {a.cambio === undefined ? <span className="app-muted">Se necesitan dos cortes en estas horas</span>
-            : <strong className={`app-mono app-hh-d ${a.cambio > 0 ? 'is-up' : a.cambio < 0 ? 'is-down' : ''}`}>{signo(a.cambio)} piezas</strong>}
+            : <strong className={`app-mono app-hh-d ${a.cambio > 0 ? 'is-up' : a.cambio < 0 ? 'is-down' : ''}`}><Cuenta n={a.cambio} f={signo} /> piezas</strong>}
           {a.cambio !== undefined && <span className="app-muted">de {n(a.total.find((x) => x.v !== undefined)!.v!)} a {n(a.total.filter((x) => x.v !== undefined).at(-1)!.v!)} en proceso</span>}
           {mov.total > 0 && <span className="app-muted">{n(mov.total)} movimientos guardados (HxH)</span>}
         </div>
@@ -143,8 +144,8 @@ export default function Horas() {
                         <span aria-hidden>{cerrado ? '▸' : '▾'}</span> {g.titulo} <span className="app-muted">· {g.filas.length} estaciones · {n(g.piezas)} piezas ahora</span>
                       </button>
                     </th></tr>
-                    {!cerrado && g.filas.map((x) => (
-                      <tr key={x.station}>
+                    {!cerrado && g.filas.map((x, i) => (
+                      <tr key={x.station} style={{ '--i': i } as React.CSSProperties}>
                         <td className="code">{x.ps.length ? <button type="button" className="app-hh-st" onClick={() => setAbrir({ titulo: `${x.station} · ${g.titulo} · último corte`, ps: x.ps })} aria-label={`${x.station}: ${x.ps.length} piezas en el último corte. Ver seriales`}>{x.station}</button> : x.station}</td>
                         {esAvance ? <>
                           {x.serie.map((s, i) => {

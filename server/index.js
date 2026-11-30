@@ -9,7 +9,7 @@ import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, failed, hashPassword, HOURS, limited, newSecret, otpUri, sign, verify } from './auth.js';
 import { movimientos } from './hxh.js';
-import { validate, validateEntregas, validateTarima, validateItems, validateCorte, validateRuta } from './validate.js';
+import { validate, validateEntregas, validateTarima, validateItems, validateCorte, validateRuta, validateFeedback } from './validate.js';
 
 const DIST = resolve('dist');
 const TYPES = { '.ico': 'image/x-icon', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json' };
@@ -97,7 +97,15 @@ do $$ begin
   end if;
 end $$;
 -- quién puede ver lo de quién: lo pide el lector (pedido) y lo da un administrador (dado)
-create table if not exists accesos (dueno text not null, lector text not null, estado text not null default 'pedido', creado timestamptz not null default now(), primary key (dueno, lector))`)
+create table if not exists accesos (dueno text not null, lector text not null, estado text not null default 'pedido', creado timestamptz not null default now(), primary key (dueno, lector));
+-- ajustes del sistema (recordatorio de carga…) y avisos a todos (vaciado programado); avisos_limpios: hasta cuándo vació su campana
+create table if not exists ajustes (clave text primary key, valor jsonb not null, usuario text not null, guardado timestamptz not null default now());
+create table if not exists avisos (id serial primary key, tipo text not null, texto text not null, para timestamptz, autor text not null, creado timestamptz not null default now(), cerrado timestamptz);
+alter table usuarios add column if not exists avisos_limpios timestamptz;
+-- caja de comentarios: feedback, recomendaciones y fallos, con imágenes y Excel (2 MB c/u, máx. 3)
+create table if not exists comentarios (id serial primary key, usuario text not null, nombre text not null, tipo text not null, texto text not null, estado text not null default 'nuevo', creado timestamptz not null default now());
+create table if not exists comentario_archivos (id serial primary key, comentario int not null references comentarios on delete cascade, nombre text not null, tipo text not null, bytes int not null, datos bytea not null, creado timestamptz not null default now());
+create index if not exists comentario_archivos_c on comentario_archivos (comentario)`)
   // la estructura de flujo (yield W48) y la ruta base viven en la base para todos: se siembran solo si la tabla está vacía
   .then(async () => {
     const semilla = (f) => JSON.parse(readFileSync(new URL(`./semilla/${f}`, import.meta.url), 'utf8'));
@@ -244,7 +252,7 @@ async function database(req, res, me) {
       db.query('select pg_database_size(current_database())::bigint as bytes'),
       // conteo exacto (n_live_tup de pg_stat se actualiza con retraso); son tablas chicas
       db.query(`select t as tabla, (xpath('/row/c/text()', query_to_xml('select count(*) as c from ' || t, false, true, '')))[1]::text::int as filas,
-        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'pallet_items', 'wip_cortes', 'wip_hxh', 'wip_flujo', 'wip_rutas']) as t`),
+        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'pallet_items', 'wip_cortes', 'wip_hxh', 'wip_flujo', 'wip_rutas', 'comentarios', 'comentario_archivos', 'avisos', 'accesos']) as t`),
       db.query(`select to_char(min(fecha), 'YYYY-MM-DD') desde, to_char(max(fecha), 'YYYY-MM-DD') hasta, count(*)::int filas from yield_resumen`),
     ]);
     return json(res, 200, { bytes: Number(g.bytes), tablas: tablas.map((t) => ({ ...t, bytes: Number(t.bytes) })), resumen: r });
@@ -265,6 +273,24 @@ async function database(req, res, me) {
       const r = await c.query('delete from yield_resumen where fecha between $1 and $2', [b.desde, b.hasta]);
       await c.query('commit');
       return json(res, 200, { borradas: r.rowCount });
+    } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
+  }
+  // vaciado completo: deja el último corte WIP de cada usuario (y su HxH) y todo el resumen de Yield
+  if (b.accion === 'vaciar') {
+    const c = await db.connect();
+    try {
+      await c.query('begin');
+      const n = async (q) => (await c.query(q)).rowCount;
+      const r = {
+        cortes: await n(`delete from wip_cortes c where exists (select 1 from wip_cortes x where x.dueno = c.dueno and (x.corte > c.corte or (x.corte = c.corte and x.id > c.id)))`),
+        hxh: await n(`delete from wip_hxh h where h.corte < coalesce((select max(corte) from wip_cortes c where c.dueno = h.dueno), '9999')`),
+        respaldos: await n('delete from yield_respaldos where vence < now()'),
+        adjuntos: await n(`delete from comentario_archivos where creado < now() - interval '90 days'`),
+      };
+      await c.query(`update avisos set cerrado = now() where tipo = 'vaciado' and cerrado is null`);
+      await c.query('commit');
+      console.log(`Vaciado por ${me.usuario}:`, r);
+      return json(res, 200, r);
     } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
   }
   if (b.accion === 'retener' && Number.isInteger(b.dias) && b.dias >= 30) {
@@ -608,6 +634,76 @@ async function accesos(req, res, me) {
   return json(res, 200, {});
 }
 
+const RECORDATORIO = { activo: true, minutos: 60 };
+/** Campana y recordatorio: avisos abiertos que la cuenta no ha vaciado, el ajuste del recordatorio y su último WIP cargado.
+ * Administrador: programa y cierra avisos y cambia el recordatorio. */
+async function avisos(req, res, me) {
+  if (req.method === 'GET') {
+    const [{ rows: av }, { rows: [aj] }, { rows: [u] }] = await Promise.all([
+      db.query(`select a.id, a.tipo, a.texto, a.para, a.autor, a.creado from avisos a, usuarios u where u.usuario = $1 and a.cerrado is null
+        and a.creado > coalesce(u.avisos_limpios, '-infinity') order by a.creado desc limit 20`, [me.usuario]),
+      db.query(`select valor from ajustes where clave = 'recordatorio'`),
+      db.query('select max(subida) ultimo from wip_cortes where dueno = $1', [me.usuario]),
+    ]);
+    return json(res, 200, { avisos: av, recordatorio: { ...RECORDATORIO, ...aj?.valor }, ultimo: u.ultimo });
+  }
+  const b = await body(req);
+  if (b.accion === 'limpiar') { await db.query('update usuarios set avisos_limpios = now() where usuario = $1', [me.usuario]); return json(res, 200, {}); }
+  if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
+  if (b.accion === 'recordatorio') {
+    if (typeof b.activo !== 'boolean' || !Number.isInteger(b.minutos) || b.minutos < 15 || b.minutos > 480) return json(res, 400, { error: 'Minutos entre 15 y 480' });
+    await db.query(`insert into ajustes (clave, valor, usuario) values ('recordatorio', $1, $2) on conflict (clave) do update set valor = excluded.valor, usuario = excluded.usuario, guardado = now()`,
+      [{ activo: b.activo, minutos: b.minutos }, me.usuario]);
+    return json(res, 200, {});
+  }
+  if (b.accion === 'vaciado') {
+    const texto = typeof b.texto === 'string' ? b.texto.trim().slice(0, 500) : '', para = Date.parse(b.para);
+    if (!texto || !Number.isFinite(para)) return json(res, 400, { error: 'Falta el texto o la fecha del vaciado' });
+    const { rows: [a] } = await db.query(`insert into avisos (tipo, texto, para, autor) values ('vaciado', $1, $2, $3) returning id`, [texto, new Date(para), me.nombre]);
+    return json(res, 200, a);
+  }
+  if (b.accion === 'cerrar' && Number.isInteger(b.id)) { await db.query('update avisos set cerrado = now() where id = $1', [b.id]); return json(res, 200, {}); }
+  return json(res, 400, { error: 'Acción inválida' });
+}
+
+/** Caja de comentarios. Cada quien ve los suyos; el administrador, todos (y les cambia el estado o los borra). */
+async function feedback(req, res, me, url) {
+  if (req.method === 'GET') {
+    const id = Number(url.searchParams.get('archivo'));
+    if (id) {
+      const { rows: [a] } = await db.query(`select a.nombre, a.tipo, a.datos from comentario_archivos a join comentarios c on c.id = a.comentario where a.id = $1 and ($2 or c.usuario = $3)`, [id, me.admin, me.usuario]);
+      if (!a) return json(res, 404, { error: 'Archivo no encontrado' });
+      // las imágenes se ven en la página; lo demás se descarga. El nombre va codificado (sin comillas ni saltos que rompan la cabecera)
+      res.writeHead(200, { 'content-type': a.tipo, 'content-disposition': `${a.tipo.startsWith('image/') ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(a.nombre)}`,
+        'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" });
+      return res.end(a.datos);
+    }
+    const { rows } = await db.query(`select c.id, c.usuario, c.nombre, c.tipo, c.texto, c.estado, c.creado,
+      coalesce((select json_agg(json_build_object('id', a.id, 'nombre', a.nombre, 'tipo', a.tipo, 'bytes', a.bytes) order by a.id) from comentario_archivos a where a.comentario = c.id), '[]') archivos
+      from comentarios c where $1 or c.usuario = $2 order by c.creado desc limit 200`, [me.admin, me.usuario]);
+    return json(res, 200, { comentarios: rows });
+  }
+  const b = await body(req, 9 * 1024 * 1024); // 3 archivos de 2 MB en base64
+  if (b.accion === 'estado' || b.accion === 'borrar') {
+    if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
+    if (!Number.isInteger(b.id)) return json(res, 400, { error: 'Falta el comentario' });
+    if (b.accion === 'borrar') await db.query('delete from comentarios where id = $1', [b.id]);
+    else if (['nuevo', 'visto', 'resuelto'].includes(b.estado)) await db.query('update comentarios set estado = $2 where id = $1', [b.id, b.estado]);
+    else return json(res, 400, { error: 'Estado inválido' });
+    return json(res, 200, {});
+  }
+  const v = validateFeedback(b);
+  if (v.error) return json(res, 400, { error: v.error });
+  const c = await db.connect();
+  try {
+    await c.query('begin');
+    const { rows: [n] } = await c.query('insert into comentarios (usuario, nombre, tipo, texto) values ($1, $2, $3, $4) returning id', [me.usuario, me.nombre, v.tipo, v.texto]);
+    for (const a of v.archivos) await c.query('insert into comentario_archivos (comentario, nombre, tipo, bytes, datos) values ($1, $2, $3, $4, $5)', [n.id, a.nombre, a.tipo, a.datos.length, a.datos]);
+    await c.query('commit');
+    return json(res, 200, n);
+  } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
+}
+
 async function api(req, res) {
   if (req.url === '/api/salud') return health(res);
   if (!db) return json(res, 503, { error: 'Base de datos no configurada (falta DATABASE_URL)' });
@@ -629,6 +725,8 @@ async function api(req, res) {
   if (url.pathname === '/api/comentarios') return comments(req, res, s, url);
   if (url.pathname === '/api/respaldos') return backups(req, res, s, url);
   if (url.pathname === '/api/accesos') return accesos(req, res, s);
+  if (url.pathname === '/api/avisos') return avisos(req, res, s);
+  if (url.pathname === '/api/feedback') return feedback(req, res, s, url);
   if (url.pathname.startsWith('/api/pallets/')) return pallets(req, res, s, url);
   if (url.pathname.startsWith('/api/wip/')) return wip(req, res, s, url);
   if (req.method === 'GET' && url.pathname === '/api/cargas') {

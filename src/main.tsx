@@ -33,6 +33,7 @@ const Ndf = lazy(() => import('./areas/yield/Ndf.tsx'));
 const Historial = lazy(() => import('./areas/yield/Historial.tsx'));
 const Graficos = lazy(() => import('./areas/yield/Graficos.tsx'));
 const Cuentas = lazy(() => import('./pages/Cuentas.tsx'));
+const Comentarios = lazy(() => import('./pages/Comentarios.tsx'));
 const Comparativas = lazy(() => import('./areas/yield/Comparativas.tsx'));
 const Carga = lazy(() => import('./pages/Carga.tsx'));
 const Base = lazy(() => import('./pages/Base.tsx'));
@@ -73,6 +74,7 @@ const router = createBrowserRouter([
       { path: '/cuentas', element: <Cuentas /> },
       { path: '/base', element: <Base /> },
       { path: '/seguridad', element: <Seguridad /> },
+      { path: '/comentarios', element: <Comentarios /> },
       // direcciones anteriores a las áreas
       ...viejas.map(([from, to]) => ({ path: from, element: <Navigate to={to} replace /> })),
       { path: '*', element: <Navigate to="/" replace /> },

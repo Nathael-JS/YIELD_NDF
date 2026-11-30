@@ -1,0 +1,70 @@
+// Campana del menú superior: avisos del administrador (vaciado programado: brilla hasta que se abre o se vacía) y novedades de versión.
+// Junto a ella, el recordatorio de carga del WIP: un aviso temporal dentro del turno si el último WIP de la cuenta es más viejo que
+// los minutos del ajuste. El usuario no ve el cronómetro; el administrador sí (y lo cambia en Base de datos).
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { avisoAccion, loadAvisos, type Aviso, type Recordatorio as Ajuste } from '../lib/db.ts';
+import { mayor } from '../lib/novedades.ts';
+import { useApp } from '../store.ts';
+import { Icon } from './Layout.tsx';
+
+const Novedades = lazy(() => import('./Novedades.tsx'));
+const VISTO = 'yc-novedades'; // última versión que este navegador ya vio
+const leerVisto = () => { try { return localStorage.getItem(VISTO) ?? ''; } catch { return ''; } };
+const AVISOS = 'yc-avisos-vistos'; // el último aviso que se abrió: deja de brillar
+const leerAvisos = () => { try { return Number(localStorage.getItem(AVISOS) ?? 0); } catch { return 0; } };
+const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento: se vuelve a avisar */ } };
+
+/** En turno (07:00–22:30, hora de la PC) y pasado el tiempo desde el último WIP o desde «Más tarde». */
+export function tocaRecordar(ahora: number, ultimo: number, posponer: number, minutos: number) {
+  const d = new Date(ahora), m = d.getHours() * 60 + d.getMinutes();
+  return m >= 7 * 60 && m < 22 * 60 + 30 && ahora >= Math.max(ultimo + minutos * 6e4, posponer);
+}
+
+function Recordatorio({ ajuste, ultimo, admin }: { ajuste?: Ajuste; ultimo: number; admin: boolean }) {
+  const [ahora, setAhora] = useState(Date.now()), [posponer, setPosponer] = useState(0);
+  useEffect(() => { const t = setInterval(() => setAhora(Date.now()), admin ? 1000 : 30e3); return () => clearInterval(t); }, [admin]);
+  const toca = !!ajuste?.activo && tocaRecordar(ahora, ultimo, posponer, ajuste.minutos), min = (ajuste?.minutos ?? 60) * 6e4;
+  // temporal: se va solo a los 30 s y vuelve en otro ciclo
+  useEffect(() => { if (!toca) return; const t = setTimeout(() => setPosponer(Date.now() + min), 30e3); return () => clearTimeout(t); }, [toca, min]);
+  const falta = Math.max(0, Math.max(ultimo + min, posponer) - ahora), mmss = `${Math.floor(falta / 6e4)}:${String(Math.floor(falta / 1e3) % 60).padStart(2, '0')}`;
+  return (
+    <>
+      {admin && ajuste && <Link to="/base#recordatorio" className="app-crono" title="Próximo recordatorio de carga (solo lo ve un administrador)">{ajuste.activo ? (toca ? 'ahora' : mmss) : 'apagado'}</Link>}
+      {toca && (
+        <div className="yc-card app-recordatorio" role="status">
+          <b>Recuerda cargar el WIP</b>
+          <span className="app-muted">El último que cargaste tiene más de {ajuste!.minutos} min. Sirve el WIP total o el de una sola orden (MO).</span>
+          <span className="yc-row">
+            <Link className="yc-btn yc-btn-primary" to="/wip/carga" onClick={() => setPosponer(Date.now() + min)}>Cargar ahora</Link>
+            <button type="button" className="yc-btn yc-btn-quiet" onClick={() => setPosponer(Date.now() + min)}>Más tarde</button>
+          </span>
+        </div>
+      )}
+    </>
+  );
+}
+
+export default function Campana() {
+  const admin = useApp((s) => s.admin), cargado = useApp((s) => s.files.WIP?.loadedAt);
+  const [d, setD] = useState<{ avisos: Aviso[]; recordatorio: Ajuste; ultimo: string | null }>();
+  const [visto, setVisto] = useState(leerVisto), [vistoAviso, setVistoAviso] = useState(leerAvisos), [abierto, setAbierto] = useState<string>();
+  // cada 5 min y al cargar un WIP (para que el recordatorio vuelva a contar)
+  useEffect(() => { const f = () => loadAvisos().then(setD, () => {}); f(); const t = setInterval(f, 5 * 60e3); return () => clearInterval(t); }, [cargado]);
+  const avisos = d?.avisos ?? [], brilla = avisos.some((a) => a.id > vistoAviso), nuevo = !visto || mayor(__VERSION__, visto);
+  const abrir = () => {
+    setAbierto(visto); setVisto(__VERSION__); guardar(VISTO, __VERSION__);
+    const id = Math.max(0, ...avisos.map((a) => a.id)); setVistoAviso(id); guardar(AVISOS, String(id));
+  };
+  const vaciarCampana = () => avisoAccion({ accion: 'limpiar' }).then(() => setD((x) => x && { ...x, avisos: [] }), () => {});
+  const etiqueta = brilla ? `Notificaciones: ${avisos.length} aviso${avisos.length === 1 ? '' : 's'} sin ver` : nuevo ? `Notificaciones: hay una versión nueva (${__VERSION__})` : 'Notificaciones';
+  return (
+    <>
+      <Recordatorio ajuste={d?.recordatorio} ultimo={d?.ultimo ? Date.parse(d.ultimo) : 0} admin={admin} />
+      <button type="button" className={`app-nov-btn${brilla ? ' is-glow' : ''}`} onClick={abrir} aria-label={etiqueta} title="Notificaciones">
+        <Icon d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4" />{(nuevo || brilla) && <i aria-hidden />}
+      </button>
+      {abierto !== undefined && <Suspense fallback={null}><Novedades visto={abierto} avisos={avisos} onVaciar={vaciarCampana} onClose={() => setAbierto(undefined)} /></Suspense>}
+    </>
+  );
+}

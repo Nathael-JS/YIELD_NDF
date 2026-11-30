@@ -285,6 +285,20 @@ export function SplitBar({ parts, format = (v) => v.toLocaleString('es-MX') }: {
   );
 }
 
+/** Número que cuenta hasta su valor en ~0.6 s (sin animación con «reducir movimiento»). */
+export function useCuenta(valor: number, ms = 600) {
+  const [v, setV] = useState(valor), desde = useRef(valor);
+  useEffect(() => {
+    if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) { setV(valor); desde.current = valor; return; }
+    const a = desde.current, t0 = performance.now();
+    let id = 0;
+    const paso = (t: number) => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3; setV(Math.round(a + (valor - a) * e)); if (k < 1) id = requestAnimationFrame(paso); else desde.current = valor; };
+    id = requestAnimationFrame(paso);
+    return () => { cancelAnimationFrame(id); };
+  }, [valor, ms]);
+  return v;
+}
+
 /** Bloque que se puede ver en pantalla completa (API del navegador): botón arriba a la derecha; Escape sale.
  * Sin soporte (iPhone), no aparece el botón. */
 export function Ampliable({ children, className, label = 'esta vista' }: { children: ReactNode; className?: string; label?: string }) {

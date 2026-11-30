@@ -110,3 +110,18 @@ export const loadWipHxh = (desde: string, hasta: string) => call<{ movimientos: 
 export interface Acceso { dueno: string; lector: string; estado: 'pedido' | 'dado'; creado: string }
 export const loadAccesos = () => call<{ accesos: Acceso[]; usuarios: { usuario: string; nombre: string }[] }>('/api/accesos');
 export const accesoAccion = (a: { accion: 'pedir'; dueno: string } | { accion: 'dar' | 'quitar'; dueno: string; lector: string }) => post('/api/accesos', a);
+
+// ── Campana, recordatorio de carga y vaciado (0.61) ──
+export interface Aviso { id: number; tipo: 'vaciado'; texto: string; para: string | null; autor: string; creado: string }
+export interface Recordatorio { activo: boolean; minutos: number }
+export const loadAvisos = () => call<{ avisos: Aviso[]; recordatorio: Recordatorio; ultimo: string | null }>('/api/avisos');
+export const avisoAccion = (a: { accion: 'limpiar' } | ({ accion: 'recordatorio' } & Recordatorio) | { accion: 'vaciado'; texto: string; para: string } | { accion: 'cerrar'; id: number }) => post('/api/avisos', a);
+export const vaciar = () => post<{ cortes: number; hxh: number; respaldos: number; adjuntos: number }>('/api/base', { accion: 'vaciar' });
+
+// ── Caja de comentarios (0.61) ──
+export type TipoComentario = 'feedback' | 'recomendacion' | 'fallo';
+export interface Feedback { id: number; usuario: string; nombre: string; tipo: TipoComentario; texto: string; estado: 'nuevo' | 'visto' | 'resuelto'; creado: string; archivos: { id: number; nombre: string; tipo: string; bytes: number }[] }
+export const loadFeedback = () => call<{ comentarios: Feedback[] }>('/api/feedback').then((b) => b.comentarios);
+export const sendFeedback = (c: { tipo: TipoComentario; texto: string; archivos: { nombre: string; datos: string }[] }) => post<{ id: number }>('/api/feedback', c);
+export const feedbackAccion = (a: { accion: 'estado'; id: number; estado: Feedback['estado'] } | { accion: 'borrar'; id: number }) => post('/api/feedback', a);
+export const archivoUrl = (id: number) => `/api/feedback?archivo=${id}`;

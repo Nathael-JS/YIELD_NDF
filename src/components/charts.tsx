@@ -1,6 +1,7 @@
 // Gráficas SVG del sistema de diseño (portadas de components/bundle.js).
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { binCounts, fmt, niceRange, sturges } from '../lib/chart.ts';
+import { useCuenta } from './ui.tsx';
 
 export type DataTone = 'pass' | 'second' | 'fail' | 'ndf';
 export interface Series { name: string; values: number[]; tone?: DataTone }
@@ -318,7 +319,7 @@ const PIE = ['c1', 'c2', 'c3', 'c4', 'c5']; // yc.css: naranja, azul, verde y su
 export function PieChart({ data, title, subtitle, onPick, max = 5 }: Frame & { data: PieDatum[]; onPick?: (label: string) => void; max?: number }) {
   const sorted = data.filter((d) => d.value > 0).sort((a, b) => b.value - a.value), resto = sorted.slice(max).reduce((t, d) => t + d.value, 0);
   const xs = [...sorted.slice(0, max).map((d, i) => ({ ...d, tone: PIE[i % PIE.length], otros: false })), ...(resto ? [{ label: `Otros (${sorted.length - max})`, value: resto, tone: 'otros', otros: true }] : [])];
-  const total = xs.reduce((t, d) => t + d.value, 0), R = 80, C = 2 * Math.PI * R, pct = (v: number) => `${Math.round((v / (total || 1)) * 100)} %`;
+  const total = xs.reduce((t, d) => t + d.value, 0), cuenta = useCuenta(total), R = 80, C = 2 * Math.PI * R, pct = (v: number) => `${Math.round((v / (total || 1)) * 100)} %`;
   let acc = 0;
   return (
     <figure className="yc-chart yc-pie">
@@ -337,7 +338,7 @@ export function PieChart({ data, title, subtitle, onPick, max = 5 }: Frame & { d
               );
             })}
           </g>
-          <text className="yc-pie-n" x={100} y={102} textAnchor="middle">{fmt(total)}</text>
+          <text className="yc-pie-n" x={100} y={102} textAnchor="middle">{fmt(cuenta)}</text>
           <text className="yc-pie-k" x={100} y={122} textAnchor="middle">total</text>
         </svg>
         <ul className="yc-legend yc-pie-leg">
