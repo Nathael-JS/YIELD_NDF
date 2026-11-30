@@ -199,3 +199,10 @@ test('desfasados: los que se subieron después de un corte más nuevo', async ()
   const c = (id: number, corte: string, subida: string) => ({ id, corte, subida });
   assert.deepEqual([...desfasados([c(1, '2026-11-30 07:10', 'a'), c(2, '2026-11-30 10:11', 'b'), c(3, '2026-11-30 08:00', 'c'), c(4, '2026-11-30 11:00', 'd')])], [3]);
 });
+
+test('reproducir: real con corte, estimado sin corte (anterior + entradas − salidas)', async () => {
+  const { reproducir } = await import('./wip.ts');
+  const r = reproducir([{}, { v: 15 }, {}, {}, { v: 6 }], [undefined, { e: 9, s: 9 }, { e: 1, s: 5 }, { e: 0, s: 20 }, undefined]);
+  assert.deepEqual(r, [{ v: undefined, est: false }, { v: 15, est: false }, { v: 11, est: true }, { v: 0, est: true }, { v: 6, est: false }]);
+  assert.deepEqual(reproducir([{ v: 3 }, {}], [undefined, { e: 1, s: 0 }]), [{ v: 3, est: false }, { v: undefined, est: false }]); // después del último corte, nada
+});

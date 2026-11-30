@@ -3,7 +3,7 @@
 // - Avance entre cortes: por hora, las piezas de cada estación en el último corte guardado en esa hora y cuánto cambió contra el anterior
 //   (FT 15 → 10: −5; las que salieron aparecen en la siguiente). Sale del resumen de cada corte (estación × modelo), sin seriales.
 // - Llegadas: del último corte, cuántas llegaron en cada hora (IN_STATION_TIME) y siguen ahí; un clic abre sus seriales.
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ampliable, Badge, Button, Segmented, useCuenta } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipHxh, type WipMov, type WipResumen } from '../../lib/db.ts';
@@ -13,7 +13,8 @@ import { useDatos, type P } from './Dashboard.tsx';
 import { FILTRO0, Filtros, n, QuitarFiltros, Seriales } from './wipParts.tsx';
 
 const VENTANAS: { value: VentanaHoras; label: string }[] = [{ value: 'T1', label: 'Turno 1 · 7–15' }, { value: 'T2', label: 'Turno 2 · 15–22:30' }, { value: '8', label: '8 h' }, { value: '12', label: '12 h' }, { value: '24', label: '24 h' }];
-const VER = [{ value: 'avance' as const, label: 'Avance entre cortes' }, { value: 'llegadas' as const, label: 'Llegadas' }];
+const VER = [{ value: 'avance' as const, label: 'Avance entre cortes' }, { value: 'reproducir' as const, label: 'Reproducir' }, { value: 'llegadas' as const, label: 'Llegadas' }];
+const Reproducir = lazy(() => import('./Reproducir.tsx'));
 const resumenes = new Map<number, Promise<WipResumen>>(); // un corte guardado no cambia: se pide una vez por sesión
 const signo = (d: number) => (d > 0 ? `+${n(d)}` : d < 0 ? `−${n(-d)}` : '0');
 const Cuenta = ({ n: x, f }: { n: number; f: (v: number) => string }) => <>{f(useCuenta(x))}</>;
@@ -21,7 +22,7 @@ const Cambio = ({ d }: { d?: number }) => (d ? <small className={`app-hh-d ${d >
 
 export default function Horas() {
   const { d, pasos, fallo, cortes } = useDatos(); // el listado de cortes ya lo pidió useDatos
-  const [f, setF] = useState<Filtro>(FILTRO0), [win, setWin] = useState<VentanaHoras>(), [ver, setVer] = useState<'avance' | 'llegadas'>('avance');
+  const [f, setF] = useState<Filtro>(FILTRO0), [win, setWin] = useState<VentanaHoras>(), [ver, setVer] = useState<'avance' | 'reproducir' | 'llegadas'>('avance');
   const [cerrados, setCerrados] = useState<Set<string>>(new Set()), [abrir, setAbrir] = useState<{ titulo: string; ps: NonNullable<typeof d>['piezas'] }>();
   const [res, setRes] = useState<Map<number, WipResumen>>(new Map()), [movs, setMovs] = useState<WipMov[]>([]);
   const v = win ?? (d && turno(d.corte) === 'T2' ? 'T2' : 'T1'); // de entrada, el turno del último corte
@@ -68,7 +69,7 @@ export default function Horas() {
     </>
   );
 
-  const { a } = av, esAvance = ver === 'avance';
+  const { a } = av, esAvance = ver !== 'llegadas'; // Reproducir usa los mismos datos que el avance
   // listado etapa → board → estación; en avance también las estaciones que solo traen los cortes anteriores
   const flujo = flujoDe(pasos, filtrado.ps, esAvance ? av.ubicar : []);
   const grupos = flujo.stages.flatMap((s) => s.boards.map((b) => {
@@ -86,7 +87,7 @@ export default function Horas() {
   const fin = (xs: { v?: number }[]) => { const h = xs.filter((x) => x.v !== undefined); return h.length > 1 ? h.at(-1)!.v! - h[0].v! : undefined; };
   const alternar = (t: string) => setCerrados((c) => { const x = new Set(c); if (!x.delete(t)) x.add(t); return x; });
   const limpiar = () => { setF(FILTRO0); setWin(undefined); setVer('avance'); setCerrados(new Set()); setVerDesf(false); };
-  const activos = filtrado.activos + (win ? 1 : 0) + (esAvance ? 0 : 1) + (cerrados.size ? 1 : 0);
+  const activos = filtrado.activos + (win ? 1 : 0) + (ver === 'avance' ? 0 : 1) + (cerrados.size ? 1 : 0);
 
   return (
     <>
@@ -126,7 +127,9 @@ export default function Horas() {
       {esAvance && f.mo.length > 0 && <p className="app-muted" role="status"><Badge tone="info">Orden</Badge> El avance entre cortes no se separa por orden (cada corte guarda estación × modelo): se muestra sin ese filtro.</p>}
 
       <section className="yc-card yc-pad app-hh-sec">
-        {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : (
+        {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : ver === 'reproducir' ? (
+          <Ampliable label="la reproducción"><Suspense fallback={<p className="app-muted">Cargando…</p>}><Reproducir grupos={grupos} cols={cols} mov={mov.de} /></Suspense></Ampliable>
+        ) : (
         <Ampliable label="la tabla de estaciones">
         <div className="yc-table-wrap">
           <table className="yc-table app-hh" aria-label={esAvance ? 'Piezas por estación en cada corte' : 'Llegadas por estación y hora'}>
@@ -182,9 +185,9 @@ export default function Horas() {
         </div>
         </Ampliable>
         )}
-        <p className="app-muted">{esAvance
+        {ver !== 'reproducir' && <p className="app-muted">{esAvance
           ? 'Cada columna es el último corte guardado en esa hora («·»: sin corte). Debajo, las piezas que entraron (↘) y salieron (↗) de la estación en esa hora, según su hora de llegada (HxH); sin movimientos guardados, el cambio contra el corte anterior. Toca una estación para ver los seriales del último corte.'
-          : 'Del último corte: cuántas piezas llegaron a cada estación en cada hora y siguen ahí. «Antes»: llegaron antes de estas horas.'}</p>
+          : 'Del último corte: cuántas piezas llegaron a cada estación en cada hora y siguen ahí. «Antes»: llegaron antes de estas horas.'}</p>}
       </section>
       {abrir && <Seriales titulo={abrir.titulo} ps={abrir.ps} onClose={() => setAbrir(undefined)} />}
     </>

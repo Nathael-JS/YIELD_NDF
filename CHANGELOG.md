@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.62.0] — 2026-11-30
+
+### Agregado
+- **Hora por hora · Reproducir:** el turno paso a paso. Cada estación es una barra con sus piezas a esa hora, y los puntos muestran las que entraron y salieron (HxH). Tiene Reproducir y Pausa, una barra para moverse por las horas y velocidad 1×, 2× o 4×; funciona también en pantalla completa.
+- **Estimaciones en naranja:** una hora sin WIP cargado se estima con el corte anterior y los movimientos guardados. Un recuadro naranja avisa que es una estimación y no un cambio real, y pide cargar el WIP de esa hora. Ver [HxH.md](HxH.md).
+
 ## [0.61.1] — 2026-11-30
 
 ### Agregado
