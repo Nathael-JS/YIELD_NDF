@@ -6,7 +6,7 @@ import { Badge, Button, KpiTile } from '../../components/ui.tsx';
 import { FlowMap, RouteMap, UnitIcon } from '../../components/flow.tsx';
 import { loadWipCorte, loadWipCortes, loadWipFlujo, loadWipRutas, type WipCorte, type WipDetalle, type WipResumen, type WipRuta } from '../../lib/db.ts';
 import { mapaDe } from '../../lib/ruta.ts';
-import { detalleWip, filtrar, flujoDe, local, lugarDe, nivel, readWip, semana, turno, urgente, type Filtro, type Paso } from '../../lib/wip.ts';
+import { desfasados, detalleWip, filtrar, flujoDe, local, lugarDe, nivel, readWip, semana, turno, urgente, type Filtro, type Paso } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
 import { Apartado, deLista, dur, FILTRO0, Filtros, n, QuitarFiltros, Seriales, type Lista } from './wipParts.tsx';
@@ -35,8 +35,10 @@ export function useDatos() {
       // el WIP cargado aquí es de antes del último corte guardado: datos antiguos, a la vista solo si se piden
       const loc = delArchivo();
       setAntiguo(loc && loc.corte < cs[0].corte.slice(0, 16) ? { ...loc, aviso: `Datos antiguos: el WIP cargado en este equipo (corte ${loc.corte}) es anterior al último corte guardado (${cs[0].corte}).` } : null);
-      const [c, a] = await Promise.all([loadWipCorte(cs[0].id, true), cs[1] ? loadWipCorte(cs[1].id).catch(() => undefined) : undefined]);
-      const antes = a && { corte: cs[1].corte, resumen: a.resumen };
+      // el anterior para el cambio: sin los desfasados (cargados fuera de orden)
+      const desf = desfasados(cs), prev = cs.slice(1).find((x) => !desf.has(x.id));
+      const [c, a] = await Promise.all([loadWipCorte(cs[0].id, true), prev ? loadWipCorte(prev.id).catch(() => undefined) : undefined]);
+      const antes = a && prev && { corte: prev.corte, resumen: a.resumen };
       setD(c.detalle?.length ? { fuente: 'base', corte: cs[0].corte, archivo: cs[0].archivo, piezas: c.detalle!, terminadas: cs[0].terminadas, fin: c.fin ?? [], antes }
         : delArchivo('El último corte de la base es de antes de 0.45 y no trae sus piezas.') ?? { fuente: 'base', corte: cs[0].corte, archivo: cs[0].archivo, piezas: [], terminadas: cs[0].terminadas, fin: [], aviso: 'El último corte de la base no trae sus piezas: vuelve a cargar el WIP.' });
     }).catch(sinBase); // también si falla leer el corte (dentro del then)

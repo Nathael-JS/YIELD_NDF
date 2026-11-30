@@ -144,7 +144,7 @@ export function ChartCarousel({ slides, label = 'Gráficas', auto }: { slides: C
   };
   return (
     <section className="yc-carousel" aria-roledescription="carrusel" aria-label={`${label}: arrastra, haz clic a un lado o usa ← →`} tabIndex={0} onKeyDown={keys}
-      {...(auto && { onPointerEnter: () => setHold(true), onPointerLeave: () => setHold(false), onFocus: () => setHold(true), onBlur: (e: FocusEvent) => { if (!e.currentTarget.contains(e.relatedTarget)) setHold(false); } })}>
+      {...(auto && { onPointerEnter: () => setHold(true), onPointerLeave: () => setHold(false), onFocus: (e: FocusEvent) => setHold(!(e.target as Element).closest('.yc-carousel-play')), onBlur: (e: FocusEvent) => { if (!e.currentTarget.contains(e.relatedTarget)) setHold(false); } })}>
       <header className="yc-carousel-head">
         <div>
           <span className="yc-carousel-kind">{slides[i].kind}</span>

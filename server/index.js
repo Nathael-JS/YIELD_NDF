@@ -239,6 +239,8 @@ async function database(req, res, me) {
   }
   if (b.accion === 'retener' && Number.isInteger(b.dias) && b.dias >= 30) {
     const r = await db.query(`delete from yield_cargas where guardado_en < now() - make_interval(days => $1)`, [b.dias]);
+    // HxH: lo mismo para los movimientos del WIP (el corte es texto «AAAA-MM-DD HH:MM»)
+    await db.query(`delete from wip_hxh where corte < to_char(now() - make_interval(days => $1), 'YYYY-MM-DD')`, [b.dias]);
     return json(res, 200, { borradas: r.rowCount });
   }
   return json(res, 400, { error: 'Acción o datos inválidos (la retención mínima es de 30 días)' });
@@ -348,12 +350,14 @@ async function wip(req, res, me, url) {
       await db.query(`update wip_cortes set detalle = '[]', fin = '[]' where id = $1`, [c.id]);
       return json(res, 200, { id: c.id, repetido: false, movimientos: null, antiguo: despues.ultimo });
     }
-    const { rows: [ant] } = await db.query(`select corte, detalle, fin from wip_cortes where corte < $1 and jsonb_array_length(detalle) > 0 order by corte desc limit 1`, [v.corte]);
+    // solo contra cortes del mismo alcance (entre la mitad y el doble de piezas): un WIP de una orden no se compara con el total
+    // ni le vacía sus piezas, y cada alcance conserva las de su último corte
+    const n = v.detalle.length + v.fin.length, alcance = `id <> $2 and jsonb_array_length(detalle) > 0 and jsonb_array_length(detalle) + jsonb_array_length(fin) between $3 / 2 and $3 * 2`;
+    const { rows: [ant] } = await db.query(`select corte, detalle, fin from wip_cortes where corte <= $1 and ${alcance} order by corte desc, id desc limit 1`, [v.corte, c.id, n]);
     let ms = ant ? movimientos([...ant.detalle, ...ant.fin], [...v.detalle, ...v.fin]) : [];
-    // de otro alcance (un WIP de una orden contra el total): casi todo «cambia»; no se compara
-    if (ms.length > 0.5 * (v.detalle.length + v.fin.length)) ms = [];
+    if (ms.length > 0.5 * n) ms = []; // aun así casi todo «cambia»: no son comparables
     if (ms.length) await db.query(`insert into wip_hxh select $1, x.* from jsonb_to_recordset($2) x(serial text, modelo text, orden text, desde text, hacia text, llego text) on conflict do nothing`, [v.corte, JSON.stringify(ms)]);
-    await db.query(`update wip_cortes set detalle = '[]', fin = '[]' where corte < $1 and jsonb_array_length(detalle) > 0`, [v.corte]);
+    await db.query(`update wip_cortes set detalle = '[]', fin = '[]' where corte <= $1 and ${alcance}`, [v.corte, c.id, n]);
     return json(res, 200, { id: c.id, repetido: false, movimientos: ant ? ms.length : null });
   }
   return json(res, 405, { error: 'Método no permitido' });

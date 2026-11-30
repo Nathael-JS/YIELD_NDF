@@ -317,7 +317,7 @@ const PIE = ['c1', 'c2', 'c3', 'c4', 'c5']; // yc.css: naranja, azul, verde y su
  * (la página debe ofrecer lo mismo con teclado, p. ej. con una tabla). */
 export function PieChart({ data, title, subtitle, onPick, max = 5 }: Frame & { data: PieDatum[]; onPick?: (label: string) => void; max?: number }) {
   const sorted = data.filter((d) => d.value > 0).sort((a, b) => b.value - a.value), resto = sorted.slice(max).reduce((t, d) => t + d.value, 0);
-  const xs = [...sorted.slice(0, max).map((d, i) => ({ ...d, tone: PIE[i], otros: false })), ...(resto ? [{ label: `Otros (${sorted.length - max})`, value: resto, tone: 'otros', otros: true }] : [])];
+  const xs = [...sorted.slice(0, max).map((d, i) => ({ ...d, tone: PIE[i % PIE.length], otros: false })), ...(resto ? [{ label: `Otros (${sorted.length - max})`, value: resto, tone: 'otros', otros: true }] : [])];
   const total = xs.reduce((t, d) => t + d.value, 0), R = 80, C = 2 * Math.PI * R, pct = (v: number) => `${Math.round((v / (total || 1)) * 100)} %`;
   let acc = 0;
   return (

@@ -47,7 +47,8 @@ Carga de cada WIP total en local: ~3.5 s (leer, guardar y calcular el HxH).
   - De entrada no se muestran; un aviso dice cuántos hay en estas horas.
   - «Mostrar datos desfasados» pide confirmación. Si se acepta, entran con ⚠ en su columna y un aviso: no corresponden al HxH actual y están desfasados.
   - «Quitar filtros» los vuelve a ocultar.
-- Si casi todo «cambia» (más de la mitad: un WIP de una orden contra el total), no se compara.
+- **Alcance:** solo se compara con el último corte del mismo alcance (entre la mitad y el doble de piezas). Un WIP de una orden no se compara con el total ni le vacía sus seriales; cada alcance conserva los de su último corte. Si aun así casi todo «cambia» (más de la mitad), no se guarda HxH.
+- **Retención:** «Retener» en Base de datos también borra los movimientos HxH de más de esos días.
 - Un serial que pasó por varias estaciones entre dos cortes cuenta solo de dónde estaba a dónde llegó.
 
 ## Cambios
@@ -62,4 +63,5 @@ Carga de cada WIP total en local: ~3.5 s (leer, guardar y calcular el HxH).
 | Error | Causa | Arreglo |
 |---|---|---|
 | Un WIP total (23.7 mil seriales) quedaba cerca del tope de 25,000 piezas y de los 5 MB por petición | El tope pensaba en el WIP en proceso, no en las terminadas | 50,000 piezas y 12 MB solo en `/api/wip/cortes` |
+| Un WIP de una orden cargado después del total vaciaba los seriales del total y rompía el HxH siguiente (revisión de código) | El vaciado no miraba el alcance | Comparar y vaciar solo cortes del mismo alcance |
 | En una hora sin corte pero con movimientos se mezclaban el cambio neto y las entradas | Dos números chicos distintos en la misma celda | Con HxH en la ventana se muestran solo entradas y salidas |
