@@ -105,3 +105,8 @@ export const saveWipRuta = (r: import('./ruta.ts').Ruta) => post<{ guardada?: bo
  * desde '' = entró al WIP; hacia '' = salió (empaque o fuera del reporte). */
 export type WipMov = { desde: string; hacia: string; modelo: string; hora: string; n: number };
 export const loadWipHxh = (desde: string, hasta: string) => call<{ movimientos: WipMov[] }>(`/api/wip/hxh?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}`).then((b) => b.movimientos);
+
+// ── Acceso compartido (0.61): cada quien ve lo suyo y lo que le compartieron ──
+export interface Acceso { dueno: string; lector: string; estado: 'pedido' | 'dado'; creado: string }
+export const loadAccesos = () => call<{ accesos: Acceso[]; usuarios: { usuario: string; nombre: string }[] }>('/api/accesos');
+export const accesoAccion = (a: { accion: 'pedir'; dueno: string } | { accion: 'dar' | 'quitar'; dueno: string; lector: string }) => post('/api/accesos', a);

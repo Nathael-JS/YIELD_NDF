@@ -147,12 +147,13 @@ test('filtrar: en cascada etapa → board → modelo → orden → estación, co
   const todo = filtrar(ps, pasos, FILTRO0);
   assert.deepEqual(todo.opciones.stage, ['SMT', 'Sistema', 'Sin etapa']);
   assert.equal(todo.ps.length, 5); assert.equal(todo.activos, 0);
-  const sis = filtrar(ps, pasos, { ...FILTRO0, stage: 'Sistema' });
+  const sis = filtrar(ps, pasos, { ...FILTRO0, stage: ['Sistema'] });
   assert.deepEqual(sis.ps.map((p) => p.station), ['FT', 'KANBAN_IN']);
   assert.deepEqual(sis.opciones.model, ['M2']); assert.deepEqual(sis.opciones.station, ['FT', 'KANBAN_IN']);
-  const uno = filtrar(ps, pasos, { ...FILTRO0, model: 'M1', station: 'R_AOI' });
+  const uno = filtrar(ps, pasos, { ...FILTRO0, model: ['M1'], station: ['R_AOI'] });
   assert.deepEqual(uno.ps.map((p) => p.mo), ['B']); assert.equal(uno.activos, 2);
-  assert.deepEqual(filtrar(ps, [], FILTRO0).opciones.stage, ['Sin etapa']); // sin estructura todo es «Sin etapa»
+  assert.deepEqual(filtrar(ps, [], FILTRO0).opciones.stage, ['Sin etapa']);
+  assert.deepEqual(filtrar(ps, pasos, { ...FILTRO0, model: ['M1', 'M2'] }).ps.length, ps.filter((p) => ['M1', 'M2'].includes(p.model)).length); // varios valores: cualquiera de ellos // sin estructura todo es «Sin etapa»
 });
 
 test('porHora: llegadas por estación en las últimas horas hasta el corte', async () => {

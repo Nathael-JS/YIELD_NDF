@@ -2,7 +2,7 @@
 // cuánto hay, desde hace cuánto (semáforo) y dónde está, en el flujo Process Stage → Board → Station. Tocar un ícono abre sus seriales.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, KpiTile } from '../../components/ui.tsx';
+import { Ampliable, Badge, Button, KpiTile } from '../../components/ui.tsx';
 import { FlowMap, RouteMap, UnitIcon } from '../../components/flow.tsx';
 import { loadWipCorte, loadWipCortes, loadWipFlujo, loadWipRutas, type WipCorte, type WipDetalle, type WipResumen, type WipRuta } from '../../lib/db.ts';
 import { mapaDe } from '../../lib/ruta.ts';
@@ -50,13 +50,13 @@ export default function Dashboard() {
   const datos = useDatos(), { pasos, fallo, rutas, antiguo } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useState<Filtro>(FILTRO0), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useState<Lista>('linea');
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   // terminadas con los mismos filtros, salvo la estación (todas están en STOCKIN)
-  const fin = useMemo(() => filtrar(d?.fin ?? [], pasos, { ...f, station: '' }).ps, [d, pasos, f]);
+  const fin = useMemo(() => filtrar(d?.fin ?? [], pasos, { ...f, station: [] }).ps, [d, pasos, f]);
   // el corte anterior con el mismo filtro y solo los modelos de este corte (un WIP de una orden no se compara con el general);
   // por orden no se puede: el resumen guardado es por estación × modelo
   // las rutas son generales: siempre completas (todas sus estaciones), con las piezas que dejan los filtros
   const mapas = useMemo(() => rutas.map((r) => ({ r, mapa: mapaDe(r, filtrado.ps, (s) => lugarDe(pasos, '', s)) })), [rutas, filtrado, pasos]);
   const antes = useMemo(() => {
-    if (!d?.antes || f.mo) return undefined;
+    if (!d?.antes || f.mo.length) return undefined;
     const modelos = new Set(d.piezas.map((p) => p.model));
     const filas = d.antes.resumen.filter((r) => modelos.has(r.modelo)).map((r) => ({ model: r.modelo, mo: '', station: r.estacion, piezas: r.piezas }));
     return filtrar(filas, pasos, f).ps.reduce((t, r) => t + r.piezas, 0);
@@ -138,11 +138,13 @@ export default function Dashboard() {
         ))}
         {mapas.length > 0 && <p className="app-muted app-db-route-leg"><span className="is-rail" /> línea principal <span className="is-back" /> regresa de reparación <span className="is-skip" /> salto de la línea · debajo, la reparación (R_) de cada estación · los filtros cambian los conteos, no la ruta</p>}
         {!rutas.length && <p className="app-muted">Sin rutas de flujo: agrégalas desde la imagen del MES en <Link to="/base">Base de datos</Link>.</p>}
+        <Ampliable label="el flujo por etapa y board" className="app-db-tree">
         <div className="app-db-tree-t">
           <h3 className="app-h3">{lista === 'linea' ? 'Por etapa y board' : 'Reparación y hold, por etapa y board'} {!pasos.length && <span className="app-muted">(sin estructura de flujo en la base)</span>}</h3>
           <Apartado v={lista} set={setLista} ps={ps} />
         </div>
         <FlowMap stages={stages} onPick={(stage, board, station) => setVer({ titulo: `${station} · ${board || stage}`, ps: piezasDe(stage, board, station) })} />
+        </Ampliable>
       </section>
       {ver && <Seriales titulo={ver.titulo} ps={ver.ps} onClose={() => setVer(undefined)} />}
     </>

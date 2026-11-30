@@ -59,7 +59,7 @@ function WipView() {
   const otros = (p: Pieza) => (!term || p.serial.toUpperCase().includes(term)) && p.at >= from;
   const ps = filtrado.ps.filter(otros), st = porEtapa(stations(deLista(ps, lista), records), pasos), x = cruce(all, records);
   // terminadas y empaque: con los mismos filtros (su estación no se filtra: STOCKIN, PACK_CTN…)
-  const fin = (xs: Pieza[]) => filtrar(xs, pasos, { ...f, station: '' }).ps.filter(otros);
+  const fin = (xs: Pieza[]) => filtrar(xs, pasos, { ...f, station: [] }).ps.filter(otros);
   const term2 = fin(mine(read.terminadas)), ocultas = fin(mine(read.ocultas));
   const pick = (s: string) => { setVista('estacion'); setOpen(s); requestAnimationFrame(() => document.getElementById(`wip-${s}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })); };
   const filtros = filtrado.activos + [term, win !== 'todo', lista !== 'linea'].filter(Boolean).length;
@@ -105,7 +105,7 @@ function WipView() {
           )}
         </AnimatePresence>
         {!ps.length || (vista === 'estacion' && !st.length) ? <p className="app-muted">Ninguna pieza {lista === 'aparte' ? 'en reparación ni en hold' : 'en línea'} con estos filtros.</p>
-          : vista === 'orden' ? <OrderTable os={ordenes(ps, term2, ocultas)} onPick={(o) => { setF({ ...f, mo: o, station: '' }); setVista('estacion'); }} />
+          : vista === 'orden' ? <OrderTable os={ordenes(ps, term2, ocultas)} onPick={(o) => { setF({ ...f, mo: [o], station: [] }); setVista('estacion'); }} />
           : <FlowTable st={st} open={open} onOpen={setOpen} onPick={(station, k) => setVer({ titulo: `${station} · ${k === 'ok' ? 'menos de 2 h' : k === 'warn' ? 'menos de 20 h' : '20 h o más'}`, ps: ps.filter((p) => p.station === station && nivel(p.hours) === k) })} units={(s) => (
             <>
               <UnitTable ps={s.piezas.slice(0, MAX_UNITS)} />

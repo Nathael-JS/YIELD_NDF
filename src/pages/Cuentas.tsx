@@ -3,6 +3,7 @@ import { Badge, Button } from '../components/ui.tsx';
 import { cuentaAccion, loadCuentas, type AccionCuenta, type Cuenta } from '../lib/db.ts';
 import { shortDate, useApp } from '../store.ts';
 import { PageHead } from './Layout.tsx';
+import Accesos from './Accesos.tsx';
 
 /** Contraseña temporal al azar (14 caracteres sin los que se confunden: 0/O, 1/l/I). */
 const temporal = () => [...crypto.getRandomValues(new Uint8Array(14))].map((b) => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 56]).join('');
@@ -74,6 +75,7 @@ export default function Cuentas() {
           </table>
         </div>
       )}
+      <Accesos />
     </>
   );
 }

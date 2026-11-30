@@ -5,7 +5,7 @@
 // - Llegadas: del último corte, cuántas llegaron en cada hora (IN_STATION_TIME) y siguen ahí; un clic abre sus seriales.
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, Segmented } from '../../components/ui.tsx';
+import { Ampliable, Badge, Button, Segmented } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipHxh, type WipMov, type WipResumen } from '../../lib/db.ts';
 import { avance, desfasados, filtrar, flujoDe, lugarDe, porHora, turno, ventanaHoras, type Filtro, type VentanaHoras } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
@@ -43,7 +43,7 @@ export default function Horas() {
   // HxH: por etapa · board · estación y hora, cuántas piezas entraron y salieron (con los mismos filtros, sin orden)
   const mov = useMemo(() => {
     const m = new Map<string, { e: number; s: number }>(), lado = (station: string, model: string, hora: string, k: 'e' | 's', q: number) => {
-      if (!station || !filtrar([{ model, mo: '', station }], pasos, { ...f, mo: '' }).ps.length) return;
+      if (!station || !filtrar([{ model, mo: '', station }], pasos, { ...f, mo: [] }).ps.length) return;
       const l = lugarDe(pasos, model, station), key = `${l.stage}|${l.board}|${station}|${hora}`, x = m.get(key) ?? m.set(key, { e: 0, s: 0 }).get(key)!;
       x[k] += q;
     };
@@ -53,7 +53,7 @@ export default function Horas() {
   // resumen de cada corte con los mismos filtros (por orden no se puede: el resumen es estación × modelo); clave = etapa · board · estación
   const av = useMemo(() => {
     const filas = enVentana.filter((c) => res.has(c.id)).map((c) => {
-      const rs = filtrar(res.get(c.id)!.map((r) => ({ model: r.modelo, mo: '', station: r.estacion, piezas: r.piezas })), pasos, { ...f, mo: '' }).ps;
+      const rs = filtrar(res.get(c.id)!.map((r) => ({ model: r.modelo, mo: '', station: r.estacion, piezas: r.piezas })), pasos, { ...f, mo: [] }).ps;
       return { corte: c.corte, filas: rs.map((r) => { const l = lugarDe(pasos, r.model, r.station); return { k: `${l.stage}|${l.board}|${r.station}`, piezas: r.piezas, model: r.model, station: r.station }; }) };
     });
     return { a: avance(filas, cols), ubicar: filas.flatMap((x) => x.filas).map((r): P => ({ serial: '', model: r.model, mo: '', station: r.station, prev: '', at: '', hours: 0, blocked: false })) };
@@ -122,10 +122,11 @@ export default function Horas() {
             {verDesf ? 'Ocultar datos desfasados' : 'Mostrar datos desfasados'}</Button>
         </p>
       )}
-      {esAvance && f.mo && <p className="app-muted" role="status"><Badge tone="info">Orden</Badge> El avance entre cortes no se separa por orden (cada corte guarda estación × modelo): se muestra sin ese filtro.</p>}
+      {esAvance && f.mo.length > 0 && <p className="app-muted" role="status"><Badge tone="info">Orden</Badge> El avance entre cortes no se separa por orden (cada corte guarda estación × modelo): se muestra sin ese filtro.</p>}
 
       <section className="yc-card yc-pad app-hh-sec">
         {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : (
+        <Ampliable label="la tabla de estaciones">
         <div className="yc-table-wrap">
           <table className="yc-table app-hh" aria-label={esAvance ? 'Piezas por estación en cada corte' : 'Llegadas por estación y hora'}>
             <thead>
@@ -178,6 +179,7 @@ export default function Horas() {
             </tr></tfoot>
           </table>
         </div>
+        </Ampliable>
         )}
         <p className="app-muted">{esAvance
           ? 'Cada columna es el último corte guardado en esa hora («·»: sin corte). Debajo, las piezas que entraron (↘) y salieron (↗) de la estación en esa hora, según su hora de llegada (HxH); sin movimientos guardados, el cambio contra el corte anterior. Toca una estación para ver los seriales del último corte.'

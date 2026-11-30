@@ -531,3 +531,4 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-rutas-dif { margin: 0; padding-left: var(--space-5, 20px); font-size: 13px; }
 .app-rutas-dif.is-nota { color: var(--ink-muted); }
 .app-rutas-nombre { max-width: 360px; }
+.app-acc-form { align-items: end; flex-wrap: wrap; margin-block: var(--space-3); }
