@@ -90,3 +90,14 @@ test('validateRuta: estaciones únicas, retornos desde una reparación y saltos 
   assert.ok(validateRuta({ ...ok, saltos: [['A', 'Z']] }).error); // Z no está en la línea
   assert.ok(validateRuta({ ...ok, saltos: [['R_A', 'C']] }).error);
 });
+
+test('validateFeedback: tipo, texto y adjuntos revisados por sus bytes', async () => {
+  const { validateFeedback } = await import('./validate.js');
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]).toString('base64'), xlsx = Buffer.from([0x50, 0x4b, 3, 4, 9]).toString('base64');
+  const ok = validateFeedback({ tipo: 'fallo', texto: ' No abre ', archivos: [{ nombre: 'a.png', datos: png }, { nombre: 'b.xlsx', datos: xlsx }] });
+  assert.equal(ok.texto, 'No abre'); assert.deepEqual(ok.archivos.map((a) => a.tipo), ['image/png', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+  assert.match(validateFeedback({ tipo: 'fallo', texto: 'x', archivos: [{ nombre: 'a.png', datos: xlsx }] }).error, /no es un PNG/);
+  assert.match(validateFeedback({ tipo: 'fallo', texto: 'x', archivos: [{ nombre: 'a.exe', datos: png }] }).error, /solo imágenes/);
+  assert.ok(validateFeedback({ tipo: 'otro', texto: 'x' }).error);
+  assert.ok(validateFeedback({ tipo: 'feedback', texto: '  ' }).error);
+});

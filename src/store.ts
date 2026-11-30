@@ -37,7 +37,7 @@ interface State {
   login: (s: Sesion) => void;
   /** Solo deciden qué se muestra; los permisos los revisa el servidor en cada llamada. */
   admin: boolean;
-  cuenta: Pick<Sesion, 'principal' | 'mfa' | 'debeCambiar' | 'mfaPendiente'>;
+  cuenta: Pick<Sesion, 'principal' | 'mfa' | 'debeCambiar' | 'mfaPendiente'> & { usuario?: string };
   logout: () => void;
   setPeriod: (p: Period) => void;
   setFile: (t: FileType, f: LoadedFile) => void;

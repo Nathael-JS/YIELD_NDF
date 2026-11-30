@@ -164,6 +164,11 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `wip_flujo` | Estructura de flujo (Process Stage → Board → Model → Station) del reporte de yield W48. Se **siembra sola** al arrancar si está vacía (`server/semilla/flujo.json`) y no se vuelve a cargar |
 | `wip_rutas` | Rutas de flujo generales (línea, reparaciones, retornos y saltos). Se siembra con la de SA029400 si está vacía (`server/semilla/rutas.json`); un administrador agrega más desde la imagen del MES |
 | `wip_hxh` | HxH: una fila por serial que cambió entre un corte y el siguiente (de qué estación, a cuál, y a qué hora llegó). Solo se escribe al guardar el corte más reciente ([HxH.md](HxH.md)) |
+| `accesos` | Acceso compartido (0.61): quién (lector) ve los WIP y el Yield de quién (dueño); `pedido` hasta que un administrador lo da |
+| `ajustes` | Ajustes del sistema; hoy, el recordatorio de carga del WIP (activo y cada cuántos minutos) |
+| `avisos` | Avisos a todos (vaciado programado): hacen brillar la campana; `usuarios.avisos_limpios` guarda cuándo vació cada quien la suya |
+| `comentarios` | Caja de comentarios: feedback, recomendaciones y fallos de cada cuenta, con su estado |
+| `comentario_archivos` | Adjuntos de los comentarios (imágenes y Excel, 2 MB c/u, hasta 3): se borran con su comentario y en el vaciado a los 90 días |
 | `pallet_cargas` | Cada SFC de embarque cargado (sin precios) |
 | `pallet_tarimas` | Tarimas, con la fecha en que se imprimió la etiqueta |
 | `pallet_items` | Un registro por DN, con sus piezas (sin precios) |
@@ -211,7 +216,7 @@ pg_restore --clean --no-owner -d "$DATABASE_URL" yield-AAAA-MM-DD.dump
 **Opción A: vaciar los datos y conservar las cuentas.** Es la recomendada para volver a probar. Primero saca un respaldo (paso 9); después:
 
 ```bash
-psql "$DATABASE_URL" -c "truncate yield_resumen, yield_cargas, yield_respaldos, yield_modelos, yield_comentarios, wip_cortes, wip_hxh, pallet_cargas, pallet_tarimas, pallet_items restart identity"
+psql "$DATABASE_URL" -c "truncate yield_resumen, yield_cargas, yield_respaldos, yield_modelos, yield_comentarios, wip_cortes, wip_hxh, accesos, ajustes, avisos, comentarios, comentario_archivos, pallet_cargas, pallet_tarimas, pallet_items restart identity"
 ```
 
 **Opción B: borrar la base completa.** Se pierde todo, incluidas las cuentas y el MFA:
@@ -231,7 +236,7 @@ Al arrancar, la app vuelve a crear las tablas, la cuenta principal (paso 5), la 
 | La app responde | `curl -s http://localhost:3000/api/salud` | `{"servidor":true,"base":true,…}` |
 | Tablas, columnas, índice y cuentas | `DATABASE_URL=… npm run check` | todo `OK` (es **solo lectura**; sale con código 1 si algo falla) |
 | La API pide sesión | `npm run check -- --api https://<servicio>.onrender.com` | `/api/salud` abierto, lo demás 401, y los rechazos 405 y 415 |
-| Tablas creadas | `psql "$DATABASE_URL" -c "\dt"` | las 13 tablas |
+| Tablas creadas | `psql "$DATABASE_URL" -c "\dt"` | las 18 tablas |
 | Los datos se guardan | cargar un WIP, reiniciar el servidor y abrir el Dashboard | el corte sigue ahí |
 
 En Render: *Shell* del servicio → `npm run check` (ya tiene `DATABASE_URL`).
@@ -255,3 +260,14 @@ En Render: *Shell* del servicio → `npm run check` (ya tiene `DATABASE_URL`).
 | «Demasiados intentos. Espera 15 minutos.» | 5 contraseñas incorrectas desde la misma dirección | Espera 15 min o reinicia el servidor |
 | La página sale en blanco | Falta compilar | `npm run build` |
 | «Archivo demasiado grande (máx. 5 MB)» al guardar | El cuerpo de la petición pasa de 5 MB | Un WIP guarda hasta 25,000 piezas por corte |
+
+## Dueño de cada carga (0.61)
+
+`wip_cortes`, `wip_hxh`, `yield_cargas` y `yield_resumen` tienen `dueno` (el usuario de la cuenta que cargó). Cada cuenta ve lo suyo, lo que le compartieron (`accesos`) y lo de antes de 0.61 que no tuvo dueño (`''`); un administrador ve todo. Al arrancar 0.61 por primera vez, el servidor asigna el dueño de lo que ya existe por el nombre visible de quien lo cargó y cambia las llaves: `yield_resumen (dueno, fecha, modelo, estacion)`, `wip_hxh (dueno, corte, serial)` y `wip_cortes` única por `(dueno, archivo, corte)`. Si en el registro aparece «Nombres repetidos», revisa a mano el dueño de las cargas viejas de esas cuentas:
+
+```sql
+select dueno, usuario, count(*) from wip_cortes group by 1, 2;
+update wip_cortes set dueno = 'cuenta.correcta' where usuario = 'Nombre Repetido' and archivo = '…';
+```
+
+**Vaciado completo** (Base de datos, super administrador): borra los cortes WIP viejos (deja el último de cada dueño) y su HxH, los respaldos vencidos y los adjuntos de comentarios de más de 90 días. Antes, «Avisar a todos» deja un aviso con fecha en la campana.

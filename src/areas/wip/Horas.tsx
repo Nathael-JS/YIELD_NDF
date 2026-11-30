@@ -5,7 +5,7 @@
 // - Llegadas: del último corte, cuántas llegaron en cada hora (IN_STATION_TIME) y siguen ahí; un clic abre sus seriales.
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, Segmented } from '../../components/ui.tsx';
+import { Ampliable, Badge, Button, Segmented, useCuenta } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipHxh, type WipMov, type WipResumen } from '../../lib/db.ts';
 import { avance, desfasados, filtrar, flujoDe, lugarDe, porHora, turno, ventanaHoras, type Filtro, type VentanaHoras } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
@@ -16,6 +16,7 @@ const VENTANAS: { value: VentanaHoras; label: string }[] = [{ value: 'T1', label
 const VER = [{ value: 'avance' as const, label: 'Avance entre cortes' }, { value: 'llegadas' as const, label: 'Llegadas' }];
 const resumenes = new Map<number, Promise<WipResumen>>(); // un corte guardado no cambia: se pide una vez por sesión
 const signo = (d: number) => (d > 0 ? `+${n(d)}` : d < 0 ? `−${n(-d)}` : '0');
+const Cuenta = ({ n: x, f }: { n: number; f: (v: number) => string }) => <>{f(useCuenta(x))}</>;
 const Cambio = ({ d }: { d?: number }) => (d ? <small className={`app-hh-d ${d > 0 ? 'is-up' : 'is-down'}`}>{signo(d)}</small> : null);
 
 export default function Horas() {
@@ -38,12 +39,12 @@ export default function Horas() {
       .then((xs) => vivo && setRes(new Map(xs)), () => {});
     return () => { vivo = false; };
   }, [enVentana]);
-  useEffect(() => { let vivo = true; setMovs([]); if (d) loadWipHxh(cols[0], cols.at(-1)!).then((m) => vivo && setMovs(m), () => {}); return () => { vivo = false; }; }, [d, cols.join()]);
+  useEffect(() => { let vivo = true; setMovs([]); if (d) loadWipHxh(cols[0], cols.at(-1)!, d.dueno).then((m) => vivo && setMovs(m), () => {}); return () => { vivo = false; }; }, [d, cols.join()]);
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   // HxH: por etapa · board · estación y hora, cuántas piezas entraron y salieron (con los mismos filtros, sin orden)
   const mov = useMemo(() => {
     const m = new Map<string, { e: number; s: number }>(), lado = (station: string, model: string, hora: string, k: 'e' | 's', q: number) => {
-      if (!station || !filtrar([{ model, mo: '', station }], pasos, { ...f, mo: '' }).ps.length) return;
+      if (!station || !filtrar([{ model, mo: '', station }], pasos, { ...f, mo: [] }).ps.length) return;
       const l = lugarDe(pasos, model, station), key = `${l.stage}|${l.board}|${station}|${hora}`, x = m.get(key) ?? m.set(key, { e: 0, s: 0 }).get(key)!;
       x[k] += q;
     };
@@ -53,7 +54,7 @@ export default function Horas() {
   // resumen de cada corte con los mismos filtros (por orden no se puede: el resumen es estación × modelo); clave = etapa · board · estación
   const av = useMemo(() => {
     const filas = enVentana.filter((c) => res.has(c.id)).map((c) => {
-      const rs = filtrar(res.get(c.id)!.map((r) => ({ model: r.modelo, mo: '', station: r.estacion, piezas: r.piezas })), pasos, { ...f, mo: '' }).ps;
+      const rs = filtrar(res.get(c.id)!.map((r) => ({ model: r.modelo, mo: '', station: r.estacion, piezas: r.piezas })), pasos, { ...f, mo: [] }).ps;
       return { corte: c.corte, filas: rs.map((r) => { const l = lugarDe(pasos, r.model, r.station); return { k: `${l.stage}|${l.board}|${r.station}`, piezas: r.piezas, model: r.model, station: r.station }; }) };
     });
     return { a: avance(filas, cols), ubicar: filas.flatMap((x) => x.filas).map((r): P => ({ serial: '', model: r.model, mo: '', station: r.station, prev: '', at: '', hours: 0, blocked: false })) };
@@ -99,7 +100,7 @@ export default function Horas() {
         <div className="app-hh-avance" role="status">
           <span className="app-item-k">Avance en la ventana</span>
           {a.cambio === undefined ? <span className="app-muted">Se necesitan dos cortes en estas horas</span>
-            : <strong className={`app-mono app-hh-d ${a.cambio > 0 ? 'is-up' : a.cambio < 0 ? 'is-down' : ''}`}>{signo(a.cambio)} piezas</strong>}
+            : <strong className={`app-mono app-hh-d ${a.cambio > 0 ? 'is-up' : a.cambio < 0 ? 'is-down' : ''}`}><Cuenta n={a.cambio} f={signo} /> piezas</strong>}
           {a.cambio !== undefined && <span className="app-muted">de {n(a.total.find((x) => x.v !== undefined)!.v!)} a {n(a.total.filter((x) => x.v !== undefined).at(-1)!.v!)} en proceso</span>}
           {mov.total > 0 && <span className="app-muted">{n(mov.total)} movimientos guardados (HxH)</span>}
         </div>
@@ -122,10 +123,11 @@ export default function Horas() {
             {verDesf ? 'Ocultar datos desfasados' : 'Mostrar datos desfasados'}</Button>
         </p>
       )}
-      {esAvance && f.mo && <p className="app-muted" role="status"><Badge tone="info">Orden</Badge> El avance entre cortes no se separa por orden (cada corte guarda estación × modelo): se muestra sin ese filtro.</p>}
+      {esAvance && f.mo.length > 0 && <p className="app-muted" role="status"><Badge tone="info">Orden</Badge> El avance entre cortes no se separa por orden (cada corte guarda estación × modelo): se muestra sin ese filtro.</p>}
 
       <section className="yc-card yc-pad app-hh-sec">
         {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : (
+        <Ampliable label="la tabla de estaciones">
         <div className="yc-table-wrap">
           <table className="yc-table app-hh" aria-label={esAvance ? 'Piezas por estación en cada corte' : 'Llegadas por estación y hora'}>
             <thead>
@@ -142,8 +144,8 @@ export default function Horas() {
                         <span aria-hidden>{cerrado ? '▸' : '▾'}</span> {g.titulo} <span className="app-muted">· {g.filas.length} estaciones · {n(g.piezas)} piezas ahora</span>
                       </button>
                     </th></tr>
-                    {!cerrado && g.filas.map((x) => (
-                      <tr key={x.station}>
+                    {!cerrado && g.filas.map((x, i) => (
+                      <tr key={x.station} style={{ '--i': i } as React.CSSProperties}>
                         <td className="code">{x.ps.length ? <button type="button" className="app-hh-st" onClick={() => setAbrir({ titulo: `${x.station} · ${g.titulo} · último corte`, ps: x.ps })} aria-label={`${x.station}: ${x.ps.length} piezas en el último corte. Ver seriales`}>{x.station}</button> : x.station}</td>
                         {esAvance ? <>
                           {x.serie.map((s, i) => {
@@ -178,6 +180,7 @@ export default function Horas() {
             </tr></tfoot>
           </table>
         </div>
+        </Ampliable>
         )}
         <p className="app-muted">{esAvance
           ? 'Cada columna es el último corte guardado en esa hora («·»: sin corte). Debajo, las piezas que entraron (↘) y salieron (↗) de la estación en esa hora, según su hora de llegada (HxH); sin movimientos guardados, el cambio contra el corte anterior. Toca una estación para ver los seriales del último corte.'

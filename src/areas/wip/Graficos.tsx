@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart, ParetoChart, PieChart } from '../../components/charts.tsx';
-import { Badge, Button, ChartCarousel, Segmented, type CarouselSlide } from '../../components/ui.tsx';
+import { Ampliable, Badge, Button, ChartCarousel, Segmented, type CarouselSlide } from '../../components/ui.tsx';
 import { agrupar, filtrar, type Dim, type Filtro } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useDatos, type P } from './Dashboard.tsx';
@@ -68,7 +68,7 @@ export default function GraficosWip() {
         </div>
         {sinPrev ? <p className="app-empty">Este WIP no trae la estación anterior (columna GROUP_NAME): la trae el reporte WIP por orden. Carga uno para ver este gráfico.</p>
           : !ps.length ? <p className="app-muted">Ninguna pieza con estos filtros.</p>
-          : <ChartCarousel key={dim} slides={slides} label={`Gráficos por ${nombre.toLowerCase()}`} auto={CICLO} />}
+          : <Ampliable label="los gráficos"><ChartCarousel key={dim} slides={slides} label={`Gráficos por ${nombre.toLowerCase()}`} auto={CICLO} /></Ampliable>}
       </section>
       {ver && <Seriales titulo={ver.titulo} ps={ver.ps} onClose={() => setVer(undefined)} />}
     </>

@@ -1,5 +1,5 @@
 // Componentes del sistema de diseño Yield Control (portados de components/bundle.js).
-import { useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ButtonHTMLAttributes, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ButtonHTMLAttributes, type FormEvent, type ReactNode } from 'react';
 
 const cx = (...c: unknown[]) => c.filter(Boolean).join(' ');
 
@@ -281,6 +281,88 @@ export function SplitBar({ parts, format = (v) => v.toLocaleString('es-MX') }: {
       <ul className="yc-split-legend">
         {parts.map((p) => <li key={p.label}><i className={`yc-split-${p.tone}`} />{p.label}<b>{txt(p.value)}</b></li>)}
       </ul>
+    </div>
+  );
+}
+
+/** Número que cuenta hasta su valor en ~0.6 s (sin animación con «reducir movimiento»). */
+export function useCuenta(valor: number, ms = 600) {
+  const [v, setV] = useState(valor), desde = useRef(valor);
+  useEffect(() => {
+    if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) { setV(valor); desde.current = valor; return; }
+    const a = desde.current, t0 = performance.now();
+    let id = 0;
+    const paso = (t: number) => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3; setV(Math.round(a + (valor - a) * e)); if (k < 1) id = requestAnimationFrame(paso); else desde.current = valor; };
+    id = requestAnimationFrame(paso);
+    return () => { cancelAnimationFrame(id); };
+  }, [valor, ms]);
+  return v;
+}
+
+/** Bloque que se puede ver en pantalla completa (API del navegador): botón arriba a la derecha; Escape sale.
+ * Sin soporte (iPhone), no aparece el botón. */
+export function Ampliable({ children, className, label = 'esta vista' }: { children: ReactNode; className?: string; label?: string }) {
+  const ref = useRef<HTMLDivElement>(null), [on, setOn] = useState(false);
+  useEffect(() => {
+    const f = () => setOn(!!ref.current && document.fullscreenElement === ref.current);
+    document.addEventListener('fullscreenchange', f);
+    return () => document.removeEventListener('fullscreenchange', f);
+  }, []);
+  const alternar = () => (on ? document.exitFullscreen() : ref.current!.requestFullscreen()).catch(() => {});
+  return (
+    <div ref={ref} className={cx('yc-ampliable', className)}>
+      {typeof document !== 'undefined' && document.fullscreenEnabled && (
+        <button type="button" className="yc-btn yc-btn-quiet yc-ampliar" aria-pressed={on} aria-label={on ? 'Salir de pantalla completa' : `Ver ${label} en pantalla completa`} onClick={alternar}>
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d={on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} /></svg>
+          {on ? 'Salir' : 'Pantalla completa'}
+        </button>
+      )}
+      {children}
+    </div>
+  );
+}
+
+/** Filtro de varios valores: lista desplegable con buscador. Vacío = todos. En el buscador, Enter elige lo que coincide;
+ * pegar varios valores separados por coma, espacio o renglón elige los que existen. Se cierra con Escape o al hacer clic fuera. */
+export function MultiSelect({ label, value, options, onChange, todos = 'Todos' }: {
+  label: string; value: string[]; options: string[]; onChange: (v: string[]) => void; todos?: string;
+}) {
+  const [q, setQ] = useState(''), box = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const fuera = (e: PointerEvent | globalThis.PointerEvent) => { if (box.current?.open && !box.current.contains(e.target as Node)) box.current.open = false; };
+    document.addEventListener('pointerdown', fuera);
+    return () => document.removeEventListener('pointerdown', fuera);
+  }, []);
+  const t = q.trim().toLowerCase(), vis = options.filter((o) => o.toLowerCase().includes(t));
+  const todas = [...value.filter((v) => !options.includes(v)), ...options]; // lo elegido que ya no está en las opciones sigue a la vista
+  const toggle = (o: string) => onChange(value.includes(o) ? value.filter((v) => v !== o) : [...value, o]);
+  const enter = () => {
+    const varios = q.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean), exactos = options.filter((o) => varios.some((v) => v.toLowerCase() === o.toLowerCase()));
+    const nuevos = varios.length > 1 ? exactos : vis;
+    if (nuevos.length) { onChange([...new Set([...value, ...nuevos])]); setQ(''); }
+  };
+  const resumen = !value.length ? `${todos} (${options.length})` : value.length === 1 ? value[0] : `${value.length} elegidos`;
+  return (
+    <div className="yc-field yc-multi">{label}
+      <details ref={box} className="yc-multi-box" onKeyDown={(e) => { if (e.key === 'Escape' && box.current) { box.current.open = false; box.current.querySelector('summary')?.focus(); } }}>
+        <summary className={cx('yc-input', value.length > 0 && 'is-set')} aria-label={`${label}: ${resumen}`}>{resumen}</summary>
+        <div className="yc-multi-pop">
+          <input className="yc-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar o pegar varios…" aria-label={`Buscar en ${label}`}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); enter(); } }} />
+          <div className="yc-multi-acc">
+            <button type="button" className="yc-btn yc-btn-quiet" disabled={!vis.length} onClick={() => onChange([...new Set([...value, ...vis])])}>Elegir {t ? 'las que coinciden' : 'todas'} ({vis.length})</button>
+            <button type="button" className="yc-btn yc-btn-quiet" disabled={!value.length} onClick={() => onChange([])}>Limpiar</button>
+          </div>
+          <ul className="yc-multi-list" aria-label={label}>
+            {todas.filter((o) => !t || o.toLowerCase().includes(t)).slice(0, 300).map((o) => (
+              <li key={o}><label><input type="checkbox" checked={value.includes(o)} onChange={() => toggle(o)} /><span>{o}</span></label></li>
+            ))}
+            {vis.length > 300 && <li className="yc-multi-mas">Hay {vis.length - 300} más: escribe para buscar.</li>}
+            {!vis.length && <li className="yc-multi-mas">Sin coincidencias.</li>}
+          </ul>
+        </div>
+      </details>
     </div>
   );
 }

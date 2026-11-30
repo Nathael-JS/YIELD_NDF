@@ -1,6 +1,6 @@
 // Piezas del WIP que comparten la página y el reporte HTML (sin Motion: el HTML se dibuja sin JavaScript).
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Badge, Button, KpiTile, Segmented, Select } from '../../components/ui.tsx';
+import { Badge, Button, KpiTile, MultiSelect, Segmented } from '../../components/ui.tsx';
 import { loadWipFlujo } from '../../lib/db.ts';
 import { modelKey, pctText } from '../../lib/tcqs.ts';
 import { CAMPOS, estadoOf, FILTRO0, nivel, readWip, urgente, type Estado, type Filtro, type ordenes, type Paso, type Pieza, type stations } from '../../lib/wip.ts';
@@ -163,14 +163,14 @@ export function useFlujo() {
 }
 
 const ETIQUETA: Record<keyof Filtro, [string, string]> = { stage: ['Etapa', 'Todas'], board: ['Board', 'Todos'], model: ['Modelo', 'Todos'], mo: ['Orden', 'Todas'], station: ['Estación', 'Todas'] };
-/** Selects de etapa (Process Stage), board, modelo, orden y estación. Al cambiar uno, los que siguen vuelven a «Todos».
+/** Etapa (Process Stage), board, modelo, orden y estación, cada uno con varios valores y su buscador. Al cambiar uno, los que siguen vuelven a «Todos».
  * Sin estructura de flujo no se muestran etapa ni board. */
 export function Filtros({ f, set, opciones, conFlujo }: { f: Filtro; set: (f: Filtro) => void; opciones: Record<keyof Filtro, string[]>; conFlujo: boolean }) {
   return (
     <>
       {CAMPOS.filter((k) => conFlujo || (k !== 'stage' && k !== 'board')).map((k) => (
-        <Select key={k} label={ETIQUETA[k][0]} value={f[k]} options={[{ value: '', label: `${ETIQUETA[k][1]} (${opciones[k].length})` }, ...opciones[k]]}
-          onChange={(v) => set({ ...f, [k]: v, ...Object.fromEntries(CAMPOS.slice(CAMPOS.indexOf(k) + 1).map((c) => [c, ''])) })} />
+        <MultiSelect key={k} label={ETIQUETA[k][0]} todos={ETIQUETA[k][1]} value={f[k]} options={opciones[k]}
+          onChange={(v) => set({ ...f, [k]: v, ...Object.fromEntries(CAMPOS.slice(CAMPOS.indexOf(k) + 1).map((c) => [c, []])) })} />
       ))}
     </>
   );

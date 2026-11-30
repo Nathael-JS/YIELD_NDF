@@ -133,3 +133,35 @@ export function validateRuta(b) {
   if (!retornos || !saltos) return { error: 'Retorno o salto inválido (deben unir estaciones de la ruta)' };
   return { model: b.model.trim(), estaciones, retornos, saltos };
 }
+
+// ── Caja de comentarios (0.61): feedback, recomendaciones y fallos con imágenes y Excel ──
+/** Tipo de cada adjunto por su extensión, confirmado por sus primeros bytes (no se confía en lo que diga el navegador). */
+const ADJUNTOS = {
+  png: ['image/png', (b) => b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))],
+  jpg: ['image/jpeg', (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff],
+  jpeg: ['image/jpeg', (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff],
+  gif: ['image/gif', (b) => b.subarray(0, 4).toString('latin1') === 'GIF8'],
+  webp: ['image/webp', (b) => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP'],
+  xlsx: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', (b) => b.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))],
+  xls: ['application/vnd.ms-excel', (b) => b.subarray(0, 4).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0]))],
+  csv: ['text/csv', (b) => !b.includes(0)],
+};
+export const MAX_ADJUNTO = 2 * 1024 * 1024;
+export const TIPOS_COMENTARIO = ['feedback', 'recomendacion', 'fallo'];
+export function validateFeedback(b) {
+  const texto = typeof b?.texto === 'string' ? b.texto.trim() : '';
+  if (!TIPOS_COMENTARIO.includes(b?.tipo)) return { error: 'Tipo inválido' };
+  if (!texto || texto.length > 4000) return { error: 'Escribe el comentario (máx. 4000 caracteres)' };
+  const xs = b.archivos ?? [];
+  if (!Array.isArray(xs) || xs.length > 3) return { error: 'Hasta 3 archivos por comentario' };
+  const archivos = [];
+  for (const a of xs) {
+    const nombre = typeof a?.nombre === 'string' ? a.nombre.trim().slice(0, 120) : '', ext = nombre.split('.').pop()?.toLowerCase() ?? '';
+    if (!nombre || !ADJUNTOS[ext] || typeof a.datos !== 'string') return { error: `«${nombre || 'archivo'}»: solo imágenes (PNG, JPG, GIF, WebP) y Excel (XLSX, XLS, CSV)` };
+    const datos = Buffer.from(a.datos, 'base64');
+    if (!datos.length || datos.length > MAX_ADJUNTO) return { error: `«${nombre}»: máximo 2 MB por archivo` };
+    if (!ADJUNTOS[ext][1](datos)) return { error: `«${nombre}»: el contenido no es un ${ext.toUpperCase()}` };
+    archivos.push({ nombre, tipo: ADJUNTOS[ext][0], datos });
+  }
+  return { tipo: b.tipo, texto, archivos };
+}

@@ -9,7 +9,7 @@ import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, failed, hashPassword, HOURS, limited, newSecret, otpUri, sign, verify } from './auth.js';
 import { movimientos } from './hxh.js';
-import { validate, validateEntregas, validateTarima, validateItems, validateCorte, validateRuta } from './validate.js';
+import { validate, validateEntregas, validateTarima, validateItems, validateCorte, validateRuta, validateFeedback } from './validate.js';
 
 const DIST = resolve('dist');
 const TYPES = { '.ico': 'image/x-icon', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json' };
@@ -75,7 +75,41 @@ alter table wip_cortes add column if not exists fin jsonb not null default '[]':
 create table if not exists wip_rutas (modelo text primary key, ruta jsonb not null, usuario text not null, guardada timestamptz not null default now());
 -- 0.60: HxH, lo que cambió de un corte al siguiente (server/hxh.js): una fila por serial que se movió, entró o salió
 create table if not exists wip_hxh (corte text not null, serial text not null, modelo text not null, orden text not null, desde text not null, hacia text not null, llego text not null, primary key (corte, serial));
-create index if not exists wip_hxh_llego on wip_hxh (llego)`)
+create index if not exists wip_hxh_llego on wip_hxh (llego);
+-- 0.61: dueño de cada carga (el usuario de la cuenta): cada quien ve lo suyo y lo que le compartieron; el administrador, todo.
+-- Lo de antes queda con el dueño que se encuentre por el nombre de quien lo cargó; si no, sin dueño ('') y lo ven todos
+alter table wip_cortes add column if not exists dueno text not null default '';
+alter table wip_hxh add column if not exists dueno text not null default '';
+alter table yield_cargas add column if not exists dueno text not null default '';
+alter table yield_resumen add column if not exists dueno text not null default '';
+do $$ begin
+  if exists (select 1 from pg_constraint where conname = 'wip_cortes_archivo_corte_key') then
+    update wip_cortes c set dueno = coalesce((select u.usuario from usuarios u where u.nombre = c.usuario limit 1), '');
+    update wip_hxh h set dueno = coalesce((select c.dueno from wip_cortes c where c.corte = h.corte limit 1), '');
+    update yield_cargas c set dueno = coalesce((select u.usuario from usuarios u where u.nombre = c.usuario limit 1), '');
+    update yield_resumen r set dueno = coalesce((select c.dueno from yield_cargas c where c.id = r.carga), '');
+    alter table wip_cortes drop constraint wip_cortes_archivo_corte_key;
+    alter table wip_cortes add constraint wip_cortes_dueno_archivo_corte unique (dueno, archivo, corte);
+    alter table wip_hxh drop constraint wip_hxh_pkey;
+    alter table wip_hxh add primary key (dueno, corte, serial);
+    alter table yield_resumen drop constraint yield_resumen_pkey;
+    alter table yield_resumen add primary key (dueno, fecha, modelo, estacion);
+  end if;
+end $$;
+-- quién puede ver lo de quién: lo pide el lector (pedido) y lo da un administrador (dado)
+create table if not exists accesos (dueno text not null, lector text not null, estado text not null default 'pedido', creado timestamptz not null default now(), primary key (dueno, lector));
+-- ajustes del sistema (recordatorio de carga…) y avisos a todos (vaciado programado); avisos_limpios: hasta cuándo vació su campana
+create table if not exists ajustes (clave text primary key, valor jsonb not null, usuario text not null, guardado timestamptz not null default now());
+create table if not exists avisos (id serial primary key, tipo text not null, texto text not null, para timestamptz, autor text not null, creado timestamptz not null default now(), cerrado timestamptz);
+alter table usuarios add column if not exists avisos_limpios timestamptz;
+-- caja de comentarios: feedback, recomendaciones y fallos, con imágenes y Excel (2 MB c/u, máx. 3)
+create table if not exists comentarios (id serial primary key, usuario text not null, nombre text not null, tipo text not null, texto text not null, estado text not null default 'nuevo', creado timestamptz not null default now());
+create table if not exists comentario_archivos (id serial primary key, comentario int not null references comentarios on delete cascade, nombre text not null, tipo text not null, bytes int not null, datos bytea not null, creado timestamptz not null default now());
+create index if not exists comentario_archivos_c on comentario_archivos (comentario);
+-- 0.61: las consultas ahora van por dueño (cortes) y por fecha sin dueño delante (resumen de Yield, la llave empieza por dueño)
+create index if not exists wip_cortes_dueno_corte on wip_cortes (dueno, corte desc);
+create index if not exists yield_resumen_fecha on yield_resumen (fecha);
+create index if not exists comentarios_usuario on comentarios (usuario, creado desc)`)
   // la estructura de flujo (yield W48) y la ruta base viven en la base para todos: se siembran solo si la tabla está vacía
   .then(async () => {
     const semilla = (f) => JSON.parse(readFileSync(new URL(`./semilla/${f}`, import.meta.url), 'utf8'));
@@ -85,6 +119,9 @@ create index if not exists wip_hxh_llego on wip_hxh (llego)`)
     await db.query(`update wip_rutas set modelo = 'KANBAN_IN', ruta = jsonb_set(ruta, '{model}', '"KANBAN_IN"') where modelo = 'Final Assy · SA029400' and not exists (select 1 from wip_rutas where modelo = 'KANBAN_IN')`);
     // shortcut: una ruta sembrada que un administrador quite vuelve al reiniciar; si estorba, guardar qué semillas ya se pusieron
     for (const r of semilla('rutas.json')) await db.query(`insert into wip_rutas (modelo, ruta, usuario) values ($1, $2, 'sistema') on conflict (modelo) do nothing`, [r.model, JSON.stringify(r)]);
+    // 0.61: el dueño de lo de antes se buscó por el nombre visible; con nombres repetidos pudo quedar con otra cuenta: revisar a mano
+    const { rows: rep } = await db.query('select nombre from usuarios group by nombre having count(*) > 1');
+    if (rep.length) console.warn(`Nombres repetidos (revisa el dueño de sus cargas viejas): ${rep.map((r) => r.nombre).join(', ')}`);
   })
   // cuenta principal (super administrador) desde el entorno: ADMIN_USER (y ADMIN_PASSWORD si hay que crearla)
   .then(async () => {
@@ -135,7 +172,15 @@ async function current(req) {
   return { ...s, usuario: u.usuario, admin: u.admin, principal: u.usuario === PRINCIPAL, mfa: !!u.mfa, debeCambiar, mfaPendiente, limitado: debeCambiar || mfaPendiente };
 }
 
-const me = (s) => ({ nombre: s.nombre, sesion: s.sid, admin: s.admin, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
+/** Dueños cuyos datos ve una cuenta: los suyos, los que le compartieron y los de antes de 0.61 (sin dueño). El administrador, todos (null). */
+async function visibles(s) {
+  if (s.admin) return null;
+  const { rows } = await db.query(`select dueno from accesos where lector = $1 and estado = 'dado'`, [s.usuario]);
+  return ['', s.usuario, ...rows.map((r) => r.dueno)];
+}
+const VE = (i) => `($${i}::text[] is null or dueno = any($${i}))`;
+
+const me = (s) => ({ nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
 const strong = (c) => typeof c === 'string' && c.length >= 12 && c.length <= 200;
 const WEAK = 'La contraseña debe tener al menos 12 caracteres';
 
@@ -214,7 +259,7 @@ async function database(req, res, me) {
       db.query('select pg_database_size(current_database())::bigint as bytes'),
       // conteo exacto (n_live_tup de pg_stat se actualiza con retraso); son tablas chicas
       db.query(`select t as tabla, (xpath('/row/c/text()', query_to_xml('select count(*) as c from ' || t, false, true, '')))[1]::text::int as filas,
-        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'pallet_items', 'wip_cortes', 'wip_hxh', 'wip_flujo', 'wip_rutas']) as t`),
+        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'pallet_items', 'wip_cortes', 'wip_hxh', 'wip_flujo', 'wip_rutas', 'comentarios', 'comentario_archivos', 'avisos', 'accesos']) as t`),
       db.query(`select to_char(min(fecha), 'YYYY-MM-DD') desde, to_char(max(fecha), 'YYYY-MM-DD') hasta, count(*)::int filas from yield_resumen`),
     ]);
     return json(res, 200, { bytes: Number(g.bytes), tablas: tablas.map((t) => ({ ...t, bytes: Number(t.bytes) })), resumen: r });
@@ -235,6 +280,24 @@ async function database(req, res, me) {
       const r = await c.query('delete from yield_resumen where fecha between $1 and $2', [b.desde, b.hasta]);
       await c.query('commit');
       return json(res, 200, { borradas: r.rowCount });
+    } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
+  }
+  // vaciado completo: deja el último corte WIP de cada usuario (y su HxH) y todo el resumen de Yield
+  if (b.accion === 'vaciar') {
+    const c = await db.connect();
+    try {
+      await c.query('begin');
+      const n = async (q) => (await c.query(q)).rowCount;
+      const r = {
+        cortes: await n(`delete from wip_cortes c where exists (select 1 from wip_cortes x where x.dueno = c.dueno and (x.corte > c.corte or (x.corte = c.corte and x.id > c.id)))`),
+        hxh: await n(`delete from wip_hxh h where h.corte < coalesce((select max(corte) from wip_cortes c where c.dueno = h.dueno), '9999')`),
+        respaldos: await n('delete from yield_respaldos where vence < now()'),
+        adjuntos: await n(`delete from comentario_archivos where creado < now() - interval '90 days'`),
+      };
+      await c.query(`update avisos set cerrado = now() where tipo = 'vaciado' and cerrado is null`);
+      await c.query('commit');
+      console.log(`Vaciado por ${me.usuario}:`, r);
+      return json(res, 200, r);
     } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
   }
   if (b.accion === 'retener' && Number.isInteger(b.dias) && b.dias >= 30) {
@@ -317,8 +380,8 @@ async function wip(req, res, me, url) {
     if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido' });
     const [desde, hasta] = ['desde', 'hasta'].map((k) => url.searchParams.get(k) ?? '');
     if (![desde, hasta].every((x) => /^\d{4}-\d{2}-\d{2} \d{2}$/.test(x))) return json(res, 400, { error: 'Rango inválido (AAAA-MM-DD HH)' });
-    const { rows } = await db.query(`select desde, hacia, modelo, hora, count(*)::int n from (select *, left(coalesce(nullif(llego, ''), corte), 13) hora from wip_hxh) m
-      where hora between $1 and $2 group by 1, 2, 3, 4`, [desde, hasta]);
+    const { rows } = await db.query(`select desde, hacia, modelo, hora, count(*)::int n from (select *, left(coalesce(nullif(llego, ''), corte), 13) hora from wip_hxh where ${VE(3)} and ($4::text is null or dueno = $4)) m
+      where hora between $1 and $2 group by 1, 2, 3, 4`, [desde, hasta, await visibles(me), url.searchParams.get('dueno')]);
     return json(res, 200, { movimientos: rows });
   }
   if (url.pathname !== '/api/wip/cortes') return json(res, 404, { error: 'No encontrado' });
@@ -326,38 +389,39 @@ async function wip(req, res, me, url) {
     const id = Number(url.searchParams.get('id'));
     if (id) {
       // las piezas (seriales) solo cuando se piden (Dashboard); Historial e Histórico usan el resumen
-      const { rows: [c] } = await db.query(`select resumen${url.searchParams.get('detalle') ? ', detalle, fin' : ''} from wip_cortes where id = $1`, [id]);
+      const { rows: [c] } = await db.query(`select resumen${url.searchParams.get('detalle') ? ', detalle, fin' : ''} from wip_cortes where id = $1 and ${VE(2)}`, [id, await visibles(me)]);
       return c ? json(res, 200, c) : json(res, 404, { error: 'Corte no encontrado' });
     }
     // bloqueadas = suma del resumen (para la tendencia del Histórico)
     const { rows } = await db.query(`select id, archivo, usuario, corte, piezas, terminadas, subida,
-      (select coalesce(sum((r->>'bloqueadas')::int), 0) from jsonb_array_elements(resumen) r)::int bloqueadas from wip_cortes order by corte desc, id desc limit 500`); // el más reciente por hora del corte, no de subida
+      (select coalesce(sum((r->>'bloqueadas')::int), 0) from jsonb_array_elements(resumen) r)::int bloqueadas, dueno from wip_cortes where ${VE(1)} order by corte desc, id desc limit 500`, [await visibles(me)]); // el más reciente por hora del corte, no de subida
     return json(res, 200, { cortes: rows });
   }
   if (req.method === 'POST') {
     const v = validateCorte(await body(req, 12 * 1024 * 1024)); // un WIP total trae ~25 mil piezas (~4 MB)
     if (v.error) return json(res, 400, { error: v.error });
-    const { rows: [c] } = await db.query(`insert into wip_cortes (archivo, usuario, corte, piezas, terminadas, resumen, detalle, fin) values ($1, $2, $3, $4, $5, $6, $7, $8)
-      on conflict (archivo, corte) do nothing returning id`, [v.archivo, me.nombre, v.corte, v.piezas, v.terminadas, JSON.stringify(v.resumen), JSON.stringify(v.detalle), JSON.stringify(v.fin)]);
+    const { rows: [c] } = await db.query(`insert into wip_cortes (archivo, usuario, corte, piezas, terminadas, resumen, detalle, fin, dueno) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      on conflict (dueno, archivo, corte) do nothing returning id`, [v.archivo, me.nombre, v.corte, v.piezas, v.terminadas, JSON.stringify(v.resumen), JSON.stringify(v.detalle), JSON.stringify(v.fin), me.usuario]);
     if (!c) return json(res, 200, { id: null, repetido: true });
     // HxH: solo si es el corte más reciente, contra el anterior que aún tiene sus piezas. Luego se vacían las piezas de los anteriores
     // (el resumen se queda): de ellos basta lo que cambió.
     // shortcut: un corte más viejo que el último se guarda sin HxH; si se cargan desordenados, cargar en orden.
     // un corte más viejo que el último: datos antiguos. Se guarda su resumen (Hora por hora lo muestra como desfasado si se pide);
     // sus piezas no (se ven del archivo cargado, en WIP y Dashboard)
-    const { rows: [despues] } = await db.query('select max(corte) ultimo from wip_cortes where corte > $1', [v.corte]);
+    // todo contra los cortes del mismo dueño: los de otro usuario no se tocan
+    const { rows: [despues] } = await db.query('select max(corte) ultimo from wip_cortes where corte > $1 and dueno = $2', [v.corte, me.usuario]);
     if (despues.ultimo) {
       await db.query(`update wip_cortes set detalle = '[]', fin = '[]' where id = $1`, [c.id]);
       return json(res, 200, { id: c.id, repetido: false, movimientos: null, antiguo: despues.ultimo });
     }
     // solo contra cortes del mismo alcance (entre la mitad y el doble de piezas): un WIP de una orden no se compara con el total
     // ni le vacía sus piezas, y cada alcance conserva las de su último corte
-    const n = v.detalle.length + v.fin.length, alcance = `id <> $2 and jsonb_array_length(detalle) > 0 and jsonb_array_length(detalle) + jsonb_array_length(fin) between $3 / 2 and $3 * 2`;
-    const { rows: [ant] } = await db.query(`select corte, detalle, fin from wip_cortes where corte <= $1 and ${alcance} order by corte desc, id desc limit 1`, [v.corte, c.id, n]);
+    const n = v.detalle.length + v.fin.length, alcance = `id <> $2 and dueno = $4 and jsonb_array_length(detalle) > 0 and jsonb_array_length(detalle) + jsonb_array_length(fin) between $3 / 2 and $3 * 2`;
+    const { rows: [ant] } = await db.query(`select corte, detalle, fin from wip_cortes where corte <= $1 and ${alcance} order by corte desc, id desc limit 1`, [v.corte, c.id, n, me.usuario]);
     let ms = ant ? movimientos([...ant.detalle, ...ant.fin], [...v.detalle, ...v.fin]) : [];
     if (ms.length > 0.5 * n) ms = []; // aun así casi todo «cambia»: no son comparables
-    if (ms.length) await db.query(`insert into wip_hxh select $1, x.* from jsonb_to_recordset($2) x(serial text, modelo text, orden text, desde text, hacia text, llego text) on conflict do nothing`, [v.corte, JSON.stringify(ms)]);
-    await db.query(`update wip_cortes set detalle = '[]', fin = '[]' where corte <= $1 and ${alcance}`, [v.corte, c.id, n]);
+    if (ms.length) await db.query(`insert into wip_hxh (corte, serial, modelo, orden, desde, hacia, llego, dueno) select $1, x.*, $3 from jsonb_to_recordset($2) x(serial text, modelo text, orden text, desde text, hacia text, llego text) on conflict do nothing`, [v.corte, JSON.stringify(ms), me.usuario]);
+    await db.query(`update wip_cortes set detalle = '[]', fin = '[]' where corte <= $1 and ${alcance}`, [v.corte, c.id, n, me.usuario]);
     return json(res, 200, { id: c.id, repetido: false, movimientos: ant ? ms.length : null });
   }
   return json(res, 405, { error: 'Método no permitido' });
@@ -467,7 +531,7 @@ async function health(res) {
 }
 
 /** Guarda una carga ya validada: resumen (upsert) + registro en el historial, en una transacción. Devuelve filas guardadas. */
-async function store(v) {
+async function store(v, dueno) {
     const col = (k) => v.filas.map((f) => f[k]);
     const sum = (k) => v.filas.reduce((t, f) => t + f[k], 0);
     const dias = col('fecha').sort();
@@ -475,15 +539,15 @@ async function store(v) {
     try {
     await c.query('begin');
     // registro de la carga para el historial por sesión (primero: sus filas del resumen llevan su id)
-    const { rows: [carga] } = await c.query(`insert into yield_cargas (sesion, usuario, archivo, filas, entradas, primer_pase, primera_falla, segundo_pase, desde, hasta, congruencia)
-      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id`,
-      [v.sesion, v.usuario, v.archivo, v.filas.length, sum('entradas'), sum('primer_pase'), sum('primera_falla'), sum('segundo_pase'), dias[0], dias.at(-1), v.congruencia]);
+    const { rows: [carga] } = await c.query(`insert into yield_cargas (sesion, usuario, archivo, filas, entradas, primer_pase, primera_falla, segundo_pase, desde, hasta, congruencia, dueno)
+      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
+      [v.sesion, v.usuario, v.archivo, v.filas.length, sum('entradas'), sum('primer_pase'), sum('primera_falla'), sum('segundo_pase'), dias[0], dias.at(-1), v.congruencia, dueno]);
     // la carga más reciente de un mismo día × modelo × estación reemplaza a la anterior
-    const r = await c.query(`insert into yield_resumen (fecha, modelo, estacion, entradas, primer_pase, primera_falla, segundo_pase, ordenes, archivo, carga)
-      select f, m, e, i, p, ff, sp, o, $9, $10 from unnest($1::date[], $2::text[], $3::text[], $4::int[], $5::int[], $6::int[], $7::int[], $8::text[]) as t(f, m, e, i, p, ff, sp, o)
-      on conflict (fecha, modelo, estacion) do update set entradas = excluded.entradas, primer_pase = excluded.primer_pase,
+    const r = await c.query(`insert into yield_resumen (fecha, modelo, estacion, entradas, primer_pase, primera_falla, segundo_pase, ordenes, archivo, carga, dueno)
+      select f, m, e, i, p, ff, sp, o, $9, $10, $11 from unnest($1::date[], $2::text[], $3::text[], $4::int[], $5::int[], $6::int[], $7::int[], $8::text[]) as t(f, m, e, i, p, ff, sp, o)
+      on conflict (dueno, fecha, modelo, estacion) do update set entradas = excluded.entradas, primer_pase = excluded.primer_pase,
         primera_falla = excluded.primera_falla, segundo_pase = excluded.segundo_pase, ordenes = excluded.ordenes, archivo = excluded.archivo, carga = excluded.carga, guardado_en = now()`,
-      [col('fecha'), col('modelo'), col('estacion'), col('entradas'), col('primer_pase'), col('primera_falla'), col('segundo_pase'), v.filas.map((f) => f.ordenes ?? null), v.archivo, carga.id]);
+      [col('fecha'), col('modelo'), col('estacion'), col('entradas'), col('primer_pase'), col('primera_falla'), col('segundo_pase'), v.filas.map((f) => f.ordenes ?? null), v.archivo, carga.id, dueno]);
     // en el registro del servidor solo si algo no cuadra (2da falla no cuenta: los retests de otro día la descuadran)
     const mal = Object.entries(v.congruencia?.campos ?? {}).filter(([k, c]) => k !== 'segunda_falla' && c.mal).map(([k, c]) => `${k} ${c.mal}`);
     if (mal.length) console.log(`Congruencia ${v.archivo}: no cuadran ${mal.join(', ')} filas`);
@@ -500,7 +564,7 @@ async function store(v) {
 /** La carga `id` con las filas del resumen que siguen siendo suyas (no las pisó otra carga): lo que va en un respaldo.
  * Filas guardadas antes de la columna `carga`: las de su rango y su archivo. */
 async function snapshot(id) {
-  const { rows: [carga] } = await db.query(`select id, archivo, usuario, to_char(desde, 'YYYY-MM-DD') desde, to_char(hasta, 'YYYY-MM-DD') hasta, guardado_en, congruencia
+  const { rows: [carga] } = await db.query(`select id, archivo, usuario, dueno, to_char(desde, 'YYYY-MM-DD') desde, to_char(hasta, 'YYYY-MM-DD') hasta, guardado_en, congruencia
     from yield_cargas where id = $1`, [id]);
   if (!carga) return null;
   const { rows: filas } = await db.query(`select to_char(fecha, 'YYYY-MM-DD') fecha, modelo, estacion, entradas, primer_pase, primera_falla, segundo_pase, ordenes
@@ -515,22 +579,22 @@ async function backups(req, res, me, url) {
   if (req.method === 'GET') {
     const id = Number(url.searchParams.get('id'));
     if (id) {
-      const { rows: [r] } = await db.query('select datos from yield_respaldos where id = $1', [id]);
+      const { rows: [r] } = await db.query('select datos from yield_respaldos where id = $1 and ($2 or usuario = $3)', [id, me.admin, me.usuario]);
       return r ? json(res, 200, r.datos) : json(res, 404, { error: 'El respaldo ya no existe (vencen a los 7 días)' });
     }
     const { rows } = await db.query(`select id, motivo, usuario, creado, vence, datos->'carga'->>'archivo' archivo, datos->'carga'->>'desde' desde,
-      datos->'carga'->>'hasta' hasta, jsonb_array_length(datos->'filas') filas from yield_respaldos order by creado desc`);
+      datos->'carga'->>'hasta' hasta, jsonb_array_length(datos->'filas') filas from yield_respaldos where $1 or usuario = $2 order by creado desc`, [me.admin, me.usuario]);
     return json(res, 200, { respaldos: rows });
   }
   const b = await body(req);
   const restore = async (d) => {
     const v = validate({ archivo: d?.carga?.archivo, filas: d?.filas, congruencia: d?.carga?.congruencia, sesion: me.sid, usuario: me.nombre });
     if (v.error) return json(res, 400, { error: `Respaldo inválido: ${v.error}` });
-    return json(res, 200, { guardadas: await store(v) });
+    return json(res, 200, { guardadas: await store(v, me.usuario) });
   };
   if (b.accion === 'cargar') return restore(b.datos); // un respaldo descargado antes
   if (b.accion === 'restaurar' && Number.isInteger(b.id)) {
-    const { rows: [r] } = await db.query('select datos from yield_respaldos where id = $1', [b.id]);
+    const { rows: [r] } = await db.query('select datos from yield_respaldos where id = $1 and ($2 or usuario = $3)', [b.id, me.admin, me.usuario]);
     return r ? restore(r.datos) : json(res, 404, { error: 'El respaldo ya no existe' });
   }
   if ((b.accion === 'crear' || b.accion === 'borrar') && Number.isInteger(b.carga)) {
@@ -538,8 +602,8 @@ async function backups(req, res, me, url) {
     // tope para no llenar la base (la cuenta demo es pública): los automáticos de un borrado no cuentan
     const { rows: [{ n }] } = await db.query(`select count(*)::int n from yield_respaldos where usuario = $1 and motivo = 'manual'`, [me.usuario]);
     if (b.accion === 'crear' && n >= MAX_RESPALDOS) return json(res, 429, { error: `Tienes ${MAX_RESPALDOS} respaldos manuales; se liberan al vencer (7 días).` });
-    const d = await snapshot(b.carga);
-    if (!d) return json(res, 404, { error: 'Esa carga ya no existe' });
+    const d = await snapshot(b.carga), vis = await visibles(me);
+    if (!d || (vis && !vis.includes(d.carga.dueno))) return json(res, 404, { error: 'Esa carga ya no existe' });
     const c = await db.connect();
     try {
       await c.query('begin');
@@ -554,6 +618,101 @@ async function backups(req, res, me, url) {
     } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
   }
   return json(res, 400, { error: 'Acción inválida' });
+}
+
+/** Acceso compartido: un usuario pide ver lo de otro; un administrador lo da o lo quita (también el lector o el dueño lo quitan). */
+async function accesos(req, res, me) {
+  if (req.method === 'GET') {
+    const { rows } = await db.query(`select dueno, lector, estado, creado from accesos where $1 or dueno = $2 or lector = $2 order by estado, creado desc`, [me.admin, me.usuario]);
+    const { rows: usuarios } = await db.query('select usuario, nombre from usuarios where activo order by nombre');
+    return json(res, 200, { accesos: rows, usuarios });
+  }
+  const b = await body(req), dueno = String(b.dueno ?? ''), lector = b.accion === 'pedir' ? me.usuario : String(b.lector ?? '');
+  const { rows: [n] } = await db.query('select count(*)::int n from usuarios where usuario = any($1)', [[dueno, lector]]);
+  if (!dueno || !lector || dueno === lector || n.n !== 2) return json(res, 400, { error: 'Cuentas inválidas' });
+  if (b.accion === 'pedir') await db.query(`insert into accesos (dueno, lector) values ($1, $2) on conflict do nothing`, [dueno, lector]);
+  else if (b.accion === 'dar') {
+    if (!me.admin) return json(res, 403, { error: 'Solo un administrador da acceso' });
+    await db.query(`insert into accesos (dueno, lector, estado) values ($1, $2, 'dado') on conflict (dueno, lector) do update set estado = 'dado'`, [dueno, lector]);
+  } else if (b.accion === 'quitar') {
+    if (!me.admin && me.usuario !== dueno && me.usuario !== lector) return json(res, 403, { error: 'Sin permiso' });
+    await db.query('delete from accesos where dueno = $1 and lector = $2', [dueno, lector]);
+  } else return json(res, 400, { error: 'Acción inválida' });
+  return json(res, 200, {});
+}
+
+const RECORDATORIO = { activo: true, minutos: 60 };
+/** Campana y recordatorio: avisos abiertos que la cuenta no ha vaciado, el ajuste del recordatorio y su último WIP cargado.
+ * Administrador: programa y cierra avisos y cambia el recordatorio. */
+async function avisos(req, res, me) {
+  if (req.method === 'GET') {
+    const [{ rows: av }, { rows: [aj] }, { rows: [u] }] = await Promise.all([
+      db.query(`select a.id, a.tipo, a.texto, a.para, a.autor, a.creado from avisos a, usuarios u where u.usuario = $1 and a.cerrado is null
+        and a.creado > coalesce(u.avisos_limpios, '-infinity') order by a.creado desc limit 20`, [me.usuario]),
+      db.query(`select valor from ajustes where clave = 'recordatorio'`),
+      db.query('select max(subida) ultimo from wip_cortes where dueno = $1', [me.usuario]),
+    ]);
+    return json(res, 200, { avisos: av, recordatorio: { ...RECORDATORIO, ...aj?.valor }, ultimo: u.ultimo });
+  }
+  const b = await body(req);
+  if (b.accion === 'limpiar') { await db.query('update usuarios set avisos_limpios = now() where usuario = $1', [me.usuario]); return json(res, 200, {}); }
+  if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
+  if (b.accion === 'recordatorio') {
+    if (typeof b.activo !== 'boolean' || !Number.isInteger(b.minutos) || b.minutos < 15 || b.minutos > 480) return json(res, 400, { error: 'Minutos entre 15 y 480' });
+    await db.query(`insert into ajustes (clave, valor, usuario) values ('recordatorio', $1, $2) on conflict (clave) do update set valor = excluded.valor, usuario = excluded.usuario, guardado = now()`,
+      [{ activo: b.activo, minutos: b.minutos }, me.usuario]);
+    return json(res, 200, {});
+  }
+  if (b.accion === 'vaciado') {
+    const texto = typeof b.texto === 'string' ? b.texto.trim().slice(0, 500) : '', para = Date.parse(b.para);
+    if (!texto || !Number.isFinite(para)) return json(res, 400, { error: 'Falta el texto o la fecha del vaciado' });
+    const { rows: [a] } = await db.query(`insert into avisos (tipo, texto, para, autor) values ('vaciado', $1, $2, $3) returning id`, [texto, new Date(para), me.nombre]);
+    return json(res, 200, a);
+  }
+  if (b.accion === 'cerrar' && Number.isInteger(b.id)) { await db.query('update avisos set cerrado = now() where id = $1', [b.id]); return json(res, 200, {}); }
+  return json(res, 400, { error: 'Acción inválida' });
+}
+
+/** Caja de comentarios. Cada quien ve los suyos; el administrador, todos (y les cambia el estado o los borra). */
+async function feedback(req, res, me, url) {
+  if (req.method === 'GET') {
+    const id = Number(url.searchParams.get('archivo'));
+    if (id) {
+      const { rows: [a] } = await db.query(`select a.nombre, a.tipo, a.datos from comentario_archivos a join comentarios c on c.id = a.comentario where a.id = $1 and ($2 or c.usuario = $3)`, [id, me.admin, me.usuario]);
+      if (!a) return json(res, 404, { error: 'Archivo no encontrado' });
+      // las imágenes se ven en la página; lo demás se descarga. El nombre va codificado (sin comillas ni saltos que rompan la cabecera)
+      res.writeHead(200, { 'content-type': a.tipo, 'content-disposition': `${a.tipo.startsWith('image/') ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(a.nombre)}`,
+        'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" });
+      return res.end(a.datos);
+    }
+    const { rows } = await db.query(`select c.id, c.usuario, c.nombre, c.tipo, c.texto, c.estado, c.creado,
+      coalesce((select json_agg(json_build_object('id', a.id, 'nombre', a.nombre, 'tipo', a.tipo, 'bytes', a.bytes) order by a.id) from comentario_archivos a where a.comentario = c.id), '[]') archivos
+      from comentarios c where $1 or c.usuario = $2 order by c.creado desc limit 200`, [me.admin, me.usuario]);
+    return json(res, 200, { comentarios: rows });
+  }
+  const b = await body(req, 9 * 1024 * 1024); // 3 archivos de 2 MB en base64
+  if (b.accion === 'estado' || b.accion === 'borrar') {
+    if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
+    if (!Number.isInteger(b.id)) return json(res, 400, { error: 'Falta el comentario' });
+    if (b.accion === 'borrar') await db.query('delete from comentarios where id = $1', [b.id]);
+    else if (['nuevo', 'visto', 'resuelto'].includes(b.estado)) await db.query('update comentarios set estado = $2 where id = $1', [b.id, b.estado]);
+    else return json(res, 400, { error: 'Estado inválido' });
+    return json(res, 200, {});
+  }
+  const v = validateFeedback(b);
+  if (v.error) return json(res, 400, { error: v.error });
+  // tope por cuenta para no llenar la base (hay cuentas compartidas): 20 comentarios al día y 30 MB de adjuntos guardados
+  const { rows: [t] } = await db.query(`select (select count(*) from comentarios where usuario = $1 and creado > now() - interval '1 day')::int n,
+    (select coalesce(sum(a.bytes), 0) from comentario_archivos a join comentarios c on c.id = a.comentario where c.usuario = $1)::bigint b`, [me.usuario]);
+  if (t.n >= 20 || Number(t.b) + v.archivos.reduce((s, a) => s + a.datos.length, 0) > 30 * 1024 * 1024) return json(res, 429, { error: 'Llegaste al tope de comentarios (20 al día, 30 MB de archivos). Intenta mañana o pide a un administrador que libere espacio.' });
+  const c = await db.connect();
+  try {
+    await c.query('begin');
+    const { rows: [n] } = await c.query('insert into comentarios (usuario, nombre, tipo, texto) values ($1, $2, $3, $4) returning id', [me.usuario, me.nombre, v.tipo, v.texto]);
+    for (const a of v.archivos) await c.query('insert into comentario_archivos (comentario, nombre, tipo, bytes, datos) values ($1, $2, $3, $4, $5)', [n.id, a.nombre, a.tipo, a.datos.length, a.datos]);
+    await c.query('commit');
+    return json(res, 200, n);
+  } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
 }
 
 async function api(req, res) {
@@ -576,11 +735,14 @@ async function api(req, res) {
   if (url.pathname === '/api/modelos') return models(req, res, s);
   if (url.pathname === '/api/comentarios') return comments(req, res, s, url);
   if (url.pathname === '/api/respaldos') return backups(req, res, s, url);
+  if (url.pathname === '/api/accesos') return accesos(req, res, s);
+  if (url.pathname === '/api/avisos') return avisos(req, res, s);
+  if (url.pathname === '/api/feedback') return feedback(req, res, s, url);
   if (url.pathname.startsWith('/api/pallets/')) return pallets(req, res, s, url);
   if (url.pathname.startsWith('/api/wip/')) return wip(req, res, s, url);
   if (req.method === 'GET' && url.pathname === '/api/cargas') {
     const { rows } = await db.query(`select id, sesion, usuario, archivo, filas, entradas, primer_pase, primera_falla, segundo_pase,
-      to_char(desde, 'YYYY-MM-DD') desde, to_char(hasta, 'YYYY-MM-DD') hasta, guardado_en, congruencia from yield_cargas order by guardado_en desc limit 200`);
+      to_char(desde, 'YYYY-MM-DD') desde, to_char(hasta, 'YYYY-MM-DD') hasta, guardado_en, congruencia, dueno from yield_cargas where ${VE(1)} order by guardado_en desc limit 200`, [await visibles(s)]);
     return json(res, 200, { cargas: rows });
   }
   if (url.pathname !== '/api/resumen') return json(res, 404, { error: 'No encontrado' });
@@ -588,14 +750,15 @@ async function api(req, res) {
     // ?desde=&hasta= opcionales (las de una carga del historial)
     const desde = url.searchParams.get('desde') ?? '0001-01-01', hasta = url.searchParams.get('hasta') ?? '9999-12-31';
     if (!DAY.test(desde) || !DAY.test(hasta)) return json(res, 400, { error: 'Fechas inválidas' });
-    const { rows } = await db.query(`select to_char(fecha, 'YYYY-MM-DD') fecha, modelo, estacion, entradas, primer_pase, primera_falla, segundo_pase, coalesce(ordenes, '') ordenes
-      from yield_resumen where fecha between $1 and $2 order by fecha, modelo, estacion`, [desde, hasta]);
+    // varios dueños con el mismo día × modelo × estación (el mismo TCQS cargado por dos): vale la carga más reciente, no la suma
+    const { rows } = await db.query(`select distinct on (fecha, modelo, estacion) to_char(fecha, 'YYYY-MM-DD') fecha, modelo, estacion, entradas, primer_pase, primera_falla, segundo_pase, coalesce(ordenes, '') ordenes
+      from yield_resumen where fecha between $1 and $2 and ${VE(3)} order by fecha, modelo, estacion, guardado_en desc`, [desde, hasta, await visibles(s)]);
     return json(res, 200, { filas: rows });
   }
   if (req.method === 'POST') {
     const v = validate({ ...(await body(req)), sesion: s.sid, usuario: s.nombre }); // quién y en qué sesión lo pone el servidor
     if (v.error) return json(res, 400, { error: v.error });
-    return json(res, 200, { guardadas: await store(v) });
+    return json(res, 200, { guardadas: await store(v, s.usuario) });
   }
   json(res, 405, { error: 'Método no permitido' });
 }
