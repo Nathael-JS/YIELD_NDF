@@ -16,6 +16,23 @@ Versiones en [CHANGELOG.md](CHANGELOG.md); la tabla, en [BASE_DE_DATOS.md](BASE_
 - **Llegadas:** del último corte, cuántas llegaron a cada estación en cada hora y siguen ahí; un clic abre sus seriales.
 - **Filtros:** etapa, board, modelo, orden y estación; «Quitar filtros» también regresa la ventana, la vista y los grupos plegados. El avance no se separa por orden (el resumen del corte es estación × modelo).
 
+## Reproducir (0.62)
+
+Tercera vista de Hora por hora: el turno paso a paso, una hora a la vez.
+
+- **Controles:** Reproducir / Pausa, una barra para moverse a cualquier hora y velocidad 1×, 2× o 4×. Arriba: la hora, los movimientos y las piezas en proceso. Funciona también en pantalla completa.
+- **Por estación** (en grupos etapa · board): una barra con sus piezas a esa hora y puntos que entran desde la izquierda (piezas que llegaron) o salen hacia la derecha (piezas que se fueron); un punto ≈ 5 piezas, máximo 6 por lado.
+- **Real o estimado:**
+  - **Gris = real:** hay un WIP cargado en esa hora.
+  - **Naranja = estimación:** no hay WIP en esa hora. El valor es el de la hora anterior más las que entraron y menos las que salieron según el HxH. Un recuadro naranja avisa que esa hora es una estimación y no un cambio real, y pide cargar el WIP de esa hora, con el botón «Cargar el WIP de las HH:00».
+  - Antes del primer corte y después del último de la ventana no hay datos (no se inventa nada): la reproducción se detiene en la última hora con datos.
+- **Límites:**
+  - Entre más cortes, más real: con un WIP cada hora no hay estimaciones.
+  - Una pieza que pasó por varias estaciones entre dos cortes se ve ir directo a la última.
+  - Solo cortes comparables (WIP total contra WIP total de la misma cuenta).
+  - Con «reducir movimiento», las barras cambian sin animación y los puntos no corren.
+- Ejemplo con los WIP de las 07:10 y 10:11: las 07:00 y 10:00 son reales; las 08:00 y 09:00 salen naranjas (estimadas en 135 estaciones).
+
 ## Qué se guarda (y qué no)
 
 Ejemplo real: los dos WIP total (07:10 y 10:11) tienen **23,527 y 23,676 seriales**. Entre ellos solo hubo:
@@ -55,6 +72,7 @@ Carga de cada WIP total en local: ~3.5 s (leer, guardar y calcular el HxH).
 
 | Versión | Cambio |
 |---|---|
+| 0.62.0 | Vista **Reproducir**: el turno hora por hora con barras y puntos que entran y salen; las horas sin WIP son estimaciones en naranja con aviso para cargar el archivo. |
 | 0.60.0 | Datos antiguos (Carga, WIP, Dashboard) y desfasados (Hora por hora, con confirmación). Hora por hora por turno, listado por etapa · board plegable, avance entre cortes, tabla `wip_hxh`, vaciado de piezas de cortes viejos, tope de 50,000 piezas por corte (12 MB por carga). |
 | 0.56.0 | Primera versión: llegadas del último corte por hora (últimas 8, 12 o 24 h). |
 

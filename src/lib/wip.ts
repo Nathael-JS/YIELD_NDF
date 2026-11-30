@@ -336,6 +336,19 @@ export function avance(cortes: { corte: string; filas: { k: string; piezas: numb
   };
 }
 
+/** Reproducir: piezas de una estación en cada hora. Con corte en esa hora, el valor real; sin corte, una estimación: el valor de la
+ * hora anterior más las que entraron y menos las que salieron según el HxH (`est`). Antes del primer corte y después del último no hay valor. */
+export function reproducir(serie: { v?: number }[], movs: ({ e: number; s: number } | undefined)[]) {
+  let ant: number | undefined;
+  const ultimo = serie.map((x) => x.v !== undefined).lastIndexOf(true); // después del último corte no hay movimientos: no se estima
+  return serie.map((x, i) => {
+    if (x.v !== undefined) return { v: (ant = x.v), est: false };
+    if (ant === undefined || i > ultimo) return { v: undefined, est: false };
+    ant = Math.max(0, ant + (movs[i]?.e ?? 0) - (movs[i]?.s ?? 0));
+    return { v: ant, est: true };
+  });
+}
+
 /** Cortes desfasados: se subieron después de otro con un corte más nuevo (cargados fuera de orden). No tienen HxH
  * y Hora por hora solo los muestra si se piden, con aviso. */
 export function desfasados<C extends { id: number; corte: string; subida: string }>(cortes: C[]) {
