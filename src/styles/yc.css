@@ -411,6 +411,8 @@ button.yc-unit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .yc-ampliar { justify-self: end; display: inline-flex; align-items: center; gap: 6px; }
 .yc-ampliable:fullscreen { padding: var(--space-6); background: var(--surface-100); overflow: auto; align-content: start; }
 .yc-ampliable:fullscreen .yc-table-wrap { max-height: none; }
+/* leyenda de demo: solo en pantalla completa (se proyecta en piso) */
+.yc-demo-leyenda { margin: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--warn-fg); border-radius: var(--radius-md); background: var(--warn-bg); color: var(--warn-fg); font: 600 12px/1.4 var(--font-mono); letter-spacing: .02em; text-align: center; }
 /* PieChart: la rebanada señalada se ensancha */
 @media (prefers-reduced-motion: no-preference) { .yc-pie-s.is-pickable { transition: opacity .15s, stroke-width .2s; } }
 .yc-pie-s.is-pickable:hover, .yc-pie-s.is-pickable:focus-visible { stroke-width: 42; opacity: 1; }
