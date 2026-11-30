@@ -8,6 +8,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, failed, hashPassword, HOURS, limited, newSecret, otpUri, sign, verify } from './auth.js';
+import { movimientos } from './hxh.js';
 import { validate, validateEntregas, validateTarima, validateItems, validateCorte, validateRuta } from './validate.js';
 
 const DIST = resolve('dist');
@@ -71,7 +72,10 @@ alter table wip_cortes add column if not exists detalle jsonb not null default '
 -- 0.53: las terminadas del corte (STOCKIN), con la misma forma que el detalle, para abrirlas desde el Dashboard
 alter table wip_cortes add column if not exists fin jsonb not null default '[]'::jsonb;
 -- 0.54: ruta de cada modelo (línea principal, reparaciones, retornos y saltos), como el diagrama de ruta del MES
-create table if not exists wip_rutas (modelo text primary key, ruta jsonb not null, usuario text not null, guardada timestamptz not null default now())`)
+create table if not exists wip_rutas (modelo text primary key, ruta jsonb not null, usuario text not null, guardada timestamptz not null default now());
+-- 0.60: HxH, lo que cambió de un corte al siguiente (server/hxh.js): una fila por serial que se movió, entró o salió
+create table if not exists wip_hxh (corte text not null, serial text not null, modelo text not null, orden text not null, desde text not null, hacia text not null, llego text not null, primary key (corte, serial));
+create index if not exists wip_hxh_llego on wip_hxh (llego)`)
   // la estructura de flujo (yield W48) y la ruta base viven en la base para todos: se siembran solo si la tabla está vacía
   .then(async () => {
     const semilla = (f) => JSON.parse(readFileSync(new URL(`./semilla/${f}`, import.meta.url), 'utf8'));
@@ -112,9 +116,9 @@ const json = (res, code, body) => {
   res.end(gz ? gzipSync(s) : s);
 };
 
-async function body(req) {
+async function body(req, limit = LIMIT) {
   let size = 0; const parts = [];
-  for await (const c of req) { size += c.length; if (size > LIMIT) throw Object.assign(new Error('Archivo demasiado grande (máx. 5 MB)'), { code: 413 }); parts.push(c); }
+  for await (const c of req) { size += c.length; if (size > limit) throw Object.assign(new Error(`Archivo demasiado grande (máx. ${limit / 1024 / 1024} MB)`), { code: 413 }); parts.push(c); }
   return JSON.parse(Buffer.concat(parts).toString('utf8'));
 }
 
@@ -210,7 +214,7 @@ async function database(req, res, me) {
       db.query('select pg_database_size(current_database())::bigint as bytes'),
       // conteo exacto (n_live_tup de pg_stat se actualiza con retraso); son tablas chicas
       db.query(`select t as tabla, (xpath('/row/c/text()', query_to_xml('select count(*) as c from ' || t, false, true, '')))[1]::text::int as filas,
-        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'pallet_items', 'wip_cortes', 'wip_flujo', 'wip_rutas']) as t`),
+        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'pallet_items', 'wip_cortes', 'wip_hxh', 'wip_flujo', 'wip_rutas']) as t`),
       db.query(`select to_char(min(fecha), 'YYYY-MM-DD') desde, to_char(max(fecha), 'YYYY-MM-DD') hasta, count(*)::int filas from yield_resumen`),
     ]);
     return json(res, 200, { bytes: Number(g.bytes), tablas: tablas.map((t) => ({ ...t, bytes: Number(t.bytes) })), resumen: r });
@@ -306,6 +310,15 @@ async function wip(req, res, me, url) {
     const { rows: [f] } = await db.query('select archivo, usuario, pasos, guardado_en from wip_flujo order by id desc limit 1');
     return json(res, 200, f ?? { pasos: [] });
   }
+  if (url.pathname === '/api/wip/hxh') {
+    // movimientos agregados por hora (de su llegada; las salidas, a la hora del corte), estación de salida y de llegada y modelo
+    if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido' });
+    const [desde, hasta] = ['desde', 'hasta'].map((k) => url.searchParams.get(k) ?? '');
+    if (![desde, hasta].every((x) => /^\d{4}-\d{2}-\d{2} \d{2}$/.test(x))) return json(res, 400, { error: 'Rango inválido (AAAA-MM-DD HH)' });
+    const { rows } = await db.query(`select desde, hacia, modelo, hora, count(*)::int n from (select *, left(coalesce(nullif(llego, ''), corte), 13) hora from wip_hxh) m
+      where hora between $1 and $2 group by 1, 2, 3, 4`, [desde, hasta]);
+    return json(res, 200, { movimientos: rows });
+  }
   if (url.pathname !== '/api/wip/cortes') return json(res, 404, { error: 'No encontrado' });
   if (req.method === 'GET') {
     const id = Number(url.searchParams.get('id'));
@@ -320,11 +333,23 @@ async function wip(req, res, me, url) {
     return json(res, 200, { cortes: rows });
   }
   if (req.method === 'POST') {
-    const v = validateCorte(await body(req));
+    const v = validateCorte(await body(req, 12 * 1024 * 1024)); // un WIP total trae ~25 mil piezas (~4 MB)
     if (v.error) return json(res, 400, { error: v.error });
     const { rows: [c] } = await db.query(`insert into wip_cortes (archivo, usuario, corte, piezas, terminadas, resumen, detalle, fin) values ($1, $2, $3, $4, $5, $6, $7, $8)
       on conflict (archivo, corte) do nothing returning id`, [v.archivo, me.nombre, v.corte, v.piezas, v.terminadas, JSON.stringify(v.resumen), JSON.stringify(v.detalle), JSON.stringify(v.fin)]);
-    return json(res, 200, { id: c?.id ?? null, repetido: !c });
+    if (!c) return json(res, 200, { id: null, repetido: true });
+    // HxH: solo si es el corte más reciente, contra el anterior que aún tiene sus piezas. Luego se vacían las piezas de los anteriores
+    // (el resumen se queda): de ellos basta lo que cambió.
+    // shortcut: un corte más viejo que el último se guarda sin HxH; si se cargan desordenados, cargar en orden.
+    const { rows: [despues] } = await db.query('select 1 from wip_cortes where corte > $1 limit 1', [v.corte]);
+    if (despues) return json(res, 200, { id: c.id, repetido: false, movimientos: null });
+    const { rows: [ant] } = await db.query(`select corte, detalle, fin from wip_cortes where corte < $1 and jsonb_array_length(detalle) > 0 order by corte desc limit 1`, [v.corte]);
+    let ms = ant ? movimientos([...ant.detalle, ...ant.fin], [...v.detalle, ...v.fin]) : [];
+    // de otro alcance (un WIP de una orden contra el total): casi todo «cambia»; no se compara
+    if (ms.length > 0.5 * (v.detalle.length + v.fin.length)) ms = [];
+    if (ms.length) await db.query(`insert into wip_hxh select $1, x.* from jsonb_to_recordset($2) x(serial text, modelo text, orden text, desde text, hacia text, llego text) on conflict do nothing`, [v.corte, JSON.stringify(ms)]);
+    await db.query(`update wip_cortes set detalle = '[]', fin = '[]' where corte < $1 and jsonb_array_length(detalle) > 0`, [v.corte]);
+    return json(res, 200, { id: c.id, repetido: false, movimientos: ant ? ms.length : null });
   }
   return json(res, 405, { error: 'Método no permitido' });
 }

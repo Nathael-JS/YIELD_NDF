@@ -91,9 +91,9 @@ export function validateCorte(b) {
   }
   // piezas en proceso y terminadas con su serial (opcionales: los cortes de antes de 0.45 y 0.53 no las traen)
   const det = b.detalle ?? [], fin = b.fin ?? [];
-  // ~170 bytes por pieza: 25,000 entre las dos caben en los 5 MB del cuerpo (más dan 413 antes de llegar aquí)
+  // ~170 bytes por pieza: 50,000 entre las dos caben en los 12 MB del cuerpo de esta ruta (más dan 413 antes de llegar aquí)
   if (!Array.isArray(det) || !Array.isArray(fin)) return { error: 'Piezas del corte inválidas' };
-  if (det.length + fin.length > 25000) return { error: 'Demasiadas piezas para guardar el corte (máximo 25,000 entre en proceso y terminadas)' };
+  if (det.length + fin.length > 50000) return { error: 'Demasiadas piezas para guardar el corte (máximo 50,000 entre en proceso y terminadas)' };
   const piezas = (xs) => {
     const out = [];
     for (const p of xs) {

@@ -1,0 +1,57 @@
+# HxH · hora por hora del WIP
+
+Cómo avanzan las piezas de un corte del WIP total al siguiente, por **etapa → board → estación** y por hora del turno.
+Versiones en [CHANGELOG.md](CHANGELOG.md); la tabla, en [BASE_DE_DATOS.md](BASE_DE_DATOS.md).
+
+## Función
+
+- **Ventana:** Turno 1 (07:00–15:00), Turno 2 (15:00–22:30), o las últimas 8, 12 o 24 h hasta el último corte. De entrada, el turno del último corte.
+- **Listado, no ruta:** etapa · board como grupos que se pliegan (con cuántas estaciones y piezas tienen), y debajo sus estaciones.
+- **Avance entre cortes** (vista de entrada):
+  - cada columna es el **último corte guardado en esa hora** («·» si no hay);
+  - debajo, las piezas que **entraron** (↘) y **salieron** (↗) de la estación en esa hora, según su hora de llegada (tabla `wip_hxh`);
+  - sin movimientos guardados, el cambio contra el corte anterior (+5 / −5);
+  - columna **Cambio**: del primer al último corte de la ventana;
+  - arriba: el último corte cargado y el **avance de la ventana** (por ejemplo, +65 piezas, de 3,585 a 3,650) y cuántos movimientos hay.
+- **Llegadas:** del último corte, cuántas llegaron a cada estación en cada hora y siguen ahí; un clic abre sus seriales.
+- **Filtros:** etapa, board, modelo, orden y estación; «Quitar filtros» también regresa la ventana, la vista y los grupos plegados. El avance no se separa por orden (el resumen del corte es estación × modelo).
+
+## Qué se guarda (y qué no)
+
+Ejemplo real: los dos WIP total (07:10 y 10:11) tienen **23,527 y 23,676 seriales**. Entre ellos solo hubo:
+
+- 626 que **cambiaron de estación**;
+- 149 **nuevos** en el WIP;
+- 50 que **volvieron a llegar** a la misma estación;
+- 14 que **salieron** del reporte visible (empaque).
+
+Por eso se guardan solo esos **825 movimientos** (280 kB), no las 23 mil filas otra vez:
+
+| Dónde | Qué |
+|---|---|
+| Navegador, al cargar | De las 19 columnas del archivo solo salen 8 por pieza (serial, modelo, orden, estación, anterior, llegada, horas, bloqueada). Las repetidas se juntan y el empaque no se guarda. |
+| `wip_cortes` | El resumen de cada corte (estación × modelo) siempre; las piezas con serial, **solo del último corte**. Al llegar uno nuevo, se vacían las de los anteriores. |
+| `wip_hxh` | Una fila por serial que se movió, entró o salió entre el corte anterior y el nuevo (`server/hxh.js`). |
+
+Carga de cada WIP total en local: ~3.5 s (leer, guardar y calcular el HxH).
+
+## Reglas
+
+- El HxH se calcula **solo si el corte nuevo es el más reciente**, contra el anterior que aún tiene sus piezas.
+- **Cargar en orden.** Un corte más viejo que el último se guarda (resumen) sin HxH.
+- Si casi todo «cambia» (más de la mitad: un WIP de una orden contra el total), no se compara.
+- Un serial que pasó por varias estaciones entre dos cortes cuenta solo de dónde estaba a dónde llegó.
+
+## Cambios
+
+| Versión | Cambio |
+|---|---|
+| 0.60.0 | Hora por hora por turno, listado por etapa · board plegable, avance entre cortes, tabla `wip_hxh`, vaciado de piezas de cortes viejos, tope de 50,000 piezas por corte (12 MB por carga). |
+| 0.56.0 | Primera versión: llegadas del último corte por hora (últimas 8, 12 o 24 h). |
+
+## Errores
+
+| Error | Causa | Arreglo |
+|---|---|---|
+| Un WIP total (23.7 mil seriales) quedaba cerca del tope de 25,000 piezas y de los 5 MB por petición | El tope pensaba en el WIP en proceso, no en las terminadas | 50,000 piezas y 12 MB solo en `/api/wip/cortes` |
+| En una hora sin corte pero con movimientos se mezclaban el cambio neto y las entradas | Dos números chicos distintos en la misma celda | Con HxH en la ventana se muestran solo entradas y salidas |

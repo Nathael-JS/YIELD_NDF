@@ -310,3 +310,40 @@ export function ScatterPlot({ series, ...p }: Frame & { series: ScatterSeries[] 
     </ChartFrame>
   );
 }
+
+export interface PieDatum { label: string; value: number }
+const PIE = ['c1', 'c2', 'c3', 'c4', 'c5']; // yc.css: naranja, azul, verde y sus tonos suaves; «Otros» va tenue
+/** Pastel (dona) con el total al centro: las `max` partes más grandes y el resto en «Otros». `onPick`: clic en una rebanada
+ * (la página debe ofrecer lo mismo con teclado, p. ej. con una tabla). */
+export function PieChart({ data, title, subtitle, onPick, max = 5 }: Frame & { data: PieDatum[]; onPick?: (label: string) => void; max?: number }) {
+  const sorted = data.filter((d) => d.value > 0).sort((a, b) => b.value - a.value), resto = sorted.slice(max).reduce((t, d) => t + d.value, 0);
+  const xs = [...sorted.slice(0, max).map((d, i) => ({ ...d, tone: PIE[i], otros: false })), ...(resto ? [{ label: `Otros (${sorted.length - max})`, value: resto, tone: 'otros', otros: true }] : [])];
+  const total = xs.reduce((t, d) => t + d.value, 0), R = 80, C = 2 * Math.PI * R, pct = (v: number) => `${Math.round((v / (total || 1)) * 100)} %`;
+  let acc = 0;
+  return (
+    <figure className="yc-chart yc-pie">
+      <figcaption className="yc-chart-title">{title}{subtitle && <span className="yc-chart-sub">{subtitle}</span>}</figcaption>
+      <div className="yc-pie-body">
+        <svg viewBox="0 0 200 200" role="img" aria-label={`${title}: ${xs.map((d) => `${d.label} ${d.value} (${pct(d.value)})`).join(', ')}`}>
+          <g transform="rotate(-90 100 100)">
+            {xs.map((d, i) => {
+              const len = (d.value / (total || 1)) * C, off = acc, pick = onPick && !d.otros;
+              acc += len;
+              return (
+                <circle key={d.label} className={`yc-pie-s is-${d.tone}${pick ? ' is-pickable' : ''}`} cx={100} cy={100} r={R}
+                  style={{ strokeDasharray: `${len} ${C - len}`, strokeDashoffset: -off, animationDelay: `${i * 70}ms` }} onClick={pick ? () => onPick(d.label) : undefined}>
+                  <title>{`${d.label}: ${fmt(d.value)} (${pct(d.value)})${pick ? '\nClic para ver las unidades' : ''}`}</title>
+                </circle>
+              );
+            })}
+          </g>
+          <text className="yc-pie-n" x={100} y={102} textAnchor="middle">{fmt(total)}</text>
+          <text className="yc-pie-k" x={100} y={122} textAnchor="middle">total</text>
+        </svg>
+        <ul className="yc-legend yc-pie-leg">
+          {xs.map((d) => <li key={d.label}><span><i className={`is-${d.tone}`} />{d.label}</span><span>{fmt(d.value)} · {pct(d.value)}</span></li>)}
+        </ul>
+      </div>
+    </figure>
+  );
+}

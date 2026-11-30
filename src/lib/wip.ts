@@ -312,10 +312,34 @@ export function cambioPorEstacion(antes: { estacion: string; piezas: number; blo
   return [...m.values()].map((x) => ({ ...x, cambio: x.despues - x.antes })).sort((a, b) => Math.abs(b.cambio) - Math.abs(a.cambio) || a.estacion.localeCompare(b.estacion));
 }
 
-/** Hora por hora: las últimas `horas` horas completas hasta el corte; por estación, las piezas que llegaron en cada hora y siguen ahí
+/** Ventana de Hora por hora: el turno del día del corte (T1 07:00–15:00, T2 15:00–22:30) o las últimas 8, 12 o 24 horas hasta el corte. */
+export type VentanaHoras = 'T1' | 'T2' | '8' | '12' | '24';
+export function ventanaHoras(corte: string, v: VentanaHoras) {
+  if (v === 'T1' || v === 'T2') return { ini: ms(`${corte.slice(0, 10)} ${v === 'T1' ? '07' : '15'}:00:00`), horas: 8 };
+  const horas = Number(v);
+  return { ini: Math.ceil(ms(corte) / 36e5) * 36e5 - horas * 36e5, horas };
+}
+
+/** Avance entre cortes: por cada hora, el último corte guardado en ella; por clave (etapa · board · estación), las piezas de ese corte
+ * y el cambio contra el corte anterior de la ventana. `filas` ya viene filtrado y con su clave. */
+export function avance(cortes: { corte: string; filas: { k: string; piezas: number }[] }[], cols: string[]) {
+  const porCol = cols.map((c) => cortes.filter((x) => x.corte.slice(0, 13) === c).sort((a, b) => b.corte.localeCompare(a.corte))[0]);
+  const cuenta = porCol.map((c) => c && c.filas.reduce((m, r) => m.set(r.k, (m.get(r.k) ?? 0) + r.piezas), new Map<string, number>()));
+  const serie = (xs: (number | undefined)[]) => { let ant: number | undefined; return xs.map((v) => { const d = v === undefined || ant === undefined ? undefined : v - ant; if (v !== undefined) ant = v; return { v, d }; }); };
+  const total = serie(cuenta.map((m) => m && [...m.values()].reduce((a, b) => a + b, 0)));
+  const hay = total.filter((x) => x.v !== undefined);
+  return {
+    porCol, total, claves: new Set(cuenta.flatMap((m) => (m ? [...m.keys()] : []))),
+    de: (k: string) => serie(cuenta.map((m) => m && (m.get(k) ?? 0))),
+    /** del primer al último corte de la ventana */
+    cambio: hay.length > 1 ? hay.at(-1)!.v! - hay[0].v! : undefined,
+  };
+}
+
+/** Hora por hora: `horas` horas desde `ini` (ms, ver `ventanaHoras`); por estación, las piezas que llegaron en cada hora y siguen ahí
  * (sale de la hora de llegada, IN_STATION_TIME). `antes`: las que llegaron antes de la ventana. */
-export function porHora<P extends { station: string; at: string }>(ps: P[], corte: string, horas = 12) {
-  const fin = Math.ceil(ms(corte) / 36e5) * 36e5, ini = fin - horas * 36e5;
+export function porHora<P extends { station: string; at: string }>(ps: P[], ini: number, horas = 12) {
+  const fin = ini + horas * 36e5;
   const cols = Array.from({ length: horas }, (_, i) => stamp(new Date(ini + i * 36e5)).slice(0, 13)); // «2026-11-27 09»
   const filas = new Map<string, { horas: P[][]; antes: number }>();
   for (const p of ps) {

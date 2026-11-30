@@ -156,15 +156,33 @@ test('filtrar: en cascada etapa → board → modelo → orden → estación, co
 });
 
 test('porHora: llegadas por estación en las últimas horas hasta el corte', async () => {
-  const { porHora } = await import('./wip.ts');
+  const { porHora, ventanaHoras } = await import('./wip.ts');
   const ps = [
     { station: 'FT', at: '2026-11-27 09:59:59' }, { station: 'FT', at: '2026-11-27 10:00:00' }, { station: 'FT', at: '2026-11-27 10:20' },
     { station: 'ICT', at: '2026-11-27 07:59:00' }, { station: 'ICT', at: '' }, { station: 'ICT', at: '2026-11-27 11:00:00' },
   ];
-  const r = porHora(ps, '2026-11-27 10:30', 3); // ventana 08:00–11:00
+  const w = ventanaHoras('2026-11-27 10:30', '8');
+  const r = porHora(ps, w.ini + 5 * 36e5, 3); // ventana 08:00–11:00
   assert.deepEqual(r.cols, ['2026-11-27 08', '2026-11-27 09', '2026-11-27 10']);
   assert.deepEqual(r.filas.get('FT')!.horas.map((h) => h.length), [0, 1, 2]);
   assert.deepEqual([r.filas.get('ICT')!.antes, r.filas.get('ICT')!.horas.flat().length], [2, 0]); // 07:59 y sin hora: antes; 11:00 queda fuera
+  assert.deepEqual(porHora([], ventanaHoras('2026-11-27 20:10', 'T2').ini, 8).cols, Array.from({ length: 8 }, (_, i) => `2026-11-27 ${15 + i}`));
+  assert.equal(porHora([], ventanaHoras('2026-11-27 20:10', 'T1').ini, 8).cols[0], '2026-11-27 07');
+});
+
+test('avance: piezas por estación en el último corte de cada hora y el cambio contra el anterior', async () => {
+  const { avance } = await import('./wip.ts');
+  const cols = ['2026-11-27 07', '2026-11-27 08', '2026-11-27 09', '2026-11-27 10'];
+  const a = avance([
+    { corte: '2026-11-27 07:05', filas: [{ k: 'FT', piezas: 99 }] }, // otro corte de la misma hora, más viejo: no cuenta
+    { corte: '2026-11-27 07:50', filas: [{ k: 'FT', piezas: 15 }, { k: 'FATP_VI', piezas: 17 }] },
+    { corte: '2026-11-27 08:10', filas: [{ k: 'FT', piezas: 10 }, { k: 'FATP_VI', piezas: 12 }, { k: 'KANBAN_IN', piezas: 10 }] },
+    { corte: '2026-11-27 10:00', filas: [{ k: 'FT', piezas: 4 }, { k: 'FT', piezas: 2 }] }, // dos modelos: se suman
+  ], cols);
+  assert.deepEqual(a.de('FT'), [{ v: 15, d: undefined }, { v: 10, d: -5 }, { v: undefined, d: undefined }, { v: 6, d: -4 }]);
+  assert.deepEqual(a.de('KANBAN_IN').map((x) => x.d), [undefined, 10, undefined, -10]);
+  assert.deepEqual(a.total.map((x) => x.v), [32, 32, undefined, 6]);
+  assert.equal(a.cambio, -26);
 });
 
 test('flujoDe con todas: el flujo se ve completo con filtros (estaciones sin piezas en 0)', async () => {

@@ -69,13 +69,13 @@ test('validateCorte: corte AAAA-MM-DD HH:MM, enteros, resumen acotado y sin camp
   assert.deepEqual(d.detalle, [{ serial: 'S1', model: 'M', mo: 'O', station: 'TEST', prev: 'ASSY', at: '2026-11-27 10:00:00', hours: 2.3, blocked: true }]);
   assert.deepEqual(validateCorte(ok).detalle, []);
   assert.ok(validateCorte({ ...ok, detalle: [{ serial: '', hours: 1 }] }).error);
-  // terminadas: misma forma que el detalle; el tope de 25,000 es entre las dos
+  // terminadas: misma forma que el detalle; el tope de 50,000 es entre las dos
   const f = validateCorte({ ...ok, fin: [{ serial: 'S9', model: 'M', mo: 'O', station: 'STOCKIN', at: '2026-11-27 09:00:00', hours: 1 }] });
   assert.deepEqual(f.fin, [{ serial: 'S9', model: 'M', mo: 'O', station: 'STOCKIN', prev: '', at: '2026-11-27 09:00:00', hours: 1, blocked: false }]);
   assert.deepEqual(validateCorte(ok).fin, []);
   assert.ok(validateCorte({ ...ok, fin: [{ serial: 'S9' }] }).error);
-  const muchas = Array.from({ length: 12501 }, (_, i) => ({ serial: `S${i}`, hours: 0 }));
-  assert.match(validateCorte({ ...ok, detalle: muchas, fin: muchas }).error, /25,000/);
+  const muchas = Array.from({ length: 25001 }, (_, i) => ({ serial: `S${i}`, hours: 0 }));
+  assert.match(validateCorte({ ...ok, detalle: muchas, fin: muchas }).error, /50,000/);
 });
 
 test('validateRuta: estaciones únicas, retornos desde una reparación y saltos dentro de la línea', async () => {

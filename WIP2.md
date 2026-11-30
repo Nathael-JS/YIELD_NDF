@@ -101,6 +101,12 @@ Sigue a [WIP.md](WIP.md) (W1–W7 terminados). Todo va a **un solo PR**, que se 
 - El OCR detecta saltos (también entre imágenes). Sigue sin detectar una línea verde que cruza de una imagen a otra: va como nota.
 - Ruta en el Dashboard con «Dónde se acumula».
 
+## Fase 2d (0.60, 30 nov)
+
+- **Hora por hora** por turno y listado etapa · board · estación, con el avance entre cortes y los movimientos HxH ([HxH.md](HxH.md)).
+- **Reparación y hold** en su propio apartado (WIP · piezas y Dashboard).
+- **Gráficos** como módulo propio, con pastel y carrusel automático.
+
 ## Pendientes de la fase 2
 
 - **Estación en dos boards en WIP · piezas:** queda en el grupo del modelo de su primera pieza, con todas sus piezas (los filtros sí las separan). Se arregla partiendo `stations()` por etapa · board si estorba.

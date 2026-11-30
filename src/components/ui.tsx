@@ -1,5 +1,5 @@
 // Componentes del sistema de diseño Yield Control (portados de components/bundle.js).
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ButtonHTMLAttributes, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ButtonHTMLAttributes, type FormEvent, type ReactNode } from 'react';
 
 const cx = (...c: unknown[]) => c.filter(Boolean).join(' ');
 
@@ -109,8 +109,11 @@ export function KpiTile({ label, value, unit, delta, deltaUnit = '', deltaLabel 
 }
 
 export interface CarouselSlide { kind: string; title: string; content: ReactNode }
-export function ChartCarousel({ slides, label = 'Gráficas' }: { slides: CarouselSlide[]; label?: string }) {
+/** `auto` (ms): avanza solo, con un anillo que cuenta el ciclo y un botón para pausar; se detiene mientras el puntero o el foco
+ * están dentro, y empieza en pausa con «reducir movimiento». */
+export function ChartCarousel({ slides, label = 'Gráficas', auto }: { slides: CarouselSlide[]; label?: string; auto?: number }) {
   const [idx, setIdx] = useState(0);
+  const [play, setPlay] = useState(() => typeof matchMedia === 'undefined' || !matchMedia('(prefers-reduced-motion: reduce)').matches), [hold, setHold] = useState(false);
   const [dir, setDir] = useState<'next' | 'prev'>('next'); // de qué lado entra la gráfica nueva
   const [dx, setDx] = useState(0); // cuánto se ha arrastrado
   const [settle, setSettle] = useState(false); // regresando a su lugar tras un arrastre corto
@@ -123,7 +126,7 @@ export function ChartCarousel({ slides, label = 'Gráficas' }: { slides: Carouse
   // arrastrar más de 60 px (o un gesto rápido de 20 px) cambia de gráfica; uno corto regresa con rebote;
   // un clic sin arrastrar avanza o retrocede según el lado
   // un botón o enlace dentro de la gráfica (p. ej. «Ampliar») se usa normal: no inicia arrastre ni cambia de gráfica
-  const down = (e: PointerEvent<HTMLDivElement>) => { if ((e.target as Element).closest('button, a, input, select')) return; from.current = e.clientX; last.current = { x: e.clientX, t: e.timeStamp, v: 0 }; e.currentTarget.setPointerCapture(e.pointerId); };
+  const down = (e: PointerEvent<HTMLDivElement>) => { if ((e.target as Element).closest('button, a, input, select, .is-pickable')) return; from.current = e.clientX; last.current = { x: e.clientX, t: e.timeStamp, v: 0 }; e.currentTarget.setPointerCapture(e.pointerId); };
   const move = (e: PointerEvent) => {
     if (from.current == null) return;
     const l = last.current, dt = e.timeStamp - l.t;
@@ -140,14 +143,26 @@ export function ChartCarousel({ slides, label = 'Gráficas' }: { slides: Carouse
     else setSettle(true);
   };
   return (
-    <section className="yc-carousel" aria-roledescription="carrusel" aria-label={`${label}: arrastra, haz clic a un lado o usa ← →`} tabIndex={0} onKeyDown={keys}>
+    <section className="yc-carousel" aria-roledescription="carrusel" aria-label={`${label}: arrastra, haz clic a un lado o usa ← →`} tabIndex={0} onKeyDown={keys}
+      {...(auto && { onPointerEnter: () => setHold(true), onPointerLeave: () => setHold(false), onFocus: () => setHold(true), onBlur: (e: FocusEvent) => { if (!e.currentTarget.contains(e.relatedTarget)) setHold(false); } })}>
       <header className="yc-carousel-head">
         <div>
           <span className="yc-carousel-kind">{slides[i].kind}</span>
           <h3 className="yc-carousel-title">{slides[i].title}</h3>
         </div>
         <div className="yc-carousel-ctrl">
-          <span className="yc-carousel-hint" aria-hidden>Arrastra o haz clic a un lado</span>
+          {!auto && <span className="yc-carousel-hint" aria-hidden>Arrastra o haz clic a un lado</span>}
+          {auto && n > 1 && (
+            <button type="button" className="yc-carousel-play" aria-pressed={play} aria-label={play ? 'Pausar el cambio automático' : 'Cambiar de gráfica solo'} onClick={() => setPlay(!play)}>
+              <svg viewBox="0 0 28 28" aria-hidden>
+                <circle className="yc-carousel-ring-bg" cx={14} cy={14} r={12} />
+                {/* el anillo cuenta el ciclo; al terminar pasa a la siguiente (key: vuelve a empezar en cada una) */}
+                <circle key={i} className="yc-carousel-ring" cx={14} cy={14} r={12} pathLength={1} onAnimationEnd={() => go(i + 1)}
+                  style={{ animationDuration: `${auto}ms`, animationPlayState: play && !hold ? 'running' : 'paused' }} />
+              </svg>
+              <span aria-hidden>{play ? '❚❚' : '▶'}</span>
+            </button>
+          )}
           <span className="yc-carousel-count" aria-live="polite">{i + 1} / {n}</span>
         </div>
       </header>
