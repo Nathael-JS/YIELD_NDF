@@ -336,6 +336,15 @@ export function avance(cortes: { corte: string; filas: { k: string; piezas: numb
   };
 }
 
+/** Cortes desfasados: se subieron después de otro con un corte más nuevo (cargados fuera de orden). No tienen HxH
+ * y Hora por hora solo los muestra si se piden, con aviso. */
+export function desfasados<C extends { id: number; corte: string; subida: string }>(cortes: C[]) {
+  const out = new Set<number>();
+  let max = '';
+  for (const c of [...cortes].sort((a, b) => a.subida.localeCompare(b.subida) || a.id - b.id)) { if (c.corte < max) out.add(c.id); else max = c.corte; }
+  return out;
+}
+
 /** Hora por hora: `horas` horas desde `ini` (ms, ver `ventanaHoras`); por estación, las piezas que llegaron en cada hora y siguen ahí
  * (sale de la hora de llegada, IN_STATION_TIME). `antes`: las que llegaron antes de la ventana. */
 export function porHora<P extends { station: string; at: string }>(ps: P[], ini: number, horas = 12) {

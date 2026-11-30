@@ -5,9 +5,9 @@
 // - Llegadas: del último corte, cuántas llegaron en cada hora (IN_STATION_TIME) y siguen ahí; un clic abre sus seriales.
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Segmented } from '../../components/ui.tsx';
+import { Badge, Button, Segmented } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipHxh, type WipMov, type WipResumen } from '../../lib/db.ts';
-import { avance, filtrar, flujoDe, lugarDe, porHora, turno, ventanaHoras, type Filtro, type VentanaHoras } from '../../lib/wip.ts';
+import { avance, desfasados, filtrar, flujoDe, lugarDe, porHora, turno, ventanaHoras, type Filtro, type VentanaHoras } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useDatos, type P } from './Dashboard.tsx';
 import { FILTRO0, Filtros, n, QuitarFiltros, Seriales } from './wipParts.tsx';
@@ -27,7 +27,11 @@ export default function Horas() {
   const { ini, horas } = d ? ventanaHoras(d.corte, v) : { ini: 0, horas: 8 };
   const { cols } = porHora([], ini, horas);
   // el último corte de cada hora de la ventana: solo esos se piden
-  const enVentana = useMemo(() => cols.map((c) => cortes.filter((x) => x.corte.slice(0, 13) === c).sort((a, b) => b.corte.localeCompare(a.corte))[0]).filter(Boolean), [cortes, cols.join()]);
+  // los desfasados (cargados fuera de orden) quedan fuera, salvo que se pidan
+  const [verDesf, setVerDesf] = useState(false), desf = useMemo(() => desfasados(cortes), [cortes]);
+  const enHoras = cortes.filter((x) => cols.includes(x.corte.slice(0, 13))), nDesf = enHoras.filter((x) => desf.has(x.id)).length;
+  const enVentana = useMemo(() => cols.map((c) => enHoras.filter((x) => x.corte.slice(0, 13) === c && (verDesf || !desf.has(x.id))).sort((a, b) => b.corte.localeCompare(a.corte))[0]).filter(Boolean), [cortes, cols.join(), verDesf, desf]);
+  const colDesf = new Set(enVentana.filter((c) => desf.has(c.id)).map((c) => c.corte.slice(0, 13)));
   useEffect(() => {
     let vivo = true;
     Promise.all(enVentana.map((c) => (resumenes.get(c.id) ?? resumenes.set(c.id, loadWipCorte(c.id).then((r) => r.resumen).catch((e) => { resumenes.delete(c.id); throw e; })).get(c.id)!).then((r) => [c.id, r] as const)))
@@ -80,7 +84,7 @@ export default function Horas() {
   const hora = (c: string) => `${c.slice(11, 13)}:00`;
   const fin = (xs: { v?: number }[]) => { const h = xs.filter((x) => x.v !== undefined); return h.length > 1 ? h.at(-1)!.v! - h[0].v! : undefined; };
   const alternar = (t: string) => setCerrados((c) => { const x = new Set(c); if (!x.delete(t)) x.add(t); return x; });
-  const limpiar = () => { setF(FILTRO0); setWin(undefined); setVer('avance'); setCerrados(new Set()); };
+  const limpiar = () => { setF(FILTRO0); setWin(undefined); setVer('avance'); setCerrados(new Set()); setVerDesf(false); };
   const activos = filtrado.activos + (win ? 1 : 0) + (esAvance ? 0 : 1) + (cerrados.size ? 1 : 0);
 
   return (
@@ -109,6 +113,15 @@ export default function Horas() {
         <QuitarFiltros n={activos} onClick={limpiar} />
       </section>
       {d.aviso && <p className="app-muted" role="status"><Badge tone="warn">Aviso</Badge> {d.aviso}</p>}
+      {nDesf > 0 && (
+        <p className="app-muted yc-row" role="status">
+          <Badge tone={verDesf ? 'warn' : 'info'}>Datos desfasados</Badge>
+          {verDesf ? `${nDesf === 1 ? 'Se muestra 1 corte cargado' : `Se muestran ${nDesf} cortes cargados`} fuera de orden (marcados con ⚠): no corresponden al HxH actual y están desfasados.`
+            : `${nDesf === 1 ? '1 corte de estas horas se cargó' : `${nDesf} cortes de estas horas se cargaron`} después de uno más nuevo: no tienen HxH y no se muestran.`}
+          <Button variant="quiet" onClick={() => (verDesf ? setVerDesf(false) : confirm('Estos cortes se cargaron fuera de orden: no corresponden al HxH actual y están desfasados. ¿Mostrarlos de todos modos?') && setVerDesf(true))}>
+            {verDesf ? 'Ocultar datos desfasados' : 'Mostrar datos desfasados'}</Button>
+        </p>
+      )}
       {esAvance && f.mo && <p className="app-muted" role="status"><Badge tone="info">Orden</Badge> El avance entre cortes no se separa por orden (cada corte guarda estación × modelo): se muestra sin ese filtro.</p>}
 
       <section className="yc-card yc-pad app-hh-sec">
@@ -117,7 +130,7 @@ export default function Horas() {
           <table className="yc-table app-hh" aria-label={esAvance ? 'Piezas por estación en cada corte' : 'Llegadas por estación y hora'}>
             <thead>
               <tr><th>Estación</th>{!esAvance && <th className="num" title="Llegaron antes de estas horas y siguen ahí">Antes</th>}
-                {cols.map((c) => <th key={c} className="num" title={`${hora(c)} a ${c.slice(11, 13)}:59`}>{hora(c)}</th>)}<th className="num">{esAvance ? 'Cambio' : 'Total'}</th></tr>
+                {cols.map((c) => <th key={c} className="num" title={colDesf.has(c) ? 'Corte desfasado: cargado fuera de orden, no corresponde al HxH actual' : `${hora(c)} a ${c.slice(11, 13)}:59`}>{colDesf.has(c) && esAvance ? '⚠ ' : ''}{hora(c)}</th>)}<th className="num">{esAvance ? 'Cambio' : 'Total'}</th></tr>
             </thead>
             <tbody>
               {grupos.map((g) => {

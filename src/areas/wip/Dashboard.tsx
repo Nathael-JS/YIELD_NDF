@@ -2,7 +2,7 @@
 // cuánto hay, desde hace cuánto (semáforo) y dónde está, en el flujo Process Stage → Board → Station. Tocar un ícono abre sus seriales.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, KpiTile } from '../../components/ui.tsx';
+import { Badge, Button, KpiTile } from '../../components/ui.tsx';
 import { FlowMap, RouteMap, UnitIcon } from '../../components/flow.tsx';
 import { loadWipCorte, loadWipCortes, loadWipFlujo, loadWipRutas, type WipCorte, type WipDetalle, type WipResumen, type WipRuta } from '../../lib/db.ts';
 import { mapaDe } from '../../lib/ruta.ts';
@@ -19,7 +19,7 @@ const SEM = [['ok', 'Menos de 2 h'], ['warn', '2 a 20 h'], ['bad', '20 a 100 h']
 const grupo = (h: number) => (urgente(h) ? 'urg' : nivel(h));
 /** El último corte de la base; sin base o sin cortes, el WIP cargado en este equipo. */
 export function useDatos() {
-  const file = useApp((s) => s.files.WIP), [d, setD] = useState<Datos | null>(), [pasos, setPasos] = useState<Paso[]>([]), [fallo, setFallo] = useState<string>(), [rutas, setRutas] = useState<WipRuta[]>([]), [cortes, setCortes] = useState<WipCorte[]>([]);
+  const file = useApp((s) => s.files.WIP), [d, setD] = useState<Datos | null>(), [pasos, setPasos] = useState<Paso[]>([]), [fallo, setFallo] = useState<string>(), [rutas, setRutas] = useState<WipRuta[]>([]), [cortes, setCortes] = useState<WipCorte[]>([]), [antiguo, setAntiguo] = useState<Datos | null>(null);
   useEffect(() => {
     const delArchivo = (aviso?: string): Datos | null => {
       if (!file) return null;
@@ -32,17 +32,20 @@ export function useDatos() {
     loadWipCortes().then(async (cs) => {
       setCortes(cs);
       if (!cs.length) return setD(delArchivo());
+      // el WIP cargado aquí es de antes del último corte guardado: datos antiguos, a la vista solo si se piden
+      const loc = delArchivo();
+      setAntiguo(loc && loc.corte < cs[0].corte.slice(0, 16) ? { ...loc, aviso: `Datos antiguos: el WIP cargado en este equipo (corte ${loc.corte}) es anterior al último corte guardado (${cs[0].corte}).` } : null);
       const [c, a] = await Promise.all([loadWipCorte(cs[0].id, true), cs[1] ? loadWipCorte(cs[1].id).catch(() => undefined) : undefined]);
       const antes = a && { corte: cs[1].corte, resumen: a.resumen };
       setD(c.detalle?.length ? { fuente: 'base', corte: cs[0].corte, archivo: cs[0].archivo, piezas: c.detalle!, terminadas: cs[0].terminadas, fin: c.fin ?? [], antes }
         : delArchivo('El último corte de la base es de antes de 0.45 y no trae sus piezas.') ?? { fuente: 'base', corte: cs[0].corte, archivo: cs[0].archivo, piezas: [], terminadas: cs[0].terminadas, fin: [], aviso: 'El último corte de la base no trae sus piezas: vuelve a cargar el WIP.' });
     }).catch(sinBase); // también si falla leer el corte (dentro del then)
   }, [file]);
-  return { d, pasos, fallo, rutas, cortes };
+  return { d, pasos, fallo, rutas, cortes, antiguo };
 }
 
 export default function Dashboard() {
-  const { d, pasos, fallo, rutas } = useDatos(), [f, setF] = useState<Filtro>(FILTRO0), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useState<Lista>('linea');
+  const datos = useDatos(), { pasos, fallo, rutas, antiguo } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useState<Filtro>(FILTRO0), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useState<Lista>('linea');
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   // terminadas con los mismos filtros, salvo la estación (todas están en STOCKIN)
   const fin = useMemo(() => filtrar(d?.fin ?? [], pasos, { ...f, station: '' }).ps, [d, pasos, f]);
@@ -87,7 +90,13 @@ export default function Dashboard() {
         <Filtros f={f} set={setF} opciones={opciones} conFlujo={pasos.length > 0} />
         <QuitarFiltros n={activos + (lista === 'linea' ? 0 : 1)} onClick={() => { setF(FILTRO0); setLista('linea'); }} />
       </section>
-      {d.aviso && <p className="app-muted" role="status"><Badge tone="warn">Aviso</Badge> {d.aviso}</p>}
+      {d.aviso && <p className="app-muted" role="status"><Badge tone="warn">{verAntiguo ? 'Datos antiguos' : 'Aviso'}</Badge> {d.aviso}</p>}
+      {antiguo && (
+        <p className="app-muted yc-row" role="status">
+          {!verAntiguo && <><Badge tone="info">WIP de este equipo</Badge> El archivo cargado aquí (corte {antiguo.corte}) es anterior al último corte guardado: son datos antiguos.</>}
+          <Button variant="quiet" onClick={() => setVerAntiguo(!verAntiguo)}>{verAntiguo ? 'Ver el último corte' : 'Ver datos antiguos'}</Button>
+        </p>
+      )}
 
       <div className="yc-grid-kpi">
         <KpiTile label="En proceso" value={n(ps.length)} onClick={ps.length ? () => setVer({ titulo: 'En proceso', ps }) : undefined} delta={antes !== undefined ? ps.length - antes : undefined} deltaLabel={d.antes && `vs. el corte ${d.antes.corte}`} good={false} />

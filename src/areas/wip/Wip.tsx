@@ -1,9 +1,10 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { Badge, Button, Segmented } from '../../components/ui.tsx';
 import { cruce, desde, filtrar, lugarDe, nivel, ordenes, stations, type Filtro, type Paso, type Pieza, type Ventana } from '../../lib/wip.ts';
 import { useApp } from '../../store.ts';
+import { loadWipCortes } from '../../lib/db.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { Apartado, deLista, FILTRO0, Filtros, FlowTable, type Lista, Kpis, Legend, n, OrderTable, QuitarFiltros, Seriales, UnitTable, useFlujo, useWip } from './wipParts.tsx';
 
@@ -36,6 +37,8 @@ function WipView() {
   const pasos = useFlujo(), [f, setF] = useState<Filtro>(FILTRO0), [q, setQ] = useState(''), [win, setWin] = useState<Ventana>('todo');
   const [vista, setVista] = useState<'estacion' | 'orden'>('estacion'), [tl, setTl] = useState(true), [lista, setLista] = useState<Lista>('linea');
   const [open, setOpen] = useState<string>(), [ver, setVer] = useState<{ titulo: string; ps: Pieza[] }>();
+  const [ultimo, setUltimo] = useState<string>(); // último corte guardado en la base: si el archivo es anterior, son datos antiguos
+  useEffect(() => { loadWipCortes().then((cs) => setUltimo(cs[0]?.corte), () => {}); }, []);
 
   const all = useMemo(() => (read && !read.missing.length ? mine(read.piezas) : []), [read, mine]);
   const filtrado = useMemo(() => filtrar(all, pasos, f), [all, pasos, f]);
@@ -69,6 +72,7 @@ function WipView() {
       <p className="app-wip-times" role="status">
         <span><span className="yc-kpi-label">Tiempo contado hasta</span> <strong className="app-mono">{read.corte.slice(0, 16)}</strong> <span className="app-muted">({FUENTE[read.fuente]})</span></span>
         <span><span className="yc-kpi-label">Último movimiento</span> <strong className="app-mono">{read.ultimo.slice(0, 16)}</strong></span>
+        {ultimo && read.corte.slice(0, 16) < ultimo.slice(0, 16) && <span><Badge tone="warn">Datos antiguos</Badge> <span className="app-muted">anterior al último corte guardado ({ultimo})</span></span>}
       </p>
 
       <section className="yc-card app-wip-filters" aria-label="Filtros">

@@ -38,7 +38,15 @@ Carga de cada WIP total en local: ~3.5 s (leer, guardar y calcular el HxH).
 ## Reglas
 
 - El HxH se calcula **solo si el corte nuevo es el más reciente**, contra el anterior que aún tiene sus piezas.
-- **Cargar en orden.** Un corte más viejo que el último se guarda (resumen) sin HxH.
+- **Datos antiguos** (un corte más viejo que el último guardado):
+  - Al cargarlo, Carga avisa que son datos antiguos.
+  - La base guarda solo su resumen, sin seriales ni HxH.
+  - En **WIP · piezas** se ve como siempre, con la marca «Datos antiguos».
+  - En el **Dashboard** sigue el último corte, con un botón «Ver datos antiguos» que muestra el archivo cargado en este equipo con su aviso.
+- **Datos desfasados** en Hora por hora (un corte que se subió después de otro más nuevo):
+  - De entrada no se muestran; un aviso dice cuántos hay en estas horas.
+  - «Mostrar datos desfasados» pide confirmación. Si se acepta, entran con ⚠ en su columna y un aviso: no corresponden al HxH actual y están desfasados.
+  - «Quitar filtros» los vuelve a ocultar.
 - Si casi todo «cambia» (más de la mitad: un WIP de una orden contra el total), no se compara.
 - Un serial que pasó por varias estaciones entre dos cortes cuenta solo de dónde estaba a dónde llegó.
 
@@ -46,7 +54,7 @@ Carga de cada WIP total en local: ~3.5 s (leer, guardar y calcular el HxH).
 
 | Versión | Cambio |
 |---|---|
-| 0.60.0 | Hora por hora por turno, listado por etapa · board plegable, avance entre cortes, tabla `wip_hxh`, vaciado de piezas de cortes viejos, tope de 50,000 piezas por corte (12 MB por carga). |
+| 0.60.0 | Datos antiguos (Carga, WIP, Dashboard) y desfasados (Hora por hora, con confirmación). Hora por hora por turno, listado por etapa · board plegable, avance entre cortes, tabla `wip_hxh`, vaciado de piezas de cortes viejos, tope de 50,000 piezas por corte (12 MB por carga). |
 | 0.56.0 | Primera versión: llegadas del último corte por hora (últimas 8, 12 o 24 h). |
 
 ## Errores

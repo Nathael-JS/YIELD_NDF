@@ -192,3 +192,9 @@ test('flujoDe con todas: el flujo se ve completo con filtros (estaciones sin pie
   const r = flujoDe(pasos, todas.slice(0, 1), todas);
   assert.deepEqual(r.stages[0].boards[0].stations.map((s) => [s.station, s.n]), [['A', 1], ['EXTRA', 0]]);
 });
+
+test('desfasados: los que se subieron después de un corte más nuevo', async () => {
+  const { desfasados } = await import('./wip.ts');
+  const c = (id: number, corte: string, subida: string) => ({ id, corte, subida });
+  assert.deepEqual([...desfasados([c(1, '2026-11-30 07:10', 'a'), c(2, '2026-11-30 10:11', 'b'), c(3, '2026-11-30 08:00', 'c'), c(4, '2026-11-30 11:00', 'd')])], [3]);
+});

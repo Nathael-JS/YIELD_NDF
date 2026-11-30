@@ -341,8 +341,13 @@ async function wip(req, res, me, url) {
     // HxH: solo si es el corte más reciente, contra el anterior que aún tiene sus piezas. Luego se vacían las piezas de los anteriores
     // (el resumen se queda): de ellos basta lo que cambió.
     // shortcut: un corte más viejo que el último se guarda sin HxH; si se cargan desordenados, cargar en orden.
-    const { rows: [despues] } = await db.query('select 1 from wip_cortes where corte > $1 limit 1', [v.corte]);
-    if (despues) return json(res, 200, { id: c.id, repetido: false, movimientos: null });
+    // un corte más viejo que el último: datos antiguos. Se guarda su resumen (Hora por hora lo muestra como desfasado si se pide);
+    // sus piezas no (se ven del archivo cargado, en WIP y Dashboard)
+    const { rows: [despues] } = await db.query('select max(corte) ultimo from wip_cortes where corte > $1', [v.corte]);
+    if (despues.ultimo) {
+      await db.query(`update wip_cortes set detalle = '[]', fin = '[]' where id = $1`, [c.id]);
+      return json(res, 200, { id: c.id, repetido: false, movimientos: null, antiguo: despues.ultimo });
+    }
     const { rows: [ant] } = await db.query(`select corte, detalle, fin from wip_cortes where corte < $1 and jsonb_array_length(detalle) > 0 order by corte desc limit 1`, [v.corte]);
     let ms = ant ? movimientos([...ant.detalle, ...ant.fin], [...v.detalle, ...v.fin]) : [];
     // de otro alcance (un WIP de una orden contra el total): casi todo «cambia»; no se compara
