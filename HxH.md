@@ -20,6 +20,7 @@ Versiones en [CHANGELOG.md](CHANGELOG.md); la tabla, en [BASE_DE_DATOS.md](BASE_
 
 - Barras animadas: cuántas piezas avanzaron de una estación a otra en cada hora del turno, por su hora de llegada (HxH). No cuentan las que entraron al WIP, las que salieron a empaque ni las que volvieron a la misma estación.
 - **Color contra el promedio** de las horas con datos: alza (> 125 %), normal, baja (< 50 %) y sin movimiento (0 piezas: tiempo muerto). Después del último WIP: sin datos (gris), no tiempo muerto.
+- **Horas estimadas** (naranja, rayadas): no hay un WIP cargado en esa hora. Se muestra lo que se sabe (la última llegada de cada pieza), pero no se califica como baja ni como tiempo muerto, y un aviso pide cargar un WIP cada hora. En un turno pasado solo cuentan los movimientos hasta su corte.
 - Arriba: total, promedio por hora (la línea punteada), mejor hora y cuántas horas bajas o sin movimiento.
 - Sale del corte que se ve en el Dashboard: el último o el que se elija en «Ver fecha y turno».
 

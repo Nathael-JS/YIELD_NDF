@@ -7,17 +7,17 @@ import { loadWipHxh, type WipMov } from '../../lib/db.ts';
 import { porHora, produccion, turno, ventanaHoras, type EstadoHora } from '../../lib/wip.ts';
 import { n } from './wipParts.tsx';
 
-const ESTADO: Record<EstadoHora, string> = { alza: 'Alza', normal: 'Normal', baja: 'Baja', muerto: 'Sin movimiento', sin: 'Sin datos' };
+const ESTADO: Record<EstadoHora, string> = { alza: 'Alza', normal: 'Normal', baja: 'Baja', muerto: 'Sin movimiento', est: 'Estimado (sin WIP en esa hora)', sin: 'Sin datos' };
 
-export default function Produccion({ corte, dueno }: { corte: string; dueno?: string }) {
+export default function Produccion({ corte, dueno, conCorte }: { corte: string; dueno?: string; conCorte: Set<string> }) {
   const t = turno(corte), { ini, horas } = ventanaHoras(corte, t === 'pendiente' ? '12' : t), { cols } = porHora([], ini, horas);
   const [movs, setMovs] = useState<WipMov[]>();
   useEffect(() => {
     let vivo = true;
-    loadWipHxh(cols[0], cols.at(-1)!, dueno).then((m) => vivo && setMovs(m), () => vivo && setMovs([]));
+    loadWipHxh(cols[0], cols.at(-1)!, dueno, corte).then((m) => vivo && setMovs(m), () => vivo && setMovs([]));
     return () => { vivo = false; };
   }, [corte, dueno]); // cols sale de corte
-  const { horas: hs, prom } = produccion(movs ?? [], cols, corte.slice(0, 13));
+  const { horas: hs, prom } = produccion(movs ?? [], cols, corte.slice(0, 13), conCorte), estimadas = hs.filter((h) => h.estado === 'est').length;
   const tope = Math.max(1, prom, ...hs.map((h) => h.avance)), con = hs.filter((h) => h.estado !== 'sin');
   const mejor = con.reduce<(typeof hs)[number] | undefined>((m, h) => (!m || h.avance > m.avance ? h : m), undefined);
   const muertas = con.filter((h) => h.estado === 'muerto').length, bajas = con.filter((h) => h.estado === 'baja').length;
@@ -29,7 +29,7 @@ export default function Produccion({ corte, dueno }: { corte: string; dueno?: st
           <h2 id="pr-t" className="app-h3">Producción por hora</h2>
           <p className="app-muted">Piezas que avanzaron de estación en cada hora ({t === 'pendiente' ? 'últimas 12 h' : t === 'T1' ? 'Turno 1 · 7–15' : 'Turno 2 · 15–22:30'}), según el HxH.</p>
         </div>
-        <ul className="app-pr-leg" aria-label="Colores">{(['alza', 'normal', 'baja', 'muerto', 'sin'] as const).map((e) => <li key={e}><i className={`is-${e}`} />{ESTADO[e]}</li>)}</ul>
+        <ul className="app-pr-leg" aria-label="Colores">{(['alza', 'normal', 'baja', 'muerto', 'est', 'sin'] as const).map((e) => <li key={e}><i className={`is-${e}`} />{e === 'est' ? 'Estimado' : ESTADO[e]}</li>)}</ul>
       </header>
       {movs === undefined ? <p className="app-muted">Cargando…</p> : !total ? (
         <p className="app-empty">Sin movimientos guardados en este turno. Se ven cuando hay al menos dos WIP total del turno: <Link to="/wip/carga">carga el siguiente</Link>.</p>
@@ -42,6 +42,7 @@ export default function Produccion({ corte, dueno }: { corte: string; dueno?: st
             {muertas > 0 && <span className="is-muerto">{muertas} {muertas === 1 ? 'hora' : 'horas'} sin movimiento</span>}
             {bajas > 0 && <span className="is-baja">{bajas} {bajas === 1 ? 'hora baja' : 'horas bajas'}</span>}
           </p>
+          {estimadas > 0 && <p className="app-rp-alerta" role="note"><b>{estimadas} {estimadas === 1 ? 'hora estimada' : 'horas estimadas'}</b><span>No hay un WIP cargado en {estimadas === 1 ? 'esa hora' : 'esas horas'} (naranja): el valor cuenta solo la última llegada de cada pieza y no se califica como baja ni tiempo muerto. Carga un WIP cada hora para verlo real.</span></p>}
           <div className="app-pr-chart">
             <ol aria-label="Piezas que avanzaron por hora">
               {hs.map((h, i) => (

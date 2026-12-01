@@ -14,6 +14,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 - **Producción por hora** (Dashboard): barras animadas con las piezas que avanzaron de estación en cada hora del turno (HxH).
   - Color de cada hora contra el promedio del turno: alza (más de 125 %), normal, baja (menos de 50 %) y **sin movimiento** (tiempo muerto, en rojo).
   - Las horas después del último WIP salen como «sin datos», no como tiempo muerto.
+  - Las horas sin un WIP cargado salen **estimadas** (naranja, rayadas) y no se califican: una pieza que se movió dos veces entre cortes separados cuenta solo su última llegada. Con un WIP cada hora, todo es real.
   - Arriba: total, promedio por hora, mejor hora y cuántas horas bajas o sin movimiento.
 - **Dashboard por fecha y turno:** «Ver fecha y turno» abre el último corte de cada turno guardado (el día anterior o un turno pasado).
 - **WIP · piezas sin pedir archivo:** si no cargaste un WIP en este equipo, muestra tu último corte guardado en la base (también en Descargas).

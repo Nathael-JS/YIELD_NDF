@@ -196,7 +196,10 @@ async function visibles(s) {
 }
 /** Turno de un corte en SQL («2026-11-30T1»): T1 07:00–15:00, T2 15:00–22:30, T3 el resto (pendiente). Se guardan las piezas del último de cada uno. */
 const TURNO_SQL = (t) => `left(${t}.corte, 10) || case when substr(${t}.corte, 12, 5) between '07:00' and '14:59' then 'T1' when substr(${t}.corte, 12, 5) between '15:00' and '22:29' then 'T2' else 'T3' end`;
-const HAY_OTRO_MAS_NUEVO = `exists (select 1 from wip_cortes y where y.dueno = x.dueno and ${TURNO_SQL('y')} = ${TURNO_SQL('x')} and (y.corte > x.corte or (y.corte = x.corte and y.id > x.id)))`;
+// del mismo alcance (entre la mitad y el doble de piezas): un WIP de una orden no vacía las piezas de un total del mismo turno
+const PIEZAS = (t) => `(${t}.piezas + ${t}.terminadas)`;
+const HAY_OTRO_MAS_NUEVO = `exists (select 1 from wip_cortes y where y.dueno = x.dueno and ${TURNO_SQL('y')} = ${TURNO_SQL('x')} and (y.corte > x.corte or (y.corte = x.corte and y.id > x.id))
+  and ${PIEZAS('y')} between ${PIEZAS('x')} / 2 and ${PIEZAS('x')} * 2)`;
 const VE = (i) => `($${i}::text[] is null or dueno = any($${i}))`;
 
 const me = (s) => ({ nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
@@ -402,8 +405,8 @@ async function wip(req, res, me, url) {
     if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido' });
     const [desde, hasta] = ['desde', 'hasta'].map((k) => url.searchParams.get(k) ?? '');
     if (![desde, hasta].every((x) => /^\d{4}-\d{2}-\d{2} \d{2}$/.test(x))) return json(res, 400, { error: 'Rango inválido (AAAA-MM-DD HH)' });
-    const { rows } = await db.query(`select desde, hacia, modelo, hora, count(*)::int n from (select *, left(coalesce(nullif(llego, ''), corte), 13) hora from wip_hxh where ${VE(3)} and ($4::text is null or dueno = $4)) m
-      where hora between $1 and $2 group by 1, 2, 3, 4`, [desde, hasta, await visibles(me), url.searchParams.get('dueno')]);
+    const { rows } = await db.query(`select desde, hacia, modelo, hora, count(*)::int n from (select *, left(coalesce(nullif(llego, ''), corte), 13) hora from wip_hxh where ${VE(3)} and ($4::text is null or dueno = $4) and ($5::text is null or corte <= $5)) m
+      where hora between $1 and $2 group by 1, 2, 3, 4`, [desde, hasta, await visibles(me), url.searchParams.get('dueno'), url.searchParams.get('corte')]);
     return json(res, 200, { movimientos: rows });
   }
   if (url.pathname !== '/api/wip/cortes') return json(res, 404, { error: 'No encontrado' });

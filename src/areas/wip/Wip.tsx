@@ -14,7 +14,7 @@ const VENTANAS: { value: Ventana; label: string }[] = [
 ];
 const VISTAS = [{ value: 'estacion' as const, label: 'Por estación' }, { value: 'orden' as const, label: 'Por orden' }];
 const MAX_UNITS = 100; // piezas por estación a la vista (las más antiguas primero)
-const FUENTE = { archivo: 'según el reporte', carga: 'hora de carga del archivo', movimiento: 'último movimiento (archivo cargado antes de 0.27)' };
+const FUENTE = { base: 'guardado en la base', archivo: 'según el reporte', carga: 'hora de carga del archivo', movimiento: 'último movimiento (archivo cargado antes de 0.27)' };
 
 /** Con estructura de flujo, las estaciones se agrupan por etapa · board (como el Dashboard) en lugar de la sección del MES;
  * dentro de cada grupo siguen en el orden de la ruta. Una estación de dos boards (dos modelos) sale en cada uno con sus piezas;

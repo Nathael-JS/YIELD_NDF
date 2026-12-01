@@ -217,4 +217,6 @@ test('produccion: avance por hora, terminadas y estado contra el promedio', asyn
     m(cols[3], '', 'SMT', 500), m(cols[3], 'VI', 'VI', 9), m(cols[3], 'VI', '', 9)], cols, cols[3]);
   assert.equal(r.prom, 52.5); // (120 + 30 + 0 + 60) / 4 horas con datos
   assert.deepEqual(r.horas.map((h) => [h.avance, h.terminadas, h.estado]), [[120, 20, 'alza'], [30, 0, 'normal'], [0, 0, 'muerto'], [60, 0, 'normal'], [0, 0, 'sin']]);
+  // sin WIP cargado en las 08 y 09: estimadas, sin calificar
+  assert.deepEqual(produccion([], cols, cols[3], new Set([cols[0], cols[3]])).horas.map((h) => h.estado), ['muerto', 'est', 'est', 'muerto', 'sin']);
 });

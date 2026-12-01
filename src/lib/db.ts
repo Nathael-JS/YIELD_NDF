@@ -110,7 +110,8 @@ export const saveWipRuta = (r: import('./ruta.ts').Ruta) => post<{ guardada?: bo
 /** HxH: movimientos entre cortes guardados (server/hxh.js), por hora («2026-11-30 08»), estación de salida y de llegada y modelo.
  * desde '' = entró al WIP; hacia '' = salió (empaque o fuera del reporte). */
 export type WipMov = { desde: string; hacia: string; modelo: string; hora: string; n: number };
-export const loadWipHxh = (desde: string, hasta: string, dueno?: string) => call<{ movimientos: WipMov[] }>(`/api/wip/hxh?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}${dueno !== undefined ? `&dueno=${encodeURIComponent(dueno)}` : ''}`).then((b) => b.movimientos);
+/** `corte`: solo los movimientos guardados hasta ese corte (Dashboard de un turno pasado). */
+export const loadWipHxh = (desde: string, hasta: string, dueno?: string, corte?: string) => call<{ movimientos: WipMov[] }>(`/api/wip/hxh?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}${dueno !== undefined ? `&dueno=${encodeURIComponent(dueno)}` : ''}${corte ? `&corte=${encodeURIComponent(corte)}` : ''}`).then((b) => b.movimientos);
 
 // ── Acceso compartido (0.61): cada quien ve lo suyo y lo que le compartieron ──
 export interface Acceso { dueno: string; lector: string; estado: 'pedido' | 'dado'; creado: string }

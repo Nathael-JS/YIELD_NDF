@@ -41,7 +41,7 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
           // las terminadas solo si caben (la base acepta 50,000 piezas por corte entre las dos): si no, el corte se guarda sin su lista
           const fin = r.piezas.length + r.terminadas.length <= MAX_PIEZAS_CORTE ? detalleWip(r.terminadas) : [];
           // si este archivo con este corte ya está guardado, no se vuelve a enviar
-          const ya = await loadWipCortes().then((cs) => cs.some((c) => c.archivo === name.slice(0, 300) && c.corte.slice(0, 16) === corte && (!usuario || c.dueno === usuario)), () => false);
+          const ya = await loadWipCortes().then((cs) => cs.some((c) => c.archivo === name.slice(0, 300) && c.corte.slice(0, 16) === corte && !!usuario && c.dueno === usuario), () => false); // sin saber la cuenta (sesión vieja), se envía y el servidor decide
           if (ya) { setDb(['neutral', `Este corte (${corte}) ya estaba en el historial: no se volvió a enviar.`]); return; }
           saveWipCorte({ archivo: name.slice(0, 300), corte, piezas: r.piezas.length, terminadas: r.terminadas.length, resumen: resumenWip(r), detalle: detalleWip(r.piezas), fin })
             .then((x) => setDb(x.repetido ? ['neutral', `Este corte (${corte}) ya estaba en el historial.`]

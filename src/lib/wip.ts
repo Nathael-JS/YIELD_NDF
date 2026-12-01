@@ -340,8 +340,10 @@ export function avance(cortes: { corte: string; filas: { k: string; piezas: numb
 /** Producción por hora (Dashboard): piezas que avanzaron de una estación a otra en cada hora (HxH, por su hora de llegada)
  * y cuántas de ellas terminaron (STOCKIN). Estado de cada hora contra el promedio de las horas con datos (hasta el último corte):
  * sin movimiento (tiempo muerto) · baja (< 50 %) · normal · alza (> 125 %); después del último corte, sin datos. */
-export type EstadoHora = 'muerto' | 'baja' | 'normal' | 'alza' | 'sin';
-export function produccion(movs: { desde: string; hacia: string; hora: string; n: number }[], cols: string[], hasta: string) {
+export type EstadoHora = 'muerto' | 'baja' | 'normal' | 'alza' | 'est' | 'sin';
+/** `conCorte`: horas con un WIP cargado. Sin corte en esa hora, el valor es estimado (`est`): una pieza que se movió dos veces entre
+ * cortes separados cuenta solo su última llegada, así que no se califica (ni tiempo muerto ni baja). */
+export function produccion(movs: { desde: string; hacia: string; hora: string; n: number }[], cols: string[], hasta: string, conCorte?: Set<string>) {
   const por = cols.map((hora) => ({ hora, avance: 0, terminadas: 0 }));
   for (const m of movs) {
     const i = cols.indexOf(m.hora);
@@ -350,7 +352,7 @@ export function produccion(movs: { desde: string; hacia: string; hora: string; n
     if (/STOCKIN|SHIP/.test(m.hacia)) por[i].terminadas += m.n;
   }
   const con = por.filter((p) => p.hora <= hasta), prom = con.length ? con.reduce((t, p) => t + p.avance, 0) / con.length : 0;
-  const estado = (p: (typeof por)[number]): EstadoHora => (p.hora > hasta ? 'sin' : !p.avance ? 'muerto' : p.avance < prom * 0.5 ? 'baja' : p.avance > prom * 1.25 ? 'alza' : 'normal');
+  const estado = (p: (typeof por)[number]): EstadoHora => (p.hora > hasta ? 'sin' : conCorte && !conCorte.has(p.hora) ? 'est' : !p.avance ? 'muerto' : p.avance < prom * 0.5 ? 'baja' : p.avance > prom * 1.25 ? 'alza' : 'normal');
   return { horas: por.map((p) => ({ ...p, estado: estado(p) })), prom };
 }
 

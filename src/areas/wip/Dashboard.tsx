@@ -21,7 +21,9 @@ const grupo = (h: number) => (urgente(h) ? 'urg' : nivel(h));
 /** El último corte de cada fecha y turno (los cortes vienen del más nuevo al más viejo): para ver un día o turno anterior. */
 const porTurno = (cs: WipCorte[]) => {
   const vistos = new Set<string>();
-  return cs.filter((c) => { const k = c.corte.slice(0, 10) + turno(c.corte); return !vistos.has(k) && vistos.add(k); }).slice(0, 60)
+  // del turno, el más nuevo entre los de más piezas (un WIP de una orden no tapa al total del mismo turno)
+  const mayor = new Map<string, number>(); for (const c of cs) { const k = c.corte.slice(0, 10) + turno(c.corte); mayor.set(k, Math.max(mayor.get(k) ?? 0, c.piezas + c.terminadas)); }
+  return cs.filter((c) => { const k = c.corte.slice(0, 10) + turno(c.corte); return c.piezas + c.terminadas >= mayor.get(k)! / 2 && !vistos.has(k) && vistos.add(k); }).slice(0, 60)
     .map((c) => ({ value: String(c.id), label: `${c.corte.slice(8, 10)}/${c.corte.slice(5, 7)} · ${{ T1: 'Turno 1', T2: 'Turno 2', pendiente: 'Fuera de turno' }[turno(c.corte)]} · ${c.corte.slice(11, 16)}` }));
 };
 /** El último corte de la base (o el elegido: `sel` = id, el último de un turno pasado); sin base o sin cortes, el WIP cargado en este equipo. */
@@ -100,7 +102,7 @@ export default function Dashboard() {
         </div>
         {porTurno(cortes).length > 1 && <Select label="Ver fecha y turno" value={String(sel)} onChange={(v) => setSel(Number(v))} options={[{ value: '0', label: 'Último corte' }, ...porTurno(cortes)]} />}
       </section>
-      {d.fuente === 'base' && <Produccion key={d.corte} corte={d.corte} dueno={d.dueno} />}
+      {d.fuente === 'base' && <Produccion key={d.corte} corte={d.corte} dueno={d.dueno} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} />}
       <section className="yc-card app-wip-filters" aria-label="Filtros">
         <Filtros f={f} set={setF} opciones={opciones} conFlujo={pasos.length > 0} />
         <QuitarFiltros n={activos + (lista === 'linea' ? 0 : 1)} onClick={() => { setF(FILTRO0); setLista('linea'); }} />

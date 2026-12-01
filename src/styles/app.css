@@ -611,6 +611,8 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-pr-leg .is-alza, .app-pr li.is-alza i { background: var(--pr-alza); } .app-pr-leg .is-normal, .app-pr li.is-normal i { background: var(--pr-normal); }
 .app-pr-leg .is-baja, .app-pr li.is-baja i { background: var(--pr-baja); } .app-pr-leg .is-muerto, .app-pr li.is-muerto i { background: var(--pr-muerto); }
 .app-pr-leg .is-sin { background: var(--pr-sin); }
+.app-pr-leg .is-est, .app-pr li.is-est i { background: repeating-linear-gradient(135deg, var(--warn-fg) 0 4px, color-mix(in srgb, var(--warn-fg) 45%, transparent) 4px 8px); }
+.app-pr li.is-est .app-pr-n { color: var(--warn-fg); }
 .app-pr-res { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; }
 .app-pr-res .is-muerto { color: var(--bad-fg); font-weight: 600; } .app-pr-res .is-baja { color: var(--warn-fg); font-weight: 600; }
 .app-pr-chart { position: relative; padding-top: 22px; }
