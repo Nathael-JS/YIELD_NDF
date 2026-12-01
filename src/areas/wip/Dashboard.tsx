@@ -19,7 +19,7 @@ const TURNO = { T1: 'Turno 1 · 07:00–15:00', T2: 'Turno 2 · 15:00–22:30', 
 const SEM = [['ok', 'Menos de 2 h'], ['warn', '2 a 20 h'], ['bad', '20 a 100 h'], ['urg', 'Más de 100 h · urgente']] as const;
 const grupo = (h: number) => (urgente(h) ? 'urg' : nivel(h));
 /** El último corte de cada fecha y turno (los cortes vienen del más nuevo al más viejo): para ver un día o turno anterior. */
-const porTurno = (cs: WipCorte[]) => {
+export const porTurno = (cs: WipCorte[]) => {
   const vistos = new Set<string>();
   // del turno, el más nuevo entre los de más piezas (un WIP de una orden no tapa al total del mismo turno)
   const mayor = new Map<string, number>(); for (const c of cs) { const k = c.corte.slice(0, 10) + turno(c.corte); mayor.set(k, Math.max(mayor.get(k) ?? 0, c.piezas + c.terminadas)); }

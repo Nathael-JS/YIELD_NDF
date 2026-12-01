@@ -5,11 +5,12 @@
 // - Llegadas: del último corte, cuántas llegaron en cada hora (IN_STATION_TIME) y siguen ahí; un clic abre sus seriales.
 import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ampliable, Badge, Button, Segmented, useCuenta } from '../../components/ui.tsx';
+import { Ampliable, Badge, Button, Segmented, Select, useCuenta } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipHxh, type WipMov, type WipResumen } from '../../lib/db.ts';
 import { avance, desfasados, filtrar, flujoDe, lugarDe, porHora, turno, ventanaHoras, type Filtro, type VentanaHoras } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
-import { useDatos, type P } from './Dashboard.tsx';
+import { porTurno, useDatos, type P } from './Dashboard.tsx';
+import Produccion from './Produccion.tsx';
 import { FILTRO0, Filtros, n, QuitarFiltros, Seriales } from './wipParts.tsx';
 
 const VENTANAS: { value: VentanaHoras; label: string }[] = [{ value: 'T1', label: 'Turno 1 · 7–15' }, { value: 'T2', label: 'Turno 2 · 15–22:30' }, { value: '8', label: '8 h' }, { value: '12', label: '12 h' }, { value: '24', label: '24 h' }];
@@ -21,7 +22,7 @@ const Cuenta = ({ n: x, f }: { n: number; f: (v: number) => string }) => <>{f(us
 const Cambio = ({ d }: { d?: number }) => (d ? <small className={`app-hh-d ${d > 0 ? 'is-up' : 'is-down'}`}>{signo(d)}</small> : null);
 
 export default function Horas() {
-  const { d, pasos, fallo, cortes } = useDatos(); // el listado de cortes ya lo pidió useDatos
+  const [sel, setSel] = useState(0), { d, pasos, fallo, cortes } = useDatos(sel), [paso, setPaso] = useState<number>(); // un día o turno anterior: `sel`
   const [f, setF] = useState<Filtro>(FILTRO0), [win, setWin] = useState<VentanaHoras>(), [ver, setVer] = useState<'avance' | 'reproducir' | 'llegadas'>('avance');
   const [cerrados, setCerrados] = useState<Set<string>>(new Set()), [abrir, setAbrir] = useState<{ titulo: string; ps: NonNullable<typeof d>['piezas'] }>();
   const [res, setRes] = useState<Map<number, WipResumen>>(new Map()), [movs, setMovs] = useState<WipMov[]>([]);
@@ -40,7 +41,13 @@ export default function Horas() {
       .then((xs) => vivo && setRes(new Map(xs)), () => {});
     return () => { vivo = false; };
   }, [enVentana]);
-  useEffect(() => { let vivo = true; setMovs([]); if (d) loadWipHxh(cols[0], cols.at(-1)!, d.dueno).then((m) => vivo && setMovs(m), () => {}); return () => { vivo = false; }; }, [d, cols.join()]);
+  // de un turno pasado, solo los movimientos hasta su corte
+  useEffect(() => { let vivo = true; setMovs([]); if (d) loadWipHxh(cols[0], cols.at(-1)!, d.dueno, sel ? d.corte : undefined).then((m) => vivo && setMovs(m), () => {}); return () => { vivo = false; }; }, [d, cols.join()]);
+  // Producción por hora con los mismos filtros: un movimiento cuenta si llega a una estación que pasa el filtro (sin orden)
+  const movsF = useMemo(() => {
+    const pasa = new Map<string, boolean>(), ok = (model: string, station: string) => pasa.get(model + '|' + station) ?? pasa.set(model + '|' + station, filtrar([{ model, mo: '', station }], pasos, { ...f, mo: [] }).ps.length > 0).get(model + '|' + station)!;
+    return movs.filter((m) => m.hacia && ok(m.modelo, m.hacia));
+  }, [movs, pasos, f]);
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   // HxH: por etapa · board · estación y hora, cuántas piezas entraron y salieron (con los mismos filtros, sin orden)
   const mov = useMemo(() => {
@@ -85,6 +92,16 @@ export default function Horas() {
   const tope = Math.max(1, ...todas.flatMap((x) => (esAvance ? x.serie.map((s) => s.v ?? 0) : x.llegadas?.horas.map((h) => h.length) ?? [])));
   const hora = (c: string) => `${c.slice(11, 13)}:00`;
   const fin = (xs: { v?: number }[]) => { const h = xs.filter((x) => x.v !== undefined); return h.length > 1 ? h.at(-1)!.v! - h[0].v! : undefined; };
+  // HTML de lo que se ve (con los filtros de la página): tabla y producción, con filtros y reproducción dentro del archivo
+  const descargar = async () => {
+    const { hxhHtml } = await import('./hxhReport.ts'), { download } = await import('../../lib/download.ts');
+    const filas = grupos.flatMap((g) => g.filas.map((x) => { const [stage, board] = x.k.split('|'), m = cols.map((c) => mov.de(x.k, c));
+      return { stage, board, st: x.station, serie: x.serie.map((s) => s.v ?? null), e: m.map((y) => y?.e ?? 0), s: m.map((y) => y?.s ?? 0) }; }));
+    const movsD = movsF.map((m) => ({ ...lugarDe(pasos, m.modelo, m.hacia), desde: m.desde, hacia: m.hacia, hora: m.hora, n: m.n }));
+    const titulo = `Hora por hora · ${VENTANAS.find((x) => x.value === v)!.label} · ${d.corte.slice(0, 10)}`;
+    download(`hora-por-hora-${d.corte.slice(0, 10)}-${v}.html`, new Blob([hxhHtml({ titulo, sub: `Último corte ${d.corte} · ${d.archivo}${filtrado.activos ? ` · con ${filtrado.activos} filtros de la página` : ''}`,
+      cols, conCorte: [...new Set(cortes.map((c) => c.corte.slice(0, 13)))], hasta: d.corte.slice(0, 13), filas, movs: movsD })], { type: 'text/html' }));
+  };
   const alternar = (t: string) => setCerrados((c) => { const x = new Set(c); if (!x.delete(t)) x.add(t); return x; });
   const limpiar = () => { setF(FILTRO0); setWin(undefined); setVer('avance'); setCerrados(new Set()); setVerDesf(false); };
   const activos = filtrado.activos + (win ? 1 : 0) + (ver === 'avance' ? 0 : 1) + (cerrados.size ? 1 : 0);
@@ -94,9 +111,11 @@ export default function Horas() {
       <PageHead title="Hora por hora · WIP" sub="Por etapa, board y estación: cómo avanzan las piezas de un corte a otro en cada hora del turno." />
       <section className="yc-card app-db-head app-hh-head" aria-label="Corte">
         <div>
-          <span className="app-item-k">Último corte</span>
+          <span className="app-item-k">{sel ? 'Corte elegido' : 'Último corte'}</span>
           <strong className="app-mono">{d.corte}</strong>
           <span className="app-muted">{d.archivo}</span>
+          <Button onClick={() => descargar()}>Descargar HTML</Button>
+          {porTurno(cortes).length > 1 && <Select label="Ver fecha y turno" value={String(sel)} onChange={(x) => { setSel(Number(x)); setWin(undefined); }} options={[{ value: '0', label: 'Último corte' }, ...porTurno(cortes)]} />}
         </div>
         <div className="app-hh-avance" role="status">
           <span className="app-item-k">Avance en la ventana</span>
@@ -126,9 +145,11 @@ export default function Horas() {
       )}
       {esAvance && f.mo.length > 0 && <p className="app-muted" role="status"><Badge tone="info">Orden</Badge> El avance entre cortes no se separa por orden (cada corte guarda estación × modelo): se muestra sin ese filtro.</p>}
 
+      {d.fuente === 'base' && <Produccion corte={d.corte} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} movs={movsF} paso={ver === 'reproducir' ? paso : undefined}
+        ventana={{ cols, nombre: VENTANAS.find((x) => x.value === v)!.label }} />}
       <section className="yc-card yc-pad app-hh-sec">
         {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : ver === 'reproducir' ? (
-          <Ampliable label="la reproducción"><Suspense fallback={<p className="app-muted">Cargando…</p>}><Reproducir grupos={grupos} cols={cols} mov={mov.de} /></Suspense></Ampliable>
+          <Ampliable label="la reproducción"><Suspense fallback={<p className="app-muted">Cargando…</p>}><Reproducir grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} /></Suspense></Ampliable>
         ) : (
         <Ampliable label="la tabla de estaciones">
         <div className="yc-table-wrap">

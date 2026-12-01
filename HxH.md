@@ -16,6 +16,16 @@ Versiones en [CHANGELOG.md](CHANGELOG.md); la tabla, en [BASE_DE_DATOS.md](BASE_
 - **Llegadas:** del último corte, cuántas llegaron a cada estación en cada hora y siguen ahí; un clic abre sus seriales.
 - **Filtros:** etapa, board, modelo, orden y estación; «Quitar filtros» también regresa la ventana, la vista y los grupos plegados. El avance no se separa por orden (el resumen del corte es estación × modelo).
 
+## Producción por hora en HxH y HTML (0.65)
+
+- El gráfico de Producción por hora también va en **Hora por hora**, arriba de la tabla. Responde a los filtros (un movimiento cuenta si llega a una estación que pasa el filtro) y, al **reproducir**, avanza con la hora en curso (resaltada); el resumen va hasta esa hora.
+- **Día o turno anterior:** «Ver fecha y turno» abre el último corte de ese turno y se puede reproducir. Solo cuenta los movimientos hasta ese corte.
+- **HTML descargable** («Descargar HTML»): un archivo, sin internet, con la tabla, el gráfico, los filtros (etapa, board, estación) y la reproducción. Lleva lo que se ve (con los filtros de la página) y la leyenda de versión demo. ~120 kB con un WIP total.
+
+## En desarrollo
+
+- **Comparación entre días y semanas** de la producción por hora (misma hora de distintos días; promedio semanal por turno): hace falta juntar más días con un WIP cada hora. Los datos ya quedan guardados (HxH y el último corte de cada turno).
+
 ## Producción por hora (0.64, Dashboard)
 
 - Barras animadas: cuántas piezas avanzaron de una estación a otra en cada hora del turno, por su hora de llegada (HxH). No cuentan las que entraron al WIP, las que salieron a empaque ni las que volvieron a la misma estación.
@@ -80,6 +90,7 @@ Carga de cada WIP total en local: ~3.5 s (leer, guardar y calcular el HxH).
 
 | Versión | Cambio |
 |---|---|
+| 0.65.0 | Producción por hora en HxH (filtros y reproducción), HTML descargable de HxH y HxH de un día o turno anterior. |
 | 0.64.0 | **Producción por hora** en el Dashboard; se guardan las piezas del último corte de cada turno (Dashboard por fecha y turno); envío comprimido y sin repetir. |
 | 0.62.0 | Vista **Reproducir**: el turno hora por hora con barras y puntos que entran y salen; las horas sin WIP son estimaciones en naranja con aviso para cargar el archivo. |
 | 0.60.0 | Datos antiguos (Carga, WIP, Dashboard) y desfasados (Hora por hora, con confirmación). Hora por hora por turno, listado por etapa · board plegable, avance entre cortes, tabla `wip_hxh`, vaciado de piezas de cortes viejos, tope de 50,000 piezas por corte (12 MB por carga). |

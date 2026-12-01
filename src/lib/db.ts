@@ -84,11 +84,12 @@ export const MAX_PIEZAS_CORTE = 50000;
 /** El corte va comprimido (gzip): ~4 MB de JSON de un WIP total bajan a ~400 kB. Sin CompressionStream (navegador viejo), sin comprimir. */
 export const saveWipCorte = async (c: { archivo: string; corte: string; piezas: number; terminadas: number; resumen: WipResumen; detalle: WipDetalle; fin: WipDetalle }) => {
   type R = { id: number | null; repetido: boolean; movimientos?: number | null; antiguo?: string };
-  if (typeof CompressionStream === 'undefined') return post<R>('/api/wip/cortes', c);
+  loadWipCortes.olvidar();
+  if (typeof CompressionStream === 'undefined') return post<R>('/api/wip/cortes', c).finally(loadWipCortes.olvidar);
   const body = await new Response(new Blob([JSON.stringify(c)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
-  return call<R>('/api/wip/cortes', { method: 'POST', headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' }, body });
+  return call<R>('/api/wip/cortes', { method: 'POST', headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' }, body }).finally(loadWipCortes.olvidar);
 };
-export const loadWipCortes = () => call<{ cortes: WipCorte[] }>('/api/wip/cortes').then((b) => b.cortes);
+
 /** `detalle`: también las piezas con sus seriales (solo el Dashboard las usa). */
 export const loadWipCorte = (id: number, detalle = false) => call<{ resumen: WipResumen; detalle?: WipDetalle; fin?: WipDetalle }>(`/api/wip/cortes?id=${id}${detalle ? '&detalle=1' : ''}`);
 export interface WipFlujo { pasos: Paso[]; archivo?: string; usuario?: string; guardado_en?: string }
@@ -99,6 +100,8 @@ const una = <T>(f: () => Promise<T>, vida = Infinity) => {
   const get = () => { if (p && Date.now() - desde > vida) p = undefined; if (!p) desde = Date.now(); return (p ??= f().catch((e) => { p = undefined; throw e; })); };
   return Object.assign(get, { olvidar: () => { p = undefined; } });
 };
+/** El listado de cortes lo piden varias pantallas (Dashboard, Hora por hora, WIP, Carga): uno por minuto; guardar un WIP lo renueva. */
+export const loadWipCortes = una(() => call<{ cortes: WipCorte[] }>('/api/wip/cortes').then((b) => b.cortes), 60e3);
 /** La estructura no cambia (se siembra en el servidor). */
 export const loadWipFlujo = una(() => call<WipFlujo>('/api/wip/flujo'));
 
@@ -123,7 +126,7 @@ export interface Aviso { id: number; tipo: 'vaciado'; texto: string; para: strin
 export interface Recordatorio { activo: boolean; minutos: number }
 export const loadAvisos = () => call<{ avisos: Aviso[]; recordatorio: Recordatorio; ultimo: string | null }>('/api/avisos');
 export const avisoAccion = (a: { accion: 'limpiar' } | ({ accion: 'recordatorio' } & Recordatorio) | { accion: 'vaciado'; texto: string; para: string } | { accion: 'cerrar'; id: number }) => post('/api/avisos', a);
-export const vaciar = () => post<{ cortes: number; hxh: number; respaldos: number; adjuntos: number }>('/api/base', { accion: 'vaciar' });
+export const vaciar = () => post<{ cortes: number; hxh: number; respaldos: number; adjuntos: number }>('/api/base', { accion: 'vaciar' }).finally(loadWipCortes.olvidar);
 
 // ── Caja de comentarios (0.61) ──
 export type TipoComentario = 'feedback' | 'recomendacion' | 'fallo';
