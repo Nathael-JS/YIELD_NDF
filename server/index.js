@@ -7,7 +7,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { extname, join, normalize, resolve } from 'node:path';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { checkPassword, checkTotp, cookieOf, failed, hashPassword, HOURS, limited, newSecret, otpUri, sign, verify } from './auth.js';
+import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
 import { movimientos } from './hxh.js';
 import { validate, validateEntregas, validateTarima, validateItems, validateCorte, validateRuta, validateFeedback } from './validate.js';
 
@@ -109,7 +109,13 @@ create index if not exists comentario_archivos_c on comentario_archivos (comenta
 -- 0.61: las consultas ahora van por dueño (cortes) y por fecha sin dueño delante (resumen de Yield, la llave empieza por dueño)
 create index if not exists wip_cortes_dueno_corte on wip_cortes (dueno, corte desc);
 create index if not exists yield_resumen_fecha on yield_resumen (fecha);
-create index if not exists comentarios_usuario on comentarios (usuario, creado desc)`)
+create index if not exists comentarios_usuario on comentarios (usuario, creado desc);
+-- 0.63: sesiones en la base (cerrar sesión o restablecer la contraseña las revoca de verdad) e intentos fallidos de entrar
+-- (antes en la memoria del servidor: se perdían al reiniciar Render y no se compartían entre instancias)
+create table if not exists sesiones (sid text primary key, uid int not null references usuarios on delete cascade, creada timestamptz not null default now(), vence timestamptz not null);
+create index if not exists sesiones_uid on sesiones (uid);
+create table if not exists intentos (ip text not null, t timestamptz not null default now());
+create index if not exists intentos_ip on intentos (ip, t)`)
   // la estructura de flujo (yield W48) y la ruta base viven en la base para todos: se siembran solo si la tabla está vacía
   .then(async () => {
     const semilla = (f) => JSON.parse(readFileSync(new URL(`./semilla/${f}`, import.meta.url), 'utf8'));
@@ -117,8 +123,11 @@ create index if not exists comentarios_usuario on comentarios (usuario, creado d
     await db.query(`insert into wip_flujo (archivo, usuario, pasos) select $1, 'sistema', $2 where not exists (select 1 from wip_flujo)`, [f.archivo, JSON.stringify(f.pasos)]);
     // 0.58: las rutas se nombran por su última estación antes de STOCKIN
     await db.query(`update wip_rutas set modelo = 'KANBAN_IN', ruta = jsonb_set(ruta, '{model}', '"KANBAN_IN"') where modelo = 'Final Assy · SA029400' and not exists (select 1 from wip_rutas where modelo = 'KANBAN_IN')`);
-    // shortcut: una ruta sembrada que un administrador quite vuelve al reiniciar; si estorba, guardar qué semillas ya se pusieron
-    for (const r of semilla('rutas.json')) await db.query(`insert into wip_rutas (modelo, ruta, usuario) values ($1, $2, 'sistema') on conflict (modelo) do nothing`, [r.model, JSON.stringify(r)]);
+    // cada ruta de la semilla se pone una sola vez (ajustes.semillas_rutas): si un administrador la quita, no regresa al reiniciar
+    const { rows: [hechas] } = await db.query(`select valor from ajustes where clave = 'semillas_rutas'`), ya = new Set(hechas?.valor ?? []);
+    const rutas = semilla('rutas.json');
+    for (const r of rutas.filter((x) => !ya.has(x.model))) await db.query(`insert into wip_rutas (modelo, ruta, usuario) values ($1, $2, 'sistema') on conflict (modelo) do nothing`, [r.model, JSON.stringify(r)]);
+    await db.query(`insert into ajustes (clave, valor, usuario) values ('semillas_rutas', $1, 'sistema') on conflict (clave) do update set valor = excluded.valor`, [JSON.stringify([...new Set([...ya, ...rutas.map((x) => x.model)])])]);
     // 0.61: el dueño de lo de antes se buscó por el nombre visible; con nombres repetidos pudo quedar con otra cuenta: revisar a mano
     const { rows: rep } = await db.query('select nombre from usuarios group by nombre having count(*) > 1');
     if (rep.length) console.warn(`Nombres repetidos (revisa el dueño de sus cargas viejas): ${rep.map((r) => r.nombre).join(', ')}`);
@@ -165,7 +174,9 @@ const NOPE = 'Usuario o contraseña incorrectos'; // nunca decir cuál de los do
 async function current(req) {
   const s = verify(cookieOf(req, 'yc_sesion'), SECRET);
   if (!s) return null;
-  const { rows: [u] } = await db.query('select usuario, activo, admin, debe_cambiar, mfa from usuarios where id = $1', [s.uid]);
+  // la sesión tiene que seguir en la base: cerrar sesión o restablecer la contraseña la borra
+  const { rows: [u] } = await db.query(`select u.usuario, u.activo, u.admin, u.debe_cambiar, u.mfa from usuarios u join sesiones x on x.uid = u.id
+    where u.id = $1 and x.sid = $2 and x.vence > now()`, [s.uid, s.sid]);
   if (!u?.activo) return null;
   // mientras falte cambiar la contraseña temporal o (si administra) configurar el MFA, solo puede usar /api/seguridad
   const debeCambiar = u.debe_cambiar, mfaPendiente = u.admin && !u.mfa;
@@ -192,6 +203,7 @@ async function security(req, res, s, path) {
     if (!strong(b.nueva)) return json(res, 400, { error: WEAK });
     if (b.nueva === b.actual) return json(res, 400, { error: 'La nueva contraseña debe ser distinta' });
     await db.query('update usuarios set clave = $2, debe_cambiar = false where id = $1', [s.uid, await hashPassword(b.nueva)]);
+    await db.query('delete from sesiones where uid = $1 and sid <> $2', [s.uid, s.sid]); // las demás sesiones (otro equipo) se cierran
     return json(res, 200, {});
   }
   if (path === '/api/seguridad/mfa/iniciar') {
@@ -242,8 +254,10 @@ async function accounts(req, res, me) {
   } else if (b.accion === 'clave') {
     if (!strong(b.clave)) return json(res, 400, { error: WEAK });
     await db.query('update usuarios set clave = $2, debe_cambiar = true where id = $1', [id, await hashPassword(b.clave)]);
+    await db.query('delete from sesiones where uid = $1', [id]); // la contraseña vieja ya no deja ninguna sesión abierta
   } else if (b.accion === 'mfa') {
     await db.query('update usuarios set mfa = null, mfa_nuevo = null where id = $1', [id]);
+    await db.query('delete from sesiones where uid = $1', [id]);
   } else if (b.accion === 'borrar') {
     await db.query('delete from usuarios where id = $1', [id]);
   } else return json(res, 400, { error: 'Acción desconocida' });
@@ -489,29 +503,39 @@ async function pallets(req, res, me, url) {
   return json(res, req.method === 'GET' || req.method === 'POST' ? 404 : 405, { error: 'No encontrado' });
 }
 
+/** Intentos fallidos de entrar por IP: 5 en 15 min bloquean (en la base: valen tras reiniciar y entre instancias). */
+const limited = async (ip) => (await db.query(`select count(*)::int n from intentos where ip = $1 and t > now() - interval '15 minutes'`, [ip])).rows[0].n >= 5;
+const failed = async (ip) => { await db.query('insert into intentos (ip) values ($1)', [ip]); await db.query(`delete from intentos where t < now() - interval '1 day'`); };
+
 async function account(req, res, path) {
-  if (path === '/api/logout') { res.setHeader('set-cookie', cookie('', 0)); return json(res, 200, {}); }
+  if (path === '/api/logout') {
+    const s = verify(cookieOf(req, 'yc_sesion'), SECRET);
+    if (s?.sid) await db.query('delete from sesiones where sid = $1', [s.sid]);
+    res.setHeader('set-cookie', cookie('', 0)); return json(res, 200, {});
+  }
   if (path === '/api/me') {
     const s = await current(req);
     return s ? json(res, 200, me(s)) : json(res, 401, { error: 'Sesión vencida' });
   }
   const b = await body(req);
   const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
-  if (limited(ip)) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
+  if (await limited(ip)) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
   let u;
   if (path === '/api/login/codigo') {
     // segundo paso: el ticket prueba que la contraseña ya fue correcta hace menos de 5 min
     const t = verify(b.ticket, SECRET);
     ({ rows: [u] } = t?.paso === 'mfa' ? await db.query('select id, nombre, activo, mfa from usuarios where id = $1', [t.uid]) : { rows: [] });
     if (!u?.activo || !u.mfa) return json(res, 401, { error: 'Vuelve a iniciar sesión' });
-    if (!checkTotp(u.mfa, b.codigo)) { failed(ip); return json(res, 401, { error: 'Código incorrecto' }); }
+    if (!checkTotp(u.mfa, b.codigo)) { await failed(ip); return json(res, 401, { error: 'Código incorrecto' }); }
   } else {
     ({ rows: [u] } = await db.query('select id, nombre, clave, activo, mfa from usuarios where usuario = $1', [String(b.usuario ?? '').trim().toLowerCase()]));
-    if (!u || !(await checkPassword(String(b.clave ?? ''), u.clave))) { failed(ip); return json(res, 401, { error: NOPE }); }
+    if (!u || !(await checkPassword(String(b.clave ?? ''), u.clave))) { await failed(ip); return json(res, 401, { error: NOPE }); }
     if (!u.activo) return json(res, 403, { error: 'Tu cuenta está desactivada. Habla con el administrador.' });
     if (u.mfa) return json(res, 200, { paso: 'codigo', ticket: sign({ uid: u.id, paso: 'mfa' }, SECRET, Date.now(), 5 * 60e3) });
   }
-  const token = sign({ uid: u.id, nombre: u.nombre, sid: randomUUID() }, SECRET);
+  const sid = randomUUID(), token = sign({ uid: u.id, nombre: u.nombre, sid }, SECRET);
+  await db.query(`delete from sesiones where vence < now()`);
+  await db.query(`insert into sesiones (sid, uid, vence) values ($1, $2, now() + make_interval(hours => $3))`, [sid, u.id, HOURS]);
   res.setHeader('set-cookie', cookie(token, HOURS * 3600));
   const s = await current({ headers: { cookie: `yc_sesion=${token}` } });
   return json(res, 200, me(s));

@@ -36,11 +36,7 @@ export function verify(token, secret, now = Date.now()) {
 
 export const cookieOf = (req, name) => (req.headers.cookie ?? '').split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
 
-/** Intentos fallidos por dirección: 5 en 15 min bloquean el login de esa dirección. */
-const fails = new Map();
-export const limited = (ip, now = Date.now()) => (fails.get(ip) ?? []).filter((t) => now - t < 15 * 60e3).length >= 5;
-export const failed = (ip, now = Date.now()) => fails.set(ip, [...(fails.get(ip) ?? []).filter((t) => now - t < 15 * 60e3), now]);
-// shortcut: el contador vive en memoria de un proceso; si Render corre varias instancias, pasarlo a la base.
+// Los intentos fallidos de entrar viven en la base (tabla intentos, server/index.js) desde 0.63.
 
 // MFA con códigos de 6 dígitos de una app autenticadora (TOTP, RFC 6238: HMAC-SHA1, pasos de 30 s).
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';

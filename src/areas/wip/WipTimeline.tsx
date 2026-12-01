@@ -25,9 +25,9 @@ export default function WipTimeline({ st, open, onPick, onVer }: {
               const celdas = RANGOS.map((_, k) => s.piezas.filter((p) => p.hours >= desde(k) && p.hours < RANGOS[k][1]));
               return [
                 s.section !== st[i - 1]?.section && <tr key={`g-${s.section}`} className="app-wip-sec"><th colSpan={RANGOS.length + 2} scope="colgroup">{s.section}</th></tr>,
-                <motion.tr key={s.name} className={s.name === open ? 'is-focus' : undefined}
+                <motion.tr key={s.id} className={s.id === open ? 'is-focus' : undefined}
                   initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, delay: Math.min(i * 0.01, 0.25) }}>
-                  <td><button type="button" className="app-tl-name code" onClick={() => onPick(s.name)} aria-label={`${s.name}: ${s.n} piezas, la más antigua ${dur(s.max)}. Ir a la estación`}>{s.name}</button></td>
+                  <td><button type="button" className="app-tl-name code" onClick={() => onPick(s.id)} aria-label={`${s.name}: ${s.n} piezas, la más antigua ${dur(s.max)}. Ir a la estación`}>{s.name}</button></td>
                   <td className="num">{n(s.n)}</td>
                   {celdas.map((xs, k) => (
                     <td key={k} className="app-tl-c">{xs.length > 0 && (

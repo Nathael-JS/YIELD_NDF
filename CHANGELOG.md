@@ -8,6 +8,20 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.63.0] — 2026-12-01
+
+### Cambiado
+- **Filtro «Turno» de WIP · piezas** con los turnos de planta: T1 desde las 07:00 y T2 desde las 15:00 (antes 6, 14 y 22 h). Fuera de ellos cuenta desde las 22:30; ese turno sigue pendiente.
+- **Estación en dos boards** (WIP · piezas): sale en cada etapa · board con sus piezas (SPI_T: 211 + 301), y cada fila abre solo las suyas.
+- **Rutas sembradas:** cada ruta de la semilla se pone una sola vez; si un administrador la quita, ya no regresa al reiniciar.
+
+### Seguridad
+- **Sesiones en la base:** cerrar sesión revoca la sesión de verdad (la cookie copiada ya no entra). Si un administrador restablece la contraseña o el MFA de una cuenta, se cierran todas sus sesiones; si cambias la tuya, se cierran las de otros equipos. Al subir esta versión, todos vuelven a iniciar sesión una vez.
+- **Límite de intentos en la base** (5 en 15 min por dirección): sigue valiendo tras reiniciar el servidor y entre instancias.
+
+### Agregado
+- `scripts/etiquetas.sh`: crea las etiquetas de git por versión (v0.1.0 … v0.63.0) para subirlas con `git push origin --tags`.
+
 ## [0.62.0] — 2026-11-30
 
 ### Agregado

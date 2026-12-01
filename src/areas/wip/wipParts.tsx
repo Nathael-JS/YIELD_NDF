@@ -50,7 +50,7 @@ export const Kpis = ({ ps, terminadas, onPick }: { ps: Pieza[]; terminadas?: Pie
 
 /** Flujo por estación agrupado por sección. Con `units` la fila se abre con sus piezas (página); sin él es fija (HTML).
  * `onPick`: clic en el ícono de un nivel de tiempo (abre esos seriales). */
-export function FlowTable({ st, open, onOpen, units, onPick }: { st: St[]; open?: string; onOpen?: (s: string | undefined) => void; units?: (s: St) => ReactNode; onPick?: (station: string, nivel: 'ok' | 'warn' | 'bad') => void }) {
+export function FlowTable({ st, open, onOpen, units, onPick }: { st: St[]; open?: string; onOpen?: (s: string | undefined) => void; units?: (s: St) => ReactNode; onPick?: (s: St, nivel: 'ok' | 'warn' | 'bad') => void }) {
   const cols = onOpen ? 6 : 5;
   return (
     <div className="yc-table-wrap">
@@ -58,9 +58,9 @@ export function FlowTable({ st, open, onOpen, units, onPick }: { st: St[]; open?
         <thead><tr><th>Estación</th><th className="num">Piezas</th><th>Tiempo en la estación</th><th className="num">Más antigua</th><th className="num">FPY (TCQS)</th>{onOpen && <th />}</tr></thead>
         <tbody>
           {st.map((s, i) => (
-            <Fragment key={s.name}>
+            <Fragment key={s.id}>
               {s.section !== st[i - 1]?.section && <tr className="app-wip-sec"><th colSpan={cols} scope="colgroup">{s.section}</th></tr>}
-              <tr id={`wip-${s.name}`} className={s.name === open ? 'is-focus' : undefined} style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
+              <tr id={`wip-${s.id}`} className={s.id === open ? 'is-focus' : undefined} style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
                 <td><div className="app-wip-name">
                   <span className="code">{s.name}</span>
                   {s.estado !== 'Línea' && <Badge tone={TONE[s.estado]}>{s.estado}</Badge>}
@@ -71,14 +71,14 @@ export function FlowTable({ st, open, onOpen, units, onPick }: { st: St[]; open?
                 <td><span className="app-wip-units-row">
                   {(['ok', 'warn', 'bad'] as const).map((k) => s[k] > 0 && (
                     <UnitIcon key={k} tone={k} n={s[k]} urgent={k === 'bad' && s.urgent > 0} label={`${s.name}: ${s[k]} piezas con ${NIVEL[k]}${k === 'bad' && s.urgent ? `, ${s.urgent} urgentes` : ''}${onPick ? '. Ver seriales' : ''}`}
-                      onClick={onPick ? () => onPick(s.name, k) : undefined} />
+                      onClick={onPick ? () => onPick(s, k) : undefined} />
                   ))}
                 </span></td>
                 <td className="num"><Hours h={s.max} />{s.urgent > 0 && <span className="app-muted"> · {s.urgent} urg.</span>}</td>
                 <td className="num">{Number.isFinite(s.fpy) ? `${pctText(s.fpy)} %` : '—'}</td>
-                {onOpen && <td><button type="button" className="yc-btn yc-btn-quiet" aria-expanded={s.name === open} onClick={() => onOpen(s.name === open ? undefined : s.name)}>{s.name === open ? 'Ocultar' : 'Ver piezas'}</button></td>}
+                {onOpen && <td><button type="button" className="yc-btn yc-btn-quiet" aria-expanded={s.id === open} onClick={() => onOpen(s.id === open ? undefined : s.id)}>{s.id === open ? 'Ocultar' : 'Ver piezas'}</button></td>}
               </tr>
-              {s.name === open && units && <tr className="app-wip-units"><td colSpan={cols}>{units(s)}</td></tr>}
+              {s.id === open && units && <tr className="app-wip-units"><td colSpan={cols}>{units(s)}</td></tr>}
             </Fragment>
           ))}
         </tbody>

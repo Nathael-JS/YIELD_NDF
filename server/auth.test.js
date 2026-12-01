@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkPassword, checkTotp, failed, hashPassword, limited, newSecret, sign, totp, verify } from './auth.js';
+import { checkPassword, checkTotp, hashPassword, newSecret, sign, totp, verify } from './auth.js';
 
 test('contraseñas: hash con sal distinta y verificación', async () => {
   const a = await hashPassword('clave-larga-1'), b = await hashPassword('clave-larga-1');
@@ -20,13 +20,6 @@ test('sesión firmada: válida, alterada, con otra clave y vencida', () => {
   assert.equal(verify(t, 'otra-clave', 1000), null);
   assert.equal(verify(t, 'secreto', 13 * 3600e3), null); // venció a las 12 h
   assert.equal(verify(`${data}`, 'secreto'), null);
-});
-
-test('límite de intentos por dirección', () => {
-  for (let i = 0; i < 5; i++) failed('1.2.3.4', 1000 + i);
-  assert.equal(limited('1.2.3.4', 2000), true);
-  assert.equal(limited('1.2.3.4', 1000 + 16 * 60e3), false);
-  assert.equal(limited('5.6.7.8', 2000), false);
 });
 
 test('TOTP: vector del RFC 6238 y ventana de ±30 s', () => {

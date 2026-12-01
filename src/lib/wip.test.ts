@@ -30,11 +30,13 @@ test('criticidad y estados', () => {
   assert.deepEqual(['HOLD-FT', 'B31M', 'R_ICT', 'REPAIR', 'ICT'].map(estadoOf), ['Hold', 'Bonpile', 'Reparación', 'Reparación', 'Línea']);
 });
 
-test('desde: hora, turno (6/14/22), día y semana desde el lunes', () => {
+test('desde: hora, turno (T1 7, T2 15, pendiente 22:30), día y semana desde el lunes', () => {
   const c = '2026-11-19 08:12:00'; // jueves
   assert.deepEqual(['hora', 'turno', 'dia', 'semana', 'todo'].map((v) => desde(c, v as never)),
-    ['2026-11-19 07:12:00', '2026-11-19 06:00:00', '2026-11-19 00:00:00', '2026-11-16 00:00:00', '']);
-  assert.equal(desde('2026-11-19 03:00:00', 'turno'), '2026-11-18 22:00:00');
+    ['2026-11-19 07:12:00', '2026-11-19 07:00:00', '2026-11-19 00:00:00', '2026-11-16 00:00:00', '']);
+  assert.equal(desde('2026-11-19 03:00:00', 'turno'), '2026-11-18 22:30:00');
+  assert.equal(desde('2026-11-19 16:40:00', 'turno'), '2026-11-19 15:00:00');
+  assert.equal(desde('2026-11-19 23:10:00', 'turno'), '2026-11-19 22:30:00');
 });
 
 test('reporte por orden (sin HOUR): horas hasta la carga, último movimiento y orden de la ruta', () => {

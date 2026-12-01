@@ -141,15 +141,14 @@ export const nivel = (h: number): Nivel => (h < 2 ? 'ok' : h < 20 ? 'warn' : 'ba
 export const urgente = (h: number) => h > 100;
 
 export type Ventana = 'hora' | 'turno' | 'dia' | 'semana' | 'todo';
-// shortcut: turnos de 8 h que empiezan 6:00, 14:00 y 22:00; si planta usa otros, cambiar aquí
-const TURNOS = [6, 14, 22];
 /** Desde cuándo cuenta la ventana, respecto al corte del archivo: llegaron a su estación desde entonces. */
 export function desde(corte: string, v: Ventana) {
   const t = ms(corte), d = new Date(t), h = d.getUTCHours(), day = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
   if (v === 'hora') return stamp(new Date(t - 36e5));
   if (v === 'turno') {
-    const start = [...TURNOS].reverse().find((s) => s <= h);
-    return stamp(new Date(start == null ? day - 2 * 36e5 : day + start * 36e5)); // antes de las 6 sigue el turno de las 22 del día anterior
+    // los de planta (turno()): T1 07:00, T2 15:00; fuera de ellos, el tramo pendiente desde las 22:30 (antes de las 7, del día anterior)
+    const t = turno(corte), m = h * 60 + d.getUTCMinutes();
+    return stamp(new Date(day + (t === 'T1' ? 7 * 36e5 : t === 'T2' ? 15 * 36e5 : (m >= 22 * 60 + 30 ? 0 : -864e5) + 22.5 * 36e5)));
   }
   if (v === 'dia') return stamp(new Date(day));
   if (v === 'semana') return stamp(new Date(day - ((d.getUTCDay() + 6) % 7) * 864e5)); // desde el lunes, como el resto del proyecto
@@ -168,7 +167,7 @@ export function stations(ps: Pieza[], recs: Rec[]) {
   return [...m].map(([name, list]) => {
     const f = fpy.get(name) ?? NaN;
     return {
-      name, section: mostCommon(list.map((p) => p.section)), n: list.length, estado: list[0].estado,
+      name, id: name, section: mostCommon(list.map((p) => p.section)), n: list.length, estado: list[0].estado,
       ok: list.filter((p) => nivel(p.hours) === 'ok').length, warn: list.filter((p) => nivel(p.hours) === 'warn').length,
       bad: list.filter((p) => nivel(p.hours) === 'bad').length, urgent: list.filter((p) => urgente(p.hours)).length,
       blocked: list.filter((p) => p.blocked).length, max: Math.max(...list.map((p) => p.hours)), fpy: f,
