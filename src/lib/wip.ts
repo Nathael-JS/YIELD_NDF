@@ -9,6 +9,8 @@ export const WIP_REQUIRED = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'SECTIO
 /** Opcionales. HOUR: horas en la estación (reporte general); sin ella (reporte por orden) se cuentan hasta la hora de carga.
  * GROUP_NAME: última estación que pasó (de ahí sale el orden de la ruta). LINE_NAME: línea. */
 const OPCIONALES = ['HOUR', 'GROUP_NAME', 'LINE_NAME'] as const;
+/** Las columnas del WIP que la app usa: al cargar se guarda solo esto en el equipo (de 19, 10). */
+export const WIP_COLUMNAS: readonly string[] = [...WIP_REQUIRED, ...OPCIONALES];
 
 /** Línea: en proceso · Hold: retenida · Reparación: R_… o REPAIR · Bonpile: B28M/B30M/B31M (pila de falladas). */
 export type Estado = 'Línea' | 'Hold' | 'Reparación' | 'Bonpile';
@@ -333,6 +335,23 @@ export function avance(cortes: { corte: string; filas: { k: string; piezas: numb
     /** del primer al último corte de la ventana */
     cambio: hay.length > 1 ? hay.at(-1)!.v! - hay[0].v! : undefined,
   };
+}
+
+/** Producción por hora (Dashboard): piezas que avanzaron de una estación a otra en cada hora (HxH, por su hora de llegada)
+ * y cuántas de ellas terminaron (STOCKIN). Estado de cada hora contra el promedio de las horas con datos (hasta el último corte):
+ * sin movimiento (tiempo muerto) · baja (< 50 %) · normal · alza (> 125 %); después del último corte, sin datos. */
+export type EstadoHora = 'muerto' | 'baja' | 'normal' | 'alza' | 'sin';
+export function produccion(movs: { desde: string; hacia: string; hora: string; n: number }[], cols: string[], hasta: string) {
+  const por = cols.map((hora) => ({ hora, avance: 0, terminadas: 0 }));
+  for (const m of movs) {
+    const i = cols.indexOf(m.hora);
+    if (i < 0 || !m.desde || !m.hacia || m.desde === m.hacia) continue; // entradas, salidas y reingresos no son avance
+    por[i].avance += m.n;
+    if (/STOCKIN|SHIP/.test(m.hacia)) por[i].terminadas += m.n;
+  }
+  const con = por.filter((p) => p.hora <= hasta), prom = con.length ? con.reduce((t, p) => t + p.avance, 0) / con.length : 0;
+  const estado = (p: (typeof por)[number]): EstadoHora => (p.hora > hasta ? 'sin' : !p.avance ? 'muerto' : p.avance < prom * 0.5 ? 'baja' : p.avance > prom * 1.25 ? 'alza' : 'normal');
+  return { horas: por.map((p) => ({ ...p, estado: estado(p) })), prom };
 }
 
 /** Reproducir: piezas de una estación en cada hora. Con corte en esa hora, el valor real; sin corte, una estimación: el valor de la

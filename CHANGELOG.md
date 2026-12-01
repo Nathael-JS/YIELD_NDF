@@ -8,6 +8,23 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.64.0] — 2026-12-01
+
+### Agregado
+- **Producción por hora** (Dashboard): barras animadas con las piezas que avanzaron de estación en cada hora del turno (HxH).
+  - Color de cada hora contra el promedio del turno: alza (más de 125 %), normal, baja (menos de 50 %) y **sin movimiento** (tiempo muerto, en rojo).
+  - Las horas después del último WIP salen como «sin datos», no como tiempo muerto.
+  - Arriba: total, promedio por hora, mejor hora y cuántas horas bajas o sin movimiento.
+- **Dashboard por fecha y turno:** «Ver fecha y turno» abre el último corte de cada turno guardado (el día anterior o un turno pasado).
+- **WIP · piezas sin pedir archivo:** si no cargaste un WIP en este equipo, muestra tu último corte guardado en la base (también en Descargas).
+
+### Cambiado
+- **Se guardan las piezas del último corte de cada turno** (fecha + T1/T2/resto), no solo del último en general: así se puede ver un turno pasado. Cada corte pesa unos 90 kB comprimido.
+- **Carga más ligera:**
+  - el WIP se envía comprimido (gzip): unos 300 kB en lugar de unos 4 MB;
+  - un corte que ya está guardado no se vuelve a enviar;
+  - en el equipo solo se guardan las columnas del WIP que se usan (de 19, 10 o menos).
+
 ## [0.63.0] — 2026-12-01
 
 ### Cambiado

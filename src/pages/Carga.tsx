@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Badge, Button, FileChip, type Tone } from '../components/ui.tsx';
-import { MAX_PIEZAS_CORTE, saveWipCorte } from '../lib/db.ts';
-import { mergeParsed, parseFile } from '../lib/files.ts';
-import { detalleWip, local, readWip, resumenWip } from '../lib/wip.ts';
+import { loadWipCortes, MAX_PIEZAS_CORTE, saveWipCorte } from '../lib/db.ts';
+import { mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
+import { detalleWip, local, readWip, resumenWip, WIP_COLUMNAS } from '../lib/wip.ts';
 import { shortDate, useApp, type FileType } from '../store.ts';
 import { PageHead } from './Layout.tsx';
 import { useArea } from '../areas.ts';
@@ -18,7 +18,7 @@ const SLOTS: { type: FileType; label: string; accept: string; hint: string; mult
 
 function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
   const f = useApp((s) => s.files[type]), err = useApp((s) => s.errors[type]);
-  const setFile = useApp((s) => s.setFile), setError = useApp((s) => s.setError), removeFile = useApp((s) => s.removeFile);
+  const usuario = useApp((s) => s.cuenta.usuario), setFile = useApp((s) => s.setFile), setError = useApp((s) => s.setError), removeFile = useApp((s) => s.removeFile);
   const pick = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false), [db, setDb] = useState<[Tone, string]>();
 
@@ -28,7 +28,9 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
     const name = fs.length > 1 ? `${fs.length} archivos: ${fs.map((x) => x.name).join(', ')}` : fs[0].name;
     try {
       const parts = await Promise.all(fs.map((x) => parseFile(x).catch((e) => { throw new Error(`${x.name}: ${e instanceof Error ? e.message : 'no se pudo leer'}`); })));
-      const f = { ...(parts.length > 1 ? mergeParsed(parts) : parts[0]), name, loadedAt: shortDate(new Date()), cargado: local() };
+      const todo = parts.length > 1 ? mergeParsed(parts) : parts[0];
+      // del WIP solo se guardan en el equipo las columnas que se usan (10 de 19): menos memoria y menos espacio
+      const f = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };
       setFile(type, f);
       // el WIP se guarda en el historial (un resumen por estación × modelo, sin seriales); si falla, se sigue usando en el equipo
       if (type === 'WIP') {
@@ -38,6 +40,9 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
           setDb(['info', 'Guardando en el historial…']);
           // las terminadas solo si caben (la base acepta 50,000 piezas por corte entre las dos): si no, el corte se guarda sin su lista
           const fin = r.piezas.length + r.terminadas.length <= MAX_PIEZAS_CORTE ? detalleWip(r.terminadas) : [];
+          // si este archivo con este corte ya está guardado, no se vuelve a enviar
+          const ya = await loadWipCortes().then((cs) => cs.some((c) => c.archivo === name.slice(0, 300) && c.corte.slice(0, 16) === corte && (!usuario || c.dueno === usuario)), () => false);
+          if (ya) { setDb(['neutral', `Este corte (${corte}) ya estaba en el historial: no se volvió a enviar.`]); return; }
           saveWipCorte({ archivo: name.slice(0, 300), corte, piezas: r.piezas.length, terminadas: r.terminadas.length, resumen: resumenWip(r), detalle: detalleWip(r.piezas), fin })
             .then((x) => setDb(x.repetido ? ['neutral', `Este corte (${corte}) ya estaba en el historial.`]
               : x.antiguo ? ['warn', `Datos antiguos: este corte (${corte}) es anterior al último guardado (${x.antiguo}). Se ve en WIP y en el Dashboard como datos antiguos; en Hora por hora queda como desfasado (sin HxH).`] : ['ok', `Guardado en el historial: corte ${corte}, ${r.piezas.length} piezas en proceso.${x.movimientos != null ? ` HxH: ${x.movimientos} piezas cambiaron desde el corte anterior.` : ''}`]),

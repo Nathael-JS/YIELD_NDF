@@ -1,7 +1,7 @@
 // Piezas del WIP que comparten la página y el reporte HTML (sin Motion: el HTML se dibuja sin JavaScript).
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Badge, Button, KpiTile, MultiSelect, Segmented } from '../../components/ui.tsx';
-import { loadWipFlujo } from '../../lib/db.ts';
+import { loadWipCorte, loadWipCortes, loadWipFlujo, type WipDetalle } from '../../lib/db.ts';
 import { modelKey, pctText } from '../../lib/tcqs.ts';
 import { CAMPOS, estadoOf, FILTRO0, nivel, readWip, urgente, type Estado, type Filtro, type ordenes, type Paso, type Pieza, type stations } from '../../lib/wip.ts';
 import { UnitIcon } from '../../components/flow.tsx';
@@ -124,11 +124,26 @@ export function OrderTable({ os, onPick }: { os: Orden[]; onPick?: (mo: string) 
 /** Urgentes (> 100 h) y bloqueadas, las más antiguas primero. */
 export const criticas = (ps: Pieza[]) => ps.filter((p) => urgente(p.hours) || p.blocked).sort((a, b) => b.hours - a.hours);
 
-/** El WIP leído y filtrado al proyecto (lo usan la página y Descargas). */
-export function useWip() {
-  const file = useApp((s) => s.files.WIP);
+type Leido = ReturnType<typeof readWip> & { archivo: string; base?: boolean };
+/** El WIP leído y filtrado al proyecto (lo usan la página, Validación y Descargas). Con `conBase`, sin archivo cargado en este
+ * equipo se usa el último corte guardado en la base de esta cuenta (piezas y terminadas, sin sección ni línea del MES). */
+export function useWip(conBase = false) {
+  const file = useApp((s) => s.files.WIP), usuario = useApp((s) => s.cuenta.usuario);
   const { records, models } = useData();
-  const read = useMemo(() => file && readWip(file, file.cargado), [file]);
+  const [base, setBase] = useState<Leido | null>();
+  useEffect(() => {
+    if (file || !conBase) return;
+    let vivo = true;
+    loadWipCortes().then(async (cs) => {
+      const c = cs.find((x) => !usuario || x.dueno === usuario);
+      const r = c && (await loadWipCorte(c.id, true));
+      const pz = (xs: WipDetalle = []) => xs.map((p): Pieza => ({ ...p, section: '', line: '', estado: estadoOf(p.station) }));
+      if (vivo) setBase(c && r?.detalle?.length ? { piezas: pz(r.detalle), terminadas: pz(r.fin), ocultas: [], missing: [], bad: [], corte: c.corte, ultimo: r.detalle.reduce((m, p) => (p.at > m ? p.at : m), ''),
+        filas: r.detalle.length, repetidas: 0, formato: 'general', fuente: 'archivo', archivo: c.archivo, base: true } : null);
+    }).catch(() => vivo && setBase(null));
+    return () => { vivo = false; };
+  }, [file, conBase, usuario]);
+  const read = useMemo((): Leido | null | undefined => (file ? { ...readWip(file, file.cargado), archivo: file.name } : base), [file, base]);
   const mine = useCallback((l: Pieza[]) => l.filter((p) => !models || models.has(modelKey(p.model))), [models]);
   return { file, read, records, mine };
 }

@@ -81,7 +81,13 @@ export type WipDetalle = { serial: string; model: string; mo: string; station: s
 /** Guarda un corte; `repetido` = ese archivo con ese corte ya estaba. */
 /** Tope de piezas por corte entre en proceso y terminadas (server/validate.js, por los 5 MB del cuerpo). */
 export const MAX_PIEZAS_CORTE = 50000;
-export const saveWipCorte = (c: { archivo: string; corte: string; piezas: number; terminadas: number; resumen: WipResumen; detalle: WipDetalle; fin: WipDetalle }) => post<{ id: number | null; repetido: boolean; movimientos?: number | null; antiguo?: string }>('/api/wip/cortes', c);
+/** El corte va comprimido (gzip): ~4 MB de JSON de un WIP total bajan a ~400 kB. Sin CompressionStream (navegador viejo), sin comprimir. */
+export const saveWipCorte = async (c: { archivo: string; corte: string; piezas: number; terminadas: number; resumen: WipResumen; detalle: WipDetalle; fin: WipDetalle }) => {
+  type R = { id: number | null; repetido: boolean; movimientos?: number | null; antiguo?: string };
+  if (typeof CompressionStream === 'undefined') return post<R>('/api/wip/cortes', c);
+  const body = await new Response(new Blob([JSON.stringify(c)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+  return call<R>('/api/wip/cortes', { method: 'POST', headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' }, body });
+};
 export const loadWipCortes = () => call<{ cortes: WipCorte[] }>('/api/wip/cortes').then((b) => b.cortes);
 /** `detalle`: también las piezas con sus seriales (solo el Dashboard las usa). */
 export const loadWipCorte = (id: number, detalle = false) => call<{ resumen: WipResumen; detalle?: WipDetalle; fin?: WipDetalle }>(`/api/wip/cortes?id=${id}${detalle ? '&detalle=1' : ''}`);

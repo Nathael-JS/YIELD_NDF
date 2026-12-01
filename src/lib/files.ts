@@ -24,6 +24,12 @@ export async function parseFile(file: File): Promise<ParsedFile> {
   return { headers: head.map((h, i) => (h == null || h === '' ? `Columna ${i + 1}` : String(h).trim())), rows };
 }
 
+/** Solo las columnas que se usan (por nombre, sin importar mayúsculas): menos memoria y menos espacio guardado en el equipo. */
+export function soloColumnas(f: ParsedFile, cols: readonly string[]): ParsedFile {
+  const idx = f.headers.map((h, i) => [h, i] as const).filter(([h]) => cols.includes(h.toUpperCase()));
+  return { headers: idx.map(([h]) => h), rows: f.rows.map((r) => idx.map(([, i]) => r[i] ?? null)) };
+}
+
 /** Une varios archivos del mismo reporte en uno: columnas por nombre (las que falten quedan vacías), filas una tras otra. */
 export function mergeParsed(parts: ParsedFile[]): ParsedFile {
   const headers = [...new Set(parts.flatMap((p) => p.headers))];

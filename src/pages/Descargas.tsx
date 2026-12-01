@@ -89,7 +89,7 @@ function YieldCard() {
 }
 
 function WipCard() {
-  const { file, read, records, mine } = useWip();
+  const { read, records, mine } = useWip(true);
   const [model, setModel] = useState(''), [mo, setMo] = useState('');
   const { busy, fail, run } = useJob();
   if (!read || read.missing.length) return <Card title="WIP" empty={<>Carga el reporte WIP en <Link to="/wip/carga">Carga de datos</Link>.</>} />;
@@ -99,7 +99,7 @@ function WipCard() {
   const os = ordenes(ps, mine(read.terminadas).filter(keep), mine(read.ocultas).filter(keep));
   const scope = [model || 'todos los modelos', mo && `orden ${mo}`].filter(Boolean).join(' · ');
   const title = `WIP de Juliet · ${scope}`, name = `wip-${slug(mo || model || 'juliet')}-${read.corte.slice(0, 10)}`;
-  const sub = `Tiempo contado hasta ${read.corte.slice(0, 16)} · último movimiento ${read.ultimo.slice(0, 16)} · ${file!.name}`;
+  const sub = `Tiempo contado hasta ${read.corte.slice(0, 16)} · último movimiento ${read.ultimo.slice(0, 16)} · ${read.archivo}`;
   const nota = 'Terminadas (STOCKIN) y empaque (FG, PACK_CTN, PACK_PALT) no cuentan como piezas en proceso. Semáforo: verde < 2 h, naranja < 20 h, rojo desde 20 h; urgente pasando de 100 h.';
 
   const html = run('el HTML', async () => {

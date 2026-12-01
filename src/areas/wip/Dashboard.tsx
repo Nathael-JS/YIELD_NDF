@@ -2,7 +2,8 @@
 // cuánto hay, desde hace cuánto (semáforo) y dónde está, en el flujo Process Stage → Board → Station. Tocar un ícono abre sus seriales.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ampliable, Badge, Button, KpiTile } from '../../components/ui.tsx';
+import { Ampliable, Badge, Button, KpiTile, Select } from '../../components/ui.tsx';
+import Produccion from './Produccion.tsx';
 import { FlowMap, RouteMap, UnitIcon } from '../../components/flow.tsx';
 import { loadWipCorte, loadWipCortes, loadWipFlujo, loadWipRutas, type WipCorte, type WipDetalle, type WipResumen, type WipRuta } from '../../lib/db.ts';
 import { mapaDe } from '../../lib/ruta.ts';
@@ -17,8 +18,14 @@ const ms = (s: string) => Date.parse(`${s.replace(' ', 'T')}Z`); // horas de pla
 const TURNO = { T1: 'Turno 1 · 07:00–15:00', T2: 'Turno 2 · 15:00–22:30', pendiente: 'Turno pendiente · 22:30–07:00' };
 const SEM = [['ok', 'Menos de 2 h'], ['warn', '2 a 20 h'], ['bad', '20 a 100 h'], ['urg', 'Más de 100 h · urgente']] as const;
 const grupo = (h: number) => (urgente(h) ? 'urg' : nivel(h));
-/** El último corte de la base; sin base o sin cortes, el WIP cargado en este equipo. */
-export function useDatos() {
+/** El último corte de cada fecha y turno (los cortes vienen del más nuevo al más viejo): para ver un día o turno anterior. */
+const porTurno = (cs: WipCorte[]) => {
+  const vistos = new Set<string>();
+  return cs.filter((c) => { const k = c.corte.slice(0, 10) + turno(c.corte); return !vistos.has(k) && vistos.add(k); }).slice(0, 60)
+    .map((c) => ({ value: String(c.id), label: `${c.corte.slice(8, 10)}/${c.corte.slice(5, 7)} · ${{ T1: 'Turno 1', T2: 'Turno 2', pendiente: 'Fuera de turno' }[turno(c.corte)]} · ${c.corte.slice(11, 16)}` }));
+};
+/** El último corte de la base (o el elegido: `sel` = id, el último de un turno pasado); sin base o sin cortes, el WIP cargado en este equipo. */
+export function useDatos(sel = 0) {
   const usuario = useApp((s) => s.cuenta.usuario), file = useApp((s) => s.files.WIP), [d, setD] = useState<Datos | null>(), [pasos, setPasos] = useState<Paso[]>([]), [fallo, setFallo] = useState<string>(), [rutas, setRutas] = useState<WipRuta[]>([]), [cortes, setCortes] = useState<WipCorte[]>([]), [antiguo, setAntiguo] = useState<Datos | null>(null);
   useEffect(() => {
     const delArchivo = (aviso?: string): Datos | null => {
@@ -38,18 +45,20 @@ export function useDatos() {
       const loc = delArchivo();
       setAntiguo(loc && propio && loc.corte < propio.corte.slice(0, 16) ? { ...loc, aviso: `Datos antiguos: el WIP cargado en este equipo (corte ${loc.corte}) es anterior a tu último corte guardado (${propio.corte}).` } : null);
       // el anterior para el cambio: sin los desfasados (cargados fuera de orden)
-      const desf = desfasados(cs), prev = cs.slice(1).find((x) => !desf.has(x.id));
-      const [c, a] = await Promise.all([loadWipCorte(cs[0].id, true), prev ? loadWipCorte(prev.id).catch(() => undefined) : undefined]);
+      const k = Math.max(0, cs.findIndex((x) => x.id === sel)), c0 = cs[k];
+      const desf = desfasados(cs), prev = cs.slice(k + 1).find((x) => !desf.has(x.id));
+      const [c, a] = await Promise.all([loadWipCorte(c0.id, true), prev ? loadWipCorte(prev.id).catch(() => undefined) : undefined]);
       const antes = a && prev && { corte: prev.corte, resumen: a.resumen };
-      setD(c.detalle?.length ? { fuente: 'base', dueno: cs[0].dueno, corte: cs[0].corte, archivo: cs[0].archivo, piezas: c.detalle!, terminadas: cs[0].terminadas, fin: c.fin ?? [], antes }
-        : delArchivo('El último corte de la base es de antes de 0.45 y no trae sus piezas.') ?? { fuente: 'base', corte: cs[0].corte, archivo: cs[0].archivo, piezas: [], terminadas: cs[0].terminadas, fin: [], aviso: 'El último corte de la base no trae sus piezas: vuelve a cargar el WIP.' });
+      setD(c.detalle?.length ? { fuente: 'base', dueno: c0.dueno, corte: c0.corte, archivo: c0.archivo, piezas: c.detalle!, terminadas: c0.terminadas, fin: c.fin ?? [], antes }
+        : k === 0 && delArchivo('El último corte de la base es de antes de 0.45 y no trae sus piezas.') || { fuente: 'base', dueno: c0.dueno, corte: c0.corte, archivo: c0.archivo, piezas: [], terminadas: c0.terminadas, fin: [],
+          aviso: k ? 'Este corte es de antes de 0.64: solo guardó su resumen, sin piezas. Desde 0.64 se guarda el último de cada turno.' : 'El último corte de la base no trae sus piezas: vuelve a cargar el WIP.' });
     }).catch(sinBase); // también si falla leer el corte (dentro del then)
-  }, [file, usuario]);
+  }, [file, usuario, sel]);
   return { d, pasos, fallo, rutas, cortes, antiguo };
 }
 
 export default function Dashboard() {
-  const datos = useDatos(), { pasos, fallo, rutas, antiguo } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useState<Filtro>(FILTRO0), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useState<Lista>('linea');
+  const [sel, setSel] = useState(0), datos = useDatos(sel), { pasos, fallo, rutas, antiguo, cortes } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useState<Filtro>(FILTRO0), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useState<Lista>('linea');
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   // terminadas con los mismos filtros, salvo la estación (todas están en STOCKIN)
   const fin = useMemo(() => filtrar(d?.fin ?? [], pasos, { ...f, station: [] }).ps, [d, pasos, f]);
@@ -83,13 +92,15 @@ export default function Dashboard() {
       </PageHead>
       <section className="yc-card app-db-head" aria-label="Corte">
         <div>
-          <span className="app-item-k">Último corte</span>
+          <span className="app-item-k">{sel ? 'Corte elegido' : 'Último corte'}</span>
           <strong className="app-mono">{d.corte}</strong>
           <span className="yc-row"><Badge tone={t === 'pendiente' ? 'neutral' : 'info'}>{TURNO[t]}</Badge><Badge tone="neutral">{semana(d.corte)[1]}</Badge>
             <Badge tone={edad > 24 ? 'warn' : 'ok'}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</Badge></span>
           <span className="app-muted">{d.archivo} · {d.fuente === 'base' ? 'guardado en la base' : 'cargado en este equipo'}</span>
         </div>
+        {porTurno(cortes).length > 1 && <Select label="Ver fecha y turno" value={String(sel)} onChange={(v) => setSel(Number(v))} options={[{ value: '0', label: 'Último corte' }, ...porTurno(cortes)]} />}
       </section>
+      {d.fuente === 'base' && <Produccion key={d.corte} corte={d.corte} dueno={d.dueno} />}
       <section className="yc-card app-wip-filters" aria-label="Filtros">
         <Filtros f={f} set={setF} opciones={opciones} conFlujo={pasos.length > 0} />
         <QuitarFiltros n={activos + (lista === 'linea' ? 0 : 1)} onClick={() => { setF(FILTRO0); setLista('linea'); }} />

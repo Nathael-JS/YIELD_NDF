@@ -208,3 +208,13 @@ test('reproducir: real con corte, estimado sin corte (anterior + entradas − sa
   assert.deepEqual(r, [{ v: undefined, est: false }, { v: 15, est: false }, { v: 11, est: true }, { v: 0, est: true }, { v: 6, est: false }]);
   assert.deepEqual(reproducir([{ v: 3 }, {}], [undefined, { e: 1, s: 0 }]), [{ v: 3, est: false }, { v: undefined, est: false }]); // después del último corte, nada
 });
+
+test('produccion: avance por hora, terminadas y estado contra el promedio', async () => {
+  const { produccion } = await import('./wip.ts');
+  const cols = ['2026-11-30 07', '2026-11-30 08', '2026-11-30 09', '2026-11-30 10', '2026-11-30 11'];
+  const m = (hora: string, desde: string, hacia: string, n: number) => ({ hora, desde, hacia, n, modelo: 'M' });
+  const r = produccion([m(cols[0], 'FT', 'VI', 100), m(cols[0], 'VI', 'STOCKIN', 20), m(cols[1], 'FT', 'VI', 30), m(cols[3], 'FT', 'VI', 60),
+    m(cols[3], '', 'SMT', 500), m(cols[3], 'VI', 'VI', 9), m(cols[3], 'VI', '', 9)], cols, cols[3]);
+  assert.equal(r.prom, 52.5); // (120 + 30 + 0 + 60) / 4 horas con datos
+  assert.deepEqual(r.horas.map((h) => [h.avance, h.terminadas, h.estado]), [[120, 20, 'alza'], [30, 0, 'normal'], [0, 0, 'muerto'], [60, 0, 'normal'], [0, 0, 'sin']]);
+});
