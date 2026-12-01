@@ -169,6 +169,8 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `avisos` | Avisos a todos (vaciado programado): hacen brillar la campana; `usuarios.avisos_limpios` guarda cuándo vació cada quien la suya |
 | `comentarios` | Caja de comentarios: feedback, recomendaciones y fallos de cada cuenta, con su estado |
 | `comentario_archivos` | Adjuntos de los comentarios (imágenes y Excel, 2 MB c/u, hasta 3): se borran con su comentario y en el vaciado a los 90 días |
+| `sesiones` | Sesiones abiertas (0.63): la cookie solo vale si su sesión sigue aquí; cerrar sesión o restablecer la contraseña la borra |
+| `intentos` | Intentos fallidos de entrar por dirección (5 en 15 min bloquean); se limpian solos al día |
 | `pallet_cargas` | Cada SFC de embarque cargado (sin precios) |
 | `pallet_tarimas` | Tarimas, con la fecha en que se imprimió la etiqueta |
 | `pallet_items` | Un registro por DN, con sus piezas (sin precios) |
@@ -236,7 +238,7 @@ Al arrancar, la app vuelve a crear las tablas, la cuenta principal (paso 5), la 
 | La app responde | `curl -s http://localhost:3000/api/salud` | `{"servidor":true,"base":true,…}` |
 | Tablas, columnas, índice y cuentas | `DATABASE_URL=… npm run check` | todo `OK` (es **solo lectura**; sale con código 1 si algo falla) |
 | La API pide sesión | `npm run check -- --api https://<servicio>.onrender.com` | `/api/salud` abierto, lo demás 401, y los rechazos 405 y 415 |
-| Tablas creadas | `psql "$DATABASE_URL" -c "\dt"` | las 18 tablas |
+| Tablas creadas | `psql "$DATABASE_URL" -c "\dt"` | las 20 tablas |
 | Los datos se guardan | cargar un WIP, reiniciar el servidor y abrir el Dashboard | el corte sigue ahí |
 
 En Render: *Shell* del servicio → `npm run check` (ya tiene `DATABASE_URL`).

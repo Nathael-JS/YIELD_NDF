@@ -6,7 +6,7 @@ import { cruce, desde, filtrar, lugarDe, nivel, ordenes, stations, type Filtro, 
 import { useApp } from '../../store.ts';
 import { loadWipCortes } from '../../lib/db.ts';
 import { PageHead } from '../../pages/Layout.tsx';
-import { Apartado, deLista, FILTRO0, Filtros, FlowTable, type Lista, Kpis, Legend, n, OrderTable, QuitarFiltros, Seriales, UnitTable, useFlujo, useWip } from './wipParts.tsx';
+import { Apartado, deLista, FILTRO0, Filtros, FlowTable, type Lista, type St, Kpis, Legend, n, OrderTable, QuitarFiltros, Seriales, UnitTable, useFlujo, useWip } from './wipParts.tsx';
 
 const WipTimeline = lazy(() => import('./WipTimeline.tsx'));
 const VENTANAS: { value: Ventana; label: string }[] = [
@@ -17,13 +17,19 @@ const MAX_UNITS = 100; // piezas por estación a la vista (las más antiguas pri
 const FUENTE = { archivo: 'según el reporte', carga: 'hora de carga del archivo', movimiento: 'último movimiento (archivo cargado antes de 0.27)' };
 
 /** Con estructura de flujo, las estaciones se agrupan por etapa · board (como el Dashboard) en lugar de la sección del MES;
- * dentro de cada grupo siguen en el orden de la ruta. El grupo sale del modelo de su primera pieza.
- * shortcut: una estación de dos boards (dos modelos) queda en el de su primera pieza con todas sus piezas; si estorba, partir `stations()` por etapa · board. */
-function porEtapa<S extends { name: string; section: string; piezas: Pieza[] }>(st: S[], pasos: Paso[]) {
+ * dentro de cada grupo siguen en el orden de la ruta. Una estación de dos boards (dos modelos) sale en cada uno con sus piezas;
+ * `id` (grupo + estación) la distingue para abrirla. */
+function porEtapa(st: St[], pasos: Paso[], records: Parameters<typeof stations>[1]): St[] {
   if (!pasos.length) return st;
   const orden = (l: { stage: string; board: string }) => { const i = pasos.findIndex((x) => x.stage === l.stage && x.board === l.board); return i < 0 ? Infinity : i; };
-  return st.map((s) => { const l = lugarDe(pasos, s.piezas[0].model, s.name); return { s: { ...s, section: l.board ? `${l.stage} · ${l.board}` : l.stage }, k: orden(l) }; })
-    .sort((a, b) => a.k - b.k).map((x) => x.s);
+  return st.flatMap((s, j) => {
+    const por = new Map<string, { l: { stage: string; board: string }; ps: Pieza[] }>();
+    for (const p of s.piezas) { const l = lugarDe(pasos, p.model, s.name), k = `${l.stage}|${l.board}`; (por.get(k) ?? por.set(k, { l, ps: [] }).get(k)!).ps.push(p); }
+    return [...por.values()].map(({ l, ps }) => {
+      const section = l.board ? `${l.stage} · ${l.board}` : l.stage;
+      return { s: { ...(por.size > 1 ? stations(ps, records)[0] : s), section, id: `${section}|${s.name}` }, k: orden(l), j };
+    });
+  }).sort((a, b) => a.k - b.k || a.j - b.j).map((x) => x.s);
 }
 
 /** Con otro archivo los filtros vuelven a empezar (la orden o el modelo elegidos pueden no existir en él). */
@@ -58,7 +64,7 @@ function WipView() {
 
   const from = desde(read.corte, win), term = q.trim().toUpperCase();
   const otros = (p: Pieza) => (!term || p.serial.toUpperCase().includes(term)) && p.at >= from;
-  const ps = filtrado.ps.filter(otros), st = porEtapa(stations(deLista(ps, lista), records), pasos), x = cruce(all, records);
+  const ps = filtrado.ps.filter(otros), st = porEtapa(stations(deLista(ps, lista), records), pasos, records), x = cruce(all, records);
   // terminadas y empaque: con los mismos filtros (su estación no se filtra: STOCKIN, PACK_CTN…)
   const fin = (xs: Pieza[]) => filtrar(xs, pasos, { ...f, station: [] }).ps.filter(otros);
   const term2 = fin(mine(read.terminadas)), ocultas = fin(mine(read.ocultas));
@@ -107,7 +113,7 @@ function WipView() {
         </AnimatePresence>
         {!ps.length || (vista === 'estacion' && !st.length) ? <p className="app-muted">Ninguna pieza {lista === 'aparte' ? 'en reparación ni en hold' : 'en línea'} con estos filtros.</p>
           : vista === 'orden' ? <OrderTable os={ordenes(ps, term2, ocultas)} onPick={(o) => { setF({ ...f, mo: [o], station: [] }); setVista('estacion'); }} />
-          : <FlowTable st={st} open={open} onOpen={setOpen} onPick={(station, k) => setVer({ titulo: `${station} · ${k === 'ok' ? 'menos de 2 h' : k === 'warn' ? 'menos de 20 h' : '20 h o más'}`, ps: ps.filter((p) => p.station === station && nivel(p.hours) === k) })} units={(s) => (
+          : <FlowTable st={st} open={open} onOpen={setOpen} onPick={(s, k) => setVer({ titulo: `${s.name} · ${k === 'ok' ? 'menos de 2 h' : k === 'warn' ? 'menos de 20 h' : '20 h o más'}`, ps: s.piezas.filter((p) => nivel(p.hours) === k) })} units={(s) => (
             <>
               <UnitTable ps={s.piezas.slice(0, MAX_UNITS)} />
               {s.n > MAX_UNITS && <p className="app-muted">Se muestran las {MAX_UNITS} más antiguas de {n(s.n)}; filtra por orden o serial para ver otras.</p>}
