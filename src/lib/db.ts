@@ -81,7 +81,13 @@ export type WipDetalle = { serial: string; model: string; mo: string; station: s
 /** Guarda un corte; `repetido` = ese archivo con ese corte ya estaba. */
 /** Tope de piezas por corte entre en proceso y terminadas (server/validate.js, por los 5 MB del cuerpo). */
 export const MAX_PIEZAS_CORTE = 50000;
-export const saveWipCorte = (c: { archivo: string; corte: string; piezas: number; terminadas: number; resumen: WipResumen; detalle: WipDetalle; fin: WipDetalle }) => post<{ id: number | null; repetido: boolean; movimientos?: number | null; antiguo?: string }>('/api/wip/cortes', c);
+/** El corte va comprimido (gzip): ~4 MB de JSON de un WIP total bajan a ~400 kB. Sin CompressionStream (navegador viejo), sin comprimir. */
+export const saveWipCorte = async (c: { archivo: string; corte: string; piezas: number; terminadas: number; resumen: WipResumen; detalle: WipDetalle; fin: WipDetalle }) => {
+  type R = { id: number | null; repetido: boolean; movimientos?: number | null; antiguo?: string };
+  if (typeof CompressionStream === 'undefined') return post<R>('/api/wip/cortes', c);
+  const body = await new Response(new Blob([JSON.stringify(c)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+  return call<R>('/api/wip/cortes', { method: 'POST', headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' }, body });
+};
 export const loadWipCortes = () => call<{ cortes: WipCorte[] }>('/api/wip/cortes').then((b) => b.cortes);
 /** `detalle`: también las piezas con sus seriales (solo el Dashboard las usa). */
 export const loadWipCorte = (id: number, detalle = false) => call<{ resumen: WipResumen; detalle?: WipDetalle; fin?: WipDetalle }>(`/api/wip/cortes?id=${id}${detalle ? '&detalle=1' : ''}`);
@@ -104,7 +110,8 @@ export const saveWipRuta = (r: import('./ruta.ts').Ruta) => post<{ guardada?: bo
 /** HxH: movimientos entre cortes guardados (server/hxh.js), por hora («2026-11-30 08»), estación de salida y de llegada y modelo.
  * desde '' = entró al WIP; hacia '' = salió (empaque o fuera del reporte). */
 export type WipMov = { desde: string; hacia: string; modelo: string; hora: string; n: number };
-export const loadWipHxh = (desde: string, hasta: string, dueno?: string) => call<{ movimientos: WipMov[] }>(`/api/wip/hxh?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}${dueno !== undefined ? `&dueno=${encodeURIComponent(dueno)}` : ''}`).then((b) => b.movimientos);
+/** `corte`: solo los movimientos guardados hasta ese corte (Dashboard de un turno pasado). */
+export const loadWipHxh = (desde: string, hasta: string, dueno?: string, corte?: string) => call<{ movimientos: WipMov[] }>(`/api/wip/hxh?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}${dueno !== undefined ? `&dueno=${encodeURIComponent(dueno)}` : ''}${corte ? `&corte=${encodeURIComponent(corte)}` : ''}`).then((b) => b.movimientos);
 
 // ── Acceso compartido (0.61): cada quien ve lo suyo y lo que le compartieron ──
 export interface Acceso { dueno: string; lector: string; estado: 'pedido' | 'dado'; creado: string }

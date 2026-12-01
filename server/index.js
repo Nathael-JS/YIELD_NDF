@@ -3,7 +3,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
-import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
+import { brotliCompressSync, constants, gunzipSync, gzipSync } from 'node:zlib';
 import { extname, join, normalize, resolve } from 'node:path';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -164,7 +164,12 @@ const json = (res, code, body) => {
 
 async function body(req, limit = LIMIT) {
   let size = 0; const parts = [];
-  for await (const c of req) { size += c.length; if (size > limit) throw Object.assign(new Error(`Archivo demasiado grande (máx. ${limit / 1024 / 1024} MB)`), { code: 413 }); parts.push(c); }
+  const grande = () => Object.assign(new Error(`Archivo demasiado grande (máx. ${limit / 1024 / 1024} MB)`), { code: 413 });
+  for await (const c of req) { size += c.length; if (size > limit) throw grande(); parts.push(c); }
+  // cuerpo comprimido (el WIP lo manda en gzip): el tope vale también ya descomprimido, para que un archivo chico no infle la memoria
+  if (req.headers['content-encoding'] === 'gzip') {
+    try { return JSON.parse(gunzipSync(Buffer.concat(parts), { maxOutputLength: limit }).toString('utf8')); } catch (e) { throw e.code === 'ERR_BUFFER_TOO_LARGE' ? grande() : Object.assign(new SyntaxError('Cuerpo comprimido inválido'), { code: 400 }); }
+  }
   return JSON.parse(Buffer.concat(parts).toString('utf8'));
 }
 
@@ -189,6 +194,12 @@ async function visibles(s) {
   const { rows } = await db.query(`select dueno from accesos where lector = $1 and estado = 'dado'`, [s.usuario]);
   return ['', s.usuario, ...rows.map((r) => r.dueno)];
 }
+/** Turno de un corte en SQL («2026-11-30T1»): T1 07:00–15:00, T2 15:00–22:30, T3 el resto (pendiente). Se guardan las piezas del último de cada uno. */
+const TURNO_SQL = (t) => `left(${t}.corte, 10) || case when substr(${t}.corte, 12, 5) between '07:00' and '14:59' then 'T1' when substr(${t}.corte, 12, 5) between '15:00' and '22:29' then 'T2' else 'T3' end`;
+// del mismo alcance (entre la mitad y el doble de piezas): un WIP de una orden no vacía las piezas de un total del mismo turno
+const PIEZAS = (t) => `(${t}.piezas + ${t}.terminadas)`;
+const HAY_OTRO_MAS_NUEVO = `exists (select 1 from wip_cortes y where y.dueno = x.dueno and ${TURNO_SQL('y')} = ${TURNO_SQL('x')} and (y.corte > x.corte or (y.corte = x.corte and y.id > x.id))
+  and ${PIEZAS('y')} between ${PIEZAS('x')} / 2 and ${PIEZAS('x')} * 2)`;
 const VE = (i) => `($${i}::text[] is null or dueno = any($${i}))`;
 
 const me = (s) => ({ nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
@@ -394,8 +405,8 @@ async function wip(req, res, me, url) {
     if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido' });
     const [desde, hasta] = ['desde', 'hasta'].map((k) => url.searchParams.get(k) ?? '');
     if (![desde, hasta].every((x) => /^\d{4}-\d{2}-\d{2} \d{2}$/.test(x))) return json(res, 400, { error: 'Rango inválido (AAAA-MM-DD HH)' });
-    const { rows } = await db.query(`select desde, hacia, modelo, hora, count(*)::int n from (select *, left(coalesce(nullif(llego, ''), corte), 13) hora from wip_hxh where ${VE(3)} and ($4::text is null or dueno = $4)) m
-      where hora between $1 and $2 group by 1, 2, 3, 4`, [desde, hasta, await visibles(me), url.searchParams.get('dueno')]);
+    const { rows } = await db.query(`select desde, hacia, modelo, hora, count(*)::int n from (select *, left(coalesce(nullif(llego, ''), corte), 13) hora from wip_hxh where ${VE(3)} and ($4::text is null or dueno = $4) and ($5::text is null or corte <= $5)) m
+      where hora between $1 and $2 group by 1, 2, 3, 4`, [desde, hasta, await visibles(me), url.searchParams.get('dueno'), url.searchParams.get('corte')]);
     return json(res, 200, { movimientos: rows });
   }
   if (url.pathname !== '/api/wip/cortes') return json(res, 404, { error: 'No encontrado' });
@@ -418,14 +429,15 @@ async function wip(req, res, me, url) {
       on conflict (dueno, archivo, corte) do nothing returning id`, [v.archivo, me.nombre, v.corte, v.piezas, v.terminadas, JSON.stringify(v.resumen), JSON.stringify(v.detalle), JSON.stringify(v.fin), me.usuario]);
     if (!c) return json(res, 200, { id: null, repetido: true });
     // HxH: solo si es el corte más reciente, contra el anterior que aún tiene sus piezas. Luego se vacían las piezas de los anteriores
-    // (el resumen se queda): de ellos basta lo que cambió.
+    // que no son el último de su turno (el resumen se queda).
     // shortcut: un corte más viejo que el último se guarda sin HxH; si se cargan desordenados, cargar en orden.
     // un corte más viejo que el último: datos antiguos. Se guarda su resumen (Hora por hora lo muestra como desfasado si se pide);
     // sus piezas no (se ven del archivo cargado, en WIP y Dashboard)
     // todo contra los cortes del mismo dueño: los de otro usuario no se tocan
     const { rows: [despues] } = await db.query('select max(corte) ultimo from wip_cortes where corte > $1 and dueno = $2', [v.corte, me.usuario]);
     if (despues.ultimo) {
-      await db.query(`update wip_cortes set detalle = '[]', fin = '[]' where id = $1`, [c.id]);
+      // solo si en su turno ya hay uno más nuevo: el último de un turno pasado se queda con sus piezas (Dashboard por fecha y turno)
+      await db.query(`update wip_cortes x set detalle = '[]', fin = '[]' where id = $1 and ${HAY_OTRO_MAS_NUEVO}`, [c.id]);
       return json(res, 200, { id: c.id, repetido: false, movimientos: null, antiguo: despues.ultimo });
     }
     // solo contra cortes del mismo alcance (entre la mitad y el doble de piezas): un WIP de una orden no se compara con el total
@@ -435,7 +447,8 @@ async function wip(req, res, me, url) {
     let ms = ant ? movimientos([...ant.detalle, ...ant.fin], [...v.detalle, ...v.fin]) : [];
     if (ms.length > 0.5 * n) ms = []; // aun así casi todo «cambia»: no son comparables
     if (ms.length) await db.query(`insert into wip_hxh (corte, serial, modelo, orden, desde, hacia, llego, dueno) select $1, x.*, $3 from jsonb_to_recordset($2) x(serial text, modelo text, orden text, desde text, hacia text, llego text) on conflict do nothing`, [v.corte, JSON.stringify(ms), me.usuario]);
-    await db.query(`update wip_cortes set detalle = '[]', fin = '[]' where corte <= $1 and ${alcance}`, [v.corte, c.id, n, me.usuario]);
+    // de los anteriores del mismo alcance, se vacían las piezas de los que no son el último de su turno
+    await db.query(`update wip_cortes x set detalle = '[]', fin = '[]' where corte <= $1 and ${alcance} and ${HAY_OTRO_MAS_NUEVO}`, [v.corte, c.id, n, me.usuario]);
     return json(res, 200, { id: c.id, repetido: false, movimientos: ant ? ms.length : null });
   }
   return json(res, 405, { error: 'Método no permitido' });

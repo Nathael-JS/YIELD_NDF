@@ -14,7 +14,7 @@ const VENTANAS: { value: Ventana; label: string }[] = [
 ];
 const VISTAS = [{ value: 'estacion' as const, label: 'Por estación' }, { value: 'orden' as const, label: 'Por orden' }];
 const MAX_UNITS = 100; // piezas por estación a la vista (las más antiguas primero)
-const FUENTE = { archivo: 'según el reporte', carga: 'hora de carga del archivo', movimiento: 'último movimiento (archivo cargado antes de 0.27)' };
+const FUENTE = { base: 'guardado en la base', archivo: 'según el reporte', carga: 'hora de carga del archivo', movimiento: 'último movimiento (archivo cargado antes de 0.27)' };
 
 /** Con estructura de flujo, las estaciones se agrupan por etapa · board (como el Dashboard) en lugar de la sección del MES;
  * dentro de cada grupo siguen en el orden de la ruta. Una estación de dos boards (dos modelos) sale en cada uno con sus piezas;
@@ -39,7 +39,7 @@ export default function Wip() {
 }
 
 function WipView() {
-  const { file, read, records, mine } = useWip();
+  const { read, records, mine } = useWip(true);
   const pasos = useFlujo(), [f, setF] = useState<Filtro>(FILTRO0), [q, setQ] = useState(''), [win, setWin] = useState<Ventana>('todo');
   const [vista, setVista] = useState<'estacion' | 'orden'>('estacion'), [tl, setTl] = useState(true), [lista, setLista] = useState<Lista>('linea');
   const [open, setOpen] = useState<string>(), [ver, setVer] = useState<{ titulo: string; ps: Pieza[] }>();
@@ -52,7 +52,7 @@ function WipView() {
   if (!read) return (
     <>
       <PageHead title="WIP" sub="Dónde está cada pieza y desde hace cuánto." />
-      <p className="yc-card app-empty">Carga el reporte WIP (general o por orden) en <Link to="/wip/carga">Carga de datos</Link> para ver esta página.</p>
+      <p className="yc-card app-empty">{read === undefined ? 'Buscando tu último corte guardado…' : <>Aún no hay un WIP tuyo guardado. Carga el reporte WIP (general o por orden) en <Link to="/wip/carga">Carga de datos</Link>.</>}</p>
     </>
   );
   if (read.missing.length) return (
@@ -73,7 +73,7 @@ function WipView() {
 
   return (
     <>
-      <PageHead title="WIP" sub={`${file!.name} · ${read.formato === 'por orden' ? 'reporte por orden' : 'reporte general'}`}>
+      <PageHead title="WIP" sub={`${read.archivo} · ${read.base ? 'último corte guardado en la base (carga un WIP para ver el de este equipo)' : read.formato === 'por orden' ? 'reporte por orden' : 'reporte general'}`}>
         <Link className="yc-btn yc-btn-secondary" to="/wip/descargas">Descargar HTML o PDF</Link>
       </PageHead>
       <p className="app-wip-times" role="status">

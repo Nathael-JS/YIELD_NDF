@@ -16,6 +16,14 @@ Versiones en [CHANGELOG.md](CHANGELOG.md); la tabla, en [BASE_DE_DATOS.md](BASE_
 - **Llegadas:** del último corte, cuántas llegaron a cada estación en cada hora y siguen ahí; un clic abre sus seriales.
 - **Filtros:** etapa, board, modelo, orden y estación; «Quitar filtros» también regresa la ventana, la vista y los grupos plegados. El avance no se separa por orden (el resumen del corte es estación × modelo).
 
+## Producción por hora (0.64, Dashboard)
+
+- Barras animadas: cuántas piezas avanzaron de una estación a otra en cada hora del turno, por su hora de llegada (HxH). No cuentan las que entraron al WIP, las que salieron a empaque ni las que volvieron a la misma estación.
+- **Color contra el promedio** de las horas con datos: alza (> 125 %), normal, baja (< 50 %) y sin movimiento (0 piezas: tiempo muerto). Después del último WIP: sin datos (gris), no tiempo muerto.
+- **Horas estimadas** (naranja, rayadas): no hay un WIP cargado en esa hora. Se muestra lo que se sabe (la última llegada de cada pieza), pero no se califica como baja ni como tiempo muerto, y un aviso pide cargar un WIP cada hora. En un turno pasado solo cuentan los movimientos hasta su corte.
+- Arriba: total, promedio por hora (la línea punteada), mejor hora y cuántas horas bajas o sin movimiento.
+- Sale del corte que se ve en el Dashboard: el último o el que se elija en «Ver fecha y turno».
+
 ## Reproducir (0.62)
 
 Tercera vista de Hora por hora: el turno paso a paso, una hora a la vez.
@@ -47,7 +55,7 @@ Por eso se guardan solo esos **825 movimientos** (280 kB), no las 23 mil filas o
 | Dónde | Qué |
 |---|---|
 | Navegador, al cargar | De las 19 columnas del archivo solo salen 8 por pieza (serial, modelo, orden, estación, anterior, llegada, horas, bloqueada). Las repetidas se juntan y el empaque no se guarda. |
-| `wip_cortes` | El resumen de cada corte (estación × modelo) siempre; las piezas con serial, **solo del último corte**. Al llegar uno nuevo, se vacían las de los anteriores. |
+| `wip_cortes` | El resumen de cada corte (estación × modelo) siempre; las piezas con serial, del **último corte de cada turno** (desde 0.64; antes, solo del último en general). Al llegar uno nuevo, se vacían las de los anteriores del mismo turno. |
 | `wip_hxh` | Una fila por serial que se movió, entró o salió entre el corte anterior y el nuevo (`server/hxh.js`). |
 
 Carga de cada WIP total en local: ~3.5 s (leer, guardar y calcular el HxH).
@@ -72,6 +80,7 @@ Carga de cada WIP total en local: ~3.5 s (leer, guardar y calcular el HxH).
 
 | Versión | Cambio |
 |---|---|
+| 0.64.0 | **Producción por hora** en el Dashboard; se guardan las piezas del último corte de cada turno (Dashboard por fecha y turno); envío comprimido y sin repetir. |
 | 0.62.0 | Vista **Reproducir**: el turno hora por hora con barras y puntos que entran y salen; las horas sin WIP son estimaciones en naranja con aviso para cargar el archivo. |
 | 0.60.0 | Datos antiguos (Carga, WIP, Dashboard) y desfasados (Hora por hora, con confirmación). Hora por hora por turno, listado por etapa · board plegable, avance entre cortes, tabla `wip_hxh`, vaciado de piezas de cortes viejos, tope de 50,000 piezas por corte (12 MB por carga). |
 | 0.56.0 | Primera versión: llegadas del último corte por hora (últimas 8, 12 o 24 h). |

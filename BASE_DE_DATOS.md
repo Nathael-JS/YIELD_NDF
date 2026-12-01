@@ -160,7 +160,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `yield_respaldos` | Respaldos de 7 días antes de reemplazar datos; se borran solos al vencer |
 | `yield_modelos` | Modelos de Juliet (BOM) |
 | `yield_comentarios` | Comentarios en las gráficas |
-| `wip_cortes` | Cada WIP cargado: el resumen por estación × modelo; las piezas en proceso (`detalle`) y terminadas (`fin`) solo del último corte (las de los anteriores se vacían al llegar uno nuevo) |
+| `wip_cortes` | Cada WIP cargado: el resumen por estación × modelo; las piezas en proceso (`detalle`) y terminadas (`fin`) del último corte de cada turno (fecha + T1/T2/resto; las demás se vacían al llegar uno nuevo del mismo turno) |
 | `wip_flujo` | Estructura de flujo (Process Stage → Board → Model → Station) del reporte de yield W48. Se **siembra sola** al arrancar si está vacía (`server/semilla/flujo.json`) y no se vuelve a cargar |
 | `wip_rutas` | Rutas de flujo generales (línea, reparaciones, retornos y saltos). Se siembra con la de SA029400 si está vacía (`server/semilla/rutas.json`); un administrador agrega más desde la imagen del MES |
 | `wip_hxh` | HxH: una fila por serial que cambió entre un corte y el siguiente (de qué estación, a cuál, y a qué hora llegó). Solo se escribe al guardar el corte más reciente ([HxH.md](HxH.md)) |
