@@ -402,7 +402,9 @@ button.yc-unit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .yc-multi-list { max-height: 280px; overflow: auto; margin: 0; padding: 0; list-style: none; }
 .yc-multi-list label { display: flex; align-items: center; gap: var(--space-2); padding: 4px var(--space-2); border-radius: var(--radius-sm); font: 13px var(--font-mono); cursor: pointer; }
 .yc-multi-list label:hover { background: var(--surface-200); }
-.yc-multi-list input { accent-color: var(--brand); }
+.yc-multi-list input[type="checkbox"] { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--brand); } /* gana a reglas de página que dan ancho 100 % a los input */
+.yc-multi-list label { justify-content: flex-start; text-align: left; }
+.yc-multi-list label span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yc-multi-mas { padding: 4px var(--space-2); font-size: 12px; color: var(--ink-muted); }
 @media (prefers-reduced-motion: no-preference) { .yc-multi-box[open] .yc-multi-pop { animation: yc-fade .15s ease-out; } }
 

@@ -9,15 +9,21 @@ import { n } from './wipParts.tsx';
 
 const ESTADO: Record<EstadoHora, string> = { alza: 'Alza', normal: 'Normal', baja: 'Baja', muerto: 'Sin movimiento', est: 'Estimado (sin WIP en esa hora)', sin: 'Sin datos' };
 
-export default function Produccion({ corte, dueno, conCorte }: { corte: string; dueno?: string; conCorte: Set<string> }) {
-  const t = turno(corte), { ini, horas } = ventanaHoras(corte, t === 'pendiente' ? '12' : t), { cols } = porHora([], ini, horas);
-  const [movs, setMovs] = useState<WipMov[]>();
+/** Dashboard: pide los movimientos del turno del corte. Hora por hora: le pasa los suyos ya filtrados (`movs`), su ventana
+ * (`ventana`) y, al reproducir, la hora en curso (`paso`): las horas que siguen aún no se ven y el resumen va hasta esa hora. */
+export default function Produccion({ corte, dueno, conCorte, movs: dados, ventana, paso }: {
+  corte: string; dueno?: string; conCorte: Set<string>; movs?: WipMov[]; ventana?: { cols: string[]; nombre: string }; paso?: number;
+}) {
+  const t = turno(corte), propia = ventanaHoras(corte, t === 'pendiente' ? '12' : t), cols = ventana?.cols ?? porHora([], propia.ini, propia.horas).cols;
+  const [pedidos, setMovs] = useState<WipMov[]>(), movs = dados ?? pedidos;
   useEffect(() => {
+    if (dados) return;
     let vivo = true;
     loadWipHxh(cols[0], cols.at(-1)!, dueno, corte).then((m) => vivo && setMovs(m), () => vivo && setMovs([]));
     return () => { vivo = false; };
-  }, [corte, dueno]); // cols sale de corte
-  const { horas: hs, prom } = produccion(movs ?? [], cols, corte.slice(0, 13), conCorte), estimadas = hs.filter((h) => h.estado === 'est').length;
+  }, [corte, dueno, !!dados]); // cols sale de corte
+  const hasta = paso === undefined ? corte.slice(0, 13) : [corte.slice(0, 13), cols[paso]].sort()[0];
+  const { horas: hs, prom } = produccion(movs ?? [], cols, hasta, conCorte), estimadas = hs.filter((h) => h.estado === 'est').length;
   const tope = Math.max(1, prom, ...hs.map((h) => h.avance)), con = hs.filter((h) => h.estado !== 'sin');
   const mejor = con.reduce<(typeof hs)[number] | undefined>((m, h) => (!m || h.avance > m.avance ? h : m), undefined);
   const muertas = con.filter((h) => h.estado === 'muerto').length, bajas = con.filter((h) => h.estado === 'baja').length;
@@ -27,7 +33,7 @@ export default function Produccion({ corte, dueno, conCorte }: { corte: string; 
       <header className="app-pr-head">
         <div>
           <h2 id="pr-t" className="app-h3">Producción por hora</h2>
-          <p className="app-muted">Piezas que avanzaron de estación en cada hora ({t === 'pendiente' ? 'últimas 12 h' : t === 'T1' ? 'Turno 1 · 7–15' : 'Turno 2 · 15–22:30'}), según el HxH.</p>
+          <p className="app-muted">Piezas que avanzaron de estación en cada hora ({ventana?.nombre ?? (t === 'pendiente' ? 'últimas 12 h' : t === 'T1' ? 'Turno 1 · 7–15' : 'Turno 2 · 15–22:30')}), según el HxH{paso !== undefined ? ` · hasta las ${hora(cols[paso])}` : ''}.</p>
         </div>
         <ul className="app-pr-leg" aria-label="Colores">{(['alza', 'normal', 'baja', 'muerto', 'est', 'sin'] as const).map((e) => <li key={e}><i className={`is-${e}`} />{e === 'est' ? 'Estimado' : ESTADO[e]}</li>)}</ul>
       </header>
@@ -46,7 +52,7 @@ export default function Produccion({ corte, dueno, conCorte }: { corte: string; 
           <div className="app-pr-chart">
             <ol aria-label="Piezas que avanzaron por hora">
               {hs.map((h, i) => (
-                <li key={h.hora} className={`is-${h.estado}`} title={`${hora(h.hora)}: ${h.estado === 'sin' ? 'sin WIP cargado todavía' : `${n(h.avance)} piezas avanzaron${h.terminadas ? `, ${n(h.terminadas)} terminaron` : ''} · ${ESTADO[h.estado]}`}`}>
+                <li key={h.hora} className={`is-${h.estado}${i === paso ? ' is-ahora' : ''}`} title={`${hora(h.hora)}: ${h.estado === 'sin' ? 'sin WIP cargado todavía' : `${n(h.avance)} piezas avanzaron${h.terminadas ? `, ${n(h.terminadas)} terminaron` : ''} · ${ESTADO[h.estado]}`}`}>
                   <span className="app-mono app-pr-n">{h.estado === 'sin' ? '·' : n(h.avance)}</span>
                   <span className="app-pr-col"><i style={{ height: `${h.estado === 'sin' ? 0 : Math.max(2, (h.avance / tope) * 100)}%`, animationDelay: `${i * 60}ms` }} /><b className="app-pr-pm" style={{ bottom: `${(prom / tope) * 100}%` }} aria-hidden /></span>
                   <span className="app-mono app-pr-h">{hora(h.hora)}</span>

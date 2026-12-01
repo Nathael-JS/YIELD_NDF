@@ -15,7 +15,7 @@ const puntos = (q: number) => Math.min(6, Math.ceil(q / 5)); // un punto ≈ 5 p
 
 const Num = ({ v }: { v: number }) => <>{n(useCuenta(v, 500))}</>;
 
-export default function Reproducir({ grupos, cols, mov }: { grupos: { titulo: string; filas: FilaRepro[] }[]; cols: string[]; mov: (k: string, hora: string) => Mov }) {
+export default function Reproducir({ grupos, cols, mov, onPaso }: { grupos: { titulo: string; filas: FilaRepro[] }[]; cols: string[]; mov: (k: string, hora: string) => Mov; onPaso?: (i: number) => void }) {
   const [paso, setPaso] = useState(0), [play, setPlay] = useState(false), [vel, setVel] = useState('1');
   const datos = grupos.map((g) => ({ ...g, filas: g.filas.map((x) => ({ ...x, r: reproducir(x.serie, cols.map((c) => mov(x.k, c))) })) }));
   const filas = datos.flatMap((g) => g.filas), tope = Math.max(1, ...filas.flatMap((x) => x.r.map((y) => y.v ?? 0)));
@@ -29,6 +29,7 @@ export default function Reproducir({ grupos, cols, mov }: { grupos: { titulo: st
     const t = setTimeout(() => setPaso(i + 1), PASO / Number(vel));
     return () => clearTimeout(t);
   }, [play, i, vel, ultima]);
+  useEffect(() => { onPaso?.(i); }, [i]); // Producción por hora avanza con la reproducción
   const estimadas = filas.filter((x) => x.r[i].est), total = filas.reduce((t, x) => t + (x.r[i].v ?? 0), 0);
   const movs = filas.reduce((t, x) => t + (mov(x.k, c)?.e ?? 0), 0);
   return (

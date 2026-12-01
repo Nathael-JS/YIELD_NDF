@@ -633,3 +633,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 }
 @keyframes app-pr-pulso { 50% { opacity: .35; } }
 @media (max-width: 640px) { .app-pr-chart ol { height: 180px; gap: 4px; } .app-pr-n { font-size: 10px; } }
+/* Producción por hora al reproducir: la hora en curso resaltada */
+.app-pr li.is-ahora .app-pr-col { outline: 2px solid var(--brand); outline-offset: 2px; }
+.app-pr li.is-ahora .app-pr-h { color: var(--brand); font-weight: 600; }

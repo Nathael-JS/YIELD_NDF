@@ -8,6 +8,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.65.0 | **Producción en HxH y HTML de HxH** | `Produccion` recibe movimientos ya filtrados, su ventana y la hora de la reproducción (`onPaso` de `Reproducir`). El HTML (`hxhReport.ts`) lleva los datos en JSON y un script corto que repite `reproducir()` y `produccion()`; se carga solo al descargar. `loadWipCortes` con `una()` de 1 min | Sin dependencias nuevas |
 | 0.64.0 | **Producción por hora y carga ligera** | `produccion()` (con prueba) agrupa los movimientos HxH por hora y los compara con el promedio; barras en CSS (sin librería de gráficas). La retención por turno se hace en el mismo `update` con un `exists` por turno (`TURNO_SQL`). El navegador comprime el corte con `CompressionStream` y el servidor lo abre con `gunzipSync` con tope de tamaño ya descomprimido; `soloColumnas()` recorta el WIP antes de guardarlo en el equipo | Sin dependencias nuevas |
 | 0.63.0 | **Sesiones y turnos** | Tablas `sesiones` (la cookie lleva el id y se busca en la base en cada petición; cerrar sesión o restablecer la contraseña la borra) e `intentos` (límite de login en la base). `desde('turno')` usa `turno()`. `porEtapa()` parte cada estación por su etapa · board con `stations()` y la distingue con `id`. Semillas de rutas una sola vez (`ajustes.semillas_rutas`) | Sin dependencias nuevas |
 | 0.61.0 | **Datos por usuario, avisos, comentarios, filtros múltiples** | Columna `dueno` y `visibles()` en el servidor (un `any($n)` por consulta), migración en un bloque `do` que solo corre una vez; `distinct on` para que el mismo TCQS de dos cuentas no se sume. `MultiSelect` con `<details>` nativo (teclado sin JS extra); `Ampliable` con la API de pantalla completa; recordatorio con `setInterval` (React no trae temporizadores; no hizo falta librería); adjuntos en `bytea` revisados por sus primeros bytes. Índices por dueño y por fecha | Sin dependencias nuevas |
@@ -68,6 +69,11 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 | 0.1.0 | **Base del proyecto** | Componentes del artefacto (`bundle.js`) portados a TSX; tokens generados de `tokens.json` | Vite, React 18, TypeScript, zustand, React Router, fuentes IBM Plex locales |
 
 ## Pendientes (en orden)
+
+0. **Optimización (siguiente):**
+   - leer el Excel en un *Web Worker* para que la página no se congele con archivos de 16 MB (hoy tarda unos 3 s en el hilo principal);
+   - que el servidor guarde el WIP sin pasar por JSON en memoria (stream) si los cortes crecen de 50 mil piezas;
+   - comparación entre días y semanas (en desarrollo, ver HxH.md).
 
 1. **Confirmar con el piso:** meta FPY (95 %) y mínimo de muestra (10 entradas).
 2. **Proteger más la información** (en orden):

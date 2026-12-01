@@ -8,6 +8,19 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.65.0] — 2026-12-01
+
+### Agregado
+- **Producción por hora en Hora por hora:** el mismo gráfico del Dashboard, arriba de la tabla.
+  - Responde a los filtros: un movimiento cuenta si llega a una estación que pasa el filtro.
+  - Al **reproducir**, avanza con la hora: las barras y el resumen llegan hasta la hora en curso, que va resaltada.
+- **HTML descargable de Hora por hora** (botón «Descargar HTML»): un archivo que se abre sin internet con la tabla, el gráfico, los filtros (etapa, board, estación) y la reproducción. Las horas estimadas van en naranja, como en la app, y lleva la leyenda de versión demo.
+- **Hora por hora de un día o turno anterior:** «Ver fecha y turno» (como en el Dashboard) y se puede reproducir; solo cuenta los movimientos hasta ese corte.
+
+### Cambiado
+- **Filtros:** las casillas de la lista quedan alineadas a la izquierda con su texto en todos los filtros (sistema de diseño v51).
+- **Más rápido:** el listado de cortes se pide una vez por minuto entre todas las pantallas (Dashboard, Hora por hora, WIP y Carga) y se renueva al guardar un WIP o vaciar.
+
 ## [0.64.0] — 2026-12-01
 
 ### Agregado
