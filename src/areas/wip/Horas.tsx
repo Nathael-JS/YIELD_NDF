@@ -22,7 +22,7 @@ const Cuenta = ({ n: x, f }: { n: number; f: (v: number) => string }) => <>{f(us
 const Cambio = ({ d }: { d?: number }) => (d ? <small className={`app-hh-d ${d > 0 ? 'is-up' : 'is-down'}`}>{signo(d)}</small> : null);
 
 export default function Horas() {
-  const [sel, setSel] = useState(0), { d, pasos, fallo, cortes } = useDatos(sel), [paso, setPaso] = useState<number>(); // un día o turno anterior: `sel`
+  const [quien, setQuien] = useState<string>(), [sel, setSel] = useState(0), { d, pasos, fallo, cortes, duenos } = useDatos(sel, quien), [paso, setPaso] = useState<number>(); // un día o turno anterior: `sel`
   const [f, setF] = useState<Filtro>(FILTRO0), [win, setWin] = useState<VentanaHoras>(), [ver, setVer] = useState<'avance' | 'reproducir' | 'llegadas'>('avance');
   const [cerrados, setCerrados] = useState<Set<string>>(new Set()), [abrir, setAbrir] = useState<{ titulo: string; ps: NonNullable<typeof d>['piezas'] }>();
   const [res, setRes] = useState<Map<number, WipResumen>>(new Map()), [movs, setMovs] = useState<WipMov[]>([]);
@@ -98,7 +98,7 @@ export default function Horas() {
     const filas = grupos.flatMap((g) => g.filas.map((x) => { const [stage, board] = x.k.split('|'), m = cols.map((c) => mov.de(x.k, c));
       return { stage, board, st: x.station, serie: x.serie.map((s) => s.v ?? null), e: m.map((y) => y?.e ?? 0), s: m.map((y) => y?.s ?? 0) }; }));
     const movsD = movsF.map((m) => ({ ...lugarDe(pasos, m.modelo, m.hacia), desde: m.desde, hacia: m.hacia, hora: m.hora, n: m.n }));
-    const titulo = `Hora por hora · ${VENTANAS.find((x) => x.value === v)!.label} · ${d.corte.slice(0, 10)}`;
+    const quienEs = duenos.find((x) => x.value === d.dueno)?.label.split(' · ')[0], titulo = `Hora por hora · ${VENTANAS.find((x) => x.value === v)!.label} · ${d.corte.slice(0, 10)}${quienEs ? ` · ${quienEs}` : ''}`;
     download(`hora-por-hora-${d.corte.slice(0, 10)}-${v}.html`, new Blob([hxhHtml({ titulo, sub: `Último corte ${d.corte} · ${d.archivo}${filtrado.activos ? ` · con ${filtrado.activos} filtros de la página` : ''}`,
       cols, conCorte: [...new Set(cortes.map((c) => c.corte.slice(0, 13)))], hasta: d.corte.slice(0, 13), filas, movs: movsD })], { type: 'text/html' }));
   };
@@ -114,7 +114,8 @@ export default function Horas() {
           <span className="app-item-k">{sel ? 'Corte elegido' : 'Último corte'}</span>
           <strong className="app-mono">{d.corte}</strong>
           <span className="app-muted">{d.archivo}</span>
-          <Button onClick={() => descargar()}>Descargar HTML</Button>
+          {duenos.length > 1 && <Select label="HxH de" value={d.dueno ?? ''} onChange={(x) => { setQuien(x); setSel(0); setWin(undefined); }} options={duenos} />}
+          <Button onClick={() => descargar()}>Descargar HTML{duenos.length > 1 ? ` de ${duenos.find((x) => x.value === d.dueno)?.label.split(' (')[0] ?? ''}` : ''}</Button>
           {porTurno(cortes).length > 1 && <Select label="Ver fecha y turno" value={String(sel)} onChange={(x) => { setSel(Number(x)); setWin(undefined); }} options={[{ value: '0', label: 'Último corte' }, ...porTurno(cortes)]} />}
         </div>
         <div className="app-hh-avance" role="status">

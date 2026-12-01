@@ -135,3 +135,22 @@ export const loadFeedback = () => call<{ comentarios: Feedback[] }>('/api/feedba
 export const sendFeedback = (c: { tipo: TipoComentario; texto: string; archivos: { nombre: string; datos: string }[] }) => post<{ id: number }>('/api/feedback', c);
 export const feedbackAccion = (a: { accion: 'estado'; id: number; estado: Feedback['estado'] } | { accion: 'borrar'; id: number }) => post('/api/feedback', a);
 export const archivoUrl = (id: number) => `/api/feedback?archivo=${id}`;
+
+// ── HxH por día (0.66): Comparativas y Hora por hora de un día anterior ──
+export interface WipDia { dueno: string; hora: string; avance: number; terminadas: number; movimientos: number; en_proceso: number | null }
+export const loadWipDias = (desde: string, hasta: string, dueno?: string) =>
+  call<{ dias: WipDia[] }>(`/api/wip/dias?desde=${desde}&hasta=${hasta}${dueno ? `&dueno=${encodeURIComponent(dueno)}` : ''}`).then((b) => b.dias);
+
+// ── Respaldo general del sistema (0.66, super administrador) ──
+/** Descarga todas las tablas de datos en un .json.gz (sin cuentas). */
+export async function respaldoGeneral() {
+  const r = await fetch('/api/base?respaldo=1');
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? `Error ${r.status}`);
+  return { nombre: /filename="([^"]+)"/.exec(r.headers.get('content-disposition') ?? '')?.[1] ?? 'respaldo-yield-control.json.gz', blob: await r.blob() };
+}
+/** Reemplaza los datos con los del archivo (tal cual, comprimido) o, sin archivo, borra todo (las cuentas se quedan). */
+export const cargarRespaldoGeneral = async (f: File) => {
+  const gz = /\.gz$/i.test(f.name);
+  return call<{ filas: Record<string, number> }>('/api/base', { method: 'POST', headers: { 'content-type': 'application/json', ...(gz ? { 'content-encoding': 'gzip' } : {}) }, body: await f.arrayBuffer() }).finally(loadWipCortes.olvidar);
+};
+export const borrarTodo = () => post<{ filas: Record<string, number> }>('/api/base', { accion: 'borrarTodo' }).finally(loadWipCortes.olvidar);

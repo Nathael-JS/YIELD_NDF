@@ -1,7 +1,8 @@
 // Base de datos (administrador): recordatorio de carga del WIP y vaciado completo con aviso previo a todos.
 import { useEffect, useState } from 'react';
 import { Badge, Button } from '../components/ui.tsx';
-import { avisoAccion, loadAvisos, vaciar, type Aviso, type Recordatorio } from '../lib/db.ts';
+import { avisoAccion, borrarTodo, cargarRespaldoGeneral, loadAvisos, respaldoGeneral, vaciar, type Aviso, type Recordatorio } from '../lib/db.ts';
+import { download } from '../lib/download.ts';
 import { useApp } from '../store.ts';
 
 export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
@@ -15,7 +16,12 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
     if (!confirm('¿Vaciar ahora? Se borran los cortes WIP viejos (queda el último de cada usuario), su HxH, los respaldos vencidos y los adjuntos de comentarios de más de 90 días. No se puede deshacer.')) return;
     vaciar().then((x) => { setMsg(['ok', `Vaciado: ${x.cortes} cortes, ${x.hxh} movimientos HxH, ${x.respaldos} respaldos y ${x.adjuntos} adjuntos borrados.`]); recargar(); onCambio(); }, (e) => setMsg(['bad', e.message]));
   };
-  const vaciados = avisos.filter((a) => a.tipo === 'vaciado');
+  const vaciados = avisos.filter((a) => a.tipo === 'vaciado'), [ocupado, setOcupado] = useState<string>();
+  const trabajo = (que: string, f: () => Promise<string>) => { setOcupado(que); setMsg(undefined); f().then((ok) => { setMsg(['ok', ok]); recargar(); onCambio(); }, (e) => setMsg(['bad', e.message])).finally(() => setOcupado(undefined)); };
+  const cuenta = (filas: Record<string, number>) => Object.values(filas).reduce((t, x) => t + x, 0).toLocaleString('es-MX');
+  const descargarTodo = () => trabajo('descargar', async () => { const r = await respaldoGeneral(); download(r.nombre, r.blob); return `Respaldo general descargado (${r.nombre}, ${Math.ceil(r.blob.size / 1024)} kB). Guárdalo fuera del sistema.`; });
+  const cargar = (f: File) => { if (confirm(`¿Cargar «${f.name}»? Reemplaza TODOS los datos actuales (WIP, HxH, Yield, Pallets, rutas, comentarios…) por los del respaldo. Las cuentas se quedan.`)) trabajo('cargar', async () => `Respaldo cargado: ${cuenta((await cargarRespaldoGeneral(f)).filas)} filas.`); };
+  const borrar = () => { if (confirm('¿Borrar TODOS los datos para liberar espacio? WIP, HxH, Yield, Pallets, comentarios y avisos. Se quedan las cuentas, la estructura de flujo, las rutas, los ajustes y los accesos. Antes descarga el respaldo general.') && prompt('Escribe BORRAR para confirmar') === 'BORRAR') trabajo('borrar', async () => { await borrarTodo(); return 'Datos borrados (la configuración se quedó). Para volver a tenerlos, carga el respaldo general.'; }); };
   return (
     <>
       <section id="recordatorio" className="yc-card yc-pad app-sec" aria-labelledby="rec-t">
@@ -43,6 +49,17 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
         ))}
         {principal ? <Button onClick={ejecutar}>Vaciar ahora</Button> : <p className="app-muted">Vaciar lo hace el super administrador.</p>}
       </section>
+      {principal && (
+        <section className="yc-card yc-pad app-sec" aria-labelledby="rg-t">
+          <h2 id="rg-t" className="app-h3">Respaldo general del sistema</h2>
+          <p className="app-muted">Un archivo (.json.gz) con todos los datos: WIP con su HxH y HxH por día, Yield, Pallets, estructura y rutas, accesos, avisos y comentarios con sus adjuntos. Las cuentas no van (se quedan en la base). Úsalo para liberar espacio: descarga el respaldo, borra todo y, cuando haga falta, vuelve a cargarlo.</p>
+          <div className="yc-row">
+            <Button variant="primary" disabled={!!ocupado} onClick={descargarTodo}>{ocupado === 'descargar' ? 'Preparando…' : 'Descargar respaldo general'}</Button>
+            <label className={`yc-btn yc-btn-secondary${ocupado ? ' is-disabled' : ''}`}>{ocupado === 'cargar' ? 'Cargando…' : 'Cargar respaldo general'}<input type="file" accept=".gz,.json" hidden disabled={!!ocupado} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) cargar(f); }} /></label>
+            <Button disabled={!!ocupado} onClick={borrar}>{ocupado === 'borrar' ? 'Borrando…' : 'Borrar todos los datos'}</Button>
+          </div>
+        </section>
+      )}
       {msg && <p className="app-muted" role={msg[0] === 'bad' ? 'alert' : 'status'}><Badge tone={msg[0]}>{msg[0] === 'ok' ? 'Listo' : 'Error'}</Badge> {msg[1]}</p>}
     </>
   );

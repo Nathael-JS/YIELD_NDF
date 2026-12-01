@@ -220,3 +220,10 @@ test('produccion: avance por hora, terminadas y estado contra el promedio', asyn
   // sin WIP cargado en las 08 y 09: estimadas, sin calificar
   assert.deepEqual(produccion([], cols, cols[3], new Set([cols[0], cols[3]])).horas.map((h) => h.estado), ['muerto', 'est', 'est', 'muerto', 'sin']);
 });
+
+test('comparar: día contra día y promedio de los días con datos de una semana', async () => {
+  const { comparar } = await import('./wip.ts');
+  const d = [{ hora: '2026-11-30 07', avance: 10 }, { hora: '2026-11-30 08', avance: 30 }, { hora: '2026-11-29 07', avance: 6 }, { hora: '2026-11-28 07', avance: 2 }];
+  assert.deepEqual(comparar(d, ['2026-11-30'], ['2026-11-29'], ['07', '08']), [{ h: '07', a: 10, b: 6 }, { h: '08', a: 30, b: 0 }]);
+  assert.deepEqual(comparar(d, ['2026-11-28', '2026-11-29', '2026-11-27'], ['2026-11-30'], ['07']), [{ h: '07', a: 4, b: 10 }]); // 27 sin datos: no cuenta
+});
