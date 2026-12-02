@@ -661,3 +661,8 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 }
 @keyframes app-pr-cae { from { opacity: 0; transform: translateY(-180px); } 60% { opacity: 1; } }
 .app-centrar { align-self: center; display: inline-flex; }
+
+.app-pnt-link { display: grid; gap: var(--space-2); margin: 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-200); }
+@media (max-width: 760px) { .app-top-com2 span { display: none; } }
+/* celular: la barra superior tiene más botones de los que caben; se desplaza por dentro, sin mover la página */
+@media (max-width: 480px) { .app-top { overflow-x: auto; scrollbar-width: none; } .app-top::-webkit-scrollbar { display: none; } .app-top > * { flex: none; } }

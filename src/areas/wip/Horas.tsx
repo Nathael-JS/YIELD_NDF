@@ -23,10 +23,10 @@ const Cuenta = ({ n: x, f }: { n: number; f: (v: number) => string }) => <>{f(us
 const Cambio = ({ d }: { d?: number }) => (d ? <small className={`app-hh-d ${d > 0 ? 'is-up' : 'is-down'}`}>{signo(d)}</small> : null);
 
 /** `dueno` y `pantalla` (pantallas de piso): de quién es el HxH y si arranca reproduciendo en bucle. */
-export default function Horas({ dueno, pantalla }: { dueno?: string; pantalla?: boolean } = {}) {
+export default function Horas({ dueno, pantalla, etapa }: { dueno?: string; pantalla?: boolean; etapa?: string } = {}) {
   const t = useT();
   const [quien, setQuien] = useState<string | undefined>(dueno), [sel, setSel] = useState(0), { d, pasos, fallo, cortes, duenos } = useDatos(sel, quien), [paso, setPaso] = useState<number>(); // un día o turno anterior: `sel`
-  const [f, setF] = useState<Filtro>(FILTRO0), [win, setWin] = useState<VentanaHoras>(), [ver, setVer] = useState<'avance' | 'reproducir' | 'llegadas'>(pantalla ? 'reproducir' : 'avance');
+  const [f, setF] = useState<Filtro>(etapa ? { ...FILTRO0, stage: [etapa] } : FILTRO0), [win, setWin] = useState<VentanaHoras>(), [ver, setVer] = useState<'avance' | 'reproducir' | 'llegadas'>(pantalla ? 'reproducir' : 'avance');
   const [cerrados, setCerrados] = useState<Set<string>>(new Set()), [abrir, setAbrir] = useState<{ titulo: string; ps: NonNullable<typeof d>['piezas'] }>();
   const [res, setRes] = useState<Map<number, WipResumen>>(new Map()), [movs, setMovs] = useState<WipMov[]>([]);
   const v = win ?? (d && turno(d.corte) === 'T2' ? 'T2' : 'T1'); // de entrada, el turno del último corte

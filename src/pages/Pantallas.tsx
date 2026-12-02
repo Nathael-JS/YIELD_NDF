@@ -1,56 +1,77 @@
-// Pantallas de piso (administrador, en pruebas): qué muestra cada una, de qué usuario y con qué mensaje. Los cambios llegan a la
-// pantalla en menos de 15 s. Una pantalla aparece aquí la primera vez que se abre /pantalla/<nombre>.
+// Pantallas de piso (en pruebas): cada cuenta maneja las que crea (con sus datos); el administrador, todas. Máximo 8 en el sistema.
+// La TV abre el enlace de la pantalla (sin inicio de sesión: sesión de solo lectura, 30 días) y cambia en menos de 15 s.
 import { useEffect, useState } from 'react';
 import { Badge, Button, Select } from '../components/ui.tsx';
-import { loadPantallas, loadWipCortes, pantallaAccion, type Pantalla, type VistaPantalla } from '../lib/db.ts';
+import { enlacePantalla, loadPantallas, loadWipCortes, loadWipFlujo, pantallaAccion, type Pantalla, type VistaPantalla } from '../lib/db.ts';
+import { useApp } from '../store.ts';
 import { PageHead } from './Layout.tsx';
 
 const VISTAS: { value: VistaPantalla; label: string }[] = [{ value: 'dashboard', label: 'Dashboard' }, { value: 'horas', label: 'Hora por hora' },
   { value: 'reproducir', label: 'Hora por hora · reproducir en bucle' }, { value: 'graficos', label: 'Gráficos (carrusel)' }, { value: 'comparativas', label: 'Comparativas' }];
 
-function Fila({ p, duenos, listo }: { p: Pantalla; duenos: { value: string; label: string }[]; listo: (msg: string) => void }) {
-  const [vista, setVista] = useState(p.vista), [dueno, setDueno] = useState(p.dueno ?? ''), [mensaje, setMensaje] = useState(p.mensaje);
+function Fila({ p, duenos, etapas, listo }: { p: Pantalla; duenos: { value: string; label: string }[]; etapas: string[]; listo: (msg: string) => void }) {
+  const admin = useApp((s) => s.admin);
+  const [vista, setVista] = useState(p.vista), [dueno, setDueno] = useState(p.dueno ?? ''), [etapa, setEtapa] = useState(p.etapa ?? ''), [mensaje, setMensaje] = useState(p.mensaje), [link, setLink] = useState<string>();
+  const hecho = (pr: Promise<unknown>, ok: string) => pr.then(() => listo(ok), (e) => listo(e.message));
+  const enlace = () => {
+    if (p.enlace && !confirm(`¿Crear un enlace nuevo para «${p.nombre}»? El anterior deja de servir y la TV que lo usa se desconecta.`)) return;
+    enlacePantalla(p.nombre).then((r) => { const u = `${location.origin}/pantalla/${p.nombre}?k=${r.k}`; setLink(u); navigator.clipboard?.writeText(u).catch(() => {}); }, (e) => listo(e.message));
+  };
   return (
     <li className="yc-card yc-pad app-pnt">
       <header className="yc-row">
         <b className="app-mono">{p.nombre}</b>
         <Badge tone={p.en_linea ? 'ok' : 'neutral'}>{p.en_linea ? 'En línea' : p.visto ? `Vista ${new Date(p.visto).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}` : 'Sin abrir'}</Badge>
-        <a className="yc-btn yc-btn-quiet" href={`/pantalla/${p.nombre}`} target="_blank" rel="noreferrer">Abrir</a>
+        {admin && p.creador && <span className="app-muted">de {p.creador}</span>}
       </header>
       <div className="app-wip-filters">
         <Select label="Muestra" value={vista} onChange={(v) => setVista(v as VistaPantalla)} options={VISTAS} />
-        <Select label="Datos de" value={dueno} onChange={setDueno} options={[{ value: '', label: 'La cuenta de la pantalla' }, ...duenos]} />
+        {admin && <Select label="Datos de" value={dueno} onChange={setDueno} options={[{ value: '', label: 'Quien la creó' }, ...duenos]} />}
+        <Select label="Etapa" value={etapa} onChange={setEtapa} options={[{ value: '', label: 'Todas' }, ...etapas]} />
         <label className="yc-field app-grow">Mensaje en la pantalla<input className="yc-input" value={mensaje} maxLength={300} onChange={(e) => setMensaje(e.target.value)} placeholder="Opcional: «Junta de turno 15:00»" /></label>
       </div>
       <div className="yc-row">
-        <Button variant="primary" onClick={() => pantallaAccion({ nombre: p.nombre, vista, dueno, mensaje }).then(() => listo(`«${p.nombre}» cambia en menos de 15 s.`), (e) => listo(e.message))}>Enviar a la pantalla</Button>
-        <Button variant="quiet" onClick={() => confirm(`¿Quitar «${p.nombre}»?`) && pantallaAccion({ accion: 'quitar', nombre: p.nombre }).then(() => listo('Pantalla quitada.'), (e) => listo(e.message))}>Quitar</Button>
+        <Button variant="primary" onClick={() => hecho(pantallaAccion({ nombre: p.nombre, vista, dueno, etapa, mensaje }), `«${p.nombre}» cambia en menos de 15 s.`)}>Enviar a la pantalla</Button>
+        <Button onClick={() => hecho(pantallaAccion({ accion: 'actualizar', nombre: p.nombre }), `«${p.nombre}» vuelve a cargar sus datos en menos de 15 s.`)}>Actualizar</Button>
+        <Button onClick={enlace}>{p.enlace ? 'Nuevo enlace' : 'Crear enlace'}</Button>
+        <Button variant="quiet" onClick={() => confirm(`¿Eliminar «${p.nombre}»? La TV se desconecta.`) && hecho(pantallaAccion({ accion: 'quitar', nombre: p.nombre }), 'Pantalla eliminada.')}>Eliminar</Button>
       </div>
+      {link && (
+        <p className="app-pnt-link" role="status">
+          <b>Enlace para la TV</b> (copiado; ábrelo una vez en la TV, sin iniciar sesión):
+          <input className="yc-input app-mono" readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Enlace de la pantalla" />
+          <span className="app-muted">Trátalo como una contraseña: quien lo tenga ve el WIP de esta pantalla (solo lectura). Si se comparte de más, crea uno nuevo.</span>
+        </p>
+      )}
     </li>
   );
 }
 
 export default function Pantallas() {
-  const [xs, setXs] = useState<Pantalla[]>(), [duenos, setDuenos] = useState<{ value: string; label: string }[]>([]), [msg, setMsg] = useState<string>(), [nuevo, setNuevo] = useState('');
-  const recargar = () => loadPantallas().then(setXs, (e) => setMsg(e.message));
+  const admin = useApp((s) => s.admin);
+  const [d, setD] = useState<{ pantallas: Pantalla[]; maximo: number }>(), [duenos, setDuenos] = useState<{ value: string; label: string }[]>([]), [etapas, setEtapas] = useState<string[]>([]);
+  const [msg, setMsg] = useState<string>(), [nuevo, setNuevo] = useState('');
+  const recargar = () => loadPantallas().then(setD, (e) => setMsg(e.message));
   useEffect(() => {
     recargar(); const t = setInterval(recargar, 20e3);
-    loadWipCortes().then((cs) => setDuenos([...new Map(cs.map((c) => [c.dueno, c.usuario])).entries()].filter(([v]) => v).map(([value, nombre]) => ({ value, label: `${nombre} (${value})` }))), () => {});
+    if (admin) loadWipCortes().then((cs) => setDuenos([...new Map(cs.map((c) => [c.dueno, c.usuario])).entries()].filter(([v]) => v).map(([value, nombre]) => ({ value, label: `${nombre} (${value})` }))), () => {});
+    loadWipFlujo().then((f) => setEtapas([...new Set(f.pasos.map((x) => x.stage))]), () => {});
     return () => clearInterval(t);
-  }, []);
+  }, [admin]);
   const listo = (m: string) => { setMsg(m); recargar(); };
   return (
     <>
-      <PageHead title="Pantallas de piso" sub="En pruebas. Abre en la TV /pantalla/<nombre> con una cuenta (puede ser una solo para pantallas) y elige aquí qué muestra." />
+      <PageHead title="Pantallas de piso" sub="En pruebas. Crea una pantalla, genera su enlace y ábrelo en la TV: no necesita iniciar sesión y cambia sola cuando la editas o cargas un WIP nuevo." />
       <section className="yc-card yc-pad app-sec">
         <div className="yc-row app-acc-form">
           <label className="yc-field">Nueva pantalla<input className="yc-input" value={nuevo} onChange={(e) => setNuevo(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} placeholder="linea-1" maxLength={60} /></label>
-          <Button disabled={!nuevo} onClick={() => pantallaAccion({ nombre: nuevo, vista: 'dashboard', mensaje: '' }).then(() => { setNuevo(''); listo(`«${nuevo}» creada: ábrela en la TV en /pantalla/${nuevo}.`); }, (e) => setMsg(e.message))}>Crear</Button>
+          <Button disabled={!nuevo} onClick={() => pantallaAccion({ accion: 'crear', nombre: nuevo }).then(() => { setNuevo(''); listo(`«${nuevo}» creada: genera su enlace para la TV.`); }, (e) => setMsg(e.message))}>Crear</Button>
+          {d && <span className="app-muted">{admin ? `${d.pantallas.length} de ${d.maximo} pantallas` : `Máximo ${d.maximo} pantallas en todo el sistema`}</span>}
         </div>
         {msg && <p className="app-muted" role="status">{msg}</p>}
       </section>
-      {xs && !xs.length && <p className="yc-card app-empty">Aún no hay pantallas. Crea una o abre /pantalla/&lt;nombre&gt; en la TV.</p>}
-      <ul className="app-pnt-list">{xs?.map((p) => <Fila key={`${p.nombre}|${p.actualizada}`} p={p} duenos={duenos} listo={listo} />)}</ul>
+      {d && !d.pantallas.length && <p className="yc-card app-empty">Aún no tienes pantallas.</p>}
+      <ul className="app-pnt-list">{d?.pantallas.map((p) => <Fila key={`${p.nombre}|${p.actualizada}`} p={p} duenos={duenos} etapas={etapas} listo={listo} />)}</ul>
     </>
   );
 }

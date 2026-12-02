@@ -37,3 +37,12 @@ Sigue a [WIP3.md](WIP3.md) y [HxH.md](HxH.md). Un solo PR.
 | L5 | Animación por bloques y hallazgos 1–5 de la crítica |
 | L6 | HTML y PDF: leyenda de versión demo, impresión limpia y PDF de Hora por hora |
 | L7 | Optimización: leer el Excel en un *Web Worker* (`read-excel-file/web-worker`) para que la página no se congele |
+
+## Pantallas sin inicio de sesión (0.68)
+
+- **Enlace secreto por pantalla:** abre una sesión de solo lectura (30 días) que solo lee el WIP del dueño.
+- **Se actualiza sola** al cargar un WIP; también con «Actualizar» o al editarla.
+- **Eliminar** desconecta la TV, y **«Nuevo enlace»** invalida el anterior.
+- **Máximo 8** pantallas, con filtro de etapa.
+- **Cualquier cuenta** maneja las suyas; el administrador, todas.
+- **Pendiente:** aviso inmediato por WebSocket si un día hacen falta más de 8 pantallas o cambios en menos de 15 s.
