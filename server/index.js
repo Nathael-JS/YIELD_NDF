@@ -129,6 +129,9 @@ alter table pantallas add column if not exists creador text;
 alter table pantallas add column if not exists etapa text;
 alter table pantallas add column if not exists clave text;
 alter table sesiones add column if not exists pantalla text;
+-- 0.71: ML (experimental): ejemplos confirmados (tipo y rasgos: palabras de encabezados y formas, nunca valores) y quién puede usarlo
+create table if not exists ml_ejemplos (id serial primary key, tipo text not null, rasgos text[] not null, usuario text not null, creado timestamptz not null default now());
+alter table usuarios add column if not exists ml boolean not null default false;
 -- 0.66: HxH por día (para ver y comparar días y semanas): por dueño y hora, cuántas piezas avanzaron, terminaron y se movieron,
 -- y las piezas en proceso del último corte de esa hora. Se suma con cada corte nuevo; el vaciado no la toca
 create table if not exists wip_hxh_dias (dueno text not null, hora text not null, avance int not null default 0, terminadas int not null default 0,
@@ -204,7 +207,7 @@ async function current(req) {
   const tv = !!req.headers['x-yc-pantalla'], s = verify((tv && cookieOf(req, 'yc_pantalla')) || cookieOf(req, 'yc_sesion'), SECRET);
   if (!s) return null;
   // la sesión tiene que seguir en la base: cerrar sesión o restablecer la contraseña la borra
-  const { rows: [u] } = await db.query(`select u.usuario, u.activo, u.admin, u.debe_cambiar, u.mfa, x.pantalla from usuarios u join sesiones x on x.uid = u.id
+  const { rows: [u] } = await db.query(`select u.usuario, u.activo, u.admin, u.debe_cambiar, u.mfa, u.ml, x.pantalla from usuarios u join sesiones x on x.uid = u.id
     where u.id = $1 and x.sid = $2 and x.vence > now()`, [s.uid, s.sid]);
   if (!u?.activo) return null;
   if (tv && !u.pantalla) return null; // la página de la TV nunca usa la sesión de una cuenta (sin su enlace, lo pide)
@@ -214,7 +217,7 @@ async function current(req) {
   db.query(`update sesiones set ultimo = now() where sid = $1 and ultimo < now() - interval '1 minute'`, [s.sid]).catch(() => {});
   // mientras falte cambiar la contraseña temporal o (si administra) configurar el MFA, solo puede usar /api/seguridad
   const debeCambiar = u.debe_cambiar, mfaPendiente = u.admin && !u.mfa;
-  return { ...s, usuario: u.usuario, admin: u.admin, principal: u.usuario === PRINCIPAL, mfa: !!u.mfa, debeCambiar, mfaPendiente, limitado: debeCambiar || mfaPendiente };
+  return { ...s, usuario: u.usuario, admin: u.admin, ml: u.admin || u.ml, principal: u.usuario === PRINCIPAL, mfa: !!u.mfa, debeCambiar, mfaPendiente, limitado: debeCambiar || mfaPendiente };
 }
 
 /** Dueños cuyos datos ve una cuenta: los suyos, los que le compartieron y los de antes de 0.61 (sin dueño). El administrador, todos (null). */
@@ -246,7 +249,7 @@ async function sumarDias(dueno, corte, ms, piezas) {
 
 const VE = (i) => `($${i}::text[] is null or dueno = any($${i}))`;
 
-const me = (s) => ({ nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
+const me = (s) => ({ nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, ml: !!s.ml, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
 const strong = (c) => typeof c === 'string' && c.length >= 12 && c.length <= 200;
 const WEAK = 'La contraseña debe tener al menos 12 caracteres';
 
@@ -280,7 +283,7 @@ async function security(req, res, s, path) {
 async function accounts(req, res, me) {
   if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
   if (req.method === 'GET') {
-    const { rows } = await db.query(`select id, usuario, nombre, activo, admin, debe_cambiar, mfa is not null as mfa, creado, usuario = $1 as principal
+    const { rows } = await db.query(`select id, usuario, nombre, activo, admin, ml, debe_cambiar, mfa is not null as mfa, creado, usuario = $1 as principal
       from usuarios order by usuario = $1 desc, activo, creado desc`, [PRINCIPAL]);
     return json(res, 200, { usuarios: rows });
   }
@@ -304,8 +307,8 @@ async function accounts(req, res, me) {
   if ((t.admin || b.admin !== undefined || b.accion === 'borrar') && !me.principal) return json(res, 403, { error: 'Solo el super administrador gestiona administradores y borra cuentas' });
   if (b.accion === 'editar') {
     if (b.nombre !== undefined && !String(b.nombre).trim()) return json(res, 400, { error: 'El nombre no puede quedar vacío' });
-    await db.query('update usuarios set nombre = coalesce($2, nombre), activo = coalesce($3, activo), admin = coalesce($4, admin) where id = $1',
-      [id, b.nombre === undefined ? null : String(b.nombre).trim().slice(0, 80), typeof b.activo === 'boolean' ? b.activo : null, typeof b.admin === 'boolean' ? b.admin : null]);
+    await db.query('update usuarios set nombre = coalesce($2, nombre), activo = coalesce($3, activo), admin = coalesce($4, admin), ml = coalesce($5, ml) where id = $1',
+      [id, b.nombre === undefined ? null : String(b.nombre).trim().slice(0, 80), typeof b.activo === 'boolean' ? b.activo : null, typeof b.admin === 'boolean' ? b.admin : null, typeof b.ml === 'boolean' ? b.ml : null]);
   } else if (b.accion === 'clave') {
     if (!strong(b.clave)) return json(res, 400, { error: WEAK });
     await db.query('update usuarios set clave = $2, debe_cambiar = true where id = $1', [id, await hashPassword(b.clave)]);
@@ -319,10 +322,35 @@ async function accounts(req, res, me) {
   return json(res, 200, {});
 }
 
+/** ML (experimental): los ejemplos con los que el navegador entrena (cualquiera con acceso los lee y agrega; el administrador borra).
+ * Solo rasgos (`h:palabra`, `f:forma`), nunca valores; tope de 5000 ejemplos. */
+const ML_TIPOS = ['TCQS', 'FALLAS', 'WIP', 'BOM'];
+async function mlEjemplos(req, res, me) {
+  if (!me.ml) return json(res, 403, { error: 'Sin acceso a ML: pídelo a un administrador' });
+  if (req.method === 'GET') {
+    const { rows } = await db.query('select id, tipo, rasgos, usuario, creado from ml_ejemplos order by id desc limit 5000');
+    return json(res, 200, { ejemplos: rows });
+  }
+  if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
+  const b = await body(req);
+  if (b.accion === 'borrar') {
+    if (!me.admin) return json(res, 403, { error: 'Solo un administrador borra ejemplos' });
+    await db.query('delete from ml_ejemplos where id = $1', [Number(b.id) || 0]);
+    return json(res, 200, {});
+  }
+  const rs = Array.isArray(b.rasgos) ? b.rasgos : [];
+  if (!ML_TIPOS.includes(b.tipo) || !rs.length || rs.length > 300 || !rs.every((x) => typeof x === 'string' && /^[hf]:[^\s]{1,40}$/.test(x)))
+    return json(res, 400, { error: 'Ejemplo inválido' });
+  const { rows: [{ n }] } = await db.query('select count(*)::int n from ml_ejemplos');
+  if (n >= 5000) return json(res, 400, { error: 'Ya hay 5000 ejemplos: un administrador debe borrar algunos' });
+  await db.query('insert into ml_ejemplos (tipo, rasgos, usuario) values ($1, $2, $3)', [b.tipo, rs, me.usuario]);
+  return json(res, 201, {});
+}
+
 /** Respaldo general: las tablas de datos completas (no las cuentas, sesiones, intentos ni respaldos de 7 días), para guardarlo fuera
  * y cargarlo después de un borrado completo. En orden de carga (las que dependen de otra van después). */
 const RESPALDO = ['yield_cargas', 'yield_resumen', 'yield_modelos', 'yield_comentarios', 'pallet_cargas', 'pallet_tarimas', 'pallet_items',
-  'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos'];
+  'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos', 'ml_ejemplos'];
 const CONFIG = ['wip_flujo', 'wip_rutas', 'ajustes', 'accesos'];
 
 /** Estado y limpieza de la base (solo administradores; borrar, respaldo general y cargarlo: solo el super administrador). */
@@ -977,6 +1005,7 @@ async function api(req, res) {
   if (url.pathname === '/api/avisos') return avisos(req, res, s);
   if (url.pathname === '/api/sesiones') return sesionesApi(req, res, s);
   if (url.pathname === '/api/pantallas') return pantallas(req, res, s, url);
+  if (url.pathname === '/api/ml/ejemplos') return mlEjemplos(req, res, s);
   if (url.pathname === '/api/feedback') return feedback(req, res, s, url);
   if (url.pathname.startsWith('/api/pallets/')) return pallets(req, res, s, url);
   if (url.pathname.startsWith('/api/wip/')) return wip(req, res, s, url);

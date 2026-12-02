@@ -1,0 +1,34 @@
+// Datos inventados: encabezados de los reportes, sin valores reales.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { bayes, detectar, encabezado, forma, rasgos, type Ejemplo } from './ml.ts';
+
+const wip = [['Reporte WIP', null], [], ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'ERROR_FLAG'], ['DEMO00001', 'DEMO-1', 'MO-A', 'FT', 'FT', '2026-12-02 08:00', 0]];
+
+test('encabezado aunque no esté en el primer renglón, y formas sin valores', () => {
+  assert.equal(encabezado(wip), 2);
+  assert.equal(forma('MT262770000T'), 'A9A');
+  assert.equal(forma('PALFX98195'), 'A9');
+  assert.equal(forma('2026-12-02 08:00'), 'fecha');
+  assert.ok(!rasgos(wip[2] as string[], [wip[3]]).some((r) => r.includes('DEMO')), 'no guarda valores');
+});
+
+test('reglas: un WIP en la tercera fila de la segunda hoja', () => {
+  const r = detectar([{ nombre: 'Portada', filas: [['Hola']] }, { nombre: 'data', filas: wip }], []);
+  assert.equal(r.tipo, 'WIP'); assert.equal(r.lectura.hoja, 'data'); assert.equal(r.pct, 1);
+});
+
+test('desconocido si no se parece a nada', () => {
+  assert.equal(detectar([{ nombre: 'x', filas: [['Nombre', 'Teléfono'], ['Ana', '555']] }], []).tipo, 'desconocido');
+});
+
+test('Bayes aprende un WIP con columnas renombradas, y no reparte lo nunca visto', () => {
+  const ren = [['Serial', 'Modelo', 'Orden', 'Estacion actual', 'Grupo WIP', 'Hora de entrada'], ['DEMO1', 'DEMO-1', 'MO-A', 'FT', 'FT', '2026-12-02 08:00']];
+  const ej: Ejemplo[] = [
+    ...[0, 1, 2].map(() => ({ tipo: 'WIP' as const, rasgos: rasgos(ren[0] as string[], [ren[1]]) })),
+    ...[0, 1].map(() => ({ tipo: 'FALLAS' as const, rasgos: ['h:error', 'h:code', 'h:desc', 'h:serial', 'f:A9'] })),
+  ];
+  const r = detectar([{ nombre: 'h', filas: ren }], ej);
+  assert.equal(r.tipo, 'WIP'); assert.ok(r.pct >= 0.5);
+  assert.deepEqual(bayes(ej, ['h:telefono', 'h:direccion', 'f:9']), {});
+});

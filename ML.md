@@ -1,5 +1,7 @@
 # Carga inteligente · plan (retomado el 2 dic: panel «ML (experimental)»)
 
+> **Avance (0.71.0):** ML0–ML4 hechos (sin Pallets): `src/lib/ml.ts`, panel `/ml`, `ml_ejemplos`, acceso por cuenta. Lo aprendido cuenta así: el mayor entre reglas y Bayes × cobertura (la parte del archivo que ya vieron los ejemplos). Pendiente: ML5 (calidad en Base de datos).
+
 **Objetivo:** subir **cualquier Excel o CSV** en un solo lugar y que la app diga **qué es** («esto es un WIP», «esto es un SFC de embarque») y **a dónde va**, sin que el usuario tenga que saber qué casilla usar.
 
 ## 1. Qué es el machine learning (ML), en corto
@@ -89,7 +91,7 @@ Archivo (.xlsx / .csv)
 
 1. **Qué mira de cada archivo (características):**
    - las palabras de los encabezados, normalizadas (`IN_STATION_TIME` → `in`, `station`, `time`);
-   - la **forma** de los valores de cada columna (`MT262770000T` → `AA9A`, fechas, números);
+   - la **forma** de los valores de cada columna (`MT262770000T` → `A9A`, fechas, números);
    - el número de columnas y las hojas.
 
    No se guardan valores.

@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { tomarParaCargar, type Donde } from '../lib/ml.ts';
 import { useNavigate } from 'react-router-dom';
 import { Badge, Button, FileChip, type Tone } from '../components/ui.tsx';
 import { loadWipCortes, MAX_PIEZAS_CORTE, saveWipCorte } from '../lib/db.ts';
@@ -21,13 +22,15 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
   const usuario = useApp((s) => s.cuenta.usuario), setFile = useApp((s) => s.setFile), setError = useApp((s) => s.setError), removeFile = useApp((s) => s.removeFile);
   const pick = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false), [db, setDb] = useState<[Tone, string]>();
+  useEffect(() => { const x = tomarParaCargar(type); if (x) load(x.donde, x.file); }, []); // viene de ML: «Cargar en…»
 
   // varios archivos del mismo reporte se unen en uno (los repetidos se quitan al leerlo: una pieza por serial, una entrega por DN)
-  async function load(...fs: File[]) {
+  async function load(...args: (File | Donde)[]) {
+    const donde = args[0] instanceof File ? undefined : (args[0] as Donde), fs = args.filter((x): x is File => x instanceof File);
     setBusy(true);
     const name = fs.length > 1 ? `${fs.length} archivos: ${fs.map((x) => x.name).join(', ')}` : fs[0].name;
     try {
-      const parts = await Promise.all(fs.map((x) => parseFile(x).catch((e) => { throw new Error(`${x.name}: ${e instanceof Error ? e.message : 'no se pudo leer'}`); })));
+      const parts = await Promise.all(fs.map((x) => parseFile(x, donde).catch((e) => { throw new Error(`${x.name}: ${e instanceof Error ? e.message : 'no se pudo leer'}`); })));
       const todo = parts.length > 1 ? mergeParsed(parts) : parts[0];
       // del WIP solo se guardan en el equipo las columnas que se usan (10 de 19): menos memoria y menos espacio
       const f = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };

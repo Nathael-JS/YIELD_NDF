@@ -29,7 +29,7 @@ function Rail({ side, label, items, done }: { side: 'left' | 'right'; label: str
 }
 
 export default function Layout() {
-  const user = useApp((s) => s.user), logout = useApp((s) => s.logout), admin = useApp((s) => s.admin), t = useT(), idioma = useApp((s) => s.idioma), setIdioma = useApp((s) => s.setIdioma);
+  const ml = useApp((s) => !!s.cuenta.ml), user = useApp((s) => s.user), logout = useApp((s) => s.logout), admin = useApp((s) => s.admin), t = useT(), idioma = useApp((s) => s.idioma), setIdioma = useApp((s) => s.setIdioma);
   // contraseña temporal o administrador sin MFA: no se usa nada más hasta resolverlo
   const blocked = useApp((s) => s.cuenta.debeCambiar || s.cuenta.mfaPendiente);
   const go = useNavigate();
@@ -48,6 +48,7 @@ export default function Layout() {
           {ADMIN.map((it) => <NavLink key={it.to} to={it.to} className="app-top-link"><Icon d={it.icon} />{t(it.label)}</NavLink>)}
         </nav>}
         <NavLink to="/comentarios" className="app-top-link app-top-com" title={t('Comentarios')}><Icon d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5" /><span>{t('Comentarios')}</span></NavLink>
+        {(admin || ml) && <NavLink to="/ml" className="app-top-link app-top-com2" title={t('ML (experimental)')}><Icon d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M9 9h6v6H9z" /><span>{t('ML (experimental)')}</span></NavLink>}
         <NavLink to="/pantallas" className="app-top-link app-top-com2" title={t('Pantallas')}><Icon d="M3 5h18v11H3zM8 20h8M12 16v4" /><span>{t('Pantallas')}</span></NavLink>
         <button type="button" className="app-lang" translate="no" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')} aria-label={idioma === 'en' ? 'Cambiar a español' : 'Switch to English'} title={idioma === 'en' ? 'Español' : 'English'}>{idioma === 'en' ? 'ES' : 'EN'}</button>
         <Suspense fallback={null}><Campana /></Suspense>

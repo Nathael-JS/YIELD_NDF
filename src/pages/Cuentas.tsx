@@ -56,6 +56,7 @@ export default function Cuentas() {
                     <td><div className="app-actions">
                       <Badge tone={c.mfa ? 'ok' : 'neutral'}>{c.mfa ? 'MFA' : 'Sin MFA'}</Badge>
                       {c.debe_cambiar && <Badge tone="warn">Clave temporal</Badge>}
+                      {(c.ml || c.admin) && <Badge tone="info">ML</Badge>}
                     </div></td>
                     <td><div className="app-actions">
                       {locked ? <span className="app-muted">{self ? 'Tu cuenta: en Seguridad' : c.principal ? 'Se cambia desde Render' : 'Solo el super administrador'}</span> : (
@@ -63,6 +64,7 @@ export default function Cuentas() {
                           <Button variant="quiet" onClick={() => act({ accion: 'editar', id: c.id, activo: !c.activo }, `${c.usuario}: ${c.activo ? 'desactivada' : 'activada'}.`)}>{c.activo ? 'Desactivar' : 'Activar'}</Button>
                           <Button variant="quiet" onClick={() => rename(c)}>Editar nombre</Button>
                           <Button variant="quiet" onClick={() => reset(c)}>Restablecer contraseña</Button>
+                          {!c.admin && <Button variant="quiet" onClick={() => act({ accion: 'editar', id: c.id, ml: !c.ml }, `${c.usuario}: ${c.ml ? 'sin acceso a ML' : 'con acceso a ML'}.`)}>{c.ml ? 'Quitar ML' : 'Dar ML'}</Button>}
                           {c.mfa && <Button variant="quiet" onClick={() => act({ accion: 'mfa', id: c.id }, `${c.usuario}: MFA quitado; lo configura de nuevo al entrar.`)}>Quitar MFA</Button>}
                           {principal && <Button variant="quiet" onClick={() => act({ accion: 'editar', id: c.id, admin: !c.admin }, `${c.usuario}: ${c.admin ? 'ya no es administrador' : 'ahora es administrador'}.`)}>{c.admin ? 'Quitar admin' : 'Hacer admin'}</Button>}
                           {principal && <Button variant="quiet" onClick={() => remove(c)}>Borrar</Button>}

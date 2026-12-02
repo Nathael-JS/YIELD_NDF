@@ -6,7 +6,7 @@ import pg from 'pg';
 const ESPERADO = {
   yield_resumen: ['fecha', 'modelo', 'estacion', 'entradas', 'primer_pase', 'primera_falla', 'segundo_pase', 'archivo', 'guardado_en', 'ordenes', 'carga'],
   yield_cargas: ['id', 'sesion', 'usuario', 'archivo', 'filas', 'entradas', 'primer_pase', 'primera_falla', 'segundo_pase', 'desde', 'hasta', 'guardado_en', 'congruencia'],
-  usuarios: ['id', 'usuario', 'nombre', 'clave', 'activo', 'admin', 'creado', 'debe_cambiar', 'mfa', 'mfa_nuevo'],
+  usuarios: ['id', 'usuario', 'nombre', 'clave', 'activo', 'admin', 'creado', 'debe_cambiar', 'mfa', 'mfa_nuevo', 'ml'],
   yield_respaldos: ['id', 'motivo', 'usuario', 'datos', 'creado', 'vence'],
   yield_modelos: ['modelo', 'archivo', 'usuario', 'guardado_en'],
   yield_comentarios: ['id', 'grafica', 'usuario', 'texto', 'creado'],
