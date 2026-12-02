@@ -1,7 +1,7 @@
 // Datos inventados: encabezados de los reportes, sin valores reales.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bayes, detectar, encabezado, forma, rasgos, type Ejemplo } from './ml.ts';
+import { bayes, detectar, encabezado, evaluar, forma, rasgos, type Ejemplo } from './ml.ts';
 
 const wip = [['Reporte WIP', null], [], ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'ERROR_FLAG'], ['DEMO00001', 'DEMO-1', 'MO-A', 'FT', 'FT', '2026-12-02 08:00', 0]];
 
@@ -31,4 +31,13 @@ test('Bayes aprende un WIP con columnas renombradas, y no reparte lo nunca visto
   const r = detectar([{ nombre: 'h', filas: ren }], ej);
   assert.equal(r.tipo, 'WIP'); assert.ok(r.pct >= 0.5);
   assert.deepEqual(bayes(ej, ['h:telefono', 'h:direccion', 'f:9']), {});
+});
+
+test('calidad: cada ejemplo contra los demás; el mal confirmado sale dudoso', () => {
+  const w = ['h:serial', 'h:model', 'h:wip', 'h:group', 'f:A9'], f = ['h:error', 'h:code', 'h:desc', 'f:A9'];
+  const ej: Ejemplo[] = [...[0, 1, 2].map(() => ({ tipo: 'WIP' as const, rasgos: w })), ...[0, 1].map(() => ({ tipo: 'FALLAS' as const, rasgos: f })), { tipo: 'FALLAS', rasgos: w }];
+  const r = evaluar(ej);
+  assert.equal(r.aciertos, 5);
+  assert.equal(r.filas[5].pred, 'WIP'); // confirmado como FALLAS, pero se parece a los WIP
+  assert.equal(evaluar([...ej, { tipo: 'BOM', rasgos: ['h:part'] }]).sinComparar.length, 1); // el único BOM no sale dudoso
 });
