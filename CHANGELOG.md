@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.72.2] — 2026-12-02
+
+### Descargas
+- **HTML de Hora por hora:** Producción por hora con bloques que caen y se apilan, como en la app (24 en la columna más alta); al reproducir solo caen los de la hora nueva. Con «reducir movimiento», sin animación.
+
 ## [0.72.1] — 2026-12-02
 
 ### Corregido

@@ -2,7 +2,7 @@
 
 Sigue a [WIP3.md](WIP3.md) y [HxH.md](HxH.md). Un solo PR.
 
-> **Avance:** L1–L7 hechos (0.67.0); toda la app en inglés (0.69.0, `src/lib/en.ts`). HTML y PDF en inglés y cookie propia de las pantallas (0.70.0). Pendiente: los bloques en el HTML de Hora por hora y que Gráficos y Comparativas en una pantalla usen el usuario elegido.
+> **Avance:** L1–L7 hechos (0.67.0); toda la app en inglés (0.69.0, `src/lib/en.ts`). HTML y PDF en inglés y cookie propia de las pantallas (0.70.0). Gráficos y Comparativas en una pantalla usan su dueño (0.72.1) y el HTML de Hora por hora trae los bloques (0.72.2): WIP4 completo.
 
 ## Decisiones (con el usuario)
 
