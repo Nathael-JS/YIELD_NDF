@@ -20,6 +20,9 @@ function opciones(sel, todas, actual, todos) { const vals = todas.filter(Boolean
 // como reproducir() de la app: con corte, real; sin corte, el anterior + entradas − salidas (estimado); después del último, nada
 function repro(f) { let ant = null; const ult = f.serie.map((v) => v !== null).lastIndexOf(true);
   return f.serie.map((v, i) => { if (v !== null) return { v: ant = v, est: false }; if (ant === null || i > ult) return { v: null, est: false }; ant = Math.max(0, ant + f.e[i] - f.s[i]); return { v: ant, est: true }; }); }
+// bloques que caen y se apilan, como Produccion de la app (24 en la columna más alta); al reproducir, solo caen los de la hora nueva
+const bloques = (a, e, i, p, tope) => { if (e === 'sin') return ''; const u = Math.max(1, Math.ceil(tope / 24)), k = Math.min(24, Math.max(a ? 1 : 0, Math.round(a / u)));
+  return Array.from({ length: k }, (_, b) => '<i class="app-pr-b" style="' + (st.play && i !== p ? 'animation:none' : 'animation-delay:' + ((st.play ? 0 : i * 70) + b * 28) + 'ms') + '"></i>').join(''); };
 function dibujar() {
   const uniq = (xs) => [...new Set(xs)];
   opciones($('#f-stage'), uniq(D.filas.map((f) => f.stage)), st.stage, 'Todas');
@@ -44,7 +47,7 @@ function dibujar() {
   const estado = (x, i) => D.cols[i] > hasta ? 'sin' : !D.conCorte.includes(D.cols[i]) ? 'est' : !x.a ? 'muerto' : x.a < prom * 0.5 ? 'baja' : x.a > prom * 1.25 ? 'alza' : 'normal';
   const nombre = { alza: 'Alza', normal: 'Normal', baja: 'Baja', muerto: 'Sin movimiento', est: 'Estimado', sin: 'Sin datos' };
   $('#hxh-barras').innerHTML = por.map((x, i) => { const e = estado(x, i); return '<li class="is-' + e + (i === p ? ' is-ahora' : '') + '" title="' + hora(D.cols[i]) + ': ' + (e === 'sin' ? 'sin datos' : n(x.a) + ' piezas avanzaron · ' + nombre[e]) + '">'
-    + '<span class="app-mono app-pr-n">' + (e === 'sin' ? '·' : n(x.a)) + '</span><span class="app-pr-col"><i style="height:' + (e === 'sin' ? 0 : Math.max(2, x.a / tope * 100)) + '%;animation-delay:' + i * 50 + 'ms"></i>'
+    + '<span class="app-mono app-pr-n">' + (e === 'sin' ? '·' : n(x.a)) + '</span><span class="app-pr-col" style="--bloques:24">' + bloques(x.a, e, i, p, tope)
     + (e === 'sin' ? '' : '<b class="app-pr-pm" style="bottom:' + prom / tope * 100 + '%"></b>') + '</span><span class="app-mono app-pr-h">' + hora(D.cols[i]) + '</span></li>'; }).join('');
   const total = con.reduce((s, x) => s + x.a, 0), est = por.filter((x, i) => estado(x, i) === 'est').length, muertas = por.filter((x, i) => estado(x, i) === 'muerto').length;
   $('#hxh-res').innerHTML = '<span><b class="app-mono">' + n(total) + '</b> piezas avanzaron</span><span><i class="app-pr-pm-leg"></i> promedio <b class="app-mono">' + n(Math.round(prom)) + '</b>/h</span>'
