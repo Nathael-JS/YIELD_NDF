@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.72.1] — 2026-12-02
+
+### Corregido
+- **Pantallas de piso:** Gráficos y Comparativas muestran los datos del dueño de la pantalla (y Gráficos, su etapa), como el Dashboard; antes tomaban los de la cuenta.
+
 ## [0.72.0] — 2026-12-02
 
 ### Pantallas

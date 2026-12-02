@@ -15,9 +15,10 @@ const HORAS = { T1: [7, 8, 9, 10, 11, 12, 13, 14], T2: [15, 16, 17, 18, 19, 20, 
 const hoy = () => new Date().toISOString().slice(0, 10), haceDias = (k: number) => new Date(Date.now() - k * 864e5).toISOString().slice(0, 10);
 const fecha = (f: string) => `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}`;
 
-export default function Comparativas() {
+/** `dueno`: de quién muestra el HxH (pantallas de piso). */
+export default function Comparativas({ dueno }: { dueno?: string } = {}) {
   const usuario = useApp((s) => s.cuenta.usuario);
-  const [duenos, setDuenos] = useState<{ value: string; label: string }[]>([]), [quien, setQuien] = useState<string>();
+  const [duenos, setDuenos] = useState<{ value: string; label: string }[]>([]), [quien, setQuien] = useState<string | undefined>(dueno);
   const [dias, setDias] = useState<WipDia[]>(), [fallo, setFallo] = useState<string>();
   const [modo, setModo] = useState<'dias' | 'semanas'>('dias'), [turno, setTurno] = useState<'T1' | 'T2' | 'dia'>('T1'), [a, setA] = useState(''), [b, setB] = useState('');
   // los dueños visibles salen del listado de cortes (el servidor solo da los propios, los compartidos y, al administrador, todos)
