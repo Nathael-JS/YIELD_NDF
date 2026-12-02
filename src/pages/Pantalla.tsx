@@ -1,9 +1,9 @@
-// Pantalla de piso (en pruebas): /pantalla/<nombre>, abierta en una TV con una cuenta. Cada 15 s pregunta al servidor qué mostrar
-// (lo elige un administrador en «Pantallas») y avisa que sigue en línea; cada 5 min vuelve a cargar los datos. Sin menús.
+// Pantalla de piso (en pruebas): /pantalla/<nombre>. Con el enlace (?k=…) entra sin inicio de sesión: el servidor da una sesión de solo
+// lectura para esta pantalla y la llave se quita de la barra de direcciones. Cada 15 s pregunta qué mostrar; si cambió (edición,
+// «Actualizar» o un WIP nuevo del dueño), vuelve a cargar la vista. Sin menús.
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Navigate, useParams } from 'react-router-dom';
-import { loadPantalla, type Pantalla as P } from '../lib/db.ts';
-import { useApp } from '../store.ts';
+import { useParams } from 'react-router-dom';
+import { entrarPantalla, loadPantalla, loadWipCortes, type Pantalla as P } from '../lib/db.ts';
 
 const VISTAS = {
   dashboard: lazy(() => import('../areas/wip/Dashboard.tsx')), horas: lazy(() => import('../areas/wip/Horas.tsx')), reproducir: lazy(() => import('../areas/wip/Horas.tsx')),
@@ -11,15 +11,21 @@ const VISTAS = {
 };
 
 export default function Pantalla() {
-  const { nombre = '' } = useParams(), user = useApp((s) => s.user);
+  const { nombre = '' } = useParams();
   const [p, setP] = useState<P>(), [fallo, setFallo] = useState<string>(), [vuelta, setVuelta] = useState(0), [hora, setHora] = useState(new Date());
   useEffect(() => {
-    if (!user) return;
-    const f = () => loadPantalla(nombre).then((x) => { setFallo(undefined); setP((y) => (y && y.actualizada === x.actualizada ? y : x)); }, (e) => setFallo(e.message));
-    f(); const t = setInterval(f, 15e3), r = setInterval(() => setVuelta((v) => v + 1), 5 * 60e3), h = setInterval(() => setHora(new Date()), 30e3);
-    return () => { clearInterval(t); clearInterval(r); clearInterval(h); };
-  }, [nombre, user]);
-  if (!user) return <Navigate to="/login" replace />;
+    let t = 0, r = 0, vivo = true;
+    // si cambió (edición, «Actualizar» o un WIP nuevo), el listado de cortes se vuelve a pedir: no sirve el guardado de 1 min
+    const f = () => loadPantalla(nombre).then((x) => { setFallo(undefined); setP((y) => { if (y && y.actualizada === x.actualizada) return y; loadWipCortes.olvidar(); return x; }); }, (e) => setFallo(e.status === 401 ? 'Esta pantalla necesita su enlace: pídelo a quien la maneja (Pantallas → Crear enlace).' : e.message));
+    const k = new URLSearchParams(location.search).get('k');
+    // con llave: entrar una vez y quitarla de la barra (no queda a la vista ni en el historial)
+    (k ? entrarPantalla(nombre, k).then(() => history.replaceState(null, '', `/pantalla/${nombre}`)) : Promise.resolve()).then(() => {
+      if (!vivo) return;
+      f(); t = window.setInterval(f, 15e3); r = window.setInterval(() => { loadWipCortes.olvidar(); setVuelta((v) => v + 1); }, 5 * 60e3);
+    }, (e) => setFallo(e.message));
+    const h = setInterval(() => setHora(new Date()), 30e3);
+    return () => { vivo = false; clearInterval(t); clearInterval(r); clearInterval(h); };
+  }, [nombre]);
   const Vista = p && VISTAS[p.vista];
   return (
     <div className="app-pantalla">
@@ -29,10 +35,10 @@ export default function Pantalla() {
       </header>
       <p className="yc-demo-leyenda" role="note">VERSION DEMO DEL SISTEMA "LINE CONTROL", NO ES UN SISTEMA 100% AUTOMATICO | SIGUE SUJETO A CAMBIOS.</p>
       {p?.mensaje && <p className="app-pantalla-msg" role="status">{p.mensaje}</p>}
-      {fallo && <p className="app-empty">Sin conexión con el servidor ({fallo}). Se vuelve a intentar sola.</p>}
+      {fallo && <p className="yc-card app-empty">{fallo}</p>}
       <main className="app-main">
-        {Vista ? <Suspense fallback={<p className="app-muted">Cargando…</p>}><Vista key={`${p.vista}|${p.dueno}|${vuelta}`} {...(p.vista === 'reproducir' ? { pantalla: true } : {})} {...(p.dueno ? { dueno: p.dueno } : {})} /></Suspense>
-          : !fallo && <p className="app-muted">Esperando instrucciones del administrador…</p>}
+        {Vista ? <Suspense fallback={<p className="app-muted">Cargando…</p>}><Vista key={`${p.actualizada}|${vuelta}`} {...(p.vista === 'reproducir' ? { pantalla: true } : {})} {...(p.dueno ? { dueno: p.dueno } : {})} {...(p.etapa ? { etapa: p.etapa } : {})} /></Suspense>
+          : !fallo && <p className="app-muted">Conectando…</p>}
       </main>
     </div>
   );

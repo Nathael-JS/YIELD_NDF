@@ -163,11 +163,15 @@ export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'
   ['pallet_cargas', 'Listados de Pallets'], ['pallet_tarimas', 'Tarimas'], ['comentarios', 'Caja de comentarios (con adjuntos)'], ['comentario_archivos', 'Adjuntos de comentarios'], ['avisos', 'Avisos']];
 
 // ── Sesiones activas y pantallas remotas (0.67) ──
-export interface SesionActiva { sid: string; usuario: string; nombre: string; ip: string | null; agente: string | null; creada: string; ultimo: string; actual: boolean }
+export interface SesionActiva { sid: string; usuario: string; nombre: string; ip: string | null; agente: string | null; creada: string; ultimo: string; pantalla: string | null; actual: boolean }
 export const loadSesiones = () => call<{ sesiones: SesionActiva[] }>('/api/sesiones').then((b) => b.sesiones);
 export const sesionAccion = (a: { accion: 'cerrar'; sid: string } | { accion: 'cerrarOtras' }) => post('/api/sesiones', a);
 export type VistaPantalla = 'dashboard' | 'horas' | 'reproducir' | 'graficos' | 'comparativas';
-export interface Pantalla { nombre: string; vista: VistaPantalla; dueno: string | null; mensaje: string; por?: string; actualizada: string; visto?: string | null; en_linea?: boolean }
-export const loadPantallas = () => call<{ pantallas: Pantalla[] }>('/api/pantallas').then((b) => b.pantallas);
+export interface Pantalla { nombre: string; vista: VistaPantalla; dueno: string | null; etapa: string | null; mensaje: string; por?: string; creador?: string; actualizada: string; visto?: string | null; en_linea?: boolean; enlace?: boolean }
+export const loadPantallas = () => call<{ pantallas: Pantalla[]; maximo: number }>('/api/pantallas');
 export const loadPantalla = (nombre: string) => call<Pantalla>(`/api/pantallas?nombre=${encodeURIComponent(nombre)}`);
-export const pantallaAccion = (a: { nombre: string; vista: VistaPantalla; dueno?: string; mensaje: string } | { accion: 'quitar'; nombre: string }) => post('/api/pantallas', a);
+export const pantallaAccion = (a: { nombre: string; vista: VistaPantalla; dueno?: string; etapa?: string; mensaje: string } | { accion: 'crear' | 'quitar' | 'actualizar'; nombre: string }) => post('/api/pantallas', a);
+/** Llave nueva del enlace sin inicio de sesión (la anterior deja de servir). */
+export const enlacePantalla = (nombre: string) => post<{ k: string }>('/api/pantallas', { accion: 'enlace', nombre });
+/** La TV entra con el enlace: queda una sesión de solo lectura para esa pantalla. */
+export const entrarPantalla = (nombre: string, k: string) => post<{ nombre: string }>('/api/pantallas/entrar', { nombre, k });

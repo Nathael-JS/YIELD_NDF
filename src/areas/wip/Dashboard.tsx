@@ -63,9 +63,10 @@ export function useDatos(sel = 0, dueno?: string) {
   return { d, pasos, fallo, rutas, cortes, antiguo, duenos };
 }
 
-export default function Dashboard({ dueno }: { dueno?: string } = {}) {
+/** `dueno` y `etapa`: de quién y qué etapa muestra (pantallas de piso). */
+export default function Dashboard({ dueno, etapa }: { dueno?: string; etapa?: string } = {}) {
   const tr = useT();
-  const [quien, setQuien] = useState<string | undefined>(dueno), [sel, setSel] = useState(0), datos = useDatos(sel, quien), { pasos, fallo, rutas, antiguo, cortes, duenos } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useState<Filtro>(FILTRO0), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useState<Lista>('linea');
+  const [quien, setQuien] = useState<string | undefined>(dueno), [sel, setSel] = useState(0), datos = useDatos(sel, quien), { pasos, fallo, rutas, antiguo, cortes, duenos } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useState<Filtro>(etapa ? { ...FILTRO0, stage: [etapa] } : FILTRO0), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useState<Lista>('linea');
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   // terminadas con los mismos filtros, salvo la estación (todas están en STOCKIN)
   const fin = useMemo(() => filtrar(d?.fin ?? [], pasos, { ...f, station: [] }).ps, [d, pasos, f]);

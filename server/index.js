@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { brotliCompressSync, constants, gunzipSync, gzipSync } from 'node:zlib';
 import { extname, join, normalize, resolve } from 'node:path';
 import pg from 'pg';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
 import { movimientos } from './hxh.js';
 import { validate, validateEntregas, validateTarima, validateItems, validateCorte, validateRuta, validateFeedback } from './validate.js';
@@ -123,6 +123,12 @@ alter table sesiones add column if not exists ultimo timestamptz not null defaul
 -- 0.67: pantallas de piso controladas a distancia (en pruebas): qué vista muestra cada una y un mensaje
 create table if not exists pantallas (nombre text primary key, vista text not null default 'dashboard', dueno text, mensaje text not null default '',
   por text not null default '', actualizada timestamptz not null default now(), visto timestamptz);
+-- 0.68: quién creó cada pantalla (cualquier cuenta maneja las suyas), filtro de etapa y la huella del enlace sin inicio de sesión;
+-- una sesión de pantalla es de solo lectura (sesiones.pantalla)
+alter table pantallas add column if not exists creador text;
+alter table pantallas add column if not exists etapa text;
+alter table pantallas add column if not exists clave text;
+alter table sesiones add column if not exists pantalla text;
 -- 0.66: HxH por día (para ver y comparar días y semanas): por dueño y hora, cuántas piezas avanzaron, terminaron y se movieron,
 -- y las piezas en proceso del último corte de esa hora. Se suma con cada corte nuevo; el vaciado no la toca
 create table if not exists wip_hxh_dias (dueno text not null, hora text not null, avance int not null default 0, terminadas int not null default 0,
@@ -196,9 +202,11 @@ async function current(req) {
   const s = verify(cookieOf(req, 'yc_sesion'), SECRET);
   if (!s) return null;
   // la sesión tiene que seguir en la base: cerrar sesión o restablecer la contraseña la borra
-  const { rows: [u] } = await db.query(`select u.usuario, u.activo, u.admin, u.debe_cambiar, u.mfa from usuarios u join sesiones x on x.uid = u.id
+  const { rows: [u] } = await db.query(`select u.usuario, u.activo, u.admin, u.debe_cambiar, u.mfa, x.pantalla from usuarios u join sesiones x on x.uid = u.id
     where u.id = $1 and x.sid = $2 and x.vence > now()`, [s.uid, s.sid]);
   if (!u?.activo) return null;
+  // sesión de pantalla (enlace sin inicio de sesión): solo lectura del WIP de su dueño, nunca administrador (lo filtra api())
+  if (u.pantalla) return { ...s, usuario: u.usuario, admin: false, principal: false, mfa: false, limitado: false, pantalla: u.pantalla };
   // última actividad, como mucho una escritura por minuto por sesión (no se espera: no frena la petición)
   db.query(`update sesiones set ultimo = now() where sid = $1 and ultimo < now() - interval '1 minute'`, [s.sid]).catch(() => {});
   // mientras falte cambiar la contraseña temporal o (si administra) configurar el MFA, solo puede usar /api/seguridad
@@ -208,6 +216,7 @@ async function current(req) {
 
 /** Dueños cuyos datos ve una cuenta: los suyos, los que le compartieron y los de antes de 0.61 (sin dueño). El administrador, todos (null). */
 async function visibles(s) {
+  if (s.pantalla) return [s.usuario]; // una pantalla ve solo a su dueño (ni lo compartido con él ni lo de antes de 0.61)
   if (s.admin) return null;
   const { rows } = await db.query(`select dueno from accesos where lector = $1 and estado = 'dado'`, [s.usuario]);
   return ['', s.usuario, ...rows.map((r) => r.dueno)];
@@ -524,6 +533,8 @@ async function wip(req, res, me, url) {
     const { rows: [c] } = await db.query(`insert into wip_cortes (archivo, usuario, corte, piezas, terminadas, resumen, detalle, fin, dueno) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       on conflict (dueno, archivo, corte) do nothing returning id`, [v.archivo, me.nombre, v.corte, v.piezas, v.terminadas, JSON.stringify(v.resumen), JSON.stringify(v.detalle), JSON.stringify(v.fin), me.usuario]);
     if (!c) return json(res, 200, { id: null, repetido: true });
+    // las pantallas con datos de esta cuenta se actualizan solas (en menos de 15 s)
+    await db.query('update pantallas set actualizada = now() where coalesce(dueno, creador) = $1', [me.usuario]);
     // HxH: solo si es el corte más reciente, contra el anterior que aún tiene sus piezas. Luego se vacían las piezas de los anteriores
     // que no son el último de su turno (el resumen se queda).
     // shortcut: un corte más viejo que el último se guarda sin HxH; si se cargan desordenados, cargar en orden.
@@ -779,7 +790,7 @@ async function accesos(req, res, me) {
 /** Sesiones activas: las propias (cada quien) o todas (administrador), con IP, navegador y última actividad; cerrar una la borra. */
 async function sesionesApi(req, res, me) {
   if (req.method === 'GET') {
-    const { rows } = await db.query(`select x.sid, u.usuario, u.nombre, x.ip, x.agente, x.creada, x.ultimo, x.sid = $3 actual from sesiones x join usuarios u on u.id = x.uid
+    const { rows } = await db.query(`select x.sid, u.usuario, u.nombre, x.ip, x.agente, x.creada, x.ultimo, x.pantalla, x.sid = $3 actual from sesiones x join usuarios u on u.id = x.uid
       where x.vence > now() and ($1 or x.uid = $2) order by x.ultimo desc limit 300`, [me.admin, me.uid, me.sid]);
     return json(res, 200, { sesiones: rows });
   }
@@ -793,29 +804,71 @@ async function sesionesApi(req, res, me) {
 }
 
 const VISTAS_PANTALLA = ['dashboard', 'horas', 'reproducir', 'graficos', 'comparativas'];
+const MAX_PANTALLAS = 8; // cada una pregunta cada 15 s y recarga sus datos al cambiar: con más, conviene pasar a un aviso por WebSocket
+const SOLO_PANTALLA = ['/api/wip/cortes', '/api/wip/hxh', '/api/wip/dias', '/api/wip/flujo', '/api/wip/rutas'];
+const huella = (k) => createHash('sha256').update(k).digest();
+
+/** Enlace sin inicio de sesión: la llave del enlace (solo se guarda su huella) abre una sesión de solo lectura de 30 días para esa pantalla. */
+async function entrarPantalla(req, res) {
+  if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
+  const b = await body(req), ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
+  if (await limited(ip)) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
+  const nombre = typeof b.nombre === 'string' ? b.nombre.toLowerCase() : '', k = typeof b.k === 'string' ? b.k : '';
+  const { rows: [p] } = /^[a-z0-9-]{1,60}$/.test(nombre) && k.length >= 30 ? await db.query(`select p.nombre, p.clave, u.id uid from pantallas p join usuarios u on u.usuario = coalesce(p.dueno, p.creador) and u.activo where p.nombre = $1`, [nombre]) : { rows: [] };
+  const ok = p?.clave && timingSafeEqual(Buffer.from(p.clave, 'hex'), huella(k));
+  if (!ok) { await failed(ip); return json(res, 401, { error: 'Enlace inválido o regenerado: pide uno nuevo' }); }
+  const sid = randomUUID(), dias = 30;
+  await db.query(`insert into sesiones (sid, uid, vence, ip, agente, pantalla) values ($1, $2, now() + make_interval(days => $3), $4, $5, $6)`, [sid, p.uid, dias, ip, String(req.headers['user-agent'] ?? '').slice(0, 300), p.nombre]);
+  res.setHeader('set-cookie', cookie(sign({ uid: p.uid, nombre: `Pantalla ${p.nombre}`, sid }, SECRET, Date.now(), dias * 864e5), dias * 86400));
+  return json(res, 200, { nombre: p.nombre });
+}
 /** Pantallas de piso (en pruebas): la pantalla abre /pantalla/<nombre> con una cuenta y pregunta cada 15 s qué mostrar (y avisa que
  * sigue viva); el administrador elige la vista, de qué usuario y un mensaje. */
 async function pantallas(req, res, me, url) {
+  // cada cuenta maneja las pantallas que creó (con sus datos); el administrador, todas
+  const mias = (alias = '') => `($1 or ${alias}creador = $2)`;
   if (req.method === 'GET') {
     const nombre = url.searchParams.get('nombre')?.toLowerCase();
     if (nombre !== undefined && !/^[a-z0-9-]{1,60}$/.test(nombre)) return json(res, 400, { error: 'Nombre de pantalla inválido' });
     if (nombre) {
-      await db.query(`insert into pantallas (nombre, visto) values ($1, now()) on conflict (nombre) do update set visto = now()`, [nombre.slice(0, 60)]);
-      const { rows: [p] } = await db.query('select nombre, vista, dueno, mensaje, actualizada from pantallas where nombre = $1', [nombre.slice(0, 60)]);
-      return json(res, 200, p);
+      // la pantalla misma (o quien la maneja) pregunta qué mostrar; avisa que sigue en línea
+      if (!me.pantalla && !(await db.query(`select 1 from pantallas where nombre = $3 and ${mias()}`, [me.admin, me.usuario, nombre])).rowCount) return json(res, 404, { error: 'Pantalla no encontrada' });
+      const { rows: [p] } = await db.query(`update pantallas set visto = now() where nombre = $1 returning nombre, vista, dueno, etapa, mensaje, actualizada`, [nombre]);
+      return p ? json(res, 200, p) : json(res, 404, { error: 'Pantalla no encontrada' });
     }
-    if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
-    const { rows } = await db.query('select nombre, vista, dueno, mensaje, por, actualizada, visto, visto > now() - interval \'1 minute\' en_linea from pantallas order by nombre');
-    return json(res, 200, { pantallas: rows });
+    const { rows } = await db.query(`select nombre, vista, dueno, etapa, mensaje, por, creador, actualizada, visto, visto > now() - interval '1 minute' en_linea, clave is not null enlace
+      from pantallas where ${mias()} order by nombre`, [me.admin, me.usuario]);
+    return json(res, 200, { pantallas: rows, maximo: MAX_PANTALLAS });
   }
-  if (!me.admin) return json(res, 403, { error: 'Solo un administrador controla las pantallas' });
   const b = await body(req), nombre = typeof b.nombre === 'string' ? b.nombre.trim().toLowerCase() : '';
   if (!/^[a-z0-9-]{1,60}$/.test(nombre)) return json(res, 400, { error: 'Nombre de pantalla: letras, números y guiones (máx. 60)' });
-  if (b.accion === 'quitar') { await db.query('delete from pantallas where nombre = $1', [nombre]); return json(res, 200, {}); }
+  const { rows: [ya] } = await db.query('select creador from pantallas where nombre = $1', [nombre]);
+  if (ya && !me.admin && ya.creador !== me.usuario) return json(res, 403, { error: 'Esa pantalla es de otra cuenta' });
+  if (b.accion === 'quitar') {
+    // eliminar también desconecta la TV (su sesión de pantalla)
+    await db.query('delete from sesiones where pantalla = $1', [nombre]); await db.query('delete from pantallas where nombre = $1', [nombre]); return json(res, 200, {});
+  }
+  if (!ya) {
+    if (b.accion !== 'crear') return json(res, 404, { error: 'Pantalla no encontrada' });
+    const { rows: [{ n }] } = await db.query('select count(*)::int n from pantallas');
+    if (n >= MAX_PANTALLAS) return json(res, 400, { error: `Máximo ${MAX_PANTALLAS} pantallas: elimina una para crear otra` });
+    await db.query(`insert into pantallas (nombre, creador, dueno, por) values ($1, $2, $2, $3)`, [nombre, me.usuario, me.nombre]);
+    return json(res, 200, {});
+  }
+  if (b.accion === 'crear') return json(res, 400, { error: 'Ya hay una pantalla con ese nombre' });
+  if (b.accion === 'actualizar') { await db.query('update pantallas set actualizada = now() where nombre = $1', [nombre]); return json(res, 200, {}); }
+  if (b.accion === 'enlace') {
+    // llave nueva: la anterior deja de servir y la TV conectada con ella se desconecta; solo se guarda su huella
+    const k = randomBytes(24).toString('base64url');
+    await db.query('update pantallas set clave = $2 where nombre = $1', [nombre, huella(k).toString('hex')]);
+    await db.query('delete from sesiones where pantalla = $1', [nombre]);
+    return json(res, 200, { k });
+  }
   if (!VISTAS_PANTALLA.includes(b.vista)) return json(res, 400, { error: 'Vista inválida' });
-  await db.query(`insert into pantallas (nombre, vista, dueno, mensaje, por, actualizada) values ($1, $2, $3, $4, $5, now())
-    on conflict (nombre) do update set vista = excluded.vista, dueno = excluded.dueno, mensaje = excluded.mensaje, por = excluded.por, actualizada = now()`,
-    [nombre, b.vista, typeof b.dueno === 'string' && b.dueno ? b.dueno.slice(0, 80) : null, typeof b.mensaje === 'string' ? b.mensaje.trim().slice(0, 300) : '', me.nombre]);
+  // los datos: los propios; el administrador puede elegir los de cualquier cuenta
+  const dueno = typeof b.dueno === 'string' && b.dueno && me.admin ? b.dueno.slice(0, 80) : me.usuario;
+  await db.query(`update pantallas set vista = $2, dueno = $3, mensaje = $4, etapa = $5, por = $6, actualizada = now() where nombre = $1`,
+    [nombre, b.vista, dueno, typeof b.mensaje === 'string' ? b.mensaje.trim().slice(0, 300) : '', typeof b.etapa === 'string' && b.etapa ? b.etapa.slice(0, 120) : null, me.nombre]);
   return json(res, 200, {});
 }
 
@@ -904,8 +957,12 @@ async function api(req, res) {
     if (url.pathname !== '/api/me' && req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
     return account(req, res, url.pathname);
   }
+  if (url.pathname === '/api/pantallas/entrar') return entrarPantalla(req, res);
   const s = await current(req);
   if (!s) return json(res, 401, { error: 'Inicia sesión' });
+  // una pantalla sin inicio de sesión solo lee el WIP de su dueño y su propia configuración
+  if (s.pantalla && (req.method !== 'GET' || !(SOLO_PANTALLA.includes(url.pathname) || (url.pathname === '/api/pantallas' && url.searchParams.get('nombre') === s.pantalla))))
+    return json(res, 403, { error: 'Una pantalla solo puede ver su WIP' });
   if (url.pathname.startsWith('/api/seguridad/')) return req.method === 'POST' ? security(req, res, s, url.pathname) : json(res, 405, { error: 'Método no permitido' });
   if (s.limitado) return json(res, 403, { error: 'Completa la seguridad de tu cuenta', seguridad: true });
   if (url.pathname === '/api/usuarios') return accounts(req, res, s);

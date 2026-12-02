@@ -8,6 +8,27 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.68.0] — 2026-12-02
+
+### Agregado
+- **Pantallas sin inicio de sesión:** «Crear enlace» da un enlace secreto (`/pantalla/<nombre>?k=…`).
+  - La TV lo abre una vez y queda con una **sesión de solo lectura** de 30 días.
+  - Esa sesión solo puede leer el WIP del dueño de la pantalla y su propia configuración; todo lo demás responde 403.
+  - La llave se quita de la barra de direcciones al entrar.
+- **Las pantallas se actualizan solas al cargar un WIP** de su dueño, en menos de 15 s.
+- **Botones Actualizar y Eliminar.** «Eliminar» también desconecta la TV, y **«Nuevo enlace»** invalida el anterior.
+- **Filtro de etapa** por pantalla.
+- **Cualquier cuenta** (por ejemplo, la de demo) crea y maneja **sus** pantallas, con sus datos. El administrador ve y maneja todas y puede elegir los datos de cualquier cuenta. «Pantallas» va en la barra superior para todos.
+- Las sesiones de pantalla aparecen en Sesiones activas como «Pantalla <nombre>».
+
+### Seguridad
+- **Enlace de la pantalla:**
+  - llave aleatoria de 24 bytes; en la base solo queda su huella (SHA-256), comparada en tiempo constante;
+  - 5 intentos fallidos en 15 min bloquean la dirección;
+  - regenerar o eliminar la pantalla cierra la sesión de la TV.
+- **Máximo 8 pantallas** en el sistema. Cada una pregunta cada 15 s; con más, conviene pasar a un aviso por WebSocket.
+- En celular, la barra superior se desplaza por dentro en lugar de desbordar la página.
+
 ## [0.67.0] — 2026-12-02
 
 ### Agregado

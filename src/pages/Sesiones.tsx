@@ -32,7 +32,7 @@ export default function Sesiones() {
             <tbody>{xs.map((x) => (
               <tr key={x.sid}>
                 {admin && <td>{x.nombre} <span className="app-muted app-mono">{x.usuario}</span></td>}
-                <td>{navegador(x.agente)} {x.actual && <Badge tone="info">Esta</Badge>}</td>
+                <td>{navegador(x.agente)} {x.actual && <Badge tone="info">Esta</Badge>}{x.pantalla && <Badge tone="neutral">Pantalla {x.pantalla}</Badge>}</td>
                 <td className="app-mono">{x.ip ?? '—'}</td>
                 <td>{hace(x.ultimo)}</td>
                 <td className="app-muted">{new Date(x.creada).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}</td>

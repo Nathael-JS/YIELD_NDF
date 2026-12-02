@@ -10,7 +10,7 @@ import Seguridad from './Seguridad.tsx';
 
 const Campana = lazy(() => import('./Campana.tsx'));
 
-const ADMIN: Item[] = [{ label: 'Cuentas', to: '/cuentas', icon: I.cuentas }, { label: 'Base de datos', to: '/base', icon: I.base }, { label: 'Pantallas', to: '/pantallas', icon: 'M3 5h18v11H3zM8 20h8M12 16v4' }];
+const ADMIN: Item[] = [{ label: 'Cuentas', to: '/cuentas', icon: I.cuentas }, { label: 'Base de datos', to: '/base', icon: I.base }];
 export const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden><path d={d} /></svg>;
 
 /** Riel lateral: íconos siempre a la vista; al pasar el mouse o con el foco se desliza y muestra los nombres encima del contenido. */
@@ -48,6 +48,7 @@ export default function Layout() {
           {ADMIN.map((it) => <NavLink key={it.to} to={it.to} className="app-top-link"><Icon d={it.icon} />{t(it.label)}</NavLink>)}
         </nav>}
         <NavLink to="/comentarios" className="app-top-link app-top-com" title={t('Comentarios')}><Icon d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5" /><span>{t('Comentarios')}</span></NavLink>
+        <NavLink to="/pantallas" className="app-top-link app-top-com2" title={t('Pantallas')}><Icon d="M3 5h18v11H3zM8 20h8M12 16v4" /><span>{t('Pantallas')}</span></NavLink>
         <button type="button" className="app-lang" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')} aria-label={idioma === 'en' ? 'Cambiar a español' : 'Switch to English'} title={idioma === 'en' ? 'Español' : 'English'}>{idioma === 'en' ? 'ES' : 'EN'}</button>
         <Suspense fallback={null}><Campana /></Suspense>
         <button type="button" className="app-user" title={t('Seguridad de tu cuenta')} onClick={() => go('/seguridad')}>

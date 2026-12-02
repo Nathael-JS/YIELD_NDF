@@ -169,10 +169,10 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `avisos` | Avisos a todos (vaciado programado): hacen brillar la campana; `usuarios.avisos_limpios` guarda cuándo vació cada quien la suya |
 | `comentarios` | Caja de comentarios: feedback, recomendaciones y fallos de cada cuenta, con su estado |
 | `comentario_archivos` | Adjuntos de los comentarios (imágenes y Excel, 2 MB c/u, hasta 3): se borran con su comentario y en el vaciado a los 90 días |
-| `sesiones` | Sesiones abiertas (0.63): la cookie solo vale si su sesión sigue aquí; cerrar sesión o restablecer la contraseña la borra. Desde 0.67 guarda IP, navegador y última actividad (Sesiones activas) |
+| `sesiones` | Sesiones abiertas (0.63): la cookie solo vale si su sesión sigue aquí; cerrar sesión o restablecer la contraseña la borra. Desde 0.67 guarda IP, navegador y última actividad (Sesiones activas); desde 0.68, `pantalla` marca las sesiones de solo lectura de una TV |
 | `intentos` | Intentos fallidos de entrar por dirección (5 en 15 min bloquean); se limpian solos al día |
 | `wip_hxh_dias` | HxH por día (0.66): por usuario y hora, piezas que avanzaron, terminaron y se movieron, y en proceso. Se suma con cada WIP; el vaciado no la borra (Comparativas y días anteriores) |
-| `pantallas` | Pantallas de piso (0.67, en pruebas): qué vista muestra cada una, de qué usuario, el mensaje y cuándo se vio por última vez |
+| `pantallas` | Pantallas de piso (0.67, en pruebas): qué vista muestra cada una, de qué usuario, la etapa, el mensaje, quién la creó, la huella de su enlace (0.68, nunca la llave) y cuándo se vio por última vez. Máximo 8 |
 | `pallet_cargas` | Cada SFC de embarque cargado (sin precios) |
 | `pallet_tarimas` | Tarimas, con la fecha en que se imprimió la etiqueta |
 | `pallet_items` | Un registro por DN, con sus piezas (sin precios) |
