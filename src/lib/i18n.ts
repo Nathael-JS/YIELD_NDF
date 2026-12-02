@@ -133,7 +133,8 @@ function motor(dic: Record<string, string>) {
       recorrer(document.documentElement);
       return;
     }
-    obs?.disconnect(); obs = undefined;
+    if (!obs) return; // nunca se tradujo: nada que regresar (se llama en cada cambio del store)
+    obs.disconnect(); obs = undefined;
     const w = document.createTreeWalker(document.documentElement, 5);
     for (let n = w.nextNode(); n; n = w.nextNode()) {
       if (n.nodeType === 3) { const es = ES.get(n); if (es !== undefined && PUESTO.get(n) === n.nodeValue) n.nodeValue = es; ES.delete(n); PUESTO.delete(n); continue; }

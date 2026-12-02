@@ -57,7 +57,7 @@ export default function Comentarios() {
                 <Badge tone={ESTADO[c.estado][0]}>{ESTADO[c.estado][1]}</Badge>
                 <span className="app-muted">{admin && `${c.nombre} · `}{shortDate(new Date(c.creado))}</span>
               </header>
-              <p className="app-fb-texto">{c.texto}</p>
+              <p className="app-fb-texto" translate="no">{c.texto}</p>
               {c.archivos.length > 0 && (
                 <div className="app-fb-adj">{c.archivos.map((a) => (a.tipo.startsWith('image/')
                   ? <a key={a.id} href={archivoUrl(a.id)} target="_blank" rel="noreferrer"><img src={archivoUrl(a.id)} alt={a.nombre} loading="lazy" /></a>

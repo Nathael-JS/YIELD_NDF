@@ -201,12 +201,13 @@ const NOPE = 'Usuario o contraseña incorrectos'; // nunca decir cuál de los do
 /** Sesión válida de una cuenta que sigue activa (se mira en la base cada vez: desactivar o quitar el rol vale al instante). */
 async function current(req) {
   // la página de la TV avisa con x-yc-pantalla; el resto de la app solo mira la sesión de la cuenta
-  const s = verify((req.headers['x-yc-pantalla'] && cookieOf(req, 'yc_pantalla')) || cookieOf(req, 'yc_sesion'), SECRET);
+  const tv = !!req.headers['x-yc-pantalla'], s = verify((tv && cookieOf(req, 'yc_pantalla')) || cookieOf(req, 'yc_sesion'), SECRET);
   if (!s) return null;
   // la sesión tiene que seguir en la base: cerrar sesión o restablecer la contraseña la borra
   const { rows: [u] } = await db.query(`select u.usuario, u.activo, u.admin, u.debe_cambiar, u.mfa, x.pantalla from usuarios u join sesiones x on x.uid = u.id
     where u.id = $1 and x.sid = $2 and x.vence > now()`, [s.uid, s.sid]);
   if (!u?.activo) return null;
+  if (tv && !u.pantalla) return null; // la página de la TV nunca usa la sesión de una cuenta (sin su enlace, lo pide)
   // sesión de pantalla (enlace sin inicio de sesión): solo lectura del WIP de su dueño, nunca administrador (lo filtra api())
   if (u.pantalla) return { ...s, usuario: u.usuario, admin: false, principal: false, mfa: false, limitado: false, pantalla: u.pantalla };
   // última actividad, como mucho una escritura por minuto por sesión (no se espera: no frena la petición)

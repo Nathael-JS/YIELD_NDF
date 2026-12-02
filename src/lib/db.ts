@@ -16,7 +16,8 @@ export interface Carga { id: number; sesion: string; usuario: string; archivo: s
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   // status 0 = no hay API (sin conexión, sitio estático o página de error en HTML)
   const fail = (msg: string, status = 0) => Object.assign(new Error(msg), { status });
-  const r = await fetch(path, enPantalla ? { ...init, headers: { ...(init?.headers as Record<string, string>), 'x-yc-pantalla': '1' } } : init).catch(() => { throw fail('No hay conexión con el servidor.'); });
+  const h = new Headers(init?.headers); if (enPantalla) h.set('x-yc-pantalla', '1');
+  const r = await fetch(path, { ...init, headers: h }).catch(() => { throw fail('No hay conexión con el servidor.'); });
   if (!r.headers.get('content-type')?.includes('application/json')) throw fail(`El servidor respondió una página y no la API (${r.status}): en Render debe ser un Web Service (Node), no un Static Site.`);
   const body = await r.json();
   if (r.status === 401 && !enPantalla && !path.startsWith('/api/login')) onExpired();
