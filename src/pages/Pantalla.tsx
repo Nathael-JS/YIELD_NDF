@@ -3,7 +3,7 @@
 // «Actualizar» o un WIP nuevo del dueño), vuelve a cargar la vista. Sin menús.
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { entrarPantalla, loadPantalla, loadWipCortes, type Pantalla as P } from '../lib/db.ts';
+import { entrarPantalla, loadPantalla, modoPantalla, loadWipCortes, type Pantalla as P } from '../lib/db.ts';
 
 const VISTAS = {
   dashboard: lazy(() => import('../areas/wip/Dashboard.tsx')), horas: lazy(() => import('../areas/wip/Horas.tsx')), reproducir: lazy(() => import('../areas/wip/Horas.tsx')),
@@ -13,6 +13,7 @@ const VISTAS = {
 export default function Pantalla() {
   const { nombre = '' } = useParams();
   const [p, setP] = useState<P>(), [fallo, setFallo] = useState<string>(), [vuelta, setVuelta] = useState(0), [hora, setHora] = useState(new Date());
+  useEffect(() => { modoPantalla(true); return () => modoPantalla(false); }, []); // antes que el de abajo: ya entra con la cookie de la pantalla
   useEffect(() => {
     let t = 0, r = 0, vivo = true;
     // si cambió (edición, «Actualizar» o un WIP nuevo), el listado de cortes se vuelve a pedir: no sirve el guardado de 1 min

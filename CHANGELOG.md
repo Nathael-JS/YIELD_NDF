@@ -8,6 +8,14 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.70.0] — 2026-12-02
+
+### Corregido
+- **Abrir el enlace de una pantalla ya no cierra la sesión de la cuenta** en ese navegador: la pantalla usa su propia cookie (`yc_pantalla`), que solo manda la página de la TV (encabezado `x-yc-pantalla`); un 401 en la TV ya no cierra las demás pestañas.
+
+### Pantallas
+- **Descargas:** selector «Idioma del HTML y PDF» (Español / English). El HTML en inglés lleva el traductor dentro (también traduce lo que arma su script); el PDF pasa cada texto por el diccionario. El HTML de Hora por hora sale en el idioma de la app.
+
 ## [0.69.0] — 2026-12-02
 
 ### Pantallas

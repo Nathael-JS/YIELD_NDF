@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, KpiTile, PeriodTabs, Select } from '../components/ui.tsx';
+import { Badge, Button, KpiTile, PeriodTabs, Segmented, Select } from '../components/ui.tsx';
+import { conIngles } from '../lib/i18n.ts';
 import { download } from '../lib/download.ts';
 import { classify, ndfStations } from '../lib/fails.ts';
 import { by, modelKey, periodOf, periodsOf, shortDay, toWatch } from '../lib/tcqs.ts';
@@ -25,11 +26,12 @@ function useJob() {
 }
 
 export default function Descargas() {
-  const area = useArea();
+  const area = useArea(), [idioma, setIdioma] = useState(useApp.getState().idioma), en = idioma === 'en';
   return (
     <>
       <PageHead title={`Descargas · ${area.name}`} sub="Reportes en HTML (se abre sin internet, con buscador) y PDF (para imprimir o enviar). Se generan en este equipo con lo que tienes cargado." />
-      <div className="app-dl">{area.id === 'yield' ? <YieldCard /> : area.id === 'wip' ? <WipCard /> : <PalletsCard />}</div>
+      <div className="app-dl-idioma" translate="no"><Segmented label="Idioma del HTML y PDF" value={idioma} onChange={setIdioma} options={[{ value: 'es', label: 'Español' }, { value: 'en', label: 'English' }]} /></div>
+      <div className="app-dl">{area.id === 'yield' ? <YieldCard en={en} /> : area.id === 'wip' ? <WipCard en={en} /> : <PalletsCard />}</div>
     </>
   );
 }
@@ -37,7 +39,7 @@ export default function Descargas() {
 /** Pallets: aquí irá el Shipping report CTO (PALLETS.md, F5). */
 const PalletsCard = () => <Card title="Pallets" empty={<>El Shipping report CTO se exportará aquí (en desarrollo). Los datos de cada DN completo están en <Link to="/pallets/etiquetas">Etiquetas</Link>.</>} />;
 
-function YieldCard() {
+function YieldCard({ en }: { en: boolean }) {
   const { records, from, to, models } = useData();
   const period = useApp((s) => s.period), setPeriod = useApp((s) => s.setPeriod);
   const [model, setModel] = useState(ALL), [pick, setPick] = useState<string>();
@@ -65,7 +67,7 @@ function YieldCard() {
       title, sub: `${sub} · ${scope}`, kpis: kpiList, stations: st, watch: toWatch(st),
       pareto: st.filter((x) => x.ff > 0).map((x) => ({ label: x.name, value: x.ff })),
       trend: periods.map((p) => ({ label: ps.find(([k]) => k === p.name)![1], fpy: p.fpy, final: p.final })),
-    }));
+    }, en));
   });
   const html = run('el HTML', async () => {
     const { reportHtml } = await import('./report.tsx');
@@ -76,7 +78,8 @@ function YieldCard() {
       const pr = mrs.filter((r) => inCur(r.date)), pf = failsOf(m);
       return { name: m, kpis: <>{v.kpiList.map((k) => <KpiTile key={k.label} {...k} />)}</>, slides: v.sl, table: v.table, ndf: <NdfReport recs={pr} marked={pf && classify(pf, pr).marked} />, input: v.t.input };
     }).filter((v) => v.input > 0).sort((a, b) => Number(b.name === model) - Number(a.name === model));
-    download(`${file}.html`, new Blob([reportHtml({ title, sub, views })], { type: 'text/html' }));
+    const h = reportHtml({ title, sub, views });
+    download(`${file}.html`, new Blob([en ? conIngles(h) : h], { type: 'text/html' }));
   });
 
   return (
@@ -88,7 +91,7 @@ function YieldCard() {
   );
 }
 
-function WipCard() {
+function WipCard({ en }: { en: boolean }) {
   const { read, records, mine } = useWip(true);
   const [model, setModel] = useState(''), [mo, setMo] = useState('');
   const { busy, fail, run } = useJob();
@@ -104,11 +107,12 @@ function WipCard() {
 
   const html = run('el HTML', async () => {
     const { wipHtml } = await import('../areas/wip/wipReport.tsx');
-    download(`${name}.html`, new Blob([wipHtml({ title, sub, ps, st, criticas: crit, os, nota })], { type: 'text/html' }));
+    const h = wipHtml({ title, sub, ps, st, criticas: crit, os, nota });
+    download(`${name}.html`, new Blob([en ? conIngles(h) : h], { type: 'text/html' }));
   });
   const pdf = run('el PDF', async () => {
     const { wipPdf } = await import('./pdf.tsx');
-    download(`${name}.pdf`, await wipPdf({ title, sub, kpis: kpisOf(ps).map((k) => ({ label: k.label, value: k.ps.length })), stations: st, criticas: crit, ordenes: os, nota }));
+    download(`${name}.pdf`, await wipPdf({ title, sub, kpis: kpisOf(ps).map((k) => ({ label: k.label, value: k.ps.length })), stations: st, criticas: crit, ordenes: os, nota }, en));
   });
 
   return (

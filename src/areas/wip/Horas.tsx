@@ -11,7 +11,8 @@ import { avance, desfasados, filtrar, flujoDe, lugarDe, porHora, turno, ventanaH
 import { PageHead } from '../../pages/Layout.tsx';
 import { porTurno, useDatos, type P } from './Dashboard.tsx';
 import Produccion from './Produccion.tsx';
-import { useT } from '../../lib/i18n.ts';
+import { conIngles, useT } from '../../lib/i18n.ts';
+import { useApp } from '../../store.ts';
 import { FILTRO0, Filtros, n, QuitarFiltros, Seriales } from './wipParts.tsx';
 
 const VENTANAS: { value: VentanaHoras; label: string }[] = [{ value: 'T1', label: 'Turno 1 · 7–15' }, { value: 'T2', label: 'Turno 2 · 15–22:30' }, { value: '8', label: '8 h' }, { value: '12', label: '12 h' }, { value: '24', label: '24 h' }];
@@ -102,8 +103,8 @@ export default function Horas({ dueno, pantalla, etapa }: { dueno?: string; pant
       return { stage, board, st: x.station, serie: x.serie.map((s) => s.v ?? null), e: m.map((y) => y?.e ?? 0), s: m.map((y) => y?.s ?? 0) }; }));
     const movsD = movsF.map((m) => ({ ...lugarDe(pasos, m.modelo, m.hacia), desde: m.desde, hacia: m.hacia, hora: m.hora, n: m.n }));
     const quienEs = duenos.find((x) => x.value === d.dueno)?.label.split(' · ')[0], titulo = `Hora por hora · ${VENTANAS.find((x) => x.value === v)!.label} · ${d.corte.slice(0, 10)}${quienEs ? ` · ${quienEs}` : ''}`;
-    download(`hora-por-hora-${d.corte.slice(0, 10)}-${v}.html`, new Blob([hxhHtml({ titulo, sub: `Último corte ${d.corte} · ${d.archivo}${filtrado.activos ? ` · con ${filtrado.activos} filtros de la página` : ''}`,
-      cols, conCorte: [...new Set(cortes.map((c) => c.corte.slice(0, 13)))], hasta: d.corte.slice(0, 13), filas, movs: movsD })], { type: 'text/html' }));
+    download(`hora-por-hora-${d.corte.slice(0, 10)}-${v}.html`, new Blob([(useApp.getState().idioma === 'en' ? conIngles : String)(hxhHtml({ titulo, sub: `Último corte ${d.corte} · ${d.archivo}${filtrado.activos ? ` · con ${filtrado.activos} filtros de la página` : ''}`,
+      cols, conCorte: [...new Set(cortes.map((c) => c.corte.slice(0, 13)))], hasta: d.corte.slice(0, 13), filas, movs: movsD }))], { type: 'text/html' }));
   };
   const alternar = (t: string) => setCerrados((c) => { const x = new Set(c); if (!x.delete(t)) x.add(t); return x; });
   const limpiar = () => { setF(FILTRO0); setWin(undefined); setVer('avance'); setCerrados(new Set()); setVerDesf(false); };

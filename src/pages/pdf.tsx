@@ -1,6 +1,8 @@
 // Reporte PDF (react-pdf). Se carga solo al pulsar «Descargar PDF» (import dinámico): react-pdf pesa ~1.5 MB.
 // Colores = tokens del tema claro; letras Helvetica/Courier (incluidas en el PDF, sin descargar fuentes).
-import { Document, Font, G, Line, Page, pdf, Polyline, Rect, StyleSheet, Svg, Text, View } from '@react-pdf/renderer';
+import { Document, Font, G, Line, Page, pdf, Polyline, Rect, StyleSheet, Svg, Text as PdfText, View } from '@react-pdf/renderer';
+import { Children } from 'react';
+import { aIngles } from '../lib/i18n.ts';
 import { ACTION, diagnose, META_FPY, pctText, type Totals } from '../lib/tcqs.ts';
 import type { byLabel, Estado, Marked, ndfStations } from '../lib/fails.ts';
 import { code128 } from '../lib/code128.ts';
@@ -35,6 +37,10 @@ const s = StyleSheet.create({
 });
 const COLS = [140, 50, 50, 45, 45, 45, 40, 108]; // estación, entradas, 1ra falla, FPY, final, retest, NDF, diagnóstico
 const num = { textAlign: 'right' as const, fontFamily: 'Courier', paddingRight: 6 };
+
+let ingles = false; // idioma del PDF que se está generando (lo fija cada export)
+/** Text de react-pdf que, con el PDF en inglés, pasa cada texto por el diccionario de la app. */
+const Text = ({ children, ...p }: React.ComponentProps<typeof PdfText> & { children?: React.ReactNode }) => <PdfText {...p}>{ingles ? Children.map(children, (c) => (typeof c === 'string' ? aIngles(c) : c)) : children}</PdfText>;
 
 export interface Kpi { label: string; value: string; unit?: string; delta?: number; deltaUnit: string; good: boolean }
 export type Station = Totals & { name: string };
@@ -268,7 +274,7 @@ function Report({ title, sub, kpis, stations, watch, pareto, trend, ndf }: PdfDa
   );
 }
 
-export const reportPdf = (d: PdfData) => pdf(<Report {...d} />).toBlob();
+export const reportPdf = (d: PdfData, en = false) => { ingles = en; return pdf(<Report {...d} />).toBlob(); };
 
 // ── Reporte WIP ──
 const SEM = { ok: '#1f8a4c', warn: '#e07b00', bad: '#d0342c' }; // tokens sem-* del tema claro
@@ -333,7 +339,7 @@ function WipReport({ title, sub, kpis, stations, criticas, ordenes, nota }: WipP
   );
 }
 
-export const wipPdf = (d: WipPdfData) => pdf(<WipReport {...d} />).toBlob();
+export const wipPdf = (d: WipPdfData, en = false) => { ingles = en; return pdf(<WipReport {...d} />).toBlob(); };
 
 // ── Etiqueta de tarima 4×6 in (288 × 432 pt), negro sobre blanco: misma jerarquía que PalletLabel ──
 const L = StyleSheet.create({
@@ -382,4 +388,4 @@ function LabelPage({ d, qr }: { d: PalletLabelData; qr: string }) {
 const code128Safe = (t: string) => { try { return code128(t); } catch { return []; } };
 /** Una página por etiqueta. */
 export const labelsPdf = (labels: { d: PalletLabelData; qr: string }[]) =>
-  pdf(<Document title={`Etiquetas ${labels.map((l) => l.d.pallet).join(', ')}`} author="Yield Control">{labels.map((l) => <LabelPage key={l.d.pallet} {...l} />)}</Document>).toBlob();
+  (ingles = false, pdf(<Document title={`Etiquetas ${labels.map((l) => l.d.pallet).join(', ')}`} author="Yield Control">{labels.map((l) => <LabelPage key={l.d.pallet} {...l} />)}</Document>).toBlob());

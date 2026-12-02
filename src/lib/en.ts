@@ -453,6 +453,7 @@ export const MAS: Record<string, string> = {
   'Mes': 'Month',
   '{} en Windows': '{} on Windows', '{} en Linux': '{} on Linux', '{} en Android': '{} on Android', '{} en macOS': '{} on macOS', '{} en iOS': '{} on iOS',
   'Sem {#}': 'Wk {}', 'hace {}': '{} ago', '{#} a {#} h': '{} to {} h', '{} a {}': '{} to {}',
+  'urgente > 100 h': 'urgent > 100 h', 'Urgentes (> 100 h)': 'Urgent (> 100 h)', 'Urgentes (> 100 h) y bloqueadas': 'Urgent (> 100 h) and blocked', 'Idioma del HTML y PDF': 'HTML and PDF language',
   'Sesión · {}': 'Session · {}', 'Esta sesión · {}': 'This session · {}',
   'estación': 'station', 'estaciones': 'stations', 'turno': 'shift', 'semana': 'week', 'ahora': 'now', 'a': 'to', 'y': 'and', 'o': 'or', 'de': 'of', 'modelo': 'model', 'orden': 'order', 'etapa': 'stage', 'board': 'board',
   'piezas en la ruta': 'units on the route', 'estaciones con piezas': 'stations with units', 'piezas ahora': 'units now', 'piezas · corte': 'units · snapshot', '{} · {} · {#} piezas': '{} · {} · {} units',
