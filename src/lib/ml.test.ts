@@ -39,4 +39,5 @@ test('calidad: cada ejemplo contra los demás; el mal confirmado sale dudoso', (
   const r = evaluar(ej);
   assert.equal(r.aciertos, 5);
   assert.equal(r.filas[5].pred, 'WIP'); // confirmado como FALLAS, pero se parece a los WIP
+  assert.equal(evaluar([...ej, { tipo: 'BOM', rasgos: ['h:part'] }]).sinComparar.length, 1); // el único BOM no sale dudoso
 });

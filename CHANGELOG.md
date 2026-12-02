@@ -12,6 +12,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 
 ### Pantallas
 - **Base de datos → Calidad del ML** (administradores): ejemplos por tipo, % de aciertos (cada ejemplo probado contra los demás, solo con lo aprendido), matriz de confusión y los ejemplos dudosos (o todos) con botón para borrarlos; se olvidan al instante.
+- Revisión: el único ejemplo de un tipo queda «sin comparar» (no sale dudoso); la sección solo se muestra a administradores; borrar ya no vuelve a bajar todos los ejemplos; se avisa cuando la lista pasa de 200.
 
 ### Cálculo
 - `ml.ts`: el modelo se entrena una vez y cada ejemplo se descuenta para probarlo (`evaluar`), sin volver a entrenar; con prueba.

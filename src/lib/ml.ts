@@ -94,11 +94,12 @@ function puntua(m: Modelo, total: number, rs: string[], fuera?: Ejemplo): Partia
  * las columnas completas). Un ejemplo que el resto no reconoce como su tipo es «dudoso»: o es raro o lo confirmaron mal. */
 export function evaluar<E extends Ejemplo>(ejemplos: E[]) {
   const m = entrenar(ejemplos);
-  const filas = ejemplos.map((e) => {
+  // el único ejemplo de su tipo no se puede probar (sin él, el tipo no existe): no cuenta ni como acierto ni como dudoso
+  const filas = ejemplos.filter((e) => m.get(e.tipo)!.n > 1).map((e) => {
     const [t, p] = Object.entries(puntua(m, ejemplos.length, e.rasgos, e)).sort((a, b) => b[1]! - a[1]!)[0] ?? ['desconocido', 0];
     return { ...e, pred: (p! >= MIN ? t : 'desconocido') as Tipo | 'desconocido', pct: p! };
   });
-  return { filas, aciertos: filas.filter((f) => f.pred === f.tipo).length };
+  return { filas, aciertos: filas.filter((f) => f.pred === f.tipo).length, sinComparar: ejemplos.filter((e) => m.get(e.tipo)!.n < 2) };
 }
 
 export interface Lectura { hoja: string; fila: number; headers: string[]; filas: Cell[][]; rasgos: string[] }

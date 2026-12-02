@@ -18,7 +18,7 @@ type Row = HistoryItem & { carga: Carga };
 
 /** Estado y limpieza de la base de datos y de los archivos guardados en este equipo. Borrar: solo super administrador. */
 export default function Base() {
-  const principal = useApp((s) => s.cuenta.principal), files = useApp((s) => s.files), modelos = useApp((s) => s.modelos);
+  const admin = useApp((s) => s.admin), principal = useApp((s) => s.cuenta.principal), files = useApp((s) => s.files), modelos = useApp((s) => s.modelos);
   const [busy, setBusy] = useState(false);
   const [st, setSt] = useState<EstadoBase>();
   const [cargas, setCargas] = useState<Carga[]>([]);
@@ -114,7 +114,7 @@ export default function Base() {
         }}
       />
       <Mantenimiento onCambio={reload} />
-      <CalidadMl />
+      {admin && <CalidadMl />}
       <section className="yc-card yc-pad app-sec">
         <h2 className="app-h3">En este equipo</h2>
         <p className="app-muted">{local.length ? local.map((f) => `${f!.name} (${f!.rows.length.toLocaleString('es-MX')} filas)`).join(' · ') : 'No hay archivos guardados.'} Se borran solos al salir.</p>

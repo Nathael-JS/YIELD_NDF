@@ -11,9 +11,9 @@ export default function CalidadMl() {
   const recargar = () => loadEjemplosMl().then(setEjemplos, (e) => setMsg(e.message));
   useEffect(() => { recargar(); }, []);
   const ev = useMemo(() => evaluar(ejemplos), [ejemplos]), cols = [...LISTA, 'desconocido'] as const;
-  const lista = ev.filas.filter((f) => ver === 'todos' || f.pred !== f.tipo).slice(0, 200);
+  const todas = ver === 'todos' ? [...ev.filas, ...ev.sinComparar.map((e) => ({ ...e, pred: e.tipo, pct: 1 }))] : ev.filas.filter((f) => f.pred !== f.tipo), lista = todas.slice(0, 200);
   const borrar = (e: EjemploMl) => confirm(`¿Borrar el ejemplo ${e.id} (${e.tipo})? Se olvida al instante.`)
-    && borrarEjemploMl(e.id).then(() => { setMsg(`Ejemplo ${e.id} borrado.`); recargar(); }, (x) => setMsg(x.message));
+    && borrarEjemploMl(e.id).then(() => { setMsg(`Ejemplo ${e.id} borrado.`); setEjemplos((xs) => xs.filter((x) => x.id !== e.id)); }, (x) => setMsg(x.message));
   return (
     <section className="yc-card yc-pad app-sec" aria-labelledby="ml-cal">
       <h2 id="ml-cal" className="app-h3">Calidad del ML <Badge tone="info">Experimental</Badge></h2>
@@ -21,18 +21,20 @@ export default function CalidadMl() {
       {msg && <p role="status" className="app-muted">{msg}</p>}
       <div className="yc-grid-kpi">
         <KpiTile label="Ejemplos" value={ejemplos.length.toLocaleString('es-MX')} />
-        <KpiTile label="Aciertos" value={ejemplos.length ? Math.round((ev.aciertos / ejemplos.length) * 100) : 0} unit="%" />
-        <KpiTile label="Dudosos" value={(ejemplos.length - ev.aciertos).toLocaleString('es-MX')} />
+        <KpiTile label="Aciertos" value={ev.filas.length ? Math.round((ev.aciertos / ev.filas.length) * 100) : 0} unit="%" />
+        <KpiTile label="Dudosos" value={(ev.filas.length - ev.aciertos).toLocaleString('es-MX')} />
       </div>
       <div className="yc-table-wrap"><table className="yc-table">
         <caption className="app-muted">Matriz de confusión: renglón = tipo confirmado, columna = lo que dijo el modelo</caption>
         <thead><tr><th>Confirmado</th><th className="num">Ejemplos</th>{cols.map((c) => <th key={c} className="num">{c === 'desconocido' ? 'Desconocido' : c}</th>)}</tr></thead>
         <tbody>{LISTA.map((t) => {
           const fs = ev.filas.filter((f) => f.tipo === t);
-          return <tr key={t}><td>{TIPOS[t].nombre}</td><td className="num">{fs.length}</td>{cols.map((c) => <td key={c} className="num">{fs.filter((f) => f.pred === c).length || ''}</td>)}</tr>;
+          return <tr key={t}><td>{TIPOS[t].nombre}</td><td className="num">{fs.length + ev.sinComparar.filter((e) => e.tipo === t).length}</td>{cols.map((c) => <td key={c} className="num">{fs.filter((f) => f.pred === c).length || ''}</td>)}</tr>;
         })}</tbody>
       </table></div>
-      <Select label="Mostrar" value={ver} onChange={setVer} options={[{ value: 'dudosos', label: 'Dudosos' }, { value: 'todos', label: 'Todos (últimos 200)' }]} />
+      {!!ev.sinComparar.length && <p className="app-muted">Sin comparar (único ejemplo de su tipo): {ev.sinComparar.map((e) => e.tipo).join(', ')}.</p>}
+      {todas.length > 200 && <p className="app-muted">Se muestran 200 de {todas.length.toLocaleString('es-MX')}.</p>}
+      <Select label="Mostrar" value={ver} onChange={setVer} options={[{ value: 'dudosos', label: 'Dudosos' }, { value: 'todos', label: 'Todos' }]} />
       {lista.length ? (
         <div className="yc-table-wrap"><table className="yc-table">
           <thead><tr><th className="num">#</th><th>Confirmado</th><th>El modelo dice</th><th>Quién</th><th>Cuándo</th><th>Rasgos</th><th /></tr></thead>

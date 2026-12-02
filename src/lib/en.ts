@@ -556,7 +556,6 @@ export const MAS: Record<string, string> = {
   'Yield → Carga de datos (NDF)': 'Yield → Data upload (NDF)',
   'Base de datos → Modelos': 'Database → Models',
   'Calidad del ML': 'ML quality',
-  'Experimental': 'Experimental',
   'Cada ejemplo se prueba contra los demás, solo con lo aprendido (sin las reglas). Un «dudoso» es uno que el resto no reconoce como su tipo: es raro o lo confirmaron mal.': 'Each example is tested against the others, using only what was learned (no rules). A “doubtful” one is an example the rest do not recognize as its type: it is unusual or was confirmed wrong.',
   'Ejemplos': 'Examples',
   'Aciertos': 'Correct',
@@ -573,5 +572,6 @@ export const MAS: Record<string, string> = {
   'Todavía no hay ejemplos.': 'No examples yet.',
   '¿Borrar el ejemplo {#} ({})? Se olvida al instante.': 'Delete example {1} ({2})? It is forgotten right away.',
   'Ejemplo {#} borrado.': 'Example {1} deleted.',
-
+  'Sin comparar (único ejemplo de su tipo): {}.': 'Not compared (only example of its type): {}.',
+  'Se muestran 200 de {}.': 'Showing 200 of {}.',
 };
