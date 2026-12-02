@@ -15,8 +15,9 @@ const puntos = (q: number) => Math.min(6, Math.ceil(q / 5)); // un punto ≈ 5 p
 
 const Num = ({ v }: { v: number }) => <>{n(useCuenta(v, 500))}</>;
 
-export default function Reproducir({ grupos, cols, mov, onPaso }: { grupos: { titulo: string; filas: FilaRepro[] }[]; cols: string[]; mov: (k: string, hora: string) => Mov; onPaso?: (i: number) => void }) {
-  const [paso, setPaso] = useState(0), [play, setPlay] = useState(false), [vel, setVel] = useState('1');
+/** `auto`: reproduce solo y vuelve a empezar al llegar al final (pantallas de piso). */
+export default function Reproducir({ grupos, cols, mov, onPaso, auto }: { grupos: { titulo: string; filas: FilaRepro[] }[]; cols: string[]; mov: (k: string, hora: string) => Mov; onPaso?: (i: number) => void; auto?: boolean }) {
+  const [paso, setPaso] = useState(0), [play, setPlay] = useState(!!auto), [vel, setVel] = useState('1');
   const datos = grupos.map((g) => ({ ...g, filas: g.filas.map((x) => ({ ...x, r: reproducir(x.serie, cols.map((c) => mov(x.k, c))) })) }));
   const filas = datos.flatMap((g) => g.filas), tope = Math.max(1, ...filas.flatMap((x) => x.r.map((y) => y.v ?? 0)));
   // empieza en la primera hora con datos
@@ -25,7 +26,7 @@ export default function Reproducir({ grupos, cols, mov, onPaso }: { grupos: { ti
   const i = Math.max(paso, primera), c = cols[i], hora = `${c.slice(11, 13)}:00`;
   useEffect(() => {
     if (!play) return;
-    if (i >= ultima) { setPlay(false); return; }
+    if (i >= ultima) { if (auto) { const t = setTimeout(() => setPaso(0), 4000); return () => clearTimeout(t); } setPlay(false); return; }
     const t = setTimeout(() => setPaso(i + 1), PASO / Number(vel));
     return () => clearTimeout(t);
   }, [play, i, vel, ultima]);

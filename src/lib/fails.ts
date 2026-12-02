@@ -29,7 +29,8 @@ export function readFails(f: ParsedFile) {
   if (missing.length) return { fails, missing, bad };
   f.rows.forEach((r, i) => {
     const x: Fail = { date: day(r[at.IN_STATION_TIME]), model: text(r[at.MODEL_NAME]), mo: text(r[at.MO_NUMBER]), group: text(r[at.GROUP_NAME]),
-      tester: text(r[at.STATION_NAME]), serial: text(r[at.SERIAL_NUMBER]), code: text(r[at.ERROR_CODE]), desc: text(r[at.ERROR_DESC]) };
+    // algunos testers traen «\n» literal en el código de error: se muestra como « · »
+      tester: text(r[at.STATION_NAME]), serial: text(r[at.SERIAL_NUMBER]), code: text(r[at.ERROR_CODE]).replace(/\\n|\r?\n/g, ' · '), desc: text(r[at.ERROR_DESC]) };
     if (!x.date || !x.serial || !x.group) bad.push(i + 2); else fails.push(x);
   });
   return { fails, missing, bad };

@@ -11,6 +11,7 @@ import { avance, desfasados, filtrar, flujoDe, lugarDe, porHora, turno, ventanaH
 import { PageHead } from '../../pages/Layout.tsx';
 import { porTurno, useDatos, type P } from './Dashboard.tsx';
 import Produccion from './Produccion.tsx';
+import { useT } from '../../lib/i18n.ts';
 import { FILTRO0, Filtros, n, QuitarFiltros, Seriales } from './wipParts.tsx';
 
 const VENTANAS: { value: VentanaHoras; label: string }[] = [{ value: 'T1', label: 'Turno 1 · 7–15' }, { value: 'T2', label: 'Turno 2 · 15–22:30' }, { value: '8', label: '8 h' }, { value: '12', label: '12 h' }, { value: '24', label: '24 h' }];
@@ -21,9 +22,11 @@ const signo = (d: number) => (d > 0 ? `+${n(d)}` : d < 0 ? `−${n(-d)}` : '0');
 const Cuenta = ({ n: x, f }: { n: number; f: (v: number) => string }) => <>{f(useCuenta(x))}</>;
 const Cambio = ({ d }: { d?: number }) => (d ? <small className={`app-hh-d ${d > 0 ? 'is-up' : 'is-down'}`}>{signo(d)}</small> : null);
 
-export default function Horas() {
-  const [quien, setQuien] = useState<string>(), [sel, setSel] = useState(0), { d, pasos, fallo, cortes, duenos } = useDatos(sel, quien), [paso, setPaso] = useState<number>(); // un día o turno anterior: `sel`
-  const [f, setF] = useState<Filtro>(FILTRO0), [win, setWin] = useState<VentanaHoras>(), [ver, setVer] = useState<'avance' | 'reproducir' | 'llegadas'>('avance');
+/** `dueno` y `pantalla` (pantallas de piso): de quién es el HxH y si arranca reproduciendo en bucle. */
+export default function Horas({ dueno, pantalla }: { dueno?: string; pantalla?: boolean } = {}) {
+  const t = useT();
+  const [quien, setQuien] = useState<string | undefined>(dueno), [sel, setSel] = useState(0), { d, pasos, fallo, cortes, duenos } = useDatos(sel, quien), [paso, setPaso] = useState<number>(); // un día o turno anterior: `sel`
+  const [f, setF] = useState<Filtro>(FILTRO0), [win, setWin] = useState<VentanaHoras>(), [ver, setVer] = useState<'avance' | 'reproducir' | 'llegadas'>(pantalla ? 'reproducir' : 'avance');
   const [cerrados, setCerrados] = useState<Set<string>>(new Set()), [abrir, setAbrir] = useState<{ titulo: string; ps: NonNullable<typeof d>['piezas'] }>();
   const [res, setRes] = useState<Map<number, WipResumen>>(new Map()), [movs, setMovs] = useState<WipMov[]>([]);
   const v = win ?? (d && turno(d.corte) === 'T2' ? 'T2' : 'T1'); // de entrada, el turno del último corte
@@ -111,15 +114,15 @@ export default function Horas() {
       <PageHead title="Hora por hora · WIP" sub="Por etapa, board y estación: cómo avanzan las piezas de un corte a otro en cada hora del turno." />
       <section className="yc-card app-db-head app-hh-head" aria-label="Corte">
         <div>
-          <span className="app-item-k">{sel ? 'Corte elegido' : 'Último corte'}</span>
+          <span className="app-item-k">{t(sel ? 'Corte elegido' : 'Último corte')}</span>
           <strong className="app-mono">{d.corte}</strong>
           <span className="app-muted">{d.archivo}</span>
-          {duenos.length > 1 && <Select label="HxH de" value={d.dueno ?? ''} onChange={(x) => { setQuien(x); setSel(0); setWin(undefined); }} options={duenos} />}
+          {duenos.length > 1 && <Select label={t('HxH de')} value={d.dueno ?? ''} onChange={(x) => { setQuien(x); setSel(0); setWin(undefined); }} options={duenos} />}
           <Button onClick={() => descargar()}>Descargar HTML{duenos.length > 1 ? ` de ${duenos.find((x) => x.value === d.dueno)?.label.split(' (')[0] ?? ''}` : ''}</Button>
-          {porTurno(cortes).length > 1 && <Select label="Ver fecha y turno" value={String(sel)} onChange={(x) => { setSel(Number(x)); setWin(undefined); }} options={[{ value: '0', label: 'Último corte' }, ...porTurno(cortes)]} />}
+          {porTurno(cortes).length > 1 && <Select label={t('Ver fecha y turno')} value={String(sel)} onChange={(x) => { setSel(Number(x)); setWin(undefined); }} options={[{ value: '0', label: 'Último corte' }, ...porTurno(cortes)]} />}
         </div>
         <div className="app-hh-avance" role="status">
-          <span className="app-item-k">Avance en la ventana</span>
+          <span className="app-item-k">{t('Avance en la ventana')}</span>
           {a.cambio === undefined ? <span className="app-muted">Se necesitan dos cortes en estas horas</span>
             : <strong className={`app-mono app-hh-d ${a.cambio > 0 ? 'is-up' : a.cambio < 0 ? 'is-down' : ''}`}><Cuenta n={a.cambio} f={signo} /> piezas</strong>}
           {a.cambio !== undefined && <span className="app-muted">de {n(a.total.find((x) => x.v !== undefined)!.v!)} a {n(a.total.filter((x) => x.v !== undefined).at(-1)!.v!)} en proceso</span>}
@@ -128,8 +131,8 @@ export default function Horas() {
       </section>
       <section className="yc-card app-wip-filters" aria-label="Filtros">
         <div className="app-hh-ctrl">
-          <Segmented label="Horas" value={v} onChange={setWin} options={VENTANAS} />
-          <Segmented label="Ver" value={ver} onChange={setVer} options={VER} />
+          <Segmented label={t('Horas')} value={v} onChange={setWin} options={VENTANAS} />
+          <Segmented label={t('Ver')} value={ver} onChange={setVer} options={VER.map((o) => ({ ...o, label: t(o.label) }))} />
         </div>
         <Filtros f={f} set={setF} opciones={filtrado.opciones} conFlujo={pasos.length > 0} />
         <QuitarFiltros n={activos} onClick={limpiar} />
@@ -150,7 +153,7 @@ export default function Horas() {
         ventana={{ cols, nombre: VENTANAS.find((x) => x.value === v)!.label }} />}
       <section className="yc-card yc-pad app-hh-sec">
         {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : ver === 'reproducir' ? (
-          <Ampliable label="la reproducción"><Suspense fallback={<p className="app-muted">Cargando…</p>}><Reproducir grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} /></Suspense></Ampliable>
+          <Ampliable label="la reproducción"><Suspense fallback={<p className="app-muted">Cargando…</p>}><Reproducir grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} auto={pantalla} /></Suspense></Ampliable>
         ) : (
         <Ampliable label="la tabla de estaciones">
         <div className="yc-table-wrap">

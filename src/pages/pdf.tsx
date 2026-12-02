@@ -194,9 +194,13 @@ function NdfPages({ stations, codes, units, input, date }: NonNullable<PdfData['
   );
 }
 
+/** Pie de cada página: quién lo genera, la leyenda de versión demo y la página. */
 const Foot = ({ date }: { date: string }) => (
   <View style={s.foot} fixed>
-    <Text>{`Yield Control · generado el ${date} · fórmulas de la guía YieldRateSFC y RetestRate`}</Text>
+    <View>
+      <Text>{`Yield Control · generado el ${date} · fórmulas de la guía YieldRateSFC y RetestRate`}</Text>
+      <Text style={{ color: '#b45309', marginTop: 2 }}>VERSION DEMO DEL SISTEMA "LINE CONTROL", NO ES UN SISTEMA 100% AUTOMATICO | SIGUE SUJETO A CAMBIOS.</Text>
+    </View>
     <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
   </View>
 );

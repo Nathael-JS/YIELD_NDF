@@ -5,6 +5,7 @@ import { loadWipCorte, loadWipCortes, loadWipFlujo, type WipDetalle } from '../.
 import { modelKey, pctText } from '../../lib/tcqs.ts';
 import { CAMPOS, estadoOf, FILTRO0, nivel, readWip, urgente, type Estado, type Filtro, type ordenes, type Paso, type Pieza, type stations } from '../../lib/wip.ts';
 import { UnitIcon } from '../../components/flow.tsx';
+import { useT } from '../../lib/i18n.ts';
 import { useApp, useData } from '../../store.ts';
 import { Ventana } from '../../pages/Layout.tsx';
 
@@ -181,10 +182,11 @@ const ETIQUETA: Record<keyof Filtro, [string, string]> = { stage: ['Etapa', 'Tod
 /** Etapa (Process Stage), board, modelo, orden y estación, cada uno con varios valores y su buscador. Al cambiar uno, los que siguen vuelven a «Todos».
  * Sin estructura de flujo no se muestran etapa ni board. */
 export function Filtros({ f, set, opciones, conFlujo }: { f: Filtro; set: (f: Filtro) => void; opciones: Record<keyof Filtro, string[]>; conFlujo: boolean }) {
+  const t = useT();
   return (
     <>
       {CAMPOS.filter((k) => conFlujo || (k !== 'stage' && k !== 'board')).map((k) => (
-        <MultiSelect key={k} label={ETIQUETA[k][0]} todos={ETIQUETA[k][1]} value={f[k]} options={opciones[k]}
+        <MultiSelect key={k} label={t(ETIQUETA[k][0])} todos={t(ETIQUETA[k][1])} value={f[k]} options={opciones[k]}
           onChange={(v) => set({ ...f, [k]: v, ...Object.fromEntries(CAMPOS.slice(CAMPOS.indexOf(k) + 1).map((c) => [c, []])) })} />
       ))}
     </>
@@ -198,5 +200,5 @@ export function Apartado({ v, set, ps }: { v: Lista; set: (v: Lista) => void; ps
   const k = ps.filter(aparte).length;
   return <Segmented label="Lista" value={v} onChange={set} options={[{ value: 'linea', label: `En línea (${n(ps.length - k)})` }, { value: 'aparte', label: `Reparación y hold (${n(k)})` }]} />;
 }
-export const QuitarFiltros =({ n: k, onClick }: { n: number; onClick: () => void }) => (k > 0 ? <Button variant="quiet" className="app-wip-clear" onClick={onClick}>Quitar filtros ({k})</Button> : null);
+export function QuitarFiltros({ n: k, onClick }: { n: number; onClick: () => void }) { const t = useT(); return k > 0 ? <Button variant="quiet" className="app-wip-clear" onClick={onClick}>{t('Quitar filtros')} ({k})</Button> : null; }
 export { FILTRO0 };

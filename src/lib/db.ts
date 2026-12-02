@@ -154,3 +154,20 @@ export const cargarRespaldoGeneral = async (f: File) => {
   return call<{ filas: Record<string, number> }>('/api/base', { method: 'POST', headers: { 'content-type': 'application/json', ...(gz ? { 'content-encoding': 'gzip' } : {}) }, body: await f.arrayBuffer() }).finally(loadWipCortes.olvidar);
 };
 export const borrarTodo = () => post<{ filas: Record<string, number> }>('/api/base', { accion: 'borrarTodo' }).finally(loadWipCortes.olvidar);
+/** Limpieza por tabla (solo tablas de datos) y compactar la base: devuelve el tamaño antes y después. */
+export const vaciarTablas = (tablas: string[]) => post<{ tablas: string[]; antes: number }>('/api/base', { accion: 'vaciarTablas', tablas }).finally(loadWipCortes.olvidar);
+export const compactar = () => post<{ antes: number; despues: number }>('/api/base', { accion: 'compactar' });
+/** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */
+export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['yield_resumen', 'Resumen de Yield'],
+  ['yield_cargas', 'Historial de cargas de Yield'], ['yield_modelos', 'Modelos del proyecto'], ['yield_comentarios', 'Comentarios de gráficas'], ['pallet_items', 'Items de Pallets'],
+  ['pallet_cargas', 'Listados de Pallets'], ['pallet_tarimas', 'Tarimas'], ['comentarios', 'Caja de comentarios (con adjuntos)'], ['comentario_archivos', 'Adjuntos de comentarios'], ['avisos', 'Avisos']];
+
+// ── Sesiones activas y pantallas remotas (0.67) ──
+export interface SesionActiva { sid: string; usuario: string; nombre: string; ip: string | null; agente: string | null; creada: string; ultimo: string; actual: boolean }
+export const loadSesiones = () => call<{ sesiones: SesionActiva[] }>('/api/sesiones').then((b) => b.sesiones);
+export const sesionAccion = (a: { accion: 'cerrar'; sid: string } | { accion: 'cerrarOtras' }) => post('/api/sesiones', a);
+export type VistaPantalla = 'dashboard' | 'horas' | 'reproducir' | 'graficos' | 'comparativas';
+export interface Pantalla { nombre: string; vista: VistaPantalla; dueno: string | null; mensaje: string; por?: string; actualizada: string; visto?: string | null; en_linea?: boolean }
+export const loadPantallas = () => call<{ pantallas: Pantalla[] }>('/api/pantallas').then((b) => b.pantallas);
+export const loadPantalla = (nombre: string) => call<Pantalla>(`/api/pantallas?nombre=${encodeURIComponent(nombre)}`);
+export const pantallaAccion = (a: { nombre: string; vista: VistaPantalla; dueno?: string; mensaje: string } | { accion: 'quitar'; nombre: string }) => post('/api/pantallas', a);

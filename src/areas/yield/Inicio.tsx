@@ -43,7 +43,7 @@ export default function Inicio() {
           <Select label="Modelo" value={model} onChange={setModel} options={[{ value: '', label: 'Todos los modelos' }, ...[...new Set(all.map((r) => r.model))].sort()]} />
           <Button variant="primary" onClick={() => go('/yield/estaciones')}>Ver yield por estación</Button>
           <Button onClick={() => go('/yield/carga')}>Cargar otro TCQS</Button>
-          {!models && <Badge tone="warn">Sin filtro de proyecto</Badge>}
+          {!models && <span className="app-centrar"><Badge tone="warn">Sin filtro de proyecto</Badge></span>}
         </div>
       </section>
 

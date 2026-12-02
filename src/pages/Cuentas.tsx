@@ -4,6 +4,7 @@ import { cuentaAccion, loadCuentas, type AccionCuenta, type Cuenta } from '../li
 import { shortDate, useApp } from '../store.ts';
 import { PageHead } from './Layout.tsx';
 import Accesos from './Accesos.tsx';
+import Sesiones from './Sesiones.tsx';
 
 /** Contraseña temporal al azar (14 caracteres sin los que se confunden: 0/O, 1/l/I). */
 const temporal = () => [...crypto.getRandomValues(new Uint8Array(14))].map((b) => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 56]).join('');
@@ -75,6 +76,7 @@ export default function Cuentas() {
           </table>
         </div>
       )}
+      <Sesiones />
       <Accesos />
     </>
   );

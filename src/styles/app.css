@@ -636,3 +636,28 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 /* Producción por hora al reproducir: la hora en curso resaltada */
 .app-pr li.is-ahora .app-pr-col { outline: 2px solid var(--brand); outline-offset: 2px; }
 .app-pr li.is-ahora .app-pr-h { color: var(--brand); font-weight: 600; }
+
+/* Pantallas de piso (en pruebas): sin menús, letra más grande para leer de lejos */
+.app-pantalla { min-height: 100dvh; background: var(--surface-100); display: grid; grid-template-rows: auto auto auto 1fr; gap: var(--space-2); padding: var(--space-3) var(--space-5, 20px); font-size: 17px; }
+.app-pantalla-top { display: flex; align-items: center; gap: var(--space-4); }
+.app-pantalla-hora { margin-left: auto; font-size: 22px; font-weight: 600; }
+.app-pantalla-msg { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--brand-tint); color: var(--brand); font-size: 20px; font-weight: 600; text-align: center; }
+.app-pantalla .app-main { max-width: none; padding: 0; }
+.app-pnt-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.app-pnt { display: grid; gap: var(--space-3); }
+.app-pnt header { align-items: center; }
+
+/* selector de idioma (ES/EN) en la barra superior */
+.app-lang { min-width: 36px; height: 30px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: none; color: var(--ink-muted); font: 600 12px var(--font-mono); cursor: pointer; }
+.app-lang:hover { color: var(--ink); border-color: var(--ink-muted); } .app-lang:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* Producción por hora · bloques: la columna se llena con bloques que caen y se apilan (tipo tetris); el color, el del estado de la hora */
+.app-pr-col { display: flex; flex-direction: column-reverse; gap: 2px; padding: 2px; overflow: hidden; }
+.app-pr-col .app-pr-b { position: static; flex: 0 0 calc((100% - 4px - (var(--bloques) - 1) * 2px) / var(--bloques)); border-radius: 2px; background: var(--pr-normal); }
+.app-pr li.is-alza .app-pr-b { background: var(--pr-alza); } .app-pr li.is-baja .app-pr-b { background: var(--pr-baja); }
+.app-pr li.is-est .app-pr-b { background: repeating-linear-gradient(135deg, var(--warn-fg) 0 4px, color-mix(in srgb, var(--warn-fg) 45%, transparent) 4px 8px); }
+@media (prefers-reduced-motion: no-preference) {
+  .app-pr-col .app-pr-b { animation: app-pr-cae .55s cubic-bezier(.3, .9, .3, 1.15) both; }
+}
+@keyframes app-pr-cae { from { opacity: 0; transform: translateY(-180px); } 60% { opacity: 1; } }
+.app-centrar { align-self: center; display: inline-flex; }
