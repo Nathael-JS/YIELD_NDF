@@ -21,6 +21,9 @@ export interface LoadedFile extends ParsedFile { name: string; loadedAt: string;
 interface State {
   user: string | null;
   period: Period;
+  /** Idioma de la interfaz (src/lib/i18n.ts). */
+  idioma: 'es' | 'en';
+  setIdioma: (i: 'es' | 'en') => void;
   /** Una por inicio de sesión: agrupa las cargas del historial en Neon. */
   session: string;
   /** Última carga ya guardada en Neon (archivo + hora), para no guardarla dos veces. */
@@ -38,7 +41,7 @@ interface State {
   /** Solo deciden qué se muestra; los permisos los revisa el servidor en cada llamada. */
   admin: boolean;
   cuenta: Pick<Sesion, 'principal' | 'mfa' | 'debeCambiar' | 'mfaPendiente'> & { usuario?: string };
-  logout: () => void;
+  logout: (avisar?: boolean) => void;
   setPeriod: (p: Period) => void;
   setFile: (t: FileType, f: LoadedFile) => void;
   setError: (t: FileType, msg: string) => void;
@@ -56,7 +59,8 @@ export const useApp = create<State>()(
   persist(
     (set) => ({
       user: null,
-      period: 'semana',
+      period: 'semana', idioma: 'es',
+      setIdioma: (idioma) => { set({ idioma }); document.documentElement.lang = idioma; },
       session: '',
       savedKey: '',
       db: null,
@@ -70,7 +74,7 @@ export const useApp = create<State>()(
       login: (s) => { set({ user: s.nombre, session: s.sesion, admin: s.admin, cuenta: s, db: null }); useApp.getState().reloadModelos().catch(() => {}); },
       // al salir se borran también los archivos guardados: el equipo puede ser compartido
       // lo que no se pudo subir a la base sale antes que el logout (la petición ya lleva la cookie de la sesión)
-      logout: () => { const pend = usePallets.getState().pend; if (pend.length) usePallets.getState().push(pend).catch(() => {}); apiLogout().catch(() => {}); dropAll().catch(() => {}); usePallets.getState().clear(); set({ user: null, admin: false, cuenta: NADA, files: {}, errors: {}, savedKey: '', modelos: null, modelosListos: false }); },
+      logout: (avisar = true) => { if (avisar) canal?.postMessage('salir'); const pend = usePallets.getState().pend; if (pend.length) usePallets.getState().push(pend).catch(() => {}); apiLogout().catch(() => {}); dropAll().catch(() => {}); usePallets.getState().clear(); set({ user: null, admin: false, cuenta: NADA, files: {}, errors: {}, savedKey: '', modelos: null, modelosListos: false }); },
       setPeriod: (period) => set({ period }),
       setFile: (t, f) => { saveFile(t, f).catch(() => {}); set((s) => ({
         db: null, // el aviso «Guardado en el historial» era del archivo anterior
@@ -82,12 +86,15 @@ export const useApp = create<State>()(
       removeFile: (t) => { dropFile(t).catch(() => {}); set((s) => ({ files: { ...s.files, [t]: undefined }, errors: { ...s.errors, [t]: undefined }, savedKey: '', db: null })); },
       setError: (t, msg) => { dropFile(t).catch(() => {}); set((s) => ({ errors: { ...s.errors, [t]: msg }, files: { ...s.files, [t]: undefined } })); },
     }),
-    { name: 'yield-control', partialize: ({ user, admin, cuenta, period, session, savedKey }) => ({ user, admin, cuenta, period, session, savedKey }) },
+    { name: 'yield-control', partialize: ({ user, admin, cuenta, period, session, savedKey, idioma }) => ({ user, admin, cuenta, period, session, savedKey, idioma }) },
   ),
 );
 
 // La sesión de verdad la tiene el servidor: si venció (o la cookie no está), se vuelve al login.
 setOnExpired(() => { if (useApp.getState().user) useApp.getState().logout(); });
+// cerrar sesión en una pestaña la cierra en las demás del mismo navegador (comparten la cookie, que el servidor ya borró)
+const canal = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('yc-sesion') : null;
+if (canal) canal.onmessage = (e) => { if (e.data === 'salir' && useApp.getState().user) useApp.getState().logout(false); };
 if (useApp.getState().user) apiMe().then((s) => useApp.getState().login(s)).catch(() => {});
 
 // Recupera los archivos guardados al abrir la app (sin pisar uno que se haya cargado mientras tanto).

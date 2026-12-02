@@ -4,6 +4,7 @@ import { apiMe, changePassword, mfaConfirm, mfaStart } from '../lib/db.ts';
 import { useApp } from '../store.ts';
 import { PageHead } from './Layout.tsx';
 import Accesos from './Accesos.tsx';
+import Sesiones from './Sesiones.tsx';
 // el QR se carga solo al configurar el MFA: la librería no pesa en el resto de la app
 const Qr = lazy(() => import('../components/label.tsx').then((m) => ({ default: m.Qr })));
 
@@ -71,7 +72,7 @@ export default function Seguridad() {
           </div>
         )}
       </section>
-      {!cuenta.debeCambiar && !cuenta.mfaPendiente && <Accesos />}
+      {!cuenta.debeCambiar && !cuenta.mfaPendiente && <><Sesiones /><Accesos /></>}
     </>
   );
 }

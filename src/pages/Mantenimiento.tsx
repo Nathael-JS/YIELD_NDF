@@ -1,7 +1,7 @@
 // Base de datos (administrador): recordatorio de carga del WIP y vaciado completo con aviso previo a todos.
 import { useEffect, useState } from 'react';
 import { Badge, Button } from '../components/ui.tsx';
-import { avisoAccion, borrarTodo, cargarRespaldoGeneral, loadAvisos, respaldoGeneral, vaciar, type Aviso, type Recordatorio } from '../lib/db.ts';
+import { avisoAccion, borrarTodo, cargarRespaldoGeneral, compactar, loadAvisos, loadBase, respaldoGeneral, TABLAS_DATOS, vaciar, vaciarTablas, type Aviso, type EstadoBase, type Recordatorio } from '../lib/db.ts';
 import { download } from '../lib/download.ts';
 import { useApp } from '../store.ts';
 
@@ -18,6 +18,14 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
   };
   const vaciados = avisos.filter((a) => a.tipo === 'vaciado'), [ocupado, setOcupado] = useState<string>();
   const trabajo = (que: string, f: () => Promise<string>) => { setOcupado(que); setMsg(undefined); f().then((ok) => { setMsg(['ok', ok]); recargar(); onCambio(); }, (e) => setMsg(['bad', e.message])).finally(() => setOcupado(undefined)); };
+  const [base, setBase] = useState<EstadoBase>(), [elegidas, setElegidas] = useState<string[]>([]);
+  useEffect(() => { if (principal) loadBase().then(setBase, () => {}); }, [principal, ocupado]);
+  const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1)} MB`, tabla = (t: string) => base?.tablas.find((x) => x.tabla === t);
+  // antes de vaciar, el respaldo general se descarga solo: lo borrado se puede volver a cargar
+  const limpiar = () => { if (elegidas.length && confirm(`¿Vaciar ${elegidas.length} tabla(s)? Primero se descarga el respaldo general; después se borran sus filas.`)) trabajo('limpiar', async () => {
+    const r = await respaldoGeneral(); download(r.nombre, r.blob); await vaciarTablas(elegidas); setElegidas([]);
+    return `Vaciadas: ${elegidas.map((t) => TABLAS_DATOS.find((x) => x[0] === t)?.[1] ?? t).join(', ')}. Respaldo descargado (${r.nombre}). Compacta la base para liberar el espacio.`; }); };
+  const compactarBase = () => trabajo('compactar', async () => { const r = await compactar(); return `Base compactada: de ${mb(r.antes)} a ${mb(r.despues)} (${mb(Math.max(0, r.antes - r.despues))} liberados).`; });
   const cuenta = (filas: Record<string, number>) => Object.values(filas).reduce((t, x) => t + x, 0).toLocaleString('es-MX');
   const descargarTodo = () => trabajo('descargar', async () => { const r = await respaldoGeneral(); download(r.nombre, r.blob); return `Respaldo general descargado (${r.nombre}, ${Math.ceil(r.blob.size / 1024)} kB). Guárdalo fuera del sistema.`; });
   const cargar = (f: File) => { if (confirm(`¿Cargar «${f.name}»? Reemplaza TODOS los datos actuales (WIP, HxH, Yield, Pallets, rutas, comentarios…) por los del respaldo. Las cuentas se quedan.`)) trabajo('cargar', async () => `Respaldo cargado: ${cuenta((await cargarRespaldoGeneral(f)).filas)} filas.`); };
@@ -57,6 +65,25 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
             <Button variant="primary" disabled={!!ocupado} onClick={descargarTodo}>{ocupado === 'descargar' ? 'Preparando…' : 'Descargar respaldo general'}</Button>
             <label className={`yc-btn yc-btn-secondary${ocupado ? ' is-disabled' : ''}`}>{ocupado === 'cargar' ? 'Cargando…' : 'Cargar respaldo general'}<input type="file" accept=".gz,.json" hidden disabled={!!ocupado} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) cargar(f); }} /></label>
             <Button disabled={!!ocupado} onClick={borrar}>{ocupado === 'borrar' ? 'Borrando…' : 'Borrar todos los datos'}</Button>
+          </div>
+        </section>
+      )}
+      {principal && base && (
+        <section className="yc-card yc-pad app-sec" aria-labelledby="lt-t">
+          <h2 id="lt-t" className="app-h3">Limpieza por tabla</h2>
+          <p className="app-muted">Elige qué vaciar: antes se descarga el respaldo general. Borrar solo marca el espacio como libre; «Compactar» lo devuelve de verdad (tarda unos segundos y bloquea cada tabla mientras la reescribe). Base: <b className="app-mono">{mb(base.bytes)}</b>.</p>
+          <div className="yc-table-wrap">
+            <table className="yc-table">
+              <thead><tr><th /><th>Tabla</th><th className="num">Filas</th><th className="num">Tamaño</th></tr></thead>
+              <tbody>{TABLAS_DATOS.map(([t, nombre]) => (
+                <tr key={t}><td><input type="checkbox" aria-label={`Vaciar ${nombre}`} checked={elegidas.includes(t)} onChange={(e) => setElegidas(e.target.checked ? [...elegidas, t] : elegidas.filter((x) => x !== t))} /></td>
+                  <td>{nombre} <span className="app-muted app-mono">{t}</span></td><td className="num">{(tabla(t)?.filas ?? 0).toLocaleString('es-MX')}</td><td className="num">{mb(tabla(t)?.bytes ?? 0)}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <div className="yc-row">
+            <Button variant="primary" disabled={!!ocupado || !elegidas.length} onClick={limpiar}>{ocupado === 'limpiar' ? 'Vaciando…' : `Vaciar seleccionadas (${elegidas.length})`}</Button>
+            <Button disabled={!!ocupado} onClick={compactarBase}>{ocupado === 'compactar' ? 'Compactando…' : 'Compactar la base'}</Button>
           </div>
         </section>
       )}

@@ -5,21 +5,23 @@ import { saveSummary } from '../lib/db.ts';
 import { congruence, daily, modelKey } from '../lib/tcqs.ts';
 import { Button } from '../components/ui.tsx';
 import { useApp, useData } from '../store.ts';
+import { useT } from '../lib/i18n.ts';
 import Seguridad from './Seguridad.tsx';
 
 const Campana = lazy(() => import('./Campana.tsx'));
 
-const ADMIN: Item[] = [{ label: 'Cuentas', to: '/cuentas', icon: I.cuentas }, { label: 'Base de datos', to: '/base', icon: I.base }];
+const ADMIN: Item[] = [{ label: 'Cuentas', to: '/cuentas', icon: I.cuentas }, { label: 'Base de datos', to: '/base', icon: I.base }, { label: 'Pantallas', to: '/pantallas', icon: 'M3 5h18v11H3zM8 20h8M12 16v4' }];
 export const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden><path d={d} /></svg>;
 
 /** Riel lateral: íconos siempre a la vista; al pasar el mouse o con el foco se desliza y muestra los nombres encima del contenido. */
 function Rail({ side, label, items, done }: { side: 'left' | 'right'; label: string; items: Item[]; done?: boolean[] }) {
+  const t = useT();
   return (
     <nav className={`app-rail is-${side}`} aria-label={label}>
       {items.map((it, i) => (
         <NavLink key={it.to} to={it.to} end className="app-rail-link">
           <span className="app-rail-ico"><Icon d={it.icon} />{done?.[i] && <i className="app-rail-done" aria-hidden>✓</i>}</span>
-          <span className="app-rail-txt">{done ? `${i + 1}. ` : ''}{it.label}{done?.[i] && <span className="yc-sr-only"> (hecho)</span>}</span>
+          <span className="app-rail-txt">{done ? `${i + 1}. ` : ''}{t(it.label)}{done?.[i] && <span className="yc-sr-only"> (hecho)</span>}</span>
         </NavLink>
       ))}
     </nav>
@@ -27,7 +29,7 @@ function Rail({ side, label, items, done }: { side: 'left' | 'right'; label: str
 }
 
 export default function Layout() {
-  const user = useApp((s) => s.user), logout = useApp((s) => s.logout), admin = useApp((s) => s.admin);
+  const user = useApp((s) => s.user), logout = useApp((s) => s.logout), admin = useApp((s) => s.admin), t = useT(), idioma = useApp((s) => s.idioma), setIdioma = useApp((s) => s.setIdioma);
   // contraseña temporal o administrador sin MFA: no se usa nada más hasta resolverlo
   const blocked = useApp((s) => s.cuenta.debeCambiar || s.cuenta.mfaPendiente);
   const go = useNavigate();
@@ -35,22 +37,24 @@ export default function Layout() {
   const area = areaOf(useLocation().pathname); // fuera de un área (inicio, cuentas…) no hay rieles
   const cargado = !!area?.files.some((f) => files[f]);
   useAutoSave(records);
+  useEffect(() => { document.documentElement.lang = idioma; }, [idioma]);
   if (!user) return <Navigate to="/login" replace />;
   return (
     <>
       <header className="app-top">
         <Link to="/" className="yc-nav-mark">Yield Control</Link>
-        <Link to="/" className={`app-area-btn${area ? '' : ' is-home'}`} title="Cambiar de área"><Icon d={I.areas} /><span>{area ? area.name : 'Áreas'}</span></Link>
+        <Link to="/" className={`app-area-btn${area ? '' : ' is-home'}`} title={t('Cambiar de área')}><Icon d={I.areas} /><span>{area ? area.name : t('Áreas')}</span></Link>
         {admin && <nav className="app-top-links" aria-label="Administración">
-          {ADMIN.map((it) => <NavLink key={it.to} to={it.to} className="app-top-link"><Icon d={it.icon} />{it.label}</NavLink>)}
+          {ADMIN.map((it) => <NavLink key={it.to} to={it.to} className="app-top-link"><Icon d={it.icon} />{t(it.label)}</NavLink>)}
         </nav>}
-        <NavLink to="/comentarios" className="app-top-link app-top-com" title="Comentarios: feedback, recomendaciones y fallos"><Icon d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5" /><span>Comentarios</span></NavLink>
+        <NavLink to="/comentarios" className="app-top-link app-top-com" title={t('Comentarios')}><Icon d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5" /><span>{t('Comentarios')}</span></NavLink>
+        <button type="button" className="app-lang" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')} aria-label={idioma === 'en' ? 'Cambiar a español' : 'Switch to English'} title={idioma === 'en' ? 'Español' : 'English'}>{idioma === 'en' ? 'ES' : 'EN'}</button>
         <Suspense fallback={null}><Campana /></Suspense>
-        <button type="button" className="app-user" title="Seguridad de tu cuenta" onClick={() => go('/seguridad')}>
+        <button type="button" className="app-user" title={t('Seguridad de tu cuenta')} onClick={() => go('/seguridad')}>
           <span className="app-avatar" aria-hidden>{user.split(/[\s.@]+/).filter((w) => w.length > 2).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>
           <span className="app-user-name">{user}</span>
         </button>
-        <Button variant="quiet" onClick={logout}>Salir</Button>
+        <Button variant="quiet" onClick={() => logout()}>{t('Salir')}</Button>
       </header>
       {/* izquierda: el flujo del área (✓ = paso hecho); derecha: sus consultas */}
       {area && <Rail key={area.id} side="left" label={`Flujo de ${area.name}`} items={area.flow} done={[cargado, area.id === 'yield' ? records.length > 0 : cargado, false]} />}
@@ -62,9 +66,10 @@ export default function Layout() {
 
 /** Encabezado de página: título, subtítulo y controles a la derecha. */
 export function PageHead({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
+  const t = useT();
   return (
     <header className="app-head">
-      <div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>
+      <div><h1>{t(title)}</h1>{sub && <p>{t(sub)}</p>}</div>
       {children && <div className="yc-row">{children}</div>}
     </header>
   );

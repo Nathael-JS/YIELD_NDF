@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ampliable, Badge, Button, KpiTile, Select } from '../../components/ui.tsx';
 import Produccion from './Produccion.tsx';
+import { useT } from '../../lib/i18n.ts';
 import { FlowMap, RouteMap, UnitIcon } from '../../components/flow.tsx';
 import { loadWipCorte, loadWipCortes, loadWipFlujo, loadWipRutas, type WipCorte, type WipDetalle, type WipResumen, type WipRuta } from '../../lib/db.ts';
 import { mapaDe } from '../../lib/ruta.ts';
@@ -62,8 +63,9 @@ export function useDatos(sel = 0, dueno?: string) {
   return { d, pasos, fallo, rutas, cortes, antiguo, duenos };
 }
 
-export default function Dashboard() {
-  const [quien, setQuien] = useState<string>(), [sel, setSel] = useState(0), datos = useDatos(sel, quien), { pasos, fallo, rutas, antiguo, cortes, duenos } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useState<Filtro>(FILTRO0), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useState<Lista>('linea');
+export default function Dashboard({ dueno }: { dueno?: string } = {}) {
+  const tr = useT();
+  const [quien, setQuien] = useState<string | undefined>(dueno), [sel, setSel] = useState(0), datos = useDatos(sel, quien), { pasos, fallo, rutas, antiguo, cortes, duenos } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useState<Filtro>(FILTRO0), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useState<Lista>('linea');
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   // terminadas con los mismos filtros, salvo la estación (todas están en STOCKIN)
   const fin = useMemo(() => filtrar(d?.fin ?? [], pasos, { ...f, station: [] }).ps, [d, pasos, f]);
@@ -91,20 +93,20 @@ export default function Dashboard() {
   return (
     <>
       <PageHead title="Dashboard · WIP" sub="Cuánto hay en proceso, desde hace cuánto y dónde está. Toca un ícono para ver sus seriales.">
-        <Link className="yc-btn yc-btn-secondary" to="/wip/piezas">Ver pieza por pieza</Link>
-        <Link className="yc-btn yc-btn-secondary" to="/wip/graficos">Gráficos</Link>
-        <Link className="yc-btn yc-btn-secondary" to="/wip/carga">Cargar WIP</Link>
+        <Link className="yc-btn yc-btn-secondary" to="/wip/piezas">{tr('Ver pieza por pieza')}</Link>
+        <Link className="yc-btn yc-btn-secondary" to="/wip/graficos">{tr('Gráficos')}</Link>
+        <Link className="yc-btn yc-btn-secondary" to="/wip/carga">{tr('Cargar WIP')}</Link>
       </PageHead>
       <section className="yc-card app-db-head" aria-label="Corte">
         <div>
-          <span className="app-item-k">{sel ? 'Corte elegido' : 'Último corte'}</span>
+          <span className="app-item-k">{tr(sel ? 'Corte elegido' : 'Último corte')}</span>
           <strong className="app-mono">{d.corte}</strong>
           <span className="yc-row"><Badge tone={t === 'pendiente' ? 'neutral' : 'info'}>{TURNO[t]}</Badge><Badge tone="neutral">{semana(d.corte)[1]}</Badge>
             <Badge tone={edad > 24 ? 'warn' : 'ok'}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</Badge></span>
           <span className="app-muted">{d.archivo} · {d.fuente === 'base' ? 'guardado en la base' : 'cargado en este equipo'}</span>
         </div>
-        {duenos.length > 1 && <Select label="WIP de" value={d.dueno ?? ''} onChange={(x) => { setQuien(x); setSel(0); }} options={duenos} />}
-        {porTurno(cortes).length > 1 && <Select label="Ver fecha y turno" value={String(sel)} onChange={(v) => setSel(Number(v))} options={[{ value: '0', label: 'Último corte' }, ...porTurno(cortes)]} />}
+        {duenos.length > 1 && <Select label={tr('WIP de')} value={d.dueno ?? ''} onChange={(x) => { setQuien(x); setSel(0); }} options={duenos} />}
+        {porTurno(cortes).length > 1 && <Select label={tr('Ver fecha y turno')} value={String(sel)} onChange={(v) => setSel(Number(v))} options={[{ value: '0', label: 'Último corte' }, ...porTurno(cortes)]} />}
       </section>
       {d.fuente === 'base' && <Produccion key={d.corte} corte={d.corte} dueno={d.dueno} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} />}
       <section className="yc-card app-wip-filters" aria-label="Filtros">
@@ -120,17 +122,17 @@ export default function Dashboard() {
       )}
 
       <div className="yc-grid-kpi">
-        <KpiTile label="En proceso" value={n(ps.length)} onClick={ps.length ? () => setVer({ titulo: 'En proceso', ps }) : undefined} delta={antes !== undefined ? ps.length - antes : undefined} deltaLabel={d.antes && `vs. el corte ${d.antes.corte}`} good={false} />
-        <KpiTile label="Bloqueadas" value={n(bloq.length)} onClick={bloq.length ? () => setVer({ titulo: 'Bloqueadas', ps: bloq }) : undefined} />
-        <KpiTile label="Urgentes (> 100 h)" value={n(urg.length)} onClick={urg.length ? () => setVer({ titulo: 'Urgentes · más de 100 h', ps: urg }) : undefined} />
-        <KpiTile label="Tiempo promedio" value={dur(prom)} />
+        <KpiTile label={tr('En proceso')} value={n(ps.length)} onClick={ps.length ? () => setVer({ titulo: 'En proceso', ps }) : undefined} delta={antes !== undefined ? ps.length - antes : undefined} deltaLabel={d.antes && `vs. el corte ${d.antes.corte}`} good={false} />
+        <KpiTile label={tr('Bloqueadas')} value={n(bloq.length)} onClick={bloq.length ? () => setVer({ titulo: 'Bloqueadas', ps: bloq }) : undefined} />
+        <KpiTile label={tr('Urgentes (> 100 h)')} value={n(urg.length)} onClick={urg.length ? () => setVer({ titulo: 'Urgentes · más de 100 h', ps: urg }) : undefined} />
+        <KpiTile label={tr('Tiempo promedio')} value={dur(prom)} />
         {/* los cortes de antes de 0.53 no traen las terminadas: solo el número, sin filtro */}
         {d.fin.length || !d.terminadas ? <KpiTile label="Terminadas en el corte" value={n(fin.length)} onClick={fin.length ? () => setVer({ titulo: 'Terminadas en el corte (STOCKIN)', ps: fin }) : undefined} />
           : <KpiTile label="Terminadas en el corte" value={n(d.terminadas)} />}
       </div>
 
       <section className="yc-card yc-pad app-db-sem" aria-labelledby="sem-t">
-        <h2 id="sem-t" className="app-h3">Desde hace cuánto están en su estación</h2>
+        <h2 id="sem-t" className="app-h3">{tr('Desde hace cuánto están en su estación')}</h2>
         {/* misma escala de color que los íconos (semáforo), no la de las gráficas */}
         <div className="app-db-bar" role="img" aria-label={SEM.map(([k, label]) => `${label}: ${ps.filter((p) => grupo(p.hours) === k).length}`).join(', ')}>
           {SEM.map(([k]) => <span key={k} className={`is-${k}`} style={{ flexGrow: ps.filter((p) => grupo(p.hours) === k).length }} />)}
@@ -148,7 +150,7 @@ export default function Dashboard() {
       </section>
 
       <section className="yc-card yc-pad app-db-flow" aria-labelledby="flow-t">
-        <h2 id="flow-t" className="app-h3">Dónde están</h2>
+        <h2 id="flow-t" className="app-h3">{tr('Dónde están')}</h2>
         {mapas.map(({ r, mapa }) => (
           <div key={r.model} className="app-db-route">
             <h3 className="app-h3">Ruta {r.model} <span className="app-muted">· {n(mapa.nodes.reduce((t, x) => t + x.n + (x.rep?.n ?? 0), 0))} piezas en la ruta</span></h3>

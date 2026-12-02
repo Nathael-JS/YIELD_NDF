@@ -8,6 +8,23 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.67.0] — 2026-12-02
+
+### Agregado
+- **Limpieza por tabla** (Base de datos, super administrador): se eligen las tablas de datos a vaciar (antes se descarga solo el respaldo general) y **Compactar la base** devuelve de verdad el espacio de lo borrado, con el tamaño antes y después.
+- **Sesiones activas:** en Seguridad cada quien ve sus sesiones (navegador, IP, última actividad) y las cierra; en Cuentas el administrador ve las de todos y las cierra a distancia. Cerrar sesión en una pestaña cierra las demás del mismo navegador al instante.
+- **Pantallas de piso (en pruebas):** una TV abre `/pantalla/<nombre>` con una cuenta. En «Pantallas» (menú de administración), el administrador elige qué muestra (Dashboard, Hora por hora, reproducir en bucle, Gráficos o Comparativas), de qué usuario y un mensaje. La pantalla cambia en menos de 15 s y recarga sus datos cada 5 min.
+- **Inglés (ES/EN):** botón en la barra superior, que se recuerda en el equipo. Traduce la barra, los menús, los títulos de página, las áreas, los avisos, el Dashboard, Hora por hora, Producción por hora y los filtros; lo demás sigue en español y se irá traduciendo con el mismo diccionario (`src/lib/i18n.ts`).
+- **Producción por hora con bloques:** las columnas se llenan con bloques que caen y se apilan (tipo tetris), del color del estado de la hora; al reproducir caen solo los de la hora nueva. Con «reducir movimiento», sin animación.
+
+### Cambiado
+- **El Excel se lee fuera de la página** (Web Worker): con un WIP de 16 MB, la página ya no se congela (antes ~3 s; ahora bloqueos de menos de 0.1 s).
+- **HTML y PDF:** llevan la leyenda de versión demo (en el PDF, en el pie de cada página), y el HTML se imprime limpio: fondo blanco, sin botones ni filtros, y sin cortar tarjetas ni filas.
+- **Yield y NDF:**
+  - el recordatorio de carga del WIP solo aparece dentro del área WIP;
+  - los códigos de error con «\n» se ven como « · »;
+  - «Sin filtro de proyecto» queda alineado con los botones.
+
 ## [0.66.0] — 2026-12-01
 
 ### Agregado

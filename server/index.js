@@ -116,6 +116,13 @@ create table if not exists sesiones (sid text primary key, uid int not null refe
 create index if not exists sesiones_uid on sesiones (uid);
 create table if not exists intentos (ip text not null, t timestamptz not null default now());
 create index if not exists intentos_ip on intentos (ip, t);
+-- 0.67: de dónde y cuándo se usa cada sesión (sesiones activas: cada quien cierra las suyas; el administrador, cualquiera)
+alter table sesiones add column if not exists ip text;
+alter table sesiones add column if not exists agente text;
+alter table sesiones add column if not exists ultimo timestamptz not null default now();
+-- 0.67: pantallas de piso controladas a distancia (en pruebas): qué vista muestra cada una y un mensaje
+create table if not exists pantallas (nombre text primary key, vista text not null default 'dashboard', dueno text, mensaje text not null default '',
+  por text not null default '', actualizada timestamptz not null default now(), visto timestamptz);
 -- 0.66: HxH por día (para ver y comparar días y semanas): por dueño y hora, cuántas piezas avanzaron, terminaron y se movieron,
 -- y las piezas en proceso del último corte de esa hora. Se suma con cada corte nuevo; el vaciado no la toca
 create table if not exists wip_hxh_dias (dueno text not null, hora text not null, avance int not null default 0, terminadas int not null default 0,
@@ -192,6 +199,8 @@ async function current(req) {
   const { rows: [u] } = await db.query(`select u.usuario, u.activo, u.admin, u.debe_cambiar, u.mfa from usuarios u join sesiones x on x.uid = u.id
     where u.id = $1 and x.sid = $2 and x.vence > now()`, [s.uid, s.sid]);
   if (!u?.activo) return null;
+  // última actividad, como mucho una escritura por minuto por sesión (no se espera: no frena la petición)
+  db.query(`update sesiones set ultimo = now() where sid = $1 and ultimo < now() - interval '1 minute'`, [s.sid]).catch(() => {});
   // mientras falte cambiar la contraseña temporal o (si administra) configurar el MFA, solo puede usar /api/seguridad
   const debeCambiar = u.debe_cambiar, mfaPendiente = u.admin && !u.mfa;
   return { ...s, usuario: u.usuario, admin: u.admin, principal: u.usuario === PRINCIPAL, mfa: !!u.mfa, debeCambiar, mfaPendiente, limitado: debeCambiar || mfaPendiente };
@@ -321,7 +330,7 @@ async function database(req, res, me) {
       db.query('select pg_database_size(current_database())::bigint as bytes'),
       // conteo exacto (n_live_tup de pg_stat se actualiza con retraso); son tablas chicas
       db.query(`select t as tabla, (xpath('/row/c/text()', query_to_xml('select count(*) as c from ' || t, false, true, '')))[1]::text::int as filas,
-        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'pallet_items', 'wip_cortes', 'wip_hxh', 'wip_flujo', 'wip_rutas', 'comentarios', 'comentario_archivos', 'avisos', 'accesos']) as t`),
+        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'pallet_items', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_flujo', 'wip_rutas', 'comentarios', 'comentario_archivos', 'avisos', 'accesos', 'ajustes', 'pallet_cargas', 'pallet_tarimas', 'sesiones', 'intentos']) as t`),
       db.query(`select to_char(min(fecha), 'YYYY-MM-DD') desde, to_char(max(fecha), 'YYYY-MM-DD') hasta, count(*)::int filas from yield_resumen`),
     ]);
     return json(res, 200, { bytes: Number(g.bytes), tablas: tablas.map((t) => ({ ...t, bytes: Number(t.bytes) })), resumen: r });
@@ -369,6 +378,21 @@ async function database(req, res, me) {
       console.log(`${b.accion} por ${me.usuario}:`, filas);
       return json(res, 200, { filas });
     } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
+  }
+  // limpieza por tabla: solo tablas de datos (la configuración se queda); cascade por los adjuntos de comentarios
+  if (b.accion === 'vaciarTablas') {
+    const tablas = Array.isArray(b.tablas) ? b.tablas.filter((t) => RESPALDO.includes(t) && !CONFIG.includes(t)) : [];
+    if (!tablas.length || tablas.length !== b.tablas.length) return json(res, 400, { error: 'Tablas inválidas' });
+    const antes = Number((await db.query('select pg_database_size(current_database()) b')).rows[0].b);
+    await db.query(`truncate ${tablas.join(', ')} restart identity cascade`);
+    console.log(`Vaciado de tablas por ${me.usuario}:`, tablas.join(', '));
+    return json(res, 200, { tablas, antes });
+  }
+  // compactar: reescribe las tablas para devolver el espacio de lo borrado (borrar solo lo marca como libre)
+  if (b.accion === 'compactar') {
+    const tam = async () => Number((await db.query('select pg_database_size(current_database()) b')).rows[0].b), antes = await tam();
+    for (const t of RESPALDO) await db.query(`vacuum (full, analyze) ${t}`); // fuera de transacción; bloquea cada tabla unos segundos
+    return json(res, 200, { antes, despues: await tam() });
   }
   // vaciado completo: deja el último corte WIP de cada usuario (y su HxH) y todo el resumen de Yield
   if (b.accion === 'vaciar') {
@@ -622,7 +646,7 @@ async function account(req, res, path) {
   }
   const sid = randomUUID(), token = sign({ uid: u.id, nombre: u.nombre, sid }, SECRET);
   await db.query(`delete from sesiones where vence < now()`);
-  await db.query(`insert into sesiones (sid, uid, vence) values ($1, $2, now() + make_interval(hours => $3))`, [sid, u.id, HOURS]);
+  await db.query(`insert into sesiones (sid, uid, vence, ip, agente) values ($1, $2, now() + make_interval(hours => $3), $4, $5)`, [sid, u.id, HOURS, ip, String(req.headers['user-agent'] ?? '').slice(0, 300)]);
   res.setHeader('set-cookie', cookie(token, HOURS * 3600));
   const s = await current({ headers: { cookie: `yc_sesion=${token}` } });
   return json(res, 200, me(s));
@@ -752,6 +776,49 @@ async function accesos(req, res, me) {
   return json(res, 200, {});
 }
 
+/** Sesiones activas: las propias (cada quien) o todas (administrador), con IP, navegador y última actividad; cerrar una la borra. */
+async function sesionesApi(req, res, me) {
+  if (req.method === 'GET') {
+    const { rows } = await db.query(`select x.sid, u.usuario, u.nombre, x.ip, x.agente, x.creada, x.ultimo, x.sid = $3 actual from sesiones x join usuarios u on u.id = x.uid
+      where x.vence > now() and ($1 or x.uid = $2) order by x.ultimo desc limit 300`, [me.admin, me.uid, me.sid]);
+    return json(res, 200, { sesiones: rows });
+  }
+  const b = await body(req);
+  if (b.accion === 'cerrar' && typeof b.sid === 'string') {
+    const r = await db.query('delete from sesiones where sid = $1 and ($2 or uid = $3)', [b.sid, me.admin, me.uid]);
+    return r.rowCount ? json(res, 200, {}) : json(res, 404, { error: 'Esa sesión ya no está' });
+  }
+  if (b.accion === 'cerrarOtras') { await db.query('delete from sesiones where uid = $1 and sid <> $2', [me.uid, me.sid]); return json(res, 200, {}); }
+  return json(res, 400, { error: 'Acción inválida' });
+}
+
+const VISTAS_PANTALLA = ['dashboard', 'horas', 'reproducir', 'graficos', 'comparativas'];
+/** Pantallas de piso (en pruebas): la pantalla abre /pantalla/<nombre> con una cuenta y pregunta cada 15 s qué mostrar (y avisa que
+ * sigue viva); el administrador elige la vista, de qué usuario y un mensaje. */
+async function pantallas(req, res, me, url) {
+  if (req.method === 'GET') {
+    const nombre = url.searchParams.get('nombre')?.toLowerCase();
+    if (nombre !== undefined && !/^[a-z0-9-]{1,60}$/.test(nombre)) return json(res, 400, { error: 'Nombre de pantalla inválido' });
+    if (nombre) {
+      await db.query(`insert into pantallas (nombre, visto) values ($1, now()) on conflict (nombre) do update set visto = now()`, [nombre.slice(0, 60)]);
+      const { rows: [p] } = await db.query('select nombre, vista, dueno, mensaje, actualizada from pantallas where nombre = $1', [nombre.slice(0, 60)]);
+      return json(res, 200, p);
+    }
+    if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
+    const { rows } = await db.query('select nombre, vista, dueno, mensaje, por, actualizada, visto, visto > now() - interval \'1 minute\' en_linea from pantallas order by nombre');
+    return json(res, 200, { pantallas: rows });
+  }
+  if (!me.admin) return json(res, 403, { error: 'Solo un administrador controla las pantallas' });
+  const b = await body(req), nombre = typeof b.nombre === 'string' ? b.nombre.trim().toLowerCase() : '';
+  if (!/^[a-z0-9-]{1,60}$/.test(nombre)) return json(res, 400, { error: 'Nombre de pantalla: letras, números y guiones (máx. 60)' });
+  if (b.accion === 'quitar') { await db.query('delete from pantallas where nombre = $1', [nombre]); return json(res, 200, {}); }
+  if (!VISTAS_PANTALLA.includes(b.vista)) return json(res, 400, { error: 'Vista inválida' });
+  await db.query(`insert into pantallas (nombre, vista, dueno, mensaje, por, actualizada) values ($1, $2, $3, $4, $5, now())
+    on conflict (nombre) do update set vista = excluded.vista, dueno = excluded.dueno, mensaje = excluded.mensaje, por = excluded.por, actualizada = now()`,
+    [nombre, b.vista, typeof b.dueno === 'string' && b.dueno ? b.dueno.slice(0, 80) : null, typeof b.mensaje === 'string' ? b.mensaje.trim().slice(0, 300) : '', me.nombre]);
+  return json(res, 200, {});
+}
+
 const RECORDATORIO = { activo: true, minutos: 60 };
 /** Campana y recordatorio: avisos abiertos que la cuenta no ha vaciado, el ajuste del recordatorio y su último WIP cargado.
  * Administrador: programa y cierra avisos y cambia el recordatorio. */
@@ -848,6 +915,8 @@ async function api(req, res) {
   if (url.pathname === '/api/respaldos') return backups(req, res, s, url);
   if (url.pathname === '/api/accesos') return accesos(req, res, s);
   if (url.pathname === '/api/avisos') return avisos(req, res, s);
+  if (url.pathname === '/api/sesiones') return sesionesApi(req, res, s);
+  if (url.pathname === '/api/pantallas') return pantallas(req, res, s, url);
   if (url.pathname === '/api/feedback') return feedback(req, res, s, url);
   if (url.pathname.startsWith('/api/pallets/')) return pallets(req, res, s, url);
   if (url.pathname.startsWith('/api/wip/')) return wip(req, res, s, url);

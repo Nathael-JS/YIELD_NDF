@@ -1,4 +1,4 @@
-import { lazy, StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import '@fontsource/ibm-plex-sans/400.css';
@@ -35,6 +35,8 @@ const Historial = lazy(() => import('./areas/yield/Historial.tsx'));
 const Graficos = lazy(() => import('./areas/yield/Graficos.tsx'));
 const Cuentas = lazy(() => import('./pages/Cuentas.tsx'));
 const Comentarios = lazy(() => import('./pages/Comentarios.tsx'));
+const Pantallas = lazy(() => import('./pages/Pantallas.tsx'));
+const Pantalla = lazy(() => import('./pages/Pantalla.tsx'));
 const Comparativas = lazy(() => import('./areas/yield/Comparativas.tsx'));
 const Carga = lazy(() => import('./pages/Carga.tsx'));
 const Base = lazy(() => import('./pages/Base.tsx'));
@@ -44,6 +46,7 @@ const viejas: [string, string][] = [['/carga', '/yield/carga'], ['/validacion', 
 
 const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
+  { path: '/pantalla/:nombre', element: <Suspense fallback={null}><Pantalla /></Suspense> },
   {
     element: <Layout />,
     children: [
@@ -77,6 +80,7 @@ const router = createBrowserRouter([
       { path: '/base', element: <Base /> },
       { path: '/seguridad', element: <Seguridad /> },
       { path: '/comentarios', element: <Comentarios /> },
+      { path: '/pantallas', element: <Pantallas /> },
       // direcciones anteriores a las áreas
       ...viejas.map(([from, to]) => ({ path: from, element: <Navigate to={to} replace /> })),
       { path: '*', element: <Navigate to="/" replace /> },

@@ -2,11 +2,12 @@
 // Junto a ella, el recordatorio de carga del WIP: un aviso temporal dentro del turno si el último WIP de la cuenta es más viejo que
 // los minutos del ajuste. El usuario no ve el cronómetro; el administrador sí (y lo cambia en Base de datos).
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { avisoAccion, loadAvisos, type Aviso, type Recordatorio as Ajuste } from '../lib/db.ts';
 import { mayor } from '../lib/novedades.ts';
 import { useApp } from '../store.ts';
 import { Icon } from './Layout.tsx';
+import { useT } from '../lib/i18n.ts';
 
 const Novedades = lazy(() => import('./Novedades.tsx'));
 const VISTO = 'yc-novedades'; // última versión que este navegador ya vio
@@ -22,8 +23,10 @@ export function tocaRecordar(ahora: number, ultimo: number, posponer: number, mi
 }
 
 function Recordatorio({ ajuste, ultimo, admin }: { ajuste?: Ajuste; ultimo: number; admin: boolean }) {
-  const [ahora, setAhora] = useState(Date.now()), [posponer, setPosponer] = useState(0);
+  const [ahora, setAhora] = useState(Date.now()), [posponer, setPosponer] = useState(0), t = useT();
   useEffect(() => { const t = setInterval(() => setAhora(Date.now()), admin ? 1000 : 30e3); return () => clearInterval(t); }, [admin]);
+  // el aviso solo dentro del área WIP (en Yield o Pallets estorbaba); el cronómetro del administrador, en todas
+  const enWip = useLocation().pathname.startsWith('/wip');
   const toca = !!ajuste?.activo && tocaRecordar(ahora, ultimo, posponer, ajuste.minutos), min = (ajuste?.minutos ?? 60) * 6e4;
   // temporal: se va solo a los 30 s y vuelve en otro ciclo
   useEffect(() => { if (!toca) return; const t = setTimeout(() => setPosponer(Date.now() + min), 30e3); return () => clearTimeout(t); }, [toca, min]);
@@ -31,13 +34,13 @@ function Recordatorio({ ajuste, ultimo, admin }: { ajuste?: Ajuste; ultimo: numb
   return (
     <>
       {admin && ajuste && <Link to="/base#recordatorio" className="app-crono" title="Próximo recordatorio de carga (solo lo ve un administrador)">{ajuste.activo ? (toca ? 'ahora' : mmss) : 'apagado'}</Link>}
-      {toca && (
+      {toca && enWip && (
         <div className="yc-card app-recordatorio" role="status">
-          <b>Recuerda cargar el WIP</b>
+          <b>{t('Recuerda cargar el WIP')}</b>
           <span className="app-muted">El último que cargaste tiene más de {ajuste!.minutos} min. Sirve el WIP total o el de una sola orden (MO).</span>
           <span className="yc-row">
-            <Link className="yc-btn yc-btn-primary" to="/wip/carga" onClick={() => setPosponer(Date.now() + min)}>Cargar ahora</Link>
-            <button type="button" className="yc-btn yc-btn-quiet" onClick={() => setPosponer(Date.now() + min)}>Más tarde</button>
+            <Link className="yc-btn yc-btn-primary" to="/wip/carga" onClick={() => setPosponer(Date.now() + min)}>{t('Cargar ahora')}</Link>
+            <button type="button" className="yc-btn yc-btn-quiet" onClick={() => setPosponer(Date.now() + min)}>{t('Más tarde')}</button>
           </span>
         </div>
       )}
