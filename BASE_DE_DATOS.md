@@ -171,6 +171,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `comentario_archivos` | Adjuntos de los comentarios (imágenes y Excel, 2 MB c/u, hasta 3): se borran con su comentario y en el vaciado a los 90 días |
 | `sesiones` | Sesiones abiertas (0.63): la cookie solo vale si su sesión sigue aquí; cerrar sesión o restablecer la contraseña la borra |
 | `intentos` | Intentos fallidos de entrar por dirección (5 en 15 min bloquean); se limpian solos al día |
+| `wip_hxh_dias` | HxH por día (0.66): por usuario y hora, piezas que avanzaron, terminaron y se movieron, y en proceso. Se suma con cada WIP; el vaciado no la borra (Comparativas y días anteriores) |
 | `pallet_cargas` | Cada SFC de embarque cargado (sin precios) |
 | `pallet_tarimas` | Tarimas, con la fecha en que se imprimió la etiqueta |
 | `pallet_items` | Un registro por DN, con sus piezas (sin precios) |
@@ -238,7 +239,7 @@ Al arrancar, la app vuelve a crear las tablas, la cuenta principal (paso 5), la 
 | La app responde | `curl -s http://localhost:3000/api/salud` | `{"servidor":true,"base":true,…}` |
 | Tablas, columnas, índice y cuentas | `DATABASE_URL=… npm run check` | todo `OK` (es **solo lectura**; sale con código 1 si algo falla) |
 | La API pide sesión | `npm run check -- --api https://<servicio>.onrender.com` | `/api/salud` abierto, lo demás 401, y los rechazos 405 y 415 |
-| Tablas creadas | `psql "$DATABASE_URL" -c "\dt"` | las 20 tablas |
+| Tablas creadas | `psql "$DATABASE_URL" -c "\dt"` | las 21 tablas |
 | Los datos se guardan | cargar un WIP, reiniciar el servidor y abrir el Dashboard | el corte sigue ahí |
 
 En Render: *Shell* del servicio → `npm run check` (ya tiene `DATABASE_URL`).
@@ -273,3 +274,10 @@ update wip_cortes set dueno = 'cuenta.correcta' where usuario = 'Nombre Repetido
 ```
 
 **Vaciado completo** (Base de datos, super administrador): borra los cortes WIP viejos (deja el último de cada dueño) y su HxH, los respaldos vencidos y los adjuntos de comentarios de más de 90 días. Antes, «Avisar a todos» deja un aviso con fecha en la campana.
+
+## Respaldo general (0.66)
+
+En **Base de datos** (super administrador):
+- **Descargar respaldo general:** un `.json.gz` con todas las tablas de datos. No lleva cuentas, sesiones, intentos ni los respaldos de 7 días.
+- **Borrar todos los datos:** libera espacio. Se quedan las cuentas, la estructura de flujo, las rutas, los ajustes y los accesos. Pide escribir BORRAR.
+- **Cargar respaldo general:** reemplaza los datos por los del archivo, en una transacción (si falla, todo queda como estaba), y los contadores `id` siguen después del más alto cargado. Tope: 80 MB descomprimido.

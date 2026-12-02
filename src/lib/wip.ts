@@ -356,6 +356,16 @@ export function produccion(movs: { desde: string; hacia: string; hora: string; n
   return { horas: por.map((p) => ({ ...p, estado: estado(p) })), prom };
 }
 
+/** Comparativas: piezas que avanzaron por hora en dos grupos de días (un día contra otro, o una semana contra otra). Con varios
+ * días, el promedio de los días que tienen datos. `horas`: «07», «08»… */
+export function comparar(dias: { hora: string; avance: number }[], a: string[], b: string[], horas: string[]) {
+  const val = (fs: string[], h: string) => {
+    const con = fs.filter((f) => dias.some((d) => d.hora.startsWith(f)));
+    return con.length ? Math.round(con.reduce((t, f) => t + dias.filter((d) => d.hora === `${f} ${h}`).reduce((s, d) => s + d.avance, 0), 0) / con.length) : 0;
+  };
+  return horas.map((h) => ({ h, a: val(a, h), b: val(b, h) }));
+}
+
 /** Reproducir: piezas de una estación en cada hora. Con corte en esa hora, el valor real; sin corte, una estimación: el valor de la
  * hora anterior más las que entraron y menos las que salieron según el HxH (`est`). Antes del primer corte y después del último no hay valor. */
 export function reproducir(serie: { v?: number }[], movs: ({ e: number; s: number } | undefined)[]) {

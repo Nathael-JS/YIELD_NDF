@@ -22,9 +22,15 @@ Versiones en [CHANGELOG.md](CHANGELOG.md); la tabla, en [BASE_DE_DATOS.md](BASE_
 - **Día o turno anterior:** «Ver fecha y turno» abre el último corte de ese turno y se puede reproducir. Solo cuenta los movimientos hasta ese corte.
 - **HTML descargable** («Descargar HTML»): un archivo, sin internet, con la tabla, el gráfico, los filtros (etapa, board, estación) y la reproducción. Lleva lo que se ve (con los filtros de la página) y la leyenda de versión demo. ~120 kB con un WIP total.
 
+## Comparativas y HxH por día (0.66)
+
+- **`wip_hxh_dias`:** por usuario y hora, las piezas que avanzaron, terminaron y se movieron, y las piezas en proceso del último corte de esa hora. Se suma con cada WIP cargado y el vaciado no la toca, así que los días anteriores siguen disponibles.
+- **Comparativas** (menú derecho de WIP): un día contra otro o una semana contra otra (promedio de sus días con datos), por turno o todo el día, con gráfica, tabla de diferencias y horas sin movimiento.
+- **Usuarios:** Hora por hora, Dashboard y Comparativas muestran por defecto tus datos (también siendo administrador) y dejan elegir otra cuenta que puedas ver; el HTML descargado lleva el HxH y el nombre del usuario elegido.
+
 ## En desarrollo
 
-- **Comparación entre días y semanas** de la producción por hora (misma hora de distintos días; promedio semanal por turno): hace falta juntar más días con un WIP cada hora. Los datos ya quedan guardados (HxH y el último corte de cada turno).
+- **Animación tipo «tetris»** al llenar las gráficas (ver la respuesta del 1 dic: bloques que caen y se apilan; sin librería nueva, con CSS y React).
 
 ## Producción por hora (0.64, Dashboard)
 

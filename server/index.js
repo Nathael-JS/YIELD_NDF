@@ -115,7 +115,16 @@ create index if not exists comentarios_usuario on comentarios (usuario, creado d
 create table if not exists sesiones (sid text primary key, uid int not null references usuarios on delete cascade, creada timestamptz not null default now(), vence timestamptz not null);
 create index if not exists sesiones_uid on sesiones (uid);
 create table if not exists intentos (ip text not null, t timestamptz not null default now());
-create index if not exists intentos_ip on intentos (ip, t)`)
+create index if not exists intentos_ip on intentos (ip, t);
+-- 0.66: HxH por día (para ver y comparar días y semanas): por dueño y hora, cuántas piezas avanzaron, terminaron y se movieron,
+-- y las piezas en proceso del último corte de esa hora. Se suma con cada corte nuevo; el vaciado no la toca
+create table if not exists wip_hxh_dias (dueno text not null, hora text not null, avance int not null default 0, terminadas int not null default 0,
+  movimientos int not null default 0, en_proceso int, corte text, primary key (dueno, hora));
+-- la primera vez se llena con el HxH que ya existe
+insert into wip_hxh_dias (dueno, hora, avance, terminadas, movimientos)
+  select dueno, h, count(*) filter (where desde <> '' and hacia <> '' and desde <> hacia), count(*) filter (where desde <> '' and desde <> hacia and hacia ~ 'STOCKIN|SHIP'), count(*)
+  from (select dueno, desde, hacia, left(coalesce(nullif(llego, ''), corte), 13) h from wip_hxh) m
+  where not exists (select 1 from wip_hxh_dias) group by 1, 2`)
   // la estructura de flujo (yield W48) y la ruta base viven en la base para todos: se siembran solo si la tabla está vacía
   .then(async () => {
     const semilla = (f) => JSON.parse(readFileSync(new URL(`./semilla/${f}`, import.meta.url), 'utf8'));
@@ -200,6 +209,20 @@ const TURNO_SQL = (t) => `left(${t}.corte, 10) || case when substr(${t}.corte, 1
 const PIEZAS = (t) => `(${t}.piezas + ${t}.terminadas)`;
 const HAY_OTRO_MAS_NUEVO = `exists (select 1 from wip_cortes y where y.dueno = x.dueno and ${TURNO_SQL('y')} = ${TURNO_SQL('x')} and (y.corte > x.corte or (y.corte = x.corte and y.id > x.id))
   and ${PIEZAS('y')} between ${PIEZAS('x')} / 2 and ${PIEZAS('x')} * 2)`;
+/** HxH por día: suma los movimientos de este corte por hora (de su llegada) y anota las piezas en proceso de la hora del corte. */
+async function sumarDias(dueno, corte, ms, piezas) {
+  const h = new Map();
+  for (const m of ms) {
+    const k = (m.llego || corte).slice(0, 13), x = h.get(k) ?? h.set(k, { a: 0, t: 0, m: 0 }).get(k);
+    x.m++; if (m.desde && m.hacia && m.desde !== m.hacia) { x.a++; if (/STOCKIN|SHIP/.test(m.hacia)) x.t++; }
+  }
+  const filas = [...h].map(([hora, x]) => ({ hora, avance: x.a, terminadas: x.t, movimientos: x.m }));
+  if (filas.length) await db.query(`insert into wip_hxh_dias (dueno, hora, avance, terminadas, movimientos) select $1, x.* from jsonb_to_recordset($2) x(hora text, avance int, terminadas int, movimientos int)
+    on conflict (dueno, hora) do update set avance = wip_hxh_dias.avance + excluded.avance, terminadas = wip_hxh_dias.terminadas + excluded.terminadas, movimientos = wip_hxh_dias.movimientos + excluded.movimientos`, [dueno, JSON.stringify(filas)]);
+  await db.query(`insert into wip_hxh_dias (dueno, hora, en_proceso, corte) values ($1, $2, $3, $4)
+    on conflict (dueno, hora) do update set en_proceso = excluded.en_proceso, corte = excluded.corte where (wip_hxh_dias.corte is null or wip_hxh_dias.corte <= excluded.corte) and (wip_hxh_dias.en_proceso is null or excluded.en_proceso >= wip_hxh_dias.en_proceso / 2)` /* un WIP de una orden no pisa al total */, [dueno, corte.slice(0, 13), piezas, corte]);
+}
+
 const VE = (i) => `($${i}::text[] is null or dueno = any($${i}))`;
 
 const me = (s) => ({ nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
@@ -275,9 +298,23 @@ async function accounts(req, res, me) {
   return json(res, 200, {});
 }
 
-/** Estado y limpieza de la base (solo administradores; borrar, solo el super administrador). */
+/** Respaldo general: las tablas de datos completas (no las cuentas, sesiones, intentos ni respaldos de 7 días), para guardarlo fuera
+ * y cargarlo después de un borrado completo. En orden de carga (las que dependen de otra van después). */
+const RESPALDO = ['yield_cargas', 'yield_resumen', 'yield_modelos', 'yield_comentarios', 'pallet_cargas', 'pallet_tarimas', 'pallet_items',
+  'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos'];
+const CONFIG = ['wip_flujo', 'wip_rutas', 'ajustes', 'accesos'];
+
+/** Estado y limpieza de la base (solo administradores; borrar, respaldo general y cargarlo: solo el super administrador). */
 async function database(req, res, me) {
   if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
+  if (req.method === 'GET' && req.url.includes('respaldo=1')) {
+    if (!me.principal) return json(res, 403, { error: 'Solo el super administrador descarga el respaldo general' });
+    const tablas = {};
+    for (const t of RESPALDO) tablas[t] = (await db.query(`select coalesce(json_agg(x), '[]') r from ${t} x`)).rows[0].r;
+    const gz = gzipSync(JSON.stringify({ tipo: 'yield-control-respaldo-general', v: 1, creado: new Date().toISOString(), por: me.usuario, tablas }));
+    res.writeHead(200, { 'content-type': 'application/gzip', 'content-disposition': `attachment; filename="respaldo-yield-control-${new Date().toISOString().slice(0, 10)}.json.gz"`, 'cache-control': 'no-store' });
+    return res.end(gz);
+  }
   if (req.method === 'GET') {
     await purge();
     const [{ rows: [g] }, { rows: tablas }, { rows: [r] }] = await Promise.all([
@@ -290,7 +327,9 @@ async function database(req, res, me) {
     return json(res, 200, { bytes: Number(g.bytes), tablas: tablas.map((t) => ({ ...t, bytes: Number(t.bytes) })), resumen: r });
   }
   if (!me.principal) return json(res, 403, { error: 'Solo el super administrador borra datos' });
-  const b = await body(req);
+  // el respaldo general llega comprimido; descomprimido puede pesar decenas de MB
+  // shortcut: todo en memoria (tope 80 MB descomprimido); si la base crece más, cargar por tabla en partes
+  const b = await body(req, 80 * 1024 * 1024);
   // borrar una carga va por /api/respaldos (con respaldo automático); un rango del resumen, también respaldado aquí
   if (b.accion === 'borrarRango' && DAY.test(b.desde) && DAY.test(b.hasta)) {
     const { rows: filas } = await db.query(`select to_char(fecha, 'YYYY-MM-DD') fecha, modelo, estacion, entradas, primer_pase, primera_falla, segundo_pase, ordenes
@@ -305,6 +344,30 @@ async function database(req, res, me) {
       const r = await c.query('delete from yield_resumen where fecha between $1 and $2', [b.desde, b.hasta]);
       await c.query('commit');
       return json(res, 200, { borradas: r.rowCount });
+    } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
+  }
+  // borrado completo: todas las tablas del respaldo general (las cuentas se quedan). Primero se descarga el respaldo
+  // cargar: el navegador manda el archivo tal cual (.json.gz): el cuerpo es el respaldo mismo
+  if (b.tipo !== undefined) b.accion = 'cargarRespaldo';
+  if (b.accion === 'borrarTodo' || b.accion === 'cargarRespaldo') {
+    const d = b.accion === 'cargarRespaldo' ? b : null;
+    if (d && (d.tipo !== 'yield-control-respaldo-general' || typeof d.tablas !== 'object' || !d.tablas)) return json(res, 400, { error: 'No es un respaldo general de Yield Control' });
+    const c = await db.connect(), filas = {};
+    try {
+      await c.query('begin');
+      // cargar = reemplazar: se borra todo y se vuelve a poner lo del archivo, en una transacción (si falla, queda como estaba)
+      // borrar deja la configuración (estructura de flujo, rutas, ajustes y accesos); cargar reemplaza todo lo del respaldo
+      await c.query(`truncate ${(d ? RESPALDO : RESPALDO.filter((t) => !CONFIG.includes(t))).join(', ')} restart identity`);
+      if (d) for (const t of RESPALDO) {
+        const xs = Array.isArray(d.tablas[t]) ? d.tablas[t] : [];
+        if (xs.length) filas[t] = (await c.query(`insert into ${t} select * from json_populate_recordset(null::${t}, $1)`, [JSON.stringify(xs)])).rowCount;
+        // los id seriales siguen después del más alto cargado
+        const { rows: [seq] } = await c.query(`select pg_get_serial_sequence($1, 'id') s from information_schema.columns where table_name = $1 and column_name = 'id'`, [t]);
+        if (seq?.s) await c.query(`select setval($1, coalesce((select max(id) from ${t}), 0) + 1, false)`, [seq.s]);
+      }
+      await c.query('commit');
+      console.log(`${b.accion} por ${me.usuario}:`, filas);
+      return json(res, 200, { filas });
     } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
   }
   // vaciado completo: deja el último corte WIP de cada usuario (y su HxH) y todo el resumen de Yield
@@ -400,6 +463,15 @@ async function wip(req, res, me, url) {
     const { rows: [f] } = await db.query('select archivo, usuario, pasos, guardado_en from wip_flujo order by id desc limit 1');
     return json(res, 200, f ?? { pasos: [] });
   }
+  if (url.pathname === '/api/wip/dias') {
+    // HxH por día de un dueño visible (Comparativas y Hora por hora de un día anterior), entre dos fechas
+    if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido' });
+    const [desde, hasta] = ['desde', 'hasta'].map((k) => url.searchParams.get(k) ?? '');
+    if (![desde, hasta].every((x) => DAY.test(x))) return json(res, 400, { error: 'Fechas inválidas (AAAA-MM-DD)' });
+    const { rows } = await db.query(`select dueno, hora, avance, terminadas, movimientos, en_proceso from wip_hxh_dias where ${VE(3)} and ($4::text is null or dueno = $4)
+      and left(hora, 10) between $1 and $2 order by dueno, hora`, [desde, hasta, await visibles(me), url.searchParams.get('dueno')]);
+    return json(res, 200, { dias: rows });
+  }
   if (url.pathname === '/api/wip/hxh') {
     // movimientos agregados por hora (de su llegada; las salidas, a la hora del corte), estación de salida y de llegada y modelo
     if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido' });
@@ -438,6 +510,7 @@ async function wip(req, res, me, url) {
     if (despues.ultimo) {
       // solo si en su turno ya hay uno más nuevo: el último de un turno pasado se queda con sus piezas (Dashboard por fecha y turno)
       await db.query(`update wip_cortes x set detalle = '[]', fin = '[]' where id = $1 and ${HAY_OTRO_MAS_NUEVO}`, [c.id]);
+      await sumarDias(me.usuario, v.corte, [], v.piezas);
       return json(res, 200, { id: c.id, repetido: false, movimientos: null, antiguo: despues.ultimo });
     }
     // solo contra cortes del mismo alcance (entre la mitad y el doble de piezas): un WIP de una orden no se compara con el total
@@ -447,6 +520,7 @@ async function wip(req, res, me, url) {
     let ms = ant ? movimientos([...ant.detalle, ...ant.fin], [...v.detalle, ...v.fin]) : [];
     if (ms.length > 0.5 * n) ms = []; // aun así casi todo «cambia»: no son comparables
     if (ms.length) await db.query(`insert into wip_hxh (corte, serial, modelo, orden, desde, hacia, llego, dueno) select $1, x.*, $3 from jsonb_to_recordset($2) x(serial text, modelo text, orden text, desde text, hacia text, llego text) on conflict do nothing`, [v.corte, JSON.stringify(ms), me.usuario]);
+    await sumarDias(me.usuario, v.corte, ms, v.piezas);
     // de los anteriores del mismo alcance, se vacían las piezas de los que no son el último de su turno
     await db.query(`update wip_cortes x set detalle = '[]', fin = '[]' where corte <= $1 and ${alcance} and ${HAY_OTRO_MAS_NUEVO}`, [v.corte, c.id, n, me.usuario]);
     return json(res, 200, { id: c.id, repetido: false, movimientos: ant ? ms.length : null });

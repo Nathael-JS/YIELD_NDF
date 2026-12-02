@@ -8,6 +8,19 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.66.0] — 2026-12-01
+
+### Agregado
+- **Comparativas de WIP** (menú derecho): producción por hora de un **día contra otro** o de una **semana contra otra** (promedio de sus días con datos), por turno y por usuario, con gráfica de barras y tabla de diferencias.
+- **Tabla `wip_hxh_dias`:** el HxH de cada día (por hora: piezas que avanzaron, terminaron y se movieron, y las piezas en proceso del último corte de la hora). Se suma con cada WIP cargado, se llena sola con el HxH que ya existía y **no se borra con el vaciado**: los días anteriores se pueden ver y comparar.
+- **HxH de otros usuarios:** «HxH de» en Hora por hora y «WIP de» en el Dashboard. Solo aparecen las cuentas que el servidor deja ver: la propia, las compartidas y, al administrador, todas.
+- **HTML de HxH por usuario:** el archivo lleva el HxH del usuario elegido y su nombre en el título.
+- **Respaldo general del sistema** (Base de datos, super administrador): descarga todos los datos en un `.json.gz` (sin cuentas), **borra todos los datos** para liberar espacio (se quedan las cuentas, la estructura de flujo, las rutas, los ajustes y los accesos) y **vuelve a cargar** el respaldo en una sola transacción. Los adjuntos de comentarios vuelven idénticos.
+
+### Cambiado
+- **Los datos del administrador van aparte:** el Dashboard y Hora por hora muestran por defecto tus propios cortes (también siendo administrador); los de otras cuentas se eligen en el selector.
+- Histórico de WIP con ícono propio (tendencia).
+
 ## [0.65.0] — 2026-12-01
 
 ### Agregado

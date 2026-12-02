@@ -27,8 +27,8 @@ export const porTurno = (cs: WipCorte[]) => {
     .map((c) => ({ value: String(c.id), label: `${c.corte.slice(8, 10)}/${c.corte.slice(5, 7)} · ${{ T1: 'Turno 1', T2: 'Turno 2', pendiente: 'Fuera de turno' }[turno(c.corte)]} · ${c.corte.slice(11, 16)}` }));
 };
 /** El último corte de la base (o el elegido: `sel` = id, el último de un turno pasado); sin base o sin cortes, el WIP cargado en este equipo. */
-export function useDatos(sel = 0) {
-  const usuario = useApp((s) => s.cuenta.usuario), file = useApp((s) => s.files.WIP), [d, setD] = useState<Datos | null>(), [pasos, setPasos] = useState<Paso[]>([]), [fallo, setFallo] = useState<string>(), [rutas, setRutas] = useState<WipRuta[]>([]), [cortes, setCortes] = useState<WipCorte[]>([]), [antiguo, setAntiguo] = useState<Datos | null>(null);
+export function useDatos(sel = 0, dueno?: string) {
+  const usuario = useApp((s) => s.cuenta.usuario), file = useApp((s) => s.files.WIP), [d, setD] = useState<Datos | null>(), [pasos, setPasos] = useState<Paso[]>([]), [fallo, setFallo] = useState<string>(), [rutas, setRutas] = useState<WipRuta[]>([]), [cortes, setCortes] = useState<WipCorte[]>([]), [antiguo, setAntiguo] = useState<Datos | null>(null), [duenos, setDuenos] = useState<{ value: string; label: string }[]>([]);
   useEffect(() => {
     const delArchivo = (aviso?: string): Datos | null => {
       if (!file) return null;
@@ -40,7 +40,10 @@ export function useDatos(sel = 0) {
     const sinBase = (e: Error) => { setFallo(e.message); setD(delArchivo(`Sin conexión con la base (${e.message}): se muestra el WIP cargado en este equipo.`)); };
     loadWipCortes().then(async (todos) => {
       // la serie es la del dueño del último corte (con acceso compartido o como administrador se ven varios: no se mezclan)
-      const cs = todos.filter((c) => c.dueno === todos[0]?.dueno), propio = todos.find((c) => c.dueno === (usuario ?? todos[0]?.dueno));
+      // la serie de un solo dueño (no se mezclan): la elegida; si no, la propia (también la del administrador); si no hay, la más reciente
+      const yo = usuario && todos.some((c) => c.dueno === usuario) ? usuario : todos[0]?.dueno, de = dueno !== undefined && todos.some((c) => c.dueno === dueno) ? dueno : yo;
+      const cs = todos.filter((c) => c.dueno === de), propio = todos.find((c) => c.dueno === (usuario ?? yo));
+      setDuenos([...new Map(todos.map((c) => [c.dueno, c.usuario])).entries()].map(([value, nombre]) => ({ value, label: value ? `${nombre} (${value})${value === usuario ? ' · tú' : ''}` : 'Sin dueño (antes de 0.61)' })));
       setCortes(cs);
       if (!cs.length) return setD(delArchivo());
       // el WIP cargado aquí es de antes del último corte guardado de esta cuenta: datos antiguos, a la vista solo si se piden
@@ -55,12 +58,12 @@ export function useDatos(sel = 0) {
         : k === 0 && delArchivo('El último corte de la base es de antes de 0.45 y no trae sus piezas.') || { fuente: 'base', dueno: c0.dueno, corte: c0.corte, archivo: c0.archivo, piezas: [], terminadas: c0.terminadas, fin: [],
           aviso: k ? 'Este corte es de antes de 0.64: solo guardó su resumen, sin piezas. Desde 0.64 se guarda el último de cada turno.' : 'El último corte de la base no trae sus piezas: vuelve a cargar el WIP.' });
     }).catch(sinBase); // también si falla leer el corte (dentro del then)
-  }, [file, usuario, sel]);
-  return { d, pasos, fallo, rutas, cortes, antiguo };
+  }, [file, usuario, sel, dueno]);
+  return { d, pasos, fallo, rutas, cortes, antiguo, duenos };
 }
 
 export default function Dashboard() {
-  const [sel, setSel] = useState(0), datos = useDatos(sel), { pasos, fallo, rutas, antiguo, cortes } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useState<Filtro>(FILTRO0), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useState<Lista>('linea');
+  const [quien, setQuien] = useState<string>(), [sel, setSel] = useState(0), datos = useDatos(sel, quien), { pasos, fallo, rutas, antiguo, cortes, duenos } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useState<Filtro>(FILTRO0), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useState<Lista>('linea');
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   // terminadas con los mismos filtros, salvo la estación (todas están en STOCKIN)
   const fin = useMemo(() => filtrar(d?.fin ?? [], pasos, { ...f, station: [] }).ps, [d, pasos, f]);
@@ -100,6 +103,7 @@ export default function Dashboard() {
             <Badge tone={edad > 24 ? 'warn' : 'ok'}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</Badge></span>
           <span className="app-muted">{d.archivo} · {d.fuente === 'base' ? 'guardado en la base' : 'cargado en este equipo'}</span>
         </div>
+        {duenos.length > 1 && <Select label="WIP de" value={d.dueno ?? ''} onChange={(x) => { setQuien(x); setSel(0); }} options={duenos} />}
         {porTurno(cortes).length > 1 && <Select label="Ver fecha y turno" value={String(sel)} onChange={(v) => setSel(Number(v))} options={[{ value: '0', label: 'Último corte' }, ...porTurno(cortes)]} />}
       </section>
       {d.fuente === 'base' && <Produccion key={d.corte} corte={d.corte} dueno={d.dueno} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} />}
