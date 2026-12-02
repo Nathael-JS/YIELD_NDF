@@ -173,7 +173,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `intentos` | Intentos fallidos de entrar por dirección (5 en 15 min bloquean); se limpian solos al día |
 | `wip_hxh_dias` | HxH por día (0.66): por usuario y hora, piezas que avanzaron, terminaron y se movieron, y en proceso. Se suma con cada WIP; el vaciado no la borra (Comparativas y días anteriores) |
 | `pantallas` | Pantallas de piso (0.67, en pruebas): qué vista muestra cada una, de qué usuario, la etapa, el mensaje, quién la creó, la huella de su enlace (0.68, nunca la llave) y cuándo se vio por última vez. Máximo 8 |
-| `ml_ejemplos` | ML (0.71, experimental): ejemplos confirmados con su tipo y **solo rasgos** (palabras de los encabezados y formas como `A9`), nunca valores; tope de 5000. `usuarios.ml` dice quién tiene acceso |
+| `ml_ejemplos` | ML (0.71, experimental): ejemplos confirmados con su tipo y **solo rasgos** (palabras de los encabezados y formas como `A9`), nunca valores; tope de 5000. `usuarios.ml` dice quién tiene acceso. Su calidad y los ejemplos dudosos se ven y se borran en Base de datos (0.72) |
 | `pallet_cargas` | Cada SFC de embarque cargado (sin precios) |
 | `pallet_tarimas` | Tarimas, con la fecha en que se imprimió la etiqueta |
 | `pallet_items` | Un registro por DN, con sus piezas (sin precios) |

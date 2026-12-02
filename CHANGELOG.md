@@ -8,6 +8,14 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.72.0] — 2026-12-02
+
+### Pantallas
+- **Base de datos → Calidad del ML** (administradores): ejemplos por tipo, % de aciertos (cada ejemplo probado contra los demás, solo con lo aprendido), matriz de confusión y los ejemplos dudosos (o todos) con botón para borrarlos; se olvidan al instante.
+
+### Cálculo
+- `ml.ts`: el modelo se entrena una vez y cada ejemplo se descuenta para probarlo (`evaluar`), sin volver a entrenar; con prueba.
+
 ## [0.71.0] — 2026-12-02
 
 ### Pantallas

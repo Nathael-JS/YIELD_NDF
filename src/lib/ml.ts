@@ -61,21 +61,44 @@ export function reglas(headers: string[], filas: Cell[][]): Record<Tipo, number>
 /** Naive Bayes (Bernoulli, suavizado de Laplace): probabilidad de cada tipo con ejemplos, por la parte de los rasgos del archivo que
  * sus ejemplos ya vieron (cobertura). Con menos del 30 % de cobertura el tipo no cuenta: un archivo nunca visto no se reparte entre los
  * tipos conocidos, y con pocos ejemplos el modelo no se cree de más. */
-export function bayes(ejemplos: Ejemplo[], rs: string[]): Partial<Record<Tipo, number>> {
-  const por = new Map<Tipo, Ejemplo[]>();
-  for (const e of ejemplos) por.set(e.tipo, [...(por.get(e.tipo) ?? []), e]);
-  const logs: [Tipo, number, number][] = [];
-  for (const [t, es] of por) {
-    const cuenta = new Map<string, number>();
-    for (const e of es) for (const x of new Set(e.rasgos)) cuenta.set(x, (cuenta.get(x) ?? 0) + 1);
-    const cob = rs.filter((x) => cuenta.has(x)).length / (rs.length || 1);
+export const bayes = (ejemplos: Ejemplo[], rs: string[]) => puntua(entrenar(ejemplos), ejemplos.length, rs);
+
+type Modelo = Map<Tipo, { n: number; cuenta: Map<string, number> }>;
+function entrenar(ejemplos: Ejemplo[]): Modelo {
+  const m: Modelo = new Map();
+  for (const e of ejemplos) {
+    const t = m.get(e.tipo) ?? { n: 0, cuenta: new Map() };
+    t.n++; for (const x of new Set(e.rasgos)) t.cuenta.set(x, (t.cuenta.get(x) ?? 0) + 1);
+    m.set(e.tipo, t);
+  }
+  return m;
+}
+/** `fuera`: un ejemplo que se descuenta del modelo (para probarlo contra los demás sin volver a entrenar). */
+function puntua(m: Modelo, total: number, rs: string[], fuera?: Ejemplo): Partial<Record<Tipo, number>> {
+  const sin = new Set(fuera?.rasgos), logs: [Tipo, number, number][] = [];
+  if (fuera) total--;
+  for (const [t, { n: n0, cuenta }] of m) {
+    const yo = fuera?.tipo === t, n = n0 - (yo ? 1 : 0), c = (x: string) => (cuenta.get(x) ?? 0) - (yo && sin.has(x) ? 1 : 0);
+    if (n <= 0) continue;
+    const cob = rs.filter((x) => c(x) > 0).length / (rs.length || 1);
     if (cob < 0.3) continue;
-    let l = Math.log(es.length / ejemplos.length);
-    for (const x of rs) l += Math.log(((cuenta.get(x) ?? 0) + 1) / (es.length + 2));
+    let l = Math.log(n / total);
+    for (const x of rs) l += Math.log((c(x) + 1) / (n + 2));
     logs.push([t, l, cob]);
   }
-  const m = Math.max(...logs.map(([, l]) => l)), s = logs.reduce((a, [, l]) => a + Math.exp(l - m), 0);
-  return Object.fromEntries(logs.map(([t, l, cob]) => [t, (Math.exp(l - m) / s) * cob]));
+  const mx = Math.max(...logs.map(([, l]) => l)), s = logs.reduce((a, [, l]) => a + Math.exp(l - mx), 0);
+  return Object.fromEntries(logs.map(([t, l, cob]) => [t, (Math.exp(l - mx) / s) * cob]));
+}
+
+/** Calidad (ML5): cada ejemplo se prueba contra los demás (dejar uno fuera), solo con lo aprendido (sin reglas: el ejemplo no guarda
+ * las columnas completas). Un ejemplo que el resto no reconoce como su tipo es «dudoso»: o es raro o lo confirmaron mal. */
+export function evaluar<E extends Ejemplo>(ejemplos: E[]) {
+  const m = entrenar(ejemplos);
+  const filas = ejemplos.map((e) => {
+    const [t, p] = Object.entries(puntua(m, ejemplos.length, e.rasgos, e)).sort((a, b) => b[1]! - a[1]!)[0] ?? ['desconocido', 0];
+    return { ...e, pred: (p! >= MIN ? t : 'desconocido') as Tipo | 'desconocido', pct: p! };
+  });
+  return { filas, aciertos: filas.filter((f) => f.pred === f.tipo).length };
 }
 
 export interface Lectura { hoja: string; fila: number; headers: string[]; filas: Cell[][]; rasgos: string[] }
