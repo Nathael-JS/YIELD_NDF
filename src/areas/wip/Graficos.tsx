@@ -14,8 +14,9 @@ const DIMS: { value: Dim; label: string }[] = [{ value: 'station', label: 'Estac
   { value: 'prev', label: 'Última estación' }, { value: 'tiempo', label: 'Tiempo en estación' }, { value: 'serial', label: 'Serial' }];
 const CICLO = 8000; // ms por gráfica
 
-export default function GraficosWip() {
-  const { d, pasos, fallo } = useDatos(), [f, setF] = useState<Filtro>(FILTRO0), [dim, setDim] = useState<Dim>('station'), [ver, setVer] = useState<{ titulo: string; ps: P[] }>();
+/** `dueno` y `etapa`: de quién y qué etapa muestra (pantallas de piso), como el Dashboard. */
+export default function GraficosWip({ dueno, etapa }: { dueno?: string; etapa?: string } = {}) {
+  const { d, pasos, fallo } = useDatos(0, dueno), [f, setF] = useState<Filtro>(etapa ? { ...FILTRO0, stage: [etapa] } : FILTRO0), [dim, setDim] = useState<Dim>('station'), [ver, setVer] = useState<{ titulo: string; ps: P[] }>();
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   if (d === undefined) return <><PageHead title="Gráficos · WIP" /><p className="app-muted">Cargando el último corte…</p></>;
   if (!d) return (
