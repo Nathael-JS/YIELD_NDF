@@ -172,7 +172,8 @@ ready?.then(purge).catch((e) => console.error('No se pudo preparar la base:', e.
 // sin SESSION_SECRET (Render la genera) las sesiones duran hasta que se reinicie el servidor
 const SECRET = process.env.SESSION_SECRET || randomBytes(32).toString('hex');
 const SECURE = process.env.NODE_ENV === 'production' || !!process.env.RENDER;
-const cookie = (value, maxAge) => `yc_sesion=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${SECURE ? '; Secure' : ''}`;
+// la pantalla de piso usa su propia cookie: abrir su enlace en el navegador de una cuenta no la reemplaza ni la cierra
+const cookie = (value, maxAge, nombre = 'yc_sesion') => `${nombre}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${SECURE ? '; Secure' : ''}`;
 /** La cuenta principal solo se cambia desde Render: ningún otro administrador puede desactivarla ni quitarle el rol. */
 const PRINCIPAL = process.env.ADMIN_USER?.trim().toLowerCase() || null;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -199,12 +200,14 @@ const NOPE = 'Usuario o contraseña incorrectos'; // nunca decir cuál de los do
 
 /** Sesión válida de una cuenta que sigue activa (se mira en la base cada vez: desactivar o quitar el rol vale al instante). */
 async function current(req) {
-  const s = verify(cookieOf(req, 'yc_sesion'), SECRET);
+  // la página de la TV avisa con x-yc-pantalla; el resto de la app solo mira la sesión de la cuenta
+  const tv = !!req.headers['x-yc-pantalla'], s = verify((tv && cookieOf(req, 'yc_pantalla')) || cookieOf(req, 'yc_sesion'), SECRET);
   if (!s) return null;
   // la sesión tiene que seguir en la base: cerrar sesión o restablecer la contraseña la borra
   const { rows: [u] } = await db.query(`select u.usuario, u.activo, u.admin, u.debe_cambiar, u.mfa, x.pantalla from usuarios u join sesiones x on x.uid = u.id
     where u.id = $1 and x.sid = $2 and x.vence > now()`, [s.uid, s.sid]);
   if (!u?.activo) return null;
+  if (tv && !u.pantalla) return null; // la página de la TV nunca usa la sesión de una cuenta (sin su enlace, lo pide)
   // sesión de pantalla (enlace sin inicio de sesión): solo lectura del WIP de su dueño, nunca administrador (lo filtra api())
   if (u.pantalla) return { ...s, usuario: u.usuario, admin: false, principal: false, mfa: false, limitado: false, pantalla: u.pantalla };
   // última actividad, como mucho una escritura por minuto por sesión (no se espera: no frena la petición)
@@ -819,7 +822,7 @@ async function entrarPantalla(req, res) {
   if (!ok) { await failed(ip); return json(res, 401, { error: 'Enlace inválido o regenerado: pide uno nuevo' }); }
   const sid = randomUUID(), dias = 30;
   await db.query(`insert into sesiones (sid, uid, vence, ip, agente, pantalla) values ($1, $2, now() + make_interval(days => $3), $4, $5, $6)`, [sid, p.uid, dias, ip, String(req.headers['user-agent'] ?? '').slice(0, 300), p.nombre]);
-  res.setHeader('set-cookie', cookie(sign({ uid: p.uid, nombre: `Pantalla ${p.nombre}`, sid }, SECRET, Date.now(), dias * 864e5), dias * 86400));
+  res.setHeader('set-cookie', cookie(sign({ uid: p.uid, nombre: `Pantalla ${p.nombre}`, sid }, SECRET, Date.now(), dias * 864e5), dias * 86400, 'yc_pantalla'));
   return json(res, 200, { nombre: p.nombre });
 }
 /** Pantallas de piso (en pruebas): la pantalla abre /pantalla/<nombre> con una cuenta y pregunta cada 15 s qué mostrar (y avisa que

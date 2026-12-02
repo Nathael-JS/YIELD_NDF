@@ -8,6 +8,24 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.70.0] — 2026-12-02
+
+### Corregido
+- **Abrir el enlace de una pantalla ya no cierra la sesión de la cuenta** en ese navegador: la pantalla usa su propia cookie (`yc_pantalla`), que solo manda la página de la TV (encabezado `x-yc-pantalla`); un 401 en la TV ya no cierra las demás pestañas.
+- Revisión de código: la página de la TV nunca usa la sesión de una cuenta (sin su enlace, lo pide); los comentarios no se traducen (`translate="no"`); en español ya no se recorre la página en cada cambio.
+
+### Pantallas
+- **Descargas:** selector «Idioma del HTML y PDF» (Español / English). El HTML en inglés lleva el traductor dentro (también traduce lo que arma su script); el PDF pasa cada texto por el diccionario. El HTML de Hora por hora sale en el idioma de la app.
+
+## [0.69.0] — 2026-12-02
+
+### Pantallas
+- **Toda la app en inglés** con el botón ES/EN (también en el inicio de sesión y en las pantallas de piso): páginas de Yield, NDF, WIP, Pallets, Base de datos, Cuentas, Comentarios, Pantallas, avisos, confirmaciones y mensajes del servidor.
+
+### Cálculo
+- `src/lib/en.ts`: diccionario español → inglés (~800 textos) con datos dentro (`{}` texto, `{#}` número), que también se traducen.
+- `src/lib/i18n.ts`: `traducirPagina()` traduce en la página cada texto y los atributos `title`, `aria-label`, `placeholder` y `alt` (un `MutationObserver`), además de `confirm`/`alert`; al volver a español regresa el texto original. Lo que no esté en el diccionario se queda en español.
+
 ## [0.68.0] — 2026-12-02
 
 ### Agregado

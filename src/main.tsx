@@ -14,6 +14,8 @@ import Areas from './pages/Areas.tsx';
 import Layout from './pages/Layout.tsx';
 import Login from './pages/Login.tsx';
 import Seguridad from './pages/Seguridad.tsx'; // ya va en el paquete principal: Layout la muestra si falta el MFA
+import { useApp } from './store.ts';
+import { traducirPagina } from './lib/i18n.ts';
 // el resto de las páginas se descarga al visitarlas: la app abre más rápido
 const Yield = lazy(() => import('./areas/yield/Yield.tsx'));
 const Wip = lazy(() => import('./areas/wip/Wip.tsx'));
@@ -87,6 +89,10 @@ const router = createBrowserRouter([
     ],
   },
 ]);
+
+// el inglés se aplica a toda la página (también login y pantallas de piso) y sigue al selector ES/EN
+traducirPagina(useApp.getState().idioma);
+useApp.subscribe((s) => traducirPagina(s.idioma));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

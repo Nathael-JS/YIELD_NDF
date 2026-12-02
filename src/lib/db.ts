@@ -6,6 +6,9 @@ import type { Paso } from './wip.ts';
 
 /** Lo llama la app cuando el servidor dice que la sesión ya no vale (vencida o cerrada). */
 export let onExpired = () => {};
+// en la página de la TV: las peticiones usan la cookie de la pantalla y un 401 no cierra la sesión de la cuenta abierta en otra pestaña
+let enPantalla = false;
+export const modoPantalla = (si: boolean) => { enPantalla = si; };
 export const setOnExpired = (f: () => void) => { onExpired = f; };
 
 export interface Carga { id: number; sesion: string; usuario: string; archivo: string; filas: number; entradas: number; primer_pase: number; primera_falla: number; segundo_pase: number; desde: string; hasta: string; guardado_en: string; congruencia: Congruencia | null }
@@ -13,10 +16,11 @@ export interface Carga { id: number; sesion: string; usuario: string; archivo: s
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   // status 0 = no hay API (sin conexión, sitio estático o página de error en HTML)
   const fail = (msg: string, status = 0) => Object.assign(new Error(msg), { status });
-  const r = await fetch(path, init).catch(() => { throw fail('No hay conexión con el servidor.'); });
+  const h = new Headers(init?.headers); if (enPantalla) h.set('x-yc-pantalla', '1');
+  const r = await fetch(path, { ...init, headers: h }).catch(() => { throw fail('No hay conexión con el servidor.'); });
   if (!r.headers.get('content-type')?.includes('application/json')) throw fail(`El servidor respondió una página y no la API (${r.status}): en Render debe ser un Web Service (Node), no un Static Site.`);
   const body = await r.json();
-  if (r.status === 401 && !path.startsWith('/api/login')) onExpired();
+  if (r.status === 401 && !enPantalla && !path.startsWith('/api/login')) onExpired();
   if (!r.ok) throw fail(body.error ?? `Error ${r.status}`, r.status);
   return body;
 }

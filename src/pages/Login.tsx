@@ -57,12 +57,13 @@ function LoginArt() {
 export const DEMO = { user: 'demo', password: 'yield2026', name: 'Usuario de prueba' };
 
 export default function Login() {
-  const user = useApp((s) => s.user), login = useApp((s) => s.login);
+  const user = useApp((s) => s.user), login = useApp((s) => s.login), idioma = useApp((s) => s.idioma), setIdioma = useApp((s) => s.setIdioma);
   const [error, setError] = useState<string>();
   const [ticket, setTicket] = useState<string>(); // segundo paso: código de la app autenticadora
   if (user) return <Navigate to="/" replace />;
   return (
     <div className="app-login">
+      <button type="button" className="app-lang app-login-lang" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')} aria-label={idioma === 'en' ? 'Cambiar a español' : 'Switch to English'} translate="no">{idioma === 'en' ? 'ES' : 'EN'}</button>
       <LoginPanel
         key={ticket ? 'codigo' : 'login'}
         defaultMode={ticket ? 'code' : 'login'}

@@ -2,7 +2,7 @@
 
 Sigue a [WIP3.md](WIP3.md) y [HxH.md](HxH.md). Un solo PR.
 
-> **Avance:** L1–L7 hechos (0.67.0). Pendiente: traducir el resto de las páginas (Yield, NDF, Pallets, Base de datos, Cuentas, mensajes del servidor) con `src/lib/i18n.ts`, los bloques en el HTML de Hora por hora y que Gráficos y Comparativas en una pantalla usen el usuario elegido.
+> **Avance:** L1–L7 hechos (0.67.0); toda la app en inglés (0.69.0, `src/lib/en.ts`). HTML y PDF en inglés y cookie propia de las pantallas (0.70.0). Pendiente: los bloques en el HTML de Hora por hora y que Gráficos y Comparativas en una pantalla usen el usuario elegido.
 
 ## Decisiones (con el usuario)
 
@@ -45,4 +45,5 @@ Sigue a [WIP3.md](WIP3.md) y [HxH.md](HxH.md). Un solo PR.
 - **Eliminar** desconecta la TV, y **«Nuevo enlace»** invalida el anterior.
 - **Máximo 8** pantallas, con filtro de etapa.
 - **Cualquier cuenta** maneja las suyas; el administrador, todas.
+- **Cookie propia** (`yc_pantalla`, 0.70): abrir el enlace en el navegador de una cuenta no la desconecta.
 - **Pendiente:** aviso inmediato por WebSocket si un día hacen falta más de 8 pantallas o cambios en menos de 15 s.
