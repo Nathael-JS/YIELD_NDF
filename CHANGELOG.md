@@ -13,6 +13,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 ### Pantallas
 - **ML (experimental)** en la barra superior (administradores y cuentas con acceso): aviso de versión en prueba al entrar; sube un Excel (.xlsx) y muestra lo que leyó (hoja, renglón de encabezado, primeras filas), qué parece con su % por tipo (TCQS, primeras fallas, WIP, BOM; sin Pallets), dónde encaja (modelos de Juliet, estaciones del flujo y seriales de tu último WIP) y «Cargar en…», que manda el archivo a su Carga con la hoja y el encabezado correctos. Lo que no se parece a nada queda «desconocido».
 - **Cuentas:** «Dar ML / Quitar ML» por cuenta.
+- Revisión: lo aprendido no se borra con «Borrar todo» y un respaldo viejo sin una tabla la deja como está; quién enseñó cada ejemplo solo lo ve el administrador; «Cargar en…» usa el tipo enseñado; la lectura espera a los ejemplos.
 
 ### Cálculo
 - `src/lib/ml.ts`: encabezado en cualquier renglón y hoja, rasgos (palabras de encabezados y formas, sin valores), reglas por firma y Naive Bayes con cobertura; con prueba.

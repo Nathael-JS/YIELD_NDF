@@ -161,12 +161,12 @@ export const borrarTodo = () => post<{ filas: Record<string, number> }>('/api/ba
 /** Limpieza por tabla (solo tablas de datos) y compactar la base: devuelve el tamaño antes y después. */
 export const vaciarTablas = (tablas: string[]) => post<{ tablas: string[]; antes: number }>('/api/base', { accion: 'vaciarTablas', tablas }).finally(loadWipCortes.olvidar);
 export const compactar = () => post<{ antes: number; despues: number }>('/api/base', { accion: 'compactar' });
-/** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */
 /** ML (experimental): ejemplos confirmados (solo rasgos). */
-export interface EjemploMl { id: number; tipo: 'TCQS' | 'FALLAS' | 'WIP' | 'BOM'; rasgos: string[]; usuario: string; creado: string }
+export interface EjemploMl { id: number; tipo: 'TCQS' | 'FALLAS' | 'WIP' | 'BOM'; rasgos: string[]; usuario?: string; creado: string }
 export const loadEjemplosMl = () => call<{ ejemplos: EjemploMl[] }>('/api/ml/ejemplos').then((b) => b.ejemplos);
 export const saveEjemploMl = (tipo: EjemploMl['tipo'], rasgos: string[]) => post('/api/ml/ejemplos', { tipo, rasgos });
 export const borrarEjemploMl = (id: number) => post('/api/ml/ejemplos', { accion: 'borrar', id });
+/** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */
 export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['yield_resumen', 'Resumen de Yield'],
   ['yield_cargas', 'Historial de cargas de Yield'], ['yield_modelos', 'Modelos del proyecto'], ['yield_comentarios', 'Comentarios de gráficas'], ['pallet_items', 'Items de Pallets'],
   ['pallet_cargas', 'Listados de Pallets'], ['pallet_tarimas', 'Tarimas'], ['comentarios', 'Caja de comentarios (con adjuntos)'], ['comentario_archivos', 'Adjuntos de comentarios'], ['avisos', 'Avisos']];

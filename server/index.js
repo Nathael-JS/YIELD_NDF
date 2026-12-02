@@ -328,7 +328,7 @@ const ML_TIPOS = ['TCQS', 'FALLAS', 'WIP', 'BOM'];
 async function mlEjemplos(req, res, me) {
   if (!me.ml) return json(res, 403, { error: 'Sin acceso a ML: pídelo a un administrador' });
   if (req.method === 'GET') {
-    const { rows } = await db.query('select id, tipo, rasgos, usuario, creado from ml_ejemplos order by id desc limit 5000');
+    const { rows } = await db.query(`select id, tipo, rasgos, creado${me.admin ? ', usuario' : ''} from ml_ejemplos order by id desc limit 5000`); // quién lo enseñó: solo el administrador
     return json(res, 200, { ejemplos: rows });
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
@@ -351,7 +351,7 @@ async function mlEjemplos(req, res, me) {
  * y cargarlo después de un borrado completo. En orden de carga (las que dependen de otra van después). */
 const RESPALDO = ['yield_cargas', 'yield_resumen', 'yield_modelos', 'yield_comentarios', 'pallet_cargas', 'pallet_tarimas', 'pallet_items',
   'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos', 'ml_ejemplos'];
-const CONFIG = ['wip_flujo', 'wip_rutas', 'ajustes', 'accesos'];
+const CONFIG = ['wip_flujo', 'wip_rutas', 'ajustes', 'accesos', 'ml_ejemplos']; // ml_ejemplos: lo aprendido no se borra con los datos
 
 /** Estado y limpieza de la base (solo administradores; borrar, respaldo general y cargarlo: solo el super administrador). */
 async function database(req, res, me) {
@@ -406,8 +406,10 @@ async function database(req, res, me) {
       await c.query('begin');
       // cargar = reemplazar: se borra todo y se vuelve a poner lo del archivo, en una transacción (si falla, queda como estaba)
       // borrar deja la configuración (estructura de flujo, rutas, ajustes y accesos); cargar reemplaza todo lo del respaldo
-      await c.query(`truncate ${(d ? RESPALDO : RESPALDO.filter((t) => !CONFIG.includes(t))).join(', ')} restart identity`);
-      if (d) for (const t of RESPALDO) {
+      // un respaldo viejo sin alguna tabla (p. ej. ml_ejemplos antes de 0.71) la deja como está
+      const ts = d ? RESPALDO.filter((t) => Array.isArray(d.tablas[t])) : RESPALDO.filter((t) => !CONFIG.includes(t));
+      await c.query(`truncate ${ts.join(', ')} restart identity`);
+      if (d) for (const t of ts) {
         const xs = Array.isArray(d.tablas[t]) ? d.tablas[t] : [];
         if (xs.length) filas[t] = (await c.query(`insert into ${t} select * from json_populate_recordset(null::${t}, $1)`, [JSON.stringify(xs)])).rowCount;
         // los id seriales siguen después del más alto cargado

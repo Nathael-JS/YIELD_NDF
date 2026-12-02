@@ -1,6 +1,6 @@
 // ML (experimental): se sube un Excel, se ve lo que la app leyó, qué parece (reglas + lo aprendido) y dónde encaja con lo que ya hay
 // en la base. Confirmar o corregir guarda un ejemplo (solo rasgos). Acceso: administradores y las cuentas a las que se lo den.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Badge, Button, FileChip, Select } from '../components/ui.tsx';
 import { loadEjemplosMl, loadWipCorte, loadWipCortes, loadWipFlujo, saveEjemploMl, type EjemploMl } from '../lib/db.ts';
@@ -33,14 +33,14 @@ export default function Ml() {
   const permitido = useApp((s) => s.admin || !!s.cuenta.ml), modelos = useApp((s) => s.modelos), navigate = useNavigate();
   const [aviso, setAviso] = useState(true), [ejemplos, setEjemplos] = useState<EjemploMl[]>([]);
   const [file, setFile] = useState<File>(), [res, setRes] = useState<Resultado>(), [ev, setEv] = useState<string[]>();
-  const [msg, setMsg] = useState<string>(), [otro, setOtro] = useState<Tipo>('TCQS'), [listo, setListo] = useState(false);
-  useEffect(() => { if (permitido) loadEjemplosMl().then(setEjemplos, (e) => setMsg(e.message)); }, [permitido]);
+  const [msg, setMsg] = useState<string>(), [otro, setOtro] = useState<Tipo>('TCQS'), [listo, setListo] = useState<Tipo>(), cargados = useRef<Promise<EjemploMl[]>>(undefined); // leer espera a los ejemplos
+  useEffect(() => { if (permitido) { cargados.current = loadEjemplosMl().catch((e) => { setMsg(e.message); return []; }); cargados.current.then(setEjemplos); } }, [permitido]);
   if (!permitido) return <Navigate to="/" replace />;
 
   async function leer(f: File) {
-    setFile(f); setRes(undefined); setEv(undefined); setMsg(undefined); setListo(false);
+    setFile(f); setRes(undefined); setEv(undefined); setMsg(undefined); setListo(undefined);
     try {
-      const r = detectar(await leerHojas(f), ejemplos);
+      const r = detectar(await leerHojas(f), (await cargados.current) ?? []);
       setRes(r); if (r.tipo !== 'desconocido') setOtro(r.tipo);
       setEv(await evidencia(r, modelos ? new Set(modelos.modelos.map(modelKey)) : null));
     } catch (e) { setMsg(`${f.name}: ${e instanceof Error ? e.message : e}`); }
@@ -49,7 +49,7 @@ export default function Ml() {
   async function ensenar(tipo: Tipo) {
     try {
       await saveEjemploMl(tipo, res!.lectura.rasgos);
-      setEjemplos(await loadEjemplosMl()); setListo(true); setMsg(`Gracias: aprendido como ${TIPOS[tipo].nombre}.`);
+      cargados.current = loadEjemplosMl(); setEjemplos(await cargados.current); setListo(tipo); setMsg(`Gracias: aprendido como ${TIPOS[tipo].nombre}.`);
     } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
   }
   const t = res && res.tipo !== 'desconocido' ? TIPOS[res.tipo] : undefined, L = res?.lectura;
@@ -85,9 +85,9 @@ export default function Ml() {
                 {t && !listo && <Button variant="primary" onClick={() => ensenar(res.tipo as Tipo)}>Sí, es {res.tipo}</Button>}
                 <Select label="Es otro" value={otro} onChange={(v) => setOtro(v as Tipo)} options={LISTA.map((x) => ({ value: x, label: TIPOS[x].nombre }))} />
                 {!listo && <Button onClick={() => ensenar(otro)}>Enseñar: es {otro}</Button>}
-                {listo && file && (otro === 'BOM'
+                {listo && file && (listo === 'BOM'
                   ? <Link className="yc-btn yc-btn-secondary" to="/base">Ir a Base de datos</Link>
-                  : <Button variant="primary" onClick={() => { enviarACarga(otro, file, { hoja: L.hoja, fila: L.fila }); navigate(TIPOS[otro].ruta); }}>Cargar en {TIPOS[otro].donde}</Button>)}
+                  : <Button variant="primary" onClick={() => { enviarACarga(listo, file, { hoja: L.hoja, fila: L.fila }); navigate(TIPOS[listo].ruta); }}>Cargar en {TIPOS[listo].donde}</Button>)}
               </div>
             </section>
             <section className="yc-card yc-pad" aria-labelledby="ml-p">
