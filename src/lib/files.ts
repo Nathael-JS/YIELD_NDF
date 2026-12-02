@@ -7,20 +7,31 @@ export type Cell = string | number | boolean | Date | null;
 export interface ParsedFile { headers: string[]; rows: Cell[][] }
 
 /** El .xlsx se lee en un Web Worker (no congela la página). Si el navegador no puede, falla y se lee en la página. */
-function enWorker(file: File) {
-  return new Promise<Cell[][]>((ok, mal) => {
+function enWorker(file: File): Promise<Cell[][]>;
+function enWorker(file: File, todas: true): Promise<{ nombre: string; filas: Cell[][] }[]>;
+function enWorker(file: File, todas = false) {
+  return new Promise((ok, mal) => {
     if (typeof Worker === 'undefined') return mal(new Error('sin worker'));
     const w = new Worker(new URL('./excel.worker.ts', import.meta.url), { type: 'module' });
-    w.onmessage = (e: MessageEvent<{ filas?: Cell[][]; error?: string }>) => { w.terminate(); if (e.data.error) mal(new Error(e.data.error)); else ok(e.data.filas ?? []); };
+    w.onmessage = (e: MessageEvent<{ filas?: Cell[][]; hojas?: unknown; error?: string }>) => { w.terminate(); if (e.data.error) mal(new Error(e.data.error)); else ok(todas ? e.data.hojas : e.data.filas ?? []); };
     w.onerror = (e) => { w.terminate(); mal(new Error(e.message)); };
-    w.postMessage(file);
+    w.postMessage({ file, todas });
   });
 }
 
-export async function parseFile(file: File): Promise<ParsedFile> {
+/** Todas las hojas de un .xlsx, tal cual (el renglón de encabezado lo busca quien las usa: ML). */
+export async function leerHojas(file: File) {
+  if (file.name.split('.').pop()?.toLowerCase() !== 'xlsx') throw new Error('Solo se aceptan archivos de Excel (.xlsx)');
+  return enWorker(file, true).catch(async () => (await readXlsxFile(file)).map((h) => ({ nombre: h.sheet, filas: h.data as Cell[][] })));
+}
+
+/** `donde` (de ML): la hoja y el renglón de encabezado; si no, la primera hoja desde el primer renglón. */
+export async function parseFile(file: File, donde?: { hoja: string; fila: number }): Promise<ParsedFile> {
   const ext = file.name.split('.').pop()?.toLowerCase();
   let table: Cell[][];
-  if (ext === 'xlsx') {
+  if (donde && ext === 'xlsx') {
+    table = ((await leerHojas(file)).find((h) => h.nombre === donde.hoja)?.filas ?? []).slice(donde.fila);
+  } else if (ext === 'xlsx') {
     table = await enWorker(file).catch(async () => ((await readXlsxFile(file))[0]?.data ?? []) as Cell[][]); // sin worker: en la página, como antes
   } else if (ext === 'csv' || ext === 'txt') {
     // los avisos de papaparse (p. ej. delimitador en archivo de una columna) no impiden leer; vacío se reporta abajo

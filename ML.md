@@ -1,4 +1,6 @@
-# Carga inteligente · plan (PENDIENTE: en pausa desde el 27 nov, se retoma después de WIP)
+# Carga inteligente · plan (retomado el 2 dic: panel «ML (experimental)»)
+
+> **Avance (0.71.0):** ML0–ML4 hechos (sin Pallets): `src/lib/ml.ts`, panel `/ml`, `ml_ejemplos`, acceso por cuenta. Lo aprendido cuenta así: el mayor entre reglas y Bayes × cobertura (la parte del archivo que ya vieron los ejemplos). Pendiente: ML5 (calidad en Base de datos).
 
 **Objetivo:** subir **cualquier Excel o CSV** en un solo lugar y que la app diga **qué es** («esto es un WIP», «esto es un SFC de embarque») y **a dónde va**, sin que el usuario tenga que saber qué casilla usar.
 
@@ -78,8 +80,51 @@ Archivo (.xlsx / .csv)
 - **Ejemplos malos** (alguien confirma mal): ML5 permite verlos y borrarlos.
 - **Archivos muy grandes:** para detectar solo se leen los primeros renglones de cada hoja.
 
-## 6. Por confirmar
+## 6. Decisiones (2 dic, con el usuario)
 
-1. **¿Dónde va la zona de «carga inteligente»?** En la pantalla de Áreas (sube y te lleva al área correcta) o en Carga de cada área.
-2. **¿Quién puede enseñarle?** Cualquier usuario, o solo un administrador confirma los ejemplos nuevos.
-3. **Tipos nuevos:** cuando llegue un archivo que no es de ningún tipo conocido, ¿lo marcamos como «desconocido» o damos de alta el tipo?
+1. **Panel nuevo en el menú: «ML (experimental)»** (`/ml`). Se sube un Excel y muestra la **vista previa** de lo que leyó (hojas, renglón de encabezado, columnas con su forma, primeras filas), **qué parece** y **dónde encaja** en la app.
+2. **Quién enseña:** cualquier usuario con acceso confirma o corrige (eso queda como ejemplo); el **administrador** borra los ejemplos malos y **da o quita el acceso** a la herramienta (en Cuentas).
+3. **Aviso de entrada:** una ventana emergente al abrir el panel: versión en prueba, que necesita usarse para mejorar, y que **solo acepta Excel (.xlsx)**.
+4. **Lo que no se parece a nada** se marca **«desconocido»** y no se carga.
+
+## 7. Cómo aprende (en palabras)
+
+1. **Qué mira de cada archivo (características):**
+   - las palabras de los encabezados, normalizadas (`IN_STATION_TIME` → `in`, `station`, `time`);
+   - la **forma** de los valores de cada columna (`MT262770000T` → `A9A`, fechas, números);
+   - el número de columnas y las hojas.
+
+   No se guardan valores.
+2. **Reglas primero:** cada tipo conocido tiene su firma (columnas obligatorias). Si un archivo trae ≥ 90 % de una firma, ya se sabe qué es.
+3. **Naive Bayes para lo demás:**
+   - Por cada tipo cuenta, en los ejemplos guardados, qué tan seguido sale cada palabra y cada forma.
+   - Con un archivo nuevo multiplica esas frecuencias (con suavizado para palabras nunca vistas) y da un % por tipo.
+   - Ejemplo: `error`, `code` y `desc` salen en 9 de 10 ejemplos de primeras fallas y en 0 de 20 de WIP → «Primeras fallas 96 %».
+   - Si ningún tipo pasa del 50 %, el resultado es **«desconocido»**.
+4. **Dónde encaja (con los datos del sistema):** además del tipo, se cruza el contenido con lo que ya está en la base y se muestra como evidencia. Por ejemplo:
+   - «412 seriales están en tu último WIP»;
+   - «3 modelos son de Juliet»;
+   - «18 estaciones existen en la estructura de flujo»;
+   - «el DN ya está en Pallets».
+
+   Con eso dice a qué página va (Carga de Yield, WIP, Nuevo Pallet, Base de datos…) y qué vista lo muestra.
+5. **El ciclo de aprendizaje:**
+   - El usuario confirma («Sí, es un WIP») o corrige («Es otro: FirstFail»).
+   - Se guarda el ejemplo (tipo y características, sin datos) en `ml_ejemplos`.
+   - La siguiente predicción ya lo cuenta. Entrenar es solo volver a contar, y tarda milisegundos en el navegador.
+   - Si el administrador borra un ejemplo malo, se olvida al instante.
+6. **Cómo se mide:** en Base de datos (ML5) se ven:
+   - los ejemplos por tipo;
+   - los aciertos, probando cada ejemplo contra los demás;
+   - la matriz de confusión (qué tipo se confunde con cuál).
+
+## 8. Fases ajustadas
+
+| Fase | Qué |
+| --- | --- |
+| ML0 | Lector general: todas las hojas y el renglón de encabezado (solo .xlsx) |
+| ML1 | Detector por reglas con prueba |
+| ML2 | Panel «ML (experimental)»: aviso emergente, vista previa, «Parece…», evidencia cruzada con la base y «Cargar en…» |
+| ML3 | `ml_ejemplos` y `/api/ml/ejemplos`; acceso por cuenta (`usuarios.ml`) que da el administrador en Cuentas |
+| ML4 | Naive Bayes combinado con las reglas, con prueba |
+| ML5 | Calidad en Base de datos: ejemplos, aciertos, matriz de confusión y borrar ejemplos malos |
