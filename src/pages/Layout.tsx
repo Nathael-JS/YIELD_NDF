@@ -49,7 +49,7 @@ export default function Layout() {
         </nav>}
         <NavLink to="/comentarios" className="app-top-link app-top-com" title={t('Comentarios')}><Icon d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5" /><span>{t('Comentarios')}</span></NavLink>
         <NavLink to="/pantallas" className="app-top-link app-top-com2" title={t('Pantallas')}><Icon d="M3 5h18v11H3zM8 20h8M12 16v4" /><span>{t('Pantallas')}</span></NavLink>
-        <button type="button" className="app-lang" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')} aria-label={idioma === 'en' ? 'Cambiar a español' : 'Switch to English'} title={idioma === 'en' ? 'Español' : 'English'}>{idioma === 'en' ? 'ES' : 'EN'}</button>
+        <button type="button" className="app-lang" translate="no" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')} aria-label={idioma === 'en' ? 'Cambiar a español' : 'Switch to English'} title={idioma === 'en' ? 'Español' : 'English'}>{idioma === 'en' ? 'ES' : 'EN'}</button>
         <Suspense fallback={null}><Campana /></Suspense>
         <button type="button" className="app-user" title={t('Seguridad de tu cuenta')} onClick={() => go('/seguridad')}>
           <span className="app-avatar" aria-hidden>{user.split(/[\s.@]+/).filter((w) => w.length > 2).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>

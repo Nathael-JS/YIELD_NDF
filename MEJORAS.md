@@ -4,6 +4,12 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 **Forma de trabajo:** el cambio más pequeño que resuelve todo (*ponytail*): primero lo que ya existe en el proyecto, después lo que trae el navegador, y solo al final una dependencia nueva. Los componentes visuales salen del sistema de diseño; si falta algo, se agrega al componente y al artefacto, no se parcha con CSS en la app. Cada cálculo nuevo lleva su prueba y cada pantalla se recorre en el navegador con los archivos reales.
 
+
+## Inglés en toda la app (0.69)
+
+- **Qué:** con EN, todo lo que se ve (textos, títulos, avisos, confirmaciones y errores del servidor) sale en inglés.
+- **Cómo:** en vez de envolver cientos de textos página por página, un `MutationObserver` traduce el DOM con un diccionario (`src/lib/en.ts`); los textos con datos usan patrones `{}`/`{#}`. Sin dependencias.
+- **Límite:** fechas cortas («2 dic») y los HTML/PDF/CSV descargados siguen en español; un texto nuevo sin entrada en el diccionario se ve en español hasta agregarlo.
 ## Hechas
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |

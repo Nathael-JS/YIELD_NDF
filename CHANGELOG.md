@@ -8,6 +8,15 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.69.0] — 2026-12-02
+
+### Pantallas
+- **Toda la app en inglés** con el botón ES/EN (también en el inicio de sesión y en las pantallas de piso): páginas de Yield, NDF, WIP, Pallets, Base de datos, Cuentas, Comentarios, Pantallas, avisos, confirmaciones y mensajes del servidor.
+
+### Cálculo
+- `src/lib/en.ts`: diccionario español → inglés (~800 textos) con datos dentro (`{}` texto, `{#}` número), que también se traducen.
+- `src/lib/i18n.ts`: `traducirPagina()` traduce en la página cada texto y los atributos `title`, `aria-label`, `placeholder` y `alt` (un `MutationObserver`), además de `confirm`/`alert`; al volver a español regresa el texto original. Lo que no esté en el diccionario se queda en español.
+
 ## [0.68.0] — 2026-12-02
 
 ### Agregado

@@ -2,7 +2,7 @@
 
 Sigue a [WIP3.md](WIP3.md) y [HxH.md](HxH.md). Un solo PR.
 
-> **Avance:** L1–L7 hechos (0.67.0). Pendiente: traducir el resto de las páginas (Yield, NDF, Pallets, Base de datos, Cuentas, mensajes del servidor) con `src/lib/i18n.ts`, los bloques en el HTML de Hora por hora y que Gráficos y Comparativas en una pantalla usen el usuario elegido.
+> **Avance:** L1–L7 hechos (0.67.0); toda la app en inglés (0.69.0, `src/lib/en.ts`). Pendiente: los HTML/PDF descargados en inglés, los bloques en el HTML de Hora por hora y que Gráficos y Comparativas en una pantalla usen el usuario elegido.
 
 ## Decisiones (con el usuario)
 
