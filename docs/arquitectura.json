@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Yield Control · arquitectura",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "usuarios", "type": "external", "label": "Usuarios", "sublabel": "Navegador", "pos": [40, 300], "size": [130, 60] },
+    { "id": "archivos", "type": "external", "label": "Archivos", "sublabel": "xlsx · csv · xls MES", "pos": [40, 120], "size": [130, 60] },
+    { "id": "lib", "type": "frontend", "label": "Cálculo src/lib", "sublabel": "lectores · ML · análisis", "pos": [280, 120], "size": [150, 60], "tag": "en el equipo" },
+    { "id": "app", "type": "frontend", "label": "App React 19", "sublabel": "Vite · zustand", "pos": [280, 300], "size": [150, 60] },
+    { "id": "areas", "type": "frontend", "label": "Áreas", "sublabel": "Yield · NDF · WIP · Pallets", "pos": [280, 460], "size": [150, 60] },
+    { "id": "auth", "type": "security", "label": "Sesiones", "sublabel": "cookie · MFA · áreas", "pos": [540, 120], "size": [140, 60] },
+    { "id": "api", "type": "backend", "label": "API Node", "sublabel": "server/index.js", "pos": [540, 300], "size": [140, 60] },
+    { "id": "db", "type": "database", "label": "Neon Postgres", "sublabel": "pg · rol limitado", "pos": [790, 300], "size": [150, 60] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Navegador", "wraps": ["lib", "app", "areas"] },
+    { "kind": "region", "label": "Render · Web Service", "wraps": ["auth", "api"] }
+  ],
+  "connections": [
+    { "id": "usa", "from": "usuarios", "to": "app", "label": "HTTPS", "variant": "emphasis" },
+    { "id": "lee", "from": "archivos", "to": "lib", "label": "se leen" },
+    { "id": "datos", "from": "lib", "to": "app", "label": "datos", "labelDy": 24 },
+    { "id": "vistas", "from": "app", "to": "areas" },
+    { "id": "rest", "from": "app", "to": "api", "label": "/api JSON", "variant": "emphasis" },
+    { "id": "sesion", "from": "auth", "to": "api", "label": "valida", "variant": "security", "labelDy": 24 },
+    { "id": "sql", "from": "api", "to": "db", "label": "SQL" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "En el equipo", "items": ["TCQS, QM, FirstFail y Defect se leen en el navegador", "El ML guarda solo rasgos, nunca valores"] },
+    { "dot": "emerald", "title": "Servidor", "items": ["API Node en Render con sesiones por cookie y MFA", "Acceso por área y por cuenta"] },
+    { "dot": "rose", "title": "Base", "items": ["Neon Postgres con un rol limitado para la app", "Sin precios ni datos de clientes"] }
+  ]
+}
