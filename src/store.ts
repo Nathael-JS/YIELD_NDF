@@ -77,7 +77,7 @@ export const useApp = create<State>()(
       logout: (avisar = true) => { if (avisar) canal?.postMessage('salir'); const pend = usePallets.getState().pend; if (pend.length) usePallets.getState().push(pend).catch(() => {}); apiLogout().catch(() => {}); dropAll().catch(() => {}); usePallets.getState().clear(); set({ user: null, admin: false, cuenta: NADA, files: {}, errors: {}, savedKey: '', modelos: null, modelosListos: false }); },
       setPeriod: (period) => set({ period }),
       setFile: (t, f) => { saveFile(t, f).catch(() => {}); set((s) => ({
-        db: null, // el aviso «Guardado en el historial» era del archivo anterior
+        db: t === 'TCQS' ? null : s.db, // el aviso «Guardado en el historial» era del TCQS anterior
         files: { ...s.files, [t]: f },
         errors: { ...s.errors, [t]: undefined },
       })); },
