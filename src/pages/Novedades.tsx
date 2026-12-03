@@ -1,6 +1,6 @@
 // Panel de Novedades: las últimas versiones del CHANGELOG con el título de cada cambio. Se carga solo al abrirlo (el CHANGELOG pesa).
 import { useEffect, useRef, useState } from 'react';
-import md from '../../CHANGELOG.md?raw';
+import md from '../../docs/CHANGELOG.md?raw';
 import { Badge, Button } from '../components/ui.tsx';
 import type { Aviso } from '../lib/db.ts';
 import { mayor, novedades } from '../lib/novedades.ts';

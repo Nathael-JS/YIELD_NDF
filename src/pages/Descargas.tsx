@@ -36,7 +36,7 @@ export default function Descargas() {
   );
 }
 
-/** Pallets: aquí irá el Shipping report CTO (PALLETS.md, F5). */
+/** Pallets: aquí irá el Shipping report CTO (docs/PALLETS.md, F5). */
 const PalletsCard = () => <Card title="Pallets" empty={<>El Shipping report CTO se exportará aquí (en desarrollo). Los datos de cada DN completo están en <Link to="/pallets/etiquetas">Etiquetas</Link>.</>} />;
 
 function YieldCard({ en }: { en: boolean }) {

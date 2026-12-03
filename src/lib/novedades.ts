@@ -1,4 +1,4 @@
-// Novedades: las últimas versiones del CHANGELOG.md, con el título de cada cambio (lo de **negritas** o la primera frase).
+// Novedades: las últimas versiones de docs/CHANGELOG.md, con el título de cada cambio (lo de **negritas** o la primera frase).
 
 export interface Novedad { version: string; fecha: string; cambios: string[] }
 

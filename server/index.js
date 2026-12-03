@@ -17,7 +17,7 @@ const LIMIT = 5 * 1024 * 1024;
 
 const db = process.env.DATABASE_URL ? new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3 }) : null;
 // MIGRATION_URL (0.74, opcional): el usuario dueño de las tablas, solo para crearlas y migrarlas al arrancar, vaciar (truncate) y compactar
-// (vacuum). DATABASE_URL puede ser entonces un usuario con solo select, insert, update y delete (BASE_DE_DATOS.md, «Dos usuarios»).
+// (vacuum). DATABASE_URL puede ser entonces un usuario con solo select, insert, update y delete (docs/BASE_DE_DATOS.md, «Dos usuarios»).
 const own = process.env.MIGRATION_URL && db ? new pg.Pool({ connectionString: process.env.MIGRATION_URL, max: 1 }) : db;
 /** Respaldos vencidos (7 días): se borran al arrancar, al ver Base de datos y en cada uso de respaldos. */
 const purge = () => db.query('delete from yield_respaldos where vence < now()');

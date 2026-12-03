@@ -18,6 +18,7 @@ Cómo crear desde cero la base de Yield Control en PostgreSQL, conectarla y deja
 10. [Entorno limpio](#10-entorno-limpio)
 11. [Comprobaciones](#11-comprobaciones)
 12. [Problemas comunes](#12-problemas-comunes)
+13. [Servidor propio con Nginx](#13-servidor-propio-con-nginx)
 
 ---
 
@@ -266,6 +267,93 @@ En Render: *Shell* del servicio → `npm run check` (ya tiene `DATABASE_URL`).
 | «Demasiados intentos. Espera 15 minutos.» | 5 contraseñas incorrectas desde la misma dirección | Espera 15 min o reinicia el servidor |
 | La página sale en blanco | Falta compilar | `npm run build` |
 | «Archivo demasiado grande (máx. 5 MB)» al guardar | El cuerpo de la petición pasa de 5 MB | Un WIP guarda hasta 25,000 piezas por corte |
+
+## 13. Servidor propio con Nginx
+
+Cómo correr la app sin Render ni Neon: Nginx al frente, Node como servicio y PostgreSQL en el mismo servidor. Diagrama: [servidor-propio.html](servidor-propio.html). Los endpoints y las tablas son los mismos: [endpoints.html](endpoints.html).
+
+```
+Navegador / Pantalla TV ──HTTPS 443──▶ Nginx ──/api──▶ Node 127.0.0.1:3000 ──yc_app──▶ PostgreSQL 127.0.0.1:5432
+                                         └── dist/ (la app compilada)
+```
+
+**1. PostgreSQL solo en el servidor.** En `postgresql.conf`, `listen_addresses = 'localhost'`. Crea la base como en el [paso 3](#3-crear-la-base), con el dueño (`yield_owner`) y el usuario limitado `yc_app`, con los mismos `grant` de [Dos usuarios](#dos-usuarios-074) (cambia `neondb` por `yield` y `neondb_owner` por `yield_owner`).
+
+**2. Variables** en `/etc/yield-control.env` (dueño `root`, permisos `600`):
+
+```bash
+NODE_ENV=production
+PORT=3000
+DATABASE_URL=postgres://yc_app:CAMBIAR@localhost:5432/yield
+MIGRATION_URL=postgres://yield_owner:CAMBIAR@localhost:5432/yield
+SESSION_SECRET=…   # fijo: si cambia, todos vuelven a iniciar sesión
+ADMIN_USER=…       # ADMIN_PASSWORD solo la primera vez; luego se borra
+```
+
+- `NODE_ENV=production` marca la cookie como `Secure`. En Render se activa sola; aquí no.
+- Sin `SESSION_SECRET` fijo, cada reinicio cierra todas las sesiones.
+
+**3. Node como servicio** (`/etc/systemd/system/yield-control.service`):
+
+```ini
+[Unit]
+Description=Yield Control
+After=network.target postgresql.service
+
+[Service]
+User=yield
+WorkingDirectory=/opt/yield-control
+EnvironmentFile=/etc/yield-control.env
+ExecStart=/usr/bin/node server/index.js
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl enable --now yield-control
+```
+
+**4. Nginx** (`/etc/nginx/sites-available/yield-control`). Node también sirve `dist/`, así que basta con mandarle todo:
+
+```nginx
+server { listen 80; server_name yield.ejemplo.com; return 301 https://$host$request_uri; }
+server {
+  listen 443 ssl http2;
+  server_name yield.ejemplo.com;
+  ssl_certificate     /etc/letsencrypt/live/yield.ejemplo.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/yield.ejemplo.com/privkey.pem;
+  client_max_body_size 80m;   # el tope más alto de la app (Base de datos: restaurar)
+  location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;   # fija la IP real: la app usa la primera para los intentos de login
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+```
+
+- Usa `$remote_addr`, no `$proxy_add_x_forwarded_for`: con este último, quien llame podría inventar su IP y saltarse el límite de intentos de login.
+- Certificado: `sudo certbot --nginx -d yield.ejemplo.com` (o el de la empresa).
+
+**5. Firewall:** solo 80 y 443 abiertos; el 3000 y el 5432 cerrados hacia fuera.
+
+```bash
+sudo ufw allow 'Nginx Full' && sudo ufw enable
+```
+
+**6. Respaldos:** Neon los hacía solo; aquí no. Programa el `pg_dump` del [paso 9](#9-respaldos-y-restauración) cada noche y copia el archivo **fuera del servidor**:
+
+```bash
+# crontab -e del usuario postgres
+30 2 * * * pg_dump -Fc yield -f /var/backups/yield/yield-$(date +\%F).dump && find /var/backups/yield -name '*.dump' -mtime +14 -delete
+```
+
+**7. Comprobar:**
+- `https://yield.ejemplo.com/api/salud` responde JSON con `"base": true`.
+- `curl http://IP-DEL-SERVIDOR:3000` desde otra máquina **no** responde.
+- Inicias sesión, la cookie trae `Secure` y, al reiniciar el servicio, la sesión sigue abierta.
 
 ## Dueño de cada carga (0.61)
 
