@@ -4,6 +4,7 @@ import { useArea } from '../areas.ts';
 import { Badge, Button, KpiTile, type Tone } from '../components/ui.tsx';
 import { by, congruence, modelKey, pctText } from '../lib/tcqs.ts';
 import { useApp, useData } from '../store.ts';
+import { readQm } from '../lib/analisis.ts';
 import { NeedTcqs, PageHead } from './Layout.tsx';
 import { useWip } from '../areas/wip/wipParts.tsx';
 
@@ -86,6 +87,7 @@ function ValidacionYield() {
           {!models && <li><Badge tone="info">Sin filtro</Badge><div><strong>Sin Excel de modelos</strong><p className="app-muted">Un administrador sube el Excel del BOM en Base de datos para quedarte solo con Juliet. Mientras tanto se usan todos los modelos.</p></div></li>}
         </ul>
       </section>
+      <QmCheck />
       <div className="yc-table-wrap">
         <table className="yc-table">
           <thead><tr><th>Modelo</th><th className="num">Filas</th><th className="num">Entradas</th><th>Proyecto</th></tr></thead>
@@ -138,3 +140,20 @@ function WipCheck({ empty }: { empty?: boolean }) {
   );
 }
 
+
+/** QM (0.76): se lee junto al TCQS; la comparación fila por fila está en Comparativas → TCQS vs QM. */
+function QmCheck() {
+  const QM = useApp((s) => s.files.QM), qm = useMemo(() => QM && readQm(QM), [QM]);
+  if (!qm) return null;
+  return (
+    <section className="yc-card yc-pad app-checks" aria-labelledby="qm-check">
+      <h2 id="qm-check" className="app-h3">QM · {QM!.name}</h2>
+      <ul>
+        {qm.missing.length ? <li><Badge tone="bad">Revisar</Badge><div><strong>Faltan columnas</strong><p className="app-muted app-mono">{qm.missing.join(', ')}</p></div></li> : <>
+          <li><Badge tone="ok">OK</Badge><div><strong>{n(qm.recs.length)} filas leídas</strong><p className="app-muted">Día × línea × orden × estación. <Link to="/yield/comparativas">Compararlo con el TCQS</Link>.</p></div></li>
+          <li><Badge tone={qm.bad.length ? 'warn' : 'ok'}>{qm.bad.length ? 'Revisar' : 'OK'}</Badge><div><strong>{n(qm.bad.length)} filas inválidas</strong><p className="app-muted">{qm.bad.length ? `Sin fecha, orden o estación, o con cantidades inválidas. No se usan: filas ${qm.bad.slice(0, 15).join(', ')}${qm.bad.length > 15 ? '…' : ''}.` : 'Todas traen fecha, orden, estación y cantidades.'}</p></div></li>
+        </>}
+      </ul>
+    </section>
+  );
+}

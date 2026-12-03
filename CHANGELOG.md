@@ -8,6 +8,17 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.76.0] — 2026-12-03
+
+### Agregado
+- **Comparativas** con tres vistas: **Periodos** (la de antes), **TCQS vs QM** y **Defect vs FirstFail**. Cada vista trae, en este orden: filtros, KPIs, barras de los dos archivos por estación, lo más notorio y la tabla de diferencias. La de Defect muestra serial, orden, estación y código.
+- **Filtros como los de WIP** en Yield, NDF y Comparativas: Modelo → Orden → Estación, con varios valores y buscador en cada uno.
+
+### Cambiado
+- Cada archivo va en su sección. El QM se revisa en Validación · Yield y el Pareto de 2do nivel del DATA ANALYSIS está en NDF.
+- Se quitó la página «Análisis QM · DfAn».
+- En el cruce de Defect con FirstFail, un serial repetido en la misma estación cuenta una sola vez.
+
 ## [0.75.1] — 2026-12-03
 
 ### Corregido

@@ -34,7 +34,7 @@ export const AREAS: Area[] = [
   { id: 'yield', name: 'YIELD', hint: 'FPY, Final Yield y NDF por estación, con gráficas y comparativas.', icon: I.yield, files: ['TCQS', 'FALLAS', 'QM', 'DFAN'],
     flow: [...base('yield'), { label: 'Yield por estación', to: '/yield/estaciones', icon: I.yield }],
     views: [{ label: 'Inicio', to: '/yield', icon: I.inicio }, { label: 'Gráficos', to: '/yield/graficos', icon: I.graf }, { label: 'Comparativas', to: '/yield/comparativas', icon: I.comp },
-      { label: 'NDF', to: '/yield/ndf', icon: I.ndf }, { label: 'Análisis QM · DfAn', to: '/yield/analisis', icon: I.valid }, ...consulta('yield')] },
+      { label: 'NDF', to: '/yield/ndf', icon: I.ndf }, ...consulta('yield')] },
   // Pallets: Carga crea un item por DN desde el SFC; Conexión con WIP muestra lo pendiente; Etiquetas, los DN completos (PALLETS.md)
   { id: 'pallets', name: 'PALLETS', hint: 'Shipping orders: un item por DN desde el export de SFC, con sus seriales y cartons.', icon: I.pal, files: [],
     flow: [base('pallets')[0], { label: 'Pallets', to: '/pallets', icon: I.pal }, { label: 'Tabla de Pallets', to: '/pallets/tabla', icon: I.tabla }, { label: 'Conexión con WIP', to: '/pallets/wip', icon: I.wip }, { label: 'Etiquetas', to: '/pallets/etiquetas', icon: I.label }], views: consulta('pallets') },

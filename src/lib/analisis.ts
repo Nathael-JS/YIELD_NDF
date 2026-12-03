@@ -57,14 +57,21 @@ export function validarQm(qm: QmRec[], tcqs: Rec[]) {
     const a = q.get(k), b = t.get(k);
     if (a && b && a.input === b.input && a.fp === b.fp && a.ff === b.ff && a.sp === b.sp) iguales++; else difs.push({ clave: k, qm: a, tcqs: b });
   }
-  return { comparados: iguales + difs.length, iguales, difs, soloQm: difs.filter((d) => !d.tcqs).length, soloTcqs: difs.filter((d) => !d.qm).length, dias: [...qd].filter((d) => dias.has(d)).sort() };
+  // entradas por estación en los días comunes: lo que dibuja la gráfica de Comparativas
+  const est = new Map<string, { group: string; qm: number; tcqs: number }>();
+  for (const [m, lado] of [[q, 'qm'], [t, 'tcqs']] as const) for (const [k, v] of m) {
+    const g = k.split('|')[2], e = est.get(g) ?? est.set(g, { group: g, qm: 0, tcqs: 0 }).get(g)!; e[lado] += v.input;
+  }
+  const porEstacion = [...est.values()].sort((a, b) => Math.abs(b.qm - b.tcqs) - Math.abs(a.qm - a.tcqs));
+  return { porEstacion, comparados: iguales + difs.length, iguales, difs, soloQm: difs.filter((d) => !d.tcqs).length, soloTcqs: difs.filter((d) => !d.qm).length, dias: [...qd].filter((d) => dias.has(d)).sort() };
 }
 
 /** DfAn contra FirstFail por serial + estación: analizadas con su primera falla, analizadas sin ella y primeras fallas sin analizar. */
 export function cruzarDfan(df: Dfan[], fails: Fail[]) {
   const k = (x: { serial: string; group: string }) => `${x.serial}|${x.group}`;
-  const ff = new Set(fails.map(k)), da = new Set(df.map(k));
-  return { conFalla: df.filter((x) => ff.has(k(x))), sinFalla: df.filter((x) => !ff.has(k(x))), sinAnalizar: fails.filter((x) => !da.has(k(x))) };
+  const unico = <T extends { serial: string; group: string }>(xs: T[]) => [...new Map(xs.map((x) => [k(x), x])).values()]; // un serial + estación, una vez
+  const d = unico(df), f = unico(fails), ff = new Set(f.map(k)), da = new Set(d.map(k));
+  return { conFalla: d.filter((x) => ff.has(k(x))), sinFalla: d.filter((x) => !ff.has(k(x))), sinAnalizar: f.filter((x) => !da.has(k(x))) };
 }
 
 /** Pareto: total (QTY) por etiqueta, de mayor a menor. */
@@ -73,3 +80,19 @@ export function pareto<T extends { qty: number }>(xs: T[], label: (x: T) => stri
   for (const x of xs) m.set(label(x), (m.get(label(x)) ?? 0) + x.qty);
   return [...m].map(([name, total]) => ({ name, total })).sort((a, b) => b.total - a.total);
 }
+
+/** Filtro de Yield como el de WIP: modelo → orden → estación, varios valores cada uno; cada campo ofrece lo que dejan los anteriores. */
+export interface FiltroY { model: string[]; mo: string[]; group: string[] }
+export const FILTROY0: FiltroY = { model: [], mo: [], group: [] };
+const CAMPOSY = ['model', 'mo', 'group'] as const;
+export function filtrarY<T extends { model: string; mo: string; group: string }>(xs: T[], f: FiltroY) {
+  const opciones = {} as Record<keyof FiltroY, string[]>;
+  let lista = xs;
+  for (const c of CAMPOSY) {
+    opciones[c] = [...new Set(lista.map((x) => x[c]))].filter(Boolean).sort();
+    if (f[c].length) lista = lista.filter((x) => f[c].includes(x[c]));
+  }
+  return { lista, opciones, activos: CAMPOSY.filter((c) => f[c].length).length };
+}
+/** ¿La fila pasa el filtro? (todos los campos con algo elegido) */
+export const cumple = (f: FiltroY) => (x: { model: string; mo: string; group: string }) => CAMPOSY.every((c) => !f[c].length || f[c].includes(x[c]));

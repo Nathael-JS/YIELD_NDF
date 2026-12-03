@@ -90,7 +90,7 @@ export default function Carga() {
         {slots.map((s) => <Slot key={s.type} {...s} />)}
       </section>
       <div className="yc-row">
-        <Button variant="primary" disabled={!alguno} onClick={() => go(area.id === 'yield' && !files.TCQS && !files.FALLAS ? '/yield/analisis' : `/${area.id}/validacion`)}>Validar datos</Button>
+        <Button variant="primary" disabled={!alguno} onClick={() => go(`/${area.id}/validacion`)}>Validar datos</Button>
         <span className="app-muted">{alguno ? (modelos || area.id === 'wip' ? 'Listo para validar.' : 'Sin lista de modelos se usan todos los modelos.') : `Carga ${slots.map((s) => s.label.toLowerCase()).join(' o ')} para continuar.`}</span>
       </div>
     </>

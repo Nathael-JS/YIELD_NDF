@@ -23,3 +23,23 @@ test('DfAn: cruce por serial + estación y Pareto por código y location', () =>
   assert.deepEqual(pareto(d.rows, (x) => x.code), [{ name: 'E1', total: 2 }, { name: 'E2', total: 1 }]);
   assert.deepEqual(pareto(d.rows.filter((x) => x.code === 'E1'), (x) => x.location).map((x) => x.name), ['U1', '(sin location)']);
 });
+
+test('filtrarY: cascada modelo → orden → estación', async () => {
+  const { filtrarY } = await import('./analisis.ts');
+  const xs = [{ model: 'M1', mo: 'O1', group: 'FT' }, { model: 'M1', mo: 'O2', group: 'ICT' }, { model: 'M2', mo: 'O3', group: 'FT' }];
+  const r = filtrarY(xs, { model: ['M1'], mo: [], group: [] });
+  assert.equal(r.lista.length, 2); assert.deepEqual(r.opciones.mo, ['O1', 'O2']); assert.deepEqual(r.opciones.model, ['M1', 'M2']); assert.equal(r.activos, 1);
+  assert.equal(filtrarY(xs, { model: ['M1'], mo: ['O9'], group: [] }).lista.length, 0); // orden que no existe: vacío, sin fallar
+});
+
+test('validarQm: entradas por estación, la de mayor diferencia primero', () => {
+  const r = (group: string, input: number, fp: number) => ({ date: '2026-01-01', model: 'M', mo: 'O1', group, tester: 't', input, fp, ff: input - fp, sp: input - fp });
+  const v = validarQm(qm.recs, [r('FT', 15, 14), r('ICT', 3, 3)]);
+  assert.deepEqual(v.porEstacion[0], { group: 'ICT', qm: 4, tcqs: 3 });
+});
+
+test('cruzarDfan: serial + estación repetido cuenta una vez', () => {
+  const d = (serial: string) => ({ date: '2026-01-01', serial, model: 'M', mo: 'O1', group: 'FT', code: 'E1', desc: '', location: 'U1', qty: 1 });
+  const f = { date: '2026-01-01', model: 'M', mo: 'O1', group: 'FT', tester: 't', serial: 'S1', code: 'c', desc: '' };
+  assert.equal(cruzarDfan([d('S1'), d('S1')], [f]).conFalla.length, 1);
+});
