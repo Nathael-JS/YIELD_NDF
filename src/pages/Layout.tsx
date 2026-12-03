@@ -1,3 +1,4 @@
+import { ChartDefs } from '../components/charts.tsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Esqueleto } from '../components/ui.tsx';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -191,7 +192,7 @@ export default function Layout() {
       </header>
       {area && <Side key={area.id} area={area} done={[cargado, area.id === 'yield' ? records.length > 0 : cargado, false]} abierto={cajon} cerrar={() => setCajon(false)} />}
       {paleta && <Paleta opciones={opciones} onClose={() => setPaleta(false)} />}
-      <div className={`app-body${area ? '' : ' is-home'}`}><main className="app-main">{blocked ? <Seguridad /> : <Suspense fallback={<Esqueleto />}><Outlet key={metas} /></Suspense>}</main></div>
+      <div className={`app-body${area ? '' : ' is-home'}`}><main className="app-main"><ChartDefs />{blocked ? <Seguridad /> : <Suspense fallback={<Esqueleto />}><Outlet key={metas} /></Suspense>}</main></div>
     </>
   );
 }

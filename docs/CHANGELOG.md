@@ -8,6 +8,22 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.85.0] — 2026-12-03
+
+Rediseño: gráficas más dinámicas (las de `docs/rediseno/graficas.html`).
+
+### Componentes
+- Todas las gráficas: tooltip de vidrio que sigue al cursor (sustituye al `title` del navegador) y barras con degradado y esquinas redondeadas. Si cambian los filtros, las barras se mueven a su nuevo valor.
+- Barras y tendencia: la columna bajo el cursor se resalta y muestra su valor; las líneas tienen guía vertical y punto. La segunda línea va punteada y la meta lleva su texto.
+- Tendencia (solo líneas): el eje empieza cerca del mínimo, con área bajo la primera línea y banda tenue bajo la meta.
+- Pareto: la zona de las barras que suman el 80 % va sombreada; el resto, en tono tenue.
+- Dona: la rebanada o la fila de la leyenda bajo el cursor se resaltan juntas y el centro muestra su valor y %.
+- Nuevo `BulletList`: valor contra meta con zonas mal / revisar / bien.
+
+### Pantallas
+- Yield · Inicio: «FPY contra meta, por estación» (bullet).
+- WIP · Hora por hora: mapa de calor más intenso, con celdas separadas.
+
 ## [0.84.0] — 2026-12-03
 
 Rediseño, fase 6: revisión de contraste y de pantallas chicas.
