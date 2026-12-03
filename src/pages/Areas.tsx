@@ -22,7 +22,7 @@ export default function Areas() {
       <PageHead title="¿En qué área trabajas?" sub="Cada área tiene su carga, su validación, sus vistas, su historial y sus descargas. Gira con las flechas o haz clic en una tarjeta." />
       {!areas.length && <p className="app-empty">Tu cuenta no tiene áreas asignadas: pídelas a un administrador.</p>}
       {!!areas.length && <AreaWheel areas={areas.map((a) => ({ id: a.id, name: a.name, hint: t(a.hint), icon: a.icon, meta: meta(a.files) }))} onEnter={enter}
-        start={((i) => (i < 0 ? 1 : i))(areas.findIndex((a) => a.id === ultima()))} label={t('Áreas')} />}
+        start={((i) => (i < 0 ? Math.min(1, areas.length - 1) : i))(areas.findIndex((a) => a.id === ultima()))} label={t('Áreas')} />}
     </>
   );
 }

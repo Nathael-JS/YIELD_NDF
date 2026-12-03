@@ -864,7 +864,7 @@ async function entrarPantalla(req, res) {
   const b = await body(req), ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
   if (await limited(ip)) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
   const nombre = typeof b.nombre === 'string' ? b.nombre.toLowerCase() : '', k = typeof b.k === 'string' ? b.k : '';
-  const { rows: [p] } = /^[a-z0-9-]{1,60}$/.test(nombre) && k.length >= 30 ? await db.query(`select p.nombre, p.clave, u.id uid from pantallas p join usuarios u on u.usuario = coalesce(p.dueno, p.creador) and u.activo where p.nombre = $1`, [nombre]) : { rows: [] };
+  const { rows: [p] } = /^[a-z0-9-]{1,60}$/.test(nombre) && k.length >= 30 ? await db.query(`select p.nombre, p.clave, u.id uid from pantallas p join usuarios u on u.usuario = coalesce(p.dueno, p.creador) and u.activo and (u.admin or 'wip' = any(u.areas)) where p.nombre = $1`, [nombre]) : { rows: [] };
   const ok = p?.clave && timingSafeEqual(Buffer.from(p.clave, 'hex'), huella(k));
   if (!ok) { await failed(ip); return json(res, 401, { error: 'Enlace inválido o regenerado: pide uno nuevo' }); }
   const sid = randomUUID(), dias = 30;
@@ -890,6 +890,7 @@ async function pantallas(req, res, me, url) {
       from pantallas where ${mias()} order by nombre`, [me.admin, me.usuario]);
     return json(res, 200, { pantallas: rows, maximo: MAX_PANTALLAS });
   }
+  if (!me.areas?.includes('wip')) return json(res, 403, { error: 'Las pantallas muestran el WIP: tu cuenta no tiene esa área' }); // si no, el enlace saltaría el permiso
   const b = await body(req), nombre = typeof b.nombre === 'string' ? b.nombre.trim().toLowerCase() : '';
   if (!/^[a-z0-9-]{1,60}$/.test(nombre)) return json(res, 400, { error: 'Nombre de pantalla: letras, números y guiones (máx. 60)' });
   const { rows: [ya] } = await db.query('select creador from pantallas where nombre = $1', [nombre]);
