@@ -1,4 +1,5 @@
 // Piezas del WIP que comparten la página y el reporte HTML (sin Motion: el HTML se dibuja sin JavaScript).
+import type { FiltroY } from '../../lib/analisis.ts';
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Badge, Button, KpiTile, MultiSelect, Segmented } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipCortes, loadWipFlujo, type WipDetalle } from '../../lib/db.ts';
@@ -191,6 +192,15 @@ export function Filtros({ f, set, opciones, conFlujo }: { f: Filtro; set: (f: Fi
       ))}
     </>
   );
+}
+/** Yield (0.76): modelo, orden y estación, como los de WIP sin etapa ni board (esos salen de la estructura de flujo). */
+const ETIQUETA_Y: Record<keyof FiltroY, [string, string]> = { model: ['Modelo', 'Todos'], mo: ['Orden', 'Todas'], group: ['Estación', 'Todas'] };
+export function FiltrosY({ f, set, opciones }: { f: FiltroY; set: (f: FiltroY) => void; opciones: Record<keyof FiltroY, string[]> }) {
+  const t = useT(), ks = Object.keys(ETIQUETA_Y) as (keyof FiltroY)[];
+  return <>{ks.map((k, i) => (
+    <MultiSelect key={k} label={t(ETIQUETA_Y[k][0])} todos={t(ETIQUETA_Y[k][1])} value={f[k]} options={opciones[k]}
+      onChange={(v) => set({ ...f, [k]: v, ...Object.fromEntries(ks.slice(i + 1).map((c) => [c, []])) })} />
+  ))}</>;
 }
 /** Reparación (R_, REPAIR, bonpile) y hold (HOLD-) van en su propio apartado, fuera de la lista de la línea. */
 export type Lista = 'linea' | 'aparte';
