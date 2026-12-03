@@ -80,17 +80,14 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 ## Pendientes (en orden)
 
-0. **Optimización (siguiente):**
-   - leer el Excel en un *Web Worker* para que la página no se congele con archivos de 16 MB (hoy tarda unos 3 s en el hilo principal);
-   - que el servidor guarde el WIP sin pasar por JSON en memoria (stream) si los cortes crecen de 50 mil piezas;
-   - comparación entre días y semanas (en desarrollo, ver HxH.md).
+0. **Optimización:** que el servidor guarde el WIP sin pasar por JSON en memoria (stream) si los cortes crecen de 50 mil piezas. (El Web Worker y la comparación de días y semanas ya están: 0.67 y 0.66.)
 
-1. **Confirmar con el piso:** meta FPY (95 %) y mínimo de muestra (10 entradas).
-2. **Proteger más la información** (en orden):
+1. ~~**Confirmar con el piso:** meta FPY y mínimo de muestra~~ → editables por un administrador en Base de datos (0.73.0); el piso decide los valores.
+2. **Proteger más la información** (en orden; se trabaja junto con el filtrado de información y la seguridad en la página y la base):
    - Usuario de Neon con solo los permisos que usa la app (sin `drop`/`alter`) y rama de Neon aparte para pruebas.
    - Respaldos: restauración a un punto en el tiempo de Neon activada y probada.
    - Retención: cuánto tiempo guardar `yield_cargas` y quién puede verlas.
-3. **DATA ANALYSIS y QM:** validación y match por serial + estación; Pareto 2do nivel por código de error.
+3. **DATA ANALYSIS y QM:** validación y match por serial + estación; Pareto 2do nivel por código de error. *En espera del formato de los archivos (encabezados o ejemplo inventado).*
 4. **PDF:** anexo con validación y fórmulas, si se pide.
 5. **Etiquetas de git:** `scripts/etiquetas.sh` las crea; falta subirlas desde un equipo con permiso (`git push origin --tags`).
 

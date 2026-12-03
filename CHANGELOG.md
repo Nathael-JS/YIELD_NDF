@@ -8,6 +8,14 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.73.0] — 2026-12-03
+
+### Pantallas
+- **Base de datos → Meta FPY y muestra mínima** (administradores): la meta FPY (95 %) y el mínimo de entradas para juzgar una estación (10) ya no están fijos en el código. Aplican a los diagnósticos de Yield, los cuellos de botella del WIP, la línea punteada de las gráficas, el PDF y las pantallas de piso (al recargar). Meta entre 50 y 100 %, mínimo entre 1 y 1000.
+
+### Servidor
+- Las metas se guardan en `ajustes` (clave `metas`), se leen al arrancar y llegan con la sesión (`/api/me`).
+
 ## [0.72.2] — 2026-12-02
 
 ### Descargas

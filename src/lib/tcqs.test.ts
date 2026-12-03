@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { by, change, congruence, countOrders, daily, fromDb, diagnose, modelKey, modelsFrom, periodOf, periodsOf, ranges, readTcqs, REQUIRED, rty, totals } from './tcqs.ts';
+import { by, change, congruence, countOrders, daily, fromDb, diagnose, dxHint, modelKey, setMetas, modelsFrom, periodOf, periodsOf, ranges, readTcqs, REQUIRED, rty, totals } from './tcqs.ts';
 
 const H = ['WORK_DATE', 'MODEL_NAME', 'SAP_MODEL_NAME', 'MO_NUMBER', 'GROUP_NAME', 'STATION_NAME', 'INPUT_QTY', 'FIRST_PASS_QTY', 'FIRST_FAIL_QTY', 'SECOND_PASS_QTY'];
 // filas con la forma del TCQS real (cantidades como texto, como las deja el lector de CSV)
@@ -47,6 +47,13 @@ test('by, rty y diagnose', () => {
   assert.equal(diagnose(totals([]))[0], 'Sin dato');
   assert.equal(diagnose({ ...st[0], input: 20, fpy: 80, final: 96 })[1], 'warn');
   assert.equal(diagnose({ ...st[0], input: 20, fpy: 80, final: 90 })[1], 'bad');
+  // metas de un administrador: con 5 entradas ya se juzga y 80 % es OK con meta de 80
+  setMetas({ fpy: 80, min: 5 });
+  try {
+    assert.notEqual(diagnose(st[0])[0], 'Datos insuficientes'); // 8 entradas ya bastan
+    assert.equal(diagnose({ ...st[0], input: 20, fpy: 80, final: 90 })[1], 'ok');
+    assert.match(dxHint('Datos insuficientes')!, /menos de 5/);
+  } finally { setMetas({ fpy: 95, min: 10 }); }
 });
 
 test('modelsFrom saca los números de modelo del texto del BOM', () => {

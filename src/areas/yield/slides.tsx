@@ -4,7 +4,7 @@ import type { CarouselSlide } from '../../components/ui.tsx';
 import { by, byFpy, META_FPY, periodOf, type Grain, type Rec } from '../../lib/tcqs.ts';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
-const meta = [{ value: META_FPY, label: `Meta FPY ${META_FPY} %` }];
+const meta = () => [{ value: META_FPY, label: `Meta FPY ${META_FPY} %` }];
 
 /** Los datos que dibuja la gráfica, en tabla (vista ampliada de Gráficos). */
 export interface Summary { head: string[]; rows: (string | number)[][] }
@@ -26,7 +26,7 @@ export function slides(rs: Rec[], grain: Grain, scope: string): Slide[] {
   const labels = new Map(rs.map((r) => periodOf(r.date, grain)));
   const periods = by(rs, (r) => periodOf(r.date, grain)[0]).filter((p) => p.input > 0).sort((a, b) => (a.name < b.name ? -1 : 1));
   const testerSt = by(rs, (r) => r.tester).filter((t) => t.input > 0).sort(byFpy), testerFpy = testerSt.map((t) => r1(t.fpy));
-  const bars = { title: 'FPY y Final Yield por estación', subtitle: `${scope} · de peor a mejor FPY`, yLabel: '%', categories: st.map((s) => s.name), targets: meta,
+  const bars = { title: 'FPY y Final Yield por estación', subtitle: `${scope} · de peor a mejor FPY`, yLabel: '%', categories: st.map((s) => s.name), targets: meta(),
     series: [{ name: 'FPY', tone: 'pass' as const, values: st.map((s) => r1(s.fpy)) }, { name: 'Final Yield', tone: 'second' as const, values: st.map((s) => r1(s.final)) }] };
   // apaisada (columnas a lo ancho) en pantallas anchas; en el celular, barras acostadas con el nombre completo.
   // Las dos van en el HTML y el CSS muestra una: así también funciona en el reporte descargable, sin JavaScript.
@@ -41,7 +41,7 @@ export function slides(rs: Rec[], grain: Grain, scope: string): Slide[] {
     { id: 'estaciones', kind: 'Barras', title: 'FPY y Final Yield por estación', content: stations,
       summary: { head: ['Estación', 'Entradas', 'FPY', 'Final Yield'], rows: st.map((s) => [s.name, s.input, pc(s.fpy), pc(s.final)]) } },
     periods.length > 1 && { id: 'tendencia', kind: 'Líneas y barras', title: 'Evolución del yield',
-      content: <TrendChart title="Evolución del yield" subtitle={scope} yLabel="%" categories={periods.map((p) => labels.get(p.name)!)} targets={meta}
+      content: <TrendChart title="Evolución del yield" subtitle={scope} yLabel="%" categories={periods.map((p) => labels.get(p.name)!)} targets={meta()}
         lines={[{ name: 'FPY', tone: 'pass', values: periods.map((p) => r1(p.fpy)) }, { name: 'Final Yield', tone: 'second', values: periods.map((p) => r1(p.final)) }]} />,
       summary: { head: ['Periodo', 'Entradas', 'FPY', 'Final Yield'], rows: periods.map((p) => [labels.get(p.name)!, p.input, pc(p.fpy), pc(p.final)]) } },
     testerFpy.length > 2 && { id: 'testers', kind: 'Histograma', title: 'FPY por tester',

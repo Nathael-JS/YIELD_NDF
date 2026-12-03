@@ -6,7 +6,7 @@ import { useMemo } from 'react';
 import type { ParsedFile } from './lib/files.ts';
 import { apiLogout, apiMe, loadModelos, setOnExpired, type Modelos, type Sesion } from './lib/db.ts';
 import { dropAll, dropFile, loadFiles, saveFile } from './lib/saved.ts';
-import { modelKey, readTcqs } from './lib/tcqs.ts';
+import { modelKey, readTcqs, setMetas } from './lib/tcqs.ts';
 import { usePallets } from './areas/pallets/items.ts';
 
 // Los modelos de Juliet (BOM) viven en la base (`modelos`); se actualizan en Base de datos.
@@ -40,7 +40,7 @@ interface State {
   login: (s: Sesion) => void;
   /** Solo deciden qué se muestra; los permisos los revisa el servidor en cada llamada. */
   admin: boolean;
-  cuenta: Pick<Sesion, 'principal' | 'mfa' | 'debeCambiar' | 'mfaPendiente' | 'ml'> & { usuario?: string };
+  cuenta: Pick<Sesion, 'principal' | 'mfa' | 'debeCambiar' | 'mfaPendiente' | 'ml' | 'metas'> & { usuario?: string };
   logout: (avisar?: boolean) => void;
   setPeriod: (p: Period) => void;
   setFile: (t: FileType, f: LoadedFile) => void;
@@ -71,7 +71,7 @@ export const useApp = create<State>()(
       modelos: null,
       modelosListos: false,
       reloadModelos: () => loadModelos().then((m) => { set({ modelos: m.modelos.length ? m : null }); }).finally(() => set({ modelosListos: true })),
-      login: (s) => { set({ user: s.nombre, session: s.sesion, admin: s.admin, cuenta: s, db: null }); useApp.getState().reloadModelos().catch(() => {}); },
+      login: (s) => { setMetas(s.metas); set({ user: s.nombre, session: s.sesion, admin: s.admin, cuenta: s, db: null }); useApp.getState().reloadModelos().catch(() => {}); },
       // al salir se borran también los archivos guardados: el equipo puede ser compartido
       // lo que no se pudo subir a la base sale antes que el logout (la petición ya lleva la cookie de la sesión)
       logout: (avisar = true) => { if (avisar) canal?.postMessage('salir'); const pend = usePallets.getState().pend; if (pend.length) usePallets.getState().push(pend).catch(() => {}); apiLogout().catch(() => {}); dropAll().catch(() => {}); usePallets.getState().clear(); set({ user: null, admin: false, cuenta: NADA, files: {}, errors: {}, savedKey: '', modelos: null, modelosListos: false }); },
@@ -95,6 +95,7 @@ setOnExpired(() => { if (useApp.getState().user) useApp.getState().logout(); });
 // cerrar sesión en una pestaña la cierra en las demás del mismo navegador (comparten la cookie, que el servidor ya borró)
 const canal = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('yc-sesion') : null;
 if (canal) canal.onmessage = (e) => { if (e.data === 'salir' && useApp.getState().user) useApp.getState().logout(false); };
+setMetas(useApp.getState().cuenta.metas); // las del último inicio de sesión, hasta que responda /api/me
 if (useApp.getState().user) apiMe().then((s) => useApp.getState().login(s)).catch(() => {});
 
 // Recupera los archivos guardados al abrir la app (sin pisar uno que se haya cargado mientras tanto).

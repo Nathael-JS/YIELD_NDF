@@ -8,8 +8,10 @@ import type { Cell, ParsedFile } from './files.ts';
 export const text = (v: Cell) => (v == null ? '' : String(v).trim());
 
 export const REQUIRED = ['WORK_DATE', 'MODEL_NAME', 'MO_NUMBER', 'GROUP_NAME', 'STATION_NAME', 'INPUT_QTY', 'FIRST_PASS_QTY', 'FIRST_FAIL_QTY', 'SECOND_PASS_QTY'] as const;
-export const META_FPY = 95;
-const MIN_SAMPLE = 10; // menos entradas que esto no basta para juzgar una estación
+// las cambia un administrador (Base de datos); llegan con la sesión (/api/me) y se aplican con setMetas
+export let META_FPY = 95;
+export let MIN_SAMPLE = 10; // menos entradas que esto no basta para juzgar una estación
+export const setMetas = (m?: { fpy: number; min: number }) => { if (m) { META_FPY = m.fpy; MIN_SAMPLE = m.min; } };
 
 /** `fail`: FAIL_QTY (falló también el retest → reparación); no viene en lo leído de la base. */
 export interface Rec { date: string; model: string; mo: string; group: string; tester: string; input: number; fp: number; ff: number; sp: number; fail?: number }
@@ -140,7 +142,7 @@ export const rty = (stations: Totals[]) => stations.filter((s) => s.input > 0).r
 
 export type Tone = 'ok' | 'warn' | 'bad' | 'neutral';
 /** Explicación al pasar el mouse sobre un diagnóstico. */
-export const DX_HINT: Record<string, string> = { 'Datos insuficientes': `Los datos tomados del archivo Excel no son suficientes para un muestreo completo (menos de ${MIN_SAMPLE} entradas).` };
+export const dxHint = (dx: string) => (dx === 'Datos insuficientes' ? `Los datos tomados del archivo Excel no son suficientes para un muestreo completo (menos de ${MIN_SAMPLE} entradas).` : undefined);
 export function diagnose(t: Totals): [string, Tone] {
   if (!t.input) return ['Sin dato', 'neutral'];
   if (t.input < MIN_SAMPLE) return ['Datos insuficientes', 'neutral'];
