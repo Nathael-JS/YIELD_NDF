@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paneles WIP compactos</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Vista previa con datos inventados. Tokens de src/styles/tokens.css (oscuro). */
+:root {
+  color-scheme: dark; --s0: #101413; --s1: #07090a; --s2: #1a201e; --line: #222a27; --line2: #4a5550; --ink: #eef3f0; --mut: #a3aea8; --faint: #76817b;
+  --brand: #35d0b9; --tint: #10302b; --second: #7aa2ff; --fail: #ff9a4a; --ok: #4ade9a; --warn: #fbbf4a; --bad: #ff6b6b; --warn-bg: #33270c; --warn-fg: #fbd27a;
+  --bad-bg: #3a1515; --bad-fg: #ff9b9b; --panel: rgba(255, 255, 255, .035); --sans: Geist, system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: radial-gradient(900px 520px at 8% -8%, rgba(32, 178, 158, .2), transparent 60%), var(--s1); color: var(--ink); font: 400 14px/21px var(--sans); }
+h2.t { margin: 32px 0 10px; font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); }
+h2.t:first-child { margin-top: 0; }
+.nota { margin: -4px 0 12px; color: var(--mut); font-size: 13px; max-width: 90ch; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); }
+.mono { font-family: var(--mono); }
+button, select, input { font: inherit; color: inherit; }
+
+/* barra de herramientas: una sola fila que envuelve en pantallas angostas */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; }
+.bar + .bar { border-top: 1px solid var(--line); }
+.corte { display: flex; flex-direction: column; line-height: 1.2; margin-right: 6px; }
+.corte b { font: 600 15px var(--sans); letter-spacing: -.01em; } .corte small { color: var(--faint); font-size: 11.5px; }
+.sel { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--s0); font-size: 12.5px; white-space: nowrap; }
+.sel span { color: var(--mut); } .sel::after { content: "▾"; color: var(--faint); font-size: 10px; }
+.ico { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line2); border-radius: 8px; background: none; cursor: pointer; color: var(--mut); }
+.ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 999px; font-size: 12px; color: var(--mut); white-space: nowrap; }
+.chip b { color: var(--ink); font-weight: 500; font-family: var(--mono); font-size: 11.5px; }
+.badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--s2); color: var(--mut); font-size: 11.5px; white-space: nowrap; }
+.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge.ok { background: #0f2e26; color: #7fe8bf; } .badge.info { background: #172341; color: #a9c3ff; } .badge.warn { background: var(--warn-bg); color: var(--warn-fg); }
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--s2); }
+.seg button { height: 26px; padding: 0 11px; border: 0; border-radius: 999px; background: none; color: var(--mut); font-size: 12px; cursor: pointer; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--s0); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+.lbl { color: var(--faint); font-size: 11.5px; }
+.spacer { flex: 1; }
+.search { height: 32px; width: 180px; padding: 0 10px 0 30px; border: 1px solid var(--line2); border-radius: 8px; background: var(--s0) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2376817b' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") 9px 50% / 14px no-repeat; font-size: 12.5px; }
+.avance { display: flex; align-items: baseline; gap: 8px; } .avance b { color: var(--warn); font: 600 18px var(--sans); } .avance small { color: var(--faint); font-size: 12px; }
+
+/* franja de KPIs: una tarjeta con cifras separadas por líneas (antes: 7 tarjetas de 95 px) */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+.stat { display: grid; gap: 2px; padding: 10px 16px; border-left: 1px solid var(--line); text-align: left; background: none; border-top: 0; border-right: 0; border-bottom: 0; cursor: pointer; }
+.stat:first-child { border-left: 0; }
+.stat:hover { background: rgba(255, 255, 255, .03); }
+.stat span { color: var(--mut); font-size: 12px; white-space: nowrap; }
+.stat b { font: 600 22px/28px var(--sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stat.warn b { color: var(--warn); } .stat.bad b { color: var(--bad); }
+.stat .d { font-size: 11.5px; color: var(--bad-fg); }
+
+/* producción por hora compacta */
+.prod-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px 0; }
+.prod-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.prod-head .m { color: var(--mut); font-size: 12.5px; } .prod-head .m b { color: var(--ink); font-family: var(--mono); font-weight: 500; }
+.leg { display: flex; gap: 10px; color: var(--faint); font-size: 11.5px; } .leg i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+.bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; height: 130px; padding: 18px 16px 8px; position: relative; }
+.trk { position: relative; display: flex; align-items: flex-end; }
+.trk::after { content: ""; position: absolute; left: -6px; right: -6px; bottom: 59%; border-top: 1px dashed var(--faint); } /* promedio 350/h */
+.trk .b { width: 100%; }
+.col { display: grid; grid-template-rows: 1fr auto; gap: 4px; text-align: center; }
+.col .b { align-self: end; border-radius: 5px 5px 2px 2px; position: relative; background: var(--second); }
+.col .b.alza { background: var(--brand); } .col .b.baja { background: var(--warn); }
+.col .b.est { background: repeating-linear-gradient(135deg, var(--warn) 0 4px, #4a3a10 4px 8px); }
+.col .b em { position: absolute; top: -17px; left: 0; right: 0; font: 500 11px var(--mono); font-style: normal; color: var(--mut); }
+.col small { font: 400 10.5px var(--mono); color: var(--faint); }
+.tip { position: relative; cursor: help; }
+
+/* tablero: cifra principal + franja */
+.dash { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; }
+.big { padding: 12px 18px; border-right: 1px solid var(--line); }
+.big span { color: var(--mut); font-size: 12px; } .big b { display: block; font: 600 38px/42px var(--sans); letter-spacing: -.035em; }
+.delta { display: inline-flex; gap: 4px; align-items: center; padding: 1px 7px; border-radius: 999px; background: var(--bad-bg); color: var(--bad-fg); font-size: 11.5px; }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.cmp img { width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+@media (max-width: 760px) {
+  body { padding: 16px; } .dash { grid-template-columns: 1fr; } .big { border-right: 0; border-bottom: 1px solid var(--line); }
+  .stats { grid-template-columns: repeat(2, 1fr); } .stat:nth-child(odd) { border-left: 0; } .stat { border-top: 1px solid var(--line); }
+  .search { width: 100%; } .spacer { display: none; } .bars { gap: 4px; }
+}
+</style>
+</head>
+<body>
+
+<h2 class="t">1 · Hora por hora — cabecera y filtros</h2>
+<p class="nota">Antes: dos tarjetas (~420 px), controles apilados, hueco en medio y barras de scroll en «Horas» y «Ver». Ahora: una tarjeta de dos filas (~100 px). La descarga pasa a un botón de ícono, el avance va en la misma fila y los segmentados caben sin scroll.</p>
+<section class="card">
+  <div class="bar">
+    <span class="corte"><b class="mono">2026-12-03 14:08</b><small>Último corte · wip-ejemplo.xlsx</small></span>
+    <span class="sel"><span>HxH de</span>usuario.prueba · tú</span>
+    <span class="sel"><span>Fecha</span>Último corte</span>
+    <button class="ico" type="button" title="Descargar HTML" aria-label="Descargar HTML"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg></button>
+    <span class="spacer"></span>
+    <span class="avance"><b>+120 piezas</b><small>de 3,200 a 3,320 en proceso · 8,900 movimientos</small></span>
+  </div>
+  <div class="bar">
+    <span class="lbl">Horas</span>
+    <span class="seg"><button aria-pressed="true">T1 · 7–15</button><button>T2 · 15–22:30</button><button>8 h</button></span>
+    <span class="lbl">Ver</span>
+    <span class="seg"><button aria-pressed="true">Avance</button><button>Reproducir</button><button>Llegadas</button></span>
+    <span class="spacer"></span>
+    <span class="chip">Etapa <b>Todas 7</b></span><span class="chip">Board <b>8</b></span><span class="chip">Modelo <b>23</b></span><span class="chip">Orden <b>72</b></span><span class="chip">Estación <b>102</b></span>
+  </div>
+</section>
+
+<h2 class="t">2 · WIP · piezas — filtros y KPIs</h2>
+<p class="nota">Antes: la tarjeta de filtros y 7 tarjetas de KPI (~200 px). Ahora: los filtros en una fila y los KPIs en una sola franja de cifras de 22 px (~130 px en total). Al tocar una cifra se filtra la lista (propuesta).</p>
+<section class="card">
+  <div class="bar">
+    <input class="search" placeholder="Serial…" aria-label="Serial">
+    <span class="chip">Etapa <b>7</b></span><span class="chip">Board <b>8</b></span><span class="chip">Modelo <b>23</b></span><span class="chip">Orden <b>72</b></span><span class="chip">Estación <b>102</b></span>
+    <span class="spacer"></span>
+    <span class="lbl">Llegaron en la última</span>
+    <span class="seg"><button>Hora</button><button>Turno</button><button>Día</button><button>Semana</button><button aria-pressed="true">Todo</button></span>
+  </div>
+  <div class="bar" style="padding:0">
+    <div class="stats" style="width:100%">
+      <button class="stat"><span>En proceso</span><b>3,320</b></button>
+      <button class="stat"><span>En línea</span><b>2,850</b></button>
+      <button class="stat"><span>Hold</span><b>150</b></button>
+      <button class="stat"><span>Reparación y bonpile</span><b>320</b></button>
+      <button class="stat warn"><span>Bloqueadas</span><b>310</b></button>
+      <button class="stat bad"><span>Urgentes (&gt; 100 h)</span><b>640</b></button>
+      <button class="stat"><span>Terminadas</span><b>22,500</b></button>
+    </div>
+  </div>
+</section>
+
+<h2 class="t">3 · Dashboard WIP — cabecera, producción por hora y KPIs</h2>
+<p class="nota">Antes: ~780 px hasta los KPIs. Ahora: ~380 px. El aviso de «hora estimada» pasa a una insignia con explicación al pasar el mouse; las barras son de 130 px de alto con la cifra encima; los filtros van en la cabecera y los KPIs en la franja.</p>
+<section class="card">
+  <div class="bar">
+    <span class="corte"><b class="mono">2026-12-03 14:08</b><small>Último corte · guardado en la base</small></span>
+    <span class="badge info">Turno 1 · 07:00–15:00</span><span class="badge">Sem 49</span><span class="badge ok">hace menos de 1 h</span>
+    <span class="spacer"></span>
+    <span class="sel"><span>WIP de</span>usuario.prueba · tú</span>
+    <span class="sel"><span>Fecha</span>Último corte</span>
+  </div>
+  <div class="bar">
+    <span class="chip">Etapa <b>7</b></span><span class="chip">Board <b>8</b></span><span class="chip">Modelo <b>23</b></span><span class="chip">Orden <b>72</b></span><span class="chip">Estación <b>102</b></span>
+  </div>
+</section>
+<section class="card" style="margin-top:12px">
+  <div class="prod-head">
+    <h3>Producción por hora</h3>
+    <span class="m"><b>2,800</b> avanzaron · promedio <b>350/h</b> · mejor <b>09:00</b> (590)</span>
+    <span class="badge warn">1 hora baja</span>
+    <span class="badge warn tip" title="No hay un WIP cargado en esa hora: el valor cuenta solo la última llegada de cada pieza y no se califica como baja ni tiempo muerto. Carga un WIP cada hora para verlo real.">1 hora estimada ⓘ</span>
+    <span class="spacer"></span>
+    <span class="leg"><span><i style="background:var(--brand)"></i>Alza</span><span><i style="background:var(--second)"></i>Normal</span><span><i style="background:var(--warn)"></i>Baja</span><span><i style="background:repeating-linear-gradient(135deg,var(--warn) 0 2px,#4a3a10 2px 4px)"></i>Estimado</span></span>
+  </div>
+  <div class="bars" aria-label="Producción por hora">
+    <div class="col"><div class="trk"><div class="b" style="height:54%"><em>320</em></div></div><small>07</small></div>
+    <div class="col"><div class="trk"><div class="b" style="height:68%"><em>400</em></div></div><small>08</small></div>
+    <div class="col"><div class="trk"><div class="b alza" style="height:100%"><em>590</em></div></div><small>09</small></div>
+    <div class="col"><div class="trk"><div class="b" style="height:59%"><em>350</em></div></div><small>10</small></div>
+    <div class="col"><div class="trk"><div class="b" style="height:40%"><em>240</em></div></div><small>11</small></div>
+    <div class="col"><div class="trk"><div class="b est" style="height:58%"><em>340</em></div></div><small>12</small></div>
+    <div class="col"><div class="trk"><div class="b alza" style="height:91%"><em>540</em></div></div><small>13</small></div>
+    <div class="col"><div class="trk"><div class="b baja" style="height:10%"><em>60</em></div></div><small>14</small></div>
+  </div>
+</section>
+<section class="card dash" style="margin-top:12px">
+  <div class="big"><span>En proceso</span><b>3,320</b><span class="delta">▲ 28 vs. 13:16</span></div>
+  <div class="stats">
+    <button class="stat warn"><span>Bloqueadas</span><b>310</b></button>
+    <button class="stat bad"><span>Urgentes (&gt; 100 h)</span><b>640</b></button>
+    <button class="stat"><span>Tiempo promedio</span><b>8 d 1 h</b></button>
+    <button class="stat"><span>Terminadas en el corte</span><b>22,500</b></button>
+  </div>
+</section>
+
+</body>
+</html>
