@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, KpiTile, PeriodTabs } from '../../components/ui.tsx';
+import { Badge, Button, KpiTile, PeriodTabs, Segmented } from '../../components/ui.tsx';
+import { DefectVsFirstFail, TcqsVsQm } from './CompararArchivos.tsx';
 import { loadCargas, loadSummary, type Carga } from '../../lib/db.ts';
 import { by, byFpy, change, countOrders, fromDb, pctText, ranges, readTcqs, shortDay, totals, type Congruencia, type DbRow } from '../../lib/tcqs.ts';
 import { useData } from '../../store.ts';
@@ -18,8 +19,15 @@ function delta(d: number | undefined) {
   return <Badge tone={d >= 2 ? 'ok' : d <= -2 ? 'bad' : 'neutral'}>{d > 0 ? '▲ ' : d < 0 ? '▼ ' : ''}{Math.abs(d)} pts</Badge>;
 }
 
-/** Un día (o semana) contra el anterior, leídos de la base, y lo que no cuadró del TCQS en ese rango. */
+/** Tres vistas (0.76): periodos de la base, TCQS contra QM y Defect contra FirstFail. */
 export default function Comparativas() {
+  const [ver, setVer] = useState('periodos');
+  const vista = <Segmented label="Vista" value={ver} onChange={setVer} options={[{ value: 'periodos', label: 'Periodos' }, { value: 'qm', label: 'TCQS vs QM' }, { value: 'defect', label: 'Defect vs FirstFail' }]} />;
+  return ver === 'qm' ? <TcqsVsQm vista={vista} /> : ver === 'defect' ? <DefectVsFirstFail vista={vista} /> : <Periodos vista={vista} />;
+}
+
+/** Un día (o semana) contra el anterior, leídos de la base, y lo que no cuadró del TCQS en ese rango. */
+function Periodos({ vista }: { vista: ReactNode }) {
   const { to } = useData();
   const go = useNavigate();
   const soon = useRef<HTMLDialogElement>(null);
@@ -57,6 +65,7 @@ export default function Comparativas() {
   return (
     <>
       <PageHead title="Comparativas" sub={`${label(cur)} contra ${mode === 'dia' ? 'el día anterior' : 'la semana anterior'} (${label(prev)}), con lo guardado en la base.`}>
+        {vista}
         <PeriodTabs value={mode} onChange={(m) => { setMode(m as Mode); if (m === 'semana') soon.current?.showModal(); }}
           options={[{ id: 'dia', label: 'Día', hint: 'Contra el día anterior' }, { id: 'semana', label: 'Semana', hint: 'Lunes a sábado' }]} />
         <label className="yc-field">{mode === 'dia' ? 'Día' : 'Un día de la semana'}<input className="yc-input" type="date" value={day} max={new Date().toISOString().slice(0, 10)} onChange={(e) => e.target.value && setDay(e.target.value)} /></label>
