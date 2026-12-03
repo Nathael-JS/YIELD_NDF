@@ -97,7 +97,7 @@ export default function Login() {
           </div>
         </section>
         <div className="yc-card app-login-tile is-keep" aria-hidden><span className="app-login-k">Meta FPY</span><Gauge value={META_FPY} /></div>
-        <div className="yc-card app-login-tile">
+        <div className="yc-card app-login-tile is-keep">
           <span className={`app-login-salud is-${salud}`}>{SALUD[salud]}</span>
           <small>{salud === 'ok' ? 'Las cuentas con verificación en dos pasos piden después el código de su app.' : 'La cuenta de prueba entra sin servidor, con datos solo en este equipo.'}</small>
         </div>
