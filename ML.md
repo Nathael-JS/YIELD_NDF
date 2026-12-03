@@ -1,6 +1,6 @@
 # Carga inteligente · plan (retomado el 2 dic: panel «ML (experimental)»)
 
-> **Avance (0.71.0):** ML0–ML4 hechos (sin Pallets): `src/lib/ml.ts`, panel `/ml`, `ml_ejemplos`, acceso por cuenta. Lo aprendido cuenta así: el mayor entre reglas y Bayes × cobertura (la parte del archivo que ya vieron los ejemplos). **0.77.0:** lee el .xls del MES (tabla HTML); el BOM ya no se confunde con reportes que traen órdenes. **0.75.0:** lee .csv (una sola hoja) y conoce QM y DATA ANALYSIS. **0.72.0:** ML5 hecho: «Calidad del ML» en Base de datos (aciertos dejando uno fuera, solo con lo aprendido; matriz de confusión; dudosos y borrar). Fuera por decisión: Pallets.
+> **Avance (0.71.0):** ML0–ML4 hechos (sin Pallets): `src/lib/ml.ts`, panel `/ml`, `ml_ejemplos`, acceso por cuenta. Lo aprendido cuenta así: el mayor entre reglas y Bayes × cobertura (la parte del archivo que ya vieron los ejemplos). **0.78.0:** conoce «WIP por orden (MES)» (el resumen por MO del .xls); solo lo reconoce, todavía no se carga en ninguna sección. **0.77.0:** lee el .xls del MES (tabla HTML); el BOM ya no se confunde con reportes que traen órdenes. **0.75.0:** lee .csv (una sola hoja) y conoce QM y DATA ANALYSIS. **0.72.0:** ML5 hecho: «Calidad del ML» en Base de datos (aciertos dejando uno fuera, solo con lo aprendido; matriz de confusión; dudosos y borrar). Fuera por decisión: Pallets.
 
 **Objetivo:** subir **cualquier Excel o CSV** en un solo lugar y que la app diga **qué es** («esto es un WIP», «esto es un SFC de embarque») y **a dónde va**, sin que el usuario tenga que saber qué casilla usar.
 
@@ -37,6 +37,7 @@ Cada tipo de archivo de la app ya tiene una **firma** clara (las columnas obliga
 | Modelos de Juliet (BOM) | Base de datos → Modelos | `modelsFrom` |
 | QM (0.75) | Yield → Carga | `QM_REQUIRED` (`LINE_NAME`, `TARGET_QTY`, `INPUT_QTY`…) |
 | DATA ANALYSIS (0.75) | Yield → Carga | `DFAN_REQUIRED` (`SERIAL_NUMBER`, `TEST_CODE`, `LOCATION`…) |
+| WIP por orden (MES) (0.78) | Solo se reconoce | `MO`, `MODEL`, `SAP_MODEL_NAME`, `PLAN_CODE`, `MO QTY`, `ON_LINE` |
 | Tabla de piso | Pallets → Tabla de Pallets | Physical, palet, # carton |
 
 Con una **regla de puntaje** (qué porcentaje de la firma trae el archivo) se reconocen casi todos los archivos de hoy, **sin ML**. El ML entra para lo que las reglas no alcanzan:

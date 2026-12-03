@@ -42,8 +42,9 @@ test('calidad: cada ejemplo contra los demás; el mal confirmado sale dudoso', (
   assert.equal(evaluar([...ej, { tipo: 'BOM', rasgos: ['h:part'] }]).sinComparar.length, 1); // el único BOM no sale dudoso
 });
 
-test('BOM: una lista de modelos sí; un reporte con órdenes (MO) que también trae modelos, no', () => {
+test('BOM: una lista de modelos sí; un reporte con órdenes (MO) que también trae modelos, es WIP por orden', () => {
   const mods = ['AB123456', 'CD234567', 'EF345678']; // inventados
   assert.equal(detectar([{ nombre: 'h', filas: [['Modelo'], ...mods.map((m) => [m])] }], []).tipo, 'BOM');
-  assert.equal(detectar([{ nombre: 'h', filas: [['MO', 'MODEL', 'MO QTY', 'STOCKIN'], ...mods.map((m, i) => [`MO${i}`, m, '5', '1'])] }], []).tipo, 'desconocido');
+  assert.equal(detectar([{ nombre: 'h', filas: [['MO', 'MODEL', 'SAP_MODEL_NAME', 'PLAN_CODE', 'MO QTY', 'ON_LINE'], ...mods.map((m, i) => [`MO${i}`, m, m, 'P', '5', '1'])] }], []).tipo, 'WIPMO');
+  assert.equal(detectar([{ nombre: 'h', filas: [['MO', 'MODEL', 'QTY'], ...mods.map((m, i) => [`MO${i}`, m, '5'])] }], []).tipo, 'desconocido'); // MO y MODEL solos no bastan // el resumen por orden del MES
 });
