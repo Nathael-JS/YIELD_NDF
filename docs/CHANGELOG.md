@@ -8,6 +8,20 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.84.0] — 2026-12-03
+
+Rediseño, fase 6: revisión de contraste y de pantallas chicas.
+
+### Fundamentos
+- Tema claro: `--ink-faint` pasa a `#636d67` y `--brand` a `#0a7467`, para llegar a 4.5:1 sobre las superficies y sobre `--brand-tint`. El tema oscuro ya cumplía.
+
+### Componentes
+- Filtro de varias opciones: cerca del borde derecho, la lista se abre hacia la izquierda y ya no se sale de la pantalla.
+- Historial: en celular el nombre y los datos del archivo van en su propia fila, y los botones quedan arriba a la derecha.
+
+### Documentación
+- `docs/rediseno/graficas.html`: vista previa de gráficas más dinámicas (tooltip de vidrio, guía que sigue al cursor, transiciones, Pareto con zona del 80 %, dona interactiva, bullet y mapa de calor), con datos inventados.
+
 ## [0.83.0] — 2026-12-03
 
 ### Cambiado
