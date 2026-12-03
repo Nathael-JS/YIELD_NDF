@@ -339,7 +339,7 @@ async function accounts(req, res, me) {
 
 /** ML (experimental): los ejemplos con los que el navegador entrena (cualquiera con acceso los lee y agrega; el administrador borra).
  * Solo rasgos (`h:palabra`, `f:forma`), nunca valores; tope de 5000 ejemplos. */
-const ML_TIPOS = ['TCQS', 'FALLAS', 'WIP', 'QM', 'DFAN', 'BOM'];
+const ML_TIPOS = ['TCQS', 'FALLAS', 'WIP', 'QM', 'DFAN', 'WIPMO', 'BOM'];
 async function mlEjemplos(req, res, me) {
   if (!me.ml) return json(res, 403, { error: 'Sin acceso a ML: pídelo a un administrador' });
   if (req.method === 'GET') {

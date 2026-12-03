@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.78.0] — 2026-12-03
+
+### Cálculo
+- ML: tipo nuevo **WIP por orden (MES)** (`WIPMO`), con firma `MO`, `MODEL`, `MO QTY` y `ON_LINE`. El .xls por orden del MES ya no sale «Desconocido». Solo se reconoce: todavía no se carga en ninguna sección, así que el panel no muestra «Cargar en…». El servidor acepta ejemplos de `WIPMO`.
+
 ## [0.77.0] — 2026-12-03
 
 ### Agregado

@@ -613,6 +613,8 @@ export const MAS: Record<string, string> = {
   'Unidades analizadas con su código y location (.csv o .xlsx): cruce con las primeras fallas y Pareto de 2do nivel': 'Analyzed units with their code and location (.csv or .xlsx): match with first failures and 2nd-level Pareto',
   'QM (yield por línea)': 'QM (yield by line)',
   'DATA ANALYSIS (fallas analizadas)': 'DATA ANALYSIS (analyzed failures)',
+  'WIP por orden (MES)': 'WIP by order (MES)',
+  'ninguna sección todavía (solo se reconoce)': 'no section yet (recognized only)',
   'Periodos': 'Periods',
   'Comparativas · TCQS vs QM': 'Comparisons · TCQS vs QM',
   'Comparativas · Defect vs FirstFail': 'Comparisons · Defect vs FirstFail',

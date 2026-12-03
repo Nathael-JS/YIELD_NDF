@@ -85,7 +85,7 @@ export default function Ml() {
                 {t && !listo && <Button variant="primary" onClick={() => ensenar(res.tipo as Tipo)}>Sí, es {res.tipo}</Button>}
                 <Select label="Es otro" value={otro} onChange={(v) => setOtro(v as Tipo)} options={LISTA.map((x) => ({ value: x, label: TIPOS[x].nombre }))} />
                 {!listo && <Button onClick={() => ensenar(otro)}>Enseñar: es {otro}</Button>}
-                {listo && file && (listo === 'BOM'
+                {listo && file && (!TIPOS[listo].ruta ? null : listo === 'BOM'
                   ? <Link className="yc-btn yc-btn-secondary" to="/base">Ir a Base de datos</Link>
                   : <Button variant="primary" onClick={() => { enviarACarga(listo, file, { hoja: L.hoja, fila: L.fila }); navigate(TIPOS[listo].ruta); }}>Cargar en {TIPOS[listo].donde}</Button>)}
               </div>
