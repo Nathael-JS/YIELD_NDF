@@ -1,6 +1,8 @@
 # Rediseño visual · plan
 
-Vista previa: [vista-previa.html](vista-previa.html), con datos inventados. Se abre en el navegador; arriba se cambia la dirección (A o B) y el tema (claro u oscuro).
+Vistas previas, con datos inventados. Se abren en el navegador.
+- [vista-previa.html](vista-previa.html): direcciones A y B. Arriba se cambia la dirección y el tema.
+- [vista-previa-c.html](vista-previa-c.html): dirección C, «Premium oscuro», hecha con la skill `ui-ux-pro-max`.
 
 **Objetivo:** que la app se vea más moderna y cuidada, sin dejar de ser fácil de usar. Se mejoran animaciones, filtros, menús, botones y tipografía.
 
@@ -57,3 +59,25 @@ Cada fase va en su propio PR, con vista previa y tu visto bueno antes del merge.
 - No se agregan librerías nuevas. Las animaciones son CSS con tokens, sin `motion` ni Radix, porque lo que hay alcanza.
 - No se cambian los colores de datos (verde azulado = pasa, naranja = falla, azul = 2do pase): la gente ya los lee así.
 - No se cambian los textos ni el orden de las pantallas.
+
+## Dirección C · «Premium oscuro»
+
+Más cerca de los sitios premiados: oscuro primero, con la luz de la marca sobre el fondo, paneles de vidrio y rejilla *bento*. La pidió el usuario después de ver A y B; la hice con la skill `ui-ux-pro-max`, que sugirió *glassmorphism* + *bento grid* para un dashboard de operaciones, con movimiento medio y densidad alta.
+
+| Pieza | Cómo es |
+|---|---|
+| Fondo | Casi negro (`#07090a`) con dos luces difusas: verde azulado arriba a la izquierda y naranja abajo a la derecha, más una rejilla tenue que se desvanece. |
+| Paneles | Vidrio: blanco al 3.5 %, borde al 8 %, desenfoque de 18 px y un brillo de 1 px arriba. Al pasar el mouse, una luz sigue al cursor. |
+| Rejilla | Bento de 4 columnas: FPY grande (2×2) con medidor, KPIs chicos, fallas por estación, tendencia (3 columnas), flujo WIP y la tabla a todo lo ancho. |
+| Tipografía | Geist para el texto y Geist Mono para códigos y etiquetas. Títulos de 44 px con letras más juntas y un degradado en la palabra clave. |
+| Color | Se queda la idea: verde azulado = pasa, naranja = falla. En oscuro se aclaran (`#35d0b9`, `#ff9a4a`); los estados usan verde, ámbar y rojo con brillo. |
+| Movimiento | Entrada con desenfoque y escala; números que cuentan; el medidor y las líneas se dibujan; el indicador de área y periodo se desliza con rebote; avisos con rebote; flujo WIP con pulso. Todo se apaga con «reducir movimiento». |
+| Funciones nuevas | Paleta de comandos con Ctrl K (páginas, órdenes, seriales y acciones, navegable con flechas) y estado «TCQS al día» en el menú. |
+| Claro | Tiene modo claro con las mismas piezas, para quien lo prefiera o para pantallas con mucha luz. |
+
+**Costo frente a A:**
+- Hay que agregar la fuente Geist con `@fontsource/geist-sans` y `@fontsource/geist-mono`.
+- Se reacomodan las tarjetas de Yield, NDF y WIP en bento: no es solo cambiar tokens.
+- El vidrio con desenfoque gasta más GPU; en equipos de planta viejos conviene un fondo sólido (se puede detectar o dejar como ajuste).
+
+**Fases con C:** las mismas 6, pero la fase 1 incluye la fuente, el fondo y el vidrio, y se agrega una fase 2b de **reacomodo en bento** por página.
