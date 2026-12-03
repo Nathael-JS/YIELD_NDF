@@ -1,14 +1,52 @@
 // Componentes del sistema de diseño Yield Control (portados de components/bundle.js).
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ButtonHTMLAttributes, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ButtonHTMLAttributes, type FormEvent, type ReactNode, type CSSProperties } from 'react';
 
 const cx = (...c: unknown[]) => c.filter(Boolean).join(' ');
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** primary: una vez por vista. secondary: por defecto. quiet: acciones de fila. */
-  variant?: 'primary' | 'secondary' | 'quiet';
+  /** primary: una vez por vista. secondary: por defecto. quiet: acciones de fila. danger: borrar o deshacer algo que no vuelve. */
+  variant?: 'primary' | 'secondary' | 'quiet' | 'danger';
+  /** Trabajando: se desactiva y muestra un giro antes del texto. */
+  loading?: boolean;
 }
-export function Button({ variant = 'secondary', className, ...rest }: ButtonProps) {
-  return <button type="button" {...rest} className={cx('yc-btn', `yc-btn-${variant}`, className)} />;
+export function Button({ variant = 'secondary', loading, disabled, className, children, ...rest }: ButtonProps) {
+  return (
+    <button type="button" {...rest} disabled={disabled || loading} aria-busy={loading || undefined} className={cx('yc-btn', `yc-btn-${variant}`, loading && 'is-loading', className)}>
+      {loading && <span className="yc-spin" aria-hidden />}{children}
+    </button>
+  );
+}
+
+/** Mini gráfica de línea con área (tendencia de un KPI). Valores sin dato (NaN) se saltan. */
+export function Spark({ values, tone = 'pass' }: { values: number[]; tone?: 'pass' | 'fail' }) {
+  const v = values.filter(Number.isFinite);
+  if (v.length < 2) return null;
+  const lo = Math.min(...v), hi = Math.max(...v), y = (x: number) => 28 - ((x - lo) / (hi - lo || 1)) * 24;
+  const pts = v.map((x, i) => `${((i / (v.length - 1)) * 100).toFixed(1)},${y(x).toFixed(1)}`).join(' ');
+  return (
+    <svg className={`yc-spark is-${tone}`} viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden>
+      <polygon points={`0,30 ${pts} 100,30`} /><polyline points={pts} pathLength={1} />
+    </svg>
+  );
+}
+
+/** Medidor de porcentaje (arco de 240°) con marca de meta. `label`: texto bajo el número. */
+export function Gauge({ value, meta, label }: { value: number; meta?: number; label?: ReactNode }) {
+  const k = (x: number) => Math.max(0, Math.min(100, x)) / 100, a = (x: number) => ((150 + 240 * k(x)) * Math.PI) / 180;
+  const p = (x: number, r: number) => `${(100 + r * Math.cos(a(x))).toFixed(2)} ${(100 + r * Math.sin(a(x))).toFixed(2)}`;
+  const arc = `M ${p(0, 80)} A 80 80 0 1 1 ${p(100, 80)}`;
+  const ok = !Number.isFinite(value) || meta == null || value >= meta;
+  return (
+    <div className="yc-gauge" role="img" aria-label={`${Number.isFinite(value) ? value.toFixed(1) : 'sin dato'} %${meta != null ? `, meta ${meta} %` : ''}`}>
+      <svg viewBox="0 0 200 170" aria-hidden>
+        <path className="yc-gauge-bg" d={arc} pathLength={100} />
+        {Number.isFinite(value) && <path className={cx('yc-gauge-val', !ok && 'is-bad')} d={arc} pathLength={100} style={{ strokeDasharray: `${k(value) * 100} 100` }} />}
+        {meta != null && <path className="yc-gauge-meta" d={`M ${p(meta, 66)} L ${p(meta, 94)}`} />}
+      </svg>
+      <span className="yc-gauge-n">{Number.isFinite(value) ? value.toFixed(1) : '—'}<small>%</small></span>
+      {label && <span className="yc-gauge-k">{label}</span>}
+    </div>
+  );
 }
 
 export type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'neutral';
@@ -45,8 +83,9 @@ export function PeriodTabs({ options = PERIODS, value, defaultValue = 'semana', 
 }) {
   const [own, setOwn] = useState(defaultValue);
   const val = value ?? own;
+  // indicador que se desliza a la opción elegida (todas miden lo mismo)
   return (
-    <div className="yc-period" role="radiogroup" aria-label="Periodo">
+    <div className="yc-period" role="radiogroup" aria-label="Periodo" style={{ '--n': options.length, '--i': Math.max(0, options.findIndex((o) => o.id === val)) } as CSSProperties}>
       {options.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={o.id === val} className={cx('yc-period-opt', o.id === val && 'is-on')}
           onClick={() => { setOwn(o.id); onChange?.(o.id); }}>
@@ -88,18 +127,23 @@ export function FileChip({ type, status = 'empty', meta, onFile, accept, multipl
 }
 
 /** Indicador grande. Con `onClick` es un botón (abre las unidades que cuenta); `deltaLabel` dice contra qué se compara. */
-export function KpiTile({ label, value, unit, delta, deltaUnit = '', deltaLabel = 'vs. periodo anterior', good = true, onClick }: {
+export function KpiTile({ label, value, unit, delta, deltaUnit = '', deltaLabel = 'vs. periodo anterior', good = true, onClick, spark, sub }: {
   label: string; value: ReactNode; unit?: string; delta?: number; deltaUnit?: string; deltaLabel?: string; good?: boolean; onClick?: () => void;
+  /** Tendencia (p. ej. por día): mini gráfica abajo. */
+  spark?: number[];
+  /** Texto chico abajo (meta, contexto). */
+  sub?: ReactNode;
 }) {
   const body = (
     <>
       <span className="yc-kpi-label">{label}</span>
       <span className="yc-kpi-value">{value}{unit && <span className="yc-kpi-unit">{unit}</span>}</span>
       {delta != null && (
-        <span className={cx('yc-kpi-delta', good ? 'is-good' : 'is-bad')}>
-          {(delta > 0 ? '▲ ' : delta < 0 ? '▼ ' : '') + Math.abs(delta).toLocaleString('es-MX') + deltaUnit} {deltaLabel}
+        <span className="yc-kpi-delta-row">
+          <span className={cx('yc-kpi-delta', good ? 'is-good' : 'is-bad')}>{(delta > 0 ? '▲ ' : delta < 0 ? '▼ ' : '') + Math.abs(delta).toLocaleString('es-MX') + deltaUnit}</span> {deltaLabel}
         </span>
       )}
+      {(sub || spark) && <span className="yc-kpi-foot">{sub && <span className="yc-kpi-sub">{sub}</span>}{spark && <Spark values={spark} tone={good ? 'pass' : 'fail'} />}</span>}
     </>
   );
   return onClick
@@ -374,7 +418,7 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
 }) {
   return (
     <div className="yc-field">{label}
-      <div className="yc-seg" role="group" aria-label={label} style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
+      <div className="yc-seg" role="group" aria-label={label} style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)`, '--n': options.length, '--i': Math.max(0, options.findIndex((o) => o.value === value)) } as CSSProperties}>
         {options.map((o) => <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>)}
       </div>
     </div>

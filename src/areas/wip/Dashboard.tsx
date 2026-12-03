@@ -122,7 +122,7 @@ export default function Dashboard({ dueno, etapa }: { dueno?: string; etapa?: st
         </p>
       )}
 
-      <div className="yc-grid-kpi">
+      <div className="app-bento-wip">
         <KpiTile label={tr('En proceso')} value={n(ps.length)} onClick={ps.length ? () => setVer({ titulo: 'En proceso', ps }) : undefined} delta={antes !== undefined ? ps.length - antes : undefined} deltaLabel={d.antes && `vs. el corte ${d.antes.corte}`} good={false} />
         <KpiTile label={tr('Bloqueadas')} value={n(bloq.length)} onClick={bloq.length ? () => setVer({ titulo: 'Bloqueadas', ps: bloq }) : undefined} />
         <KpiTile label={tr('Urgentes (> 100 h)')} value={n(urg.length)} onClick={urg.length ? () => setVer({ titulo: 'Urgentes · más de 100 h', ps: urg }) : undefined} />

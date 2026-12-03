@@ -8,6 +8,13 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.80.0] — 2026-12-03
+
+### Cambiado
+- **Componentes:** rediseño, fases 2 y 2b ([plan](rediseno/PLAN.md)). `Button` con estado presionado, variante `danger` y `loading` (giro y `aria-busy`); `Badge` en píldora con punto; `KpiTile` con etiqueta sin mayúsculas, cambio en píldora y opciones `spark` (mini tendencia) y `sub`; `Segmented` y `PeriodTabs` con indicador que se desliza; `.yc-table` con encabezado translúcido y fila resaltada.
+- **Componentes:** nuevos `Gauge` (medidor de porcentaje con meta) y `Spark` (mini gráfica).
+- **Pantallas:** Yield (inicio) en bento: FPY grande con medidor, Final Yield y RTY con tendencia por día, y primeras fallas por estación (las 5 con más; clic abre la estación). WIP: «En proceso» grande junto a los demás KPIs.
+
 ## [0.79.0] — 2026-12-03
 
 ### Cambiado

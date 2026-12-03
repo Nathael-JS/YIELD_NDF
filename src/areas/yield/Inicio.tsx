@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Badge, Button, ChartCarousel, KpiTile, Select } from '../../components/ui.tsx';
-import { ACTION, by, countOrders, pctText, rty, shortDay, toWatch, totals } from '../../lib/tcqs.ts';
+import { Badge, Button, ChartCarousel, Gauge, KpiTile, Select } from '../../components/ui.tsx';
+import { ACTION, by, countOrders, META_FPY, pctText, rty, shortDay, toWatch, totals } from '../../lib/tcqs.ts';
 import { useData } from '../../store.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useUnidades } from './Ndf.tsx';
@@ -33,6 +33,9 @@ export default function Inicio() {
   const orders = countOrders(records);
   const st = by(records, (r) => r.group).filter((s) => s.input > 0);
   const watch = toWatch(st);
+  const verFpy = u.abrir('FPY');
+  const dias = by(records, (r) => r.date).sort((a, b) => a.name.localeCompare(b.name));
+  const fallas = [...st].sort((a, b) => b.ff - a.ff).slice(0, 5).filter((s) => s.ff > 0), max = fallas[0]?.ff || 1;
   return (
     <>
       <section className="app-hero">
@@ -47,11 +50,31 @@ export default function Inicio() {
         </div>
       </section>
 
-      <div className="yc-grid-kpi">
-        <KpiTile label={orders ? 'Entradas / órdenes' : 'Entradas'} value={n(t.input)} unit={orders ? ` / ${n(orders)} órdenes` : undefined} />
-        <KpiTile label="FPY" value={pctText(t.fpy)} unit="%" onClick={u.abrir('FPY')} />
-        <KpiTile label="Final Yield" value={pctText(t.final)} unit="%" />
-        <KpiTile label="RTY" value={pctText(rty(st))} unit="%" />
+      {/* bento (0.80): FPY grande con medidor; Final Yield y RTY con tendencia; fallas por estación */}
+      <div className="app-bento">
+        <section className="yc-card app-bento-fpy" aria-labelledby="b-fpy">
+          <header className="app-bento-head"><h2 id="b-fpy" className="app-h3">FPY del periodo</h2>{verFpy && <Button variant="quiet" onClick={verFpy}>Ver unidades</Button>}</header>
+          <Gauge value={t.fpy} meta={META_FPY} label={`meta ${META_FPY} %`} />
+          <dl className="app-bento-mini">
+            <div><dt>Entradas</dt><dd>{n(t.input)}</dd></div>
+            <div><dt>{orders ? 'Órdenes' : '1er pase'}</dt><dd>{n(orders || t.fp)}</dd></div>
+            <div><dt>1ra falla</dt><dd className="is-fail">{n(t.ff)}</dd></div>
+          </dl>
+        </section>
+        <KpiTile label="Final Yield" value={pctText(t.final)} unit="%" sub={`retest ${pctText(t.retest)} %`} spark={dias.map((d) => d.final)} />
+        <KpiTile label="RTY" value={pctText(rty(st))} unit="%" sub={`${st.length} estaciones`} spark={dias.map((d) => d.fpy)} />
+        <section className="yc-card app-bento-fallas" aria-labelledby="b-ff">
+          <header className="app-bento-head"><div><h2 id="b-ff" className="app-h3">Primeras fallas por estación</h2><span className="app-muted">Las {fallas.length} con más fallas</span></div><Badge>{n(t.ff)} en total</Badge></header>
+          {fallas.length ? (
+            <ul className="app-bars">
+              {fallas.map((s) => (
+                <li key={s.name}><Link to={{ pathname: '/yield', hash: encodeURIComponent(s.name) }}>
+                  <span className="app-mono">{s.name}</span><i><b style={{ width: `${(s.ff / max) * 100}%` }} /></i><strong>{n(s.ff)}</strong>
+                </Link></li>
+              ))}
+            </ul>
+          ) : <p className="yc-empty">Sin primeras fallas en el periodo.</p>}
+        </section>
       </div>
       {u.aviso}{u.ventana}
 
