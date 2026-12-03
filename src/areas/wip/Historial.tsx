@@ -2,7 +2,7 @@
 // «Ver» abre su resumen por estación × modelo (piezas en proceso, bloqueadas, horas promedio y máxima). Sin seriales.
 import { Fragment, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Button } from '../../components/ui.tsx';
+import { Badge, Button, Esqueleto } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipCortes, type WipCorte, type WipResumen } from '../../lib/db.ts';
 import { local } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
@@ -23,7 +23,7 @@ export default function HistorialWip() {
     <>
       <PageHead title="Historial · WIP" sub="Cada WIP cargado queda en la base con su corte: piezas en proceso por estación y modelo, para ver cómo cambia en el tiempo. Se guarda solo al cargarlo en Carga de datos." />
       {err && <p className="app-muted" role="status"><Badge tone="warn">Base</Badge> Sin conexión con la base: {err}</p>}
-      {!cortes ? <p className="app-muted">Cargando…</p> : !cortes.length ? <p className="yc-card app-empty">Aún no hay cortes en la base. Carga un WIP en <Link to="/wip/carga">Carga de datos</Link>.</p> : dias.map((d) => (
+      {!cortes ? <Esqueleto /> : !cortes.length ? <p className="yc-card app-empty">Aún no hay cortes en la base. Carga un WIP en <Link to="/wip/carga">Carga de datos</Link>.</p> : dias.map((d) => (
         <section key={d} className="yc-card app-hist-day" aria-label={`Cortes del ${d}`}>
           <header><h2 className="app-h3">{d}</h2><span className="app-muted">{((k) => `${k} ${k === 1 ? 'corte' : 'cortes'}`)(cortes.filter((c) => c.corte.startsWith(d)).length)}</span></header>
           <div className="yc-table-wrap">
@@ -42,7 +42,7 @@ export default function HistorialWip() {
                     </tr>
                     {abierto === c.id && (
                       <tr className="app-wh-det"><td colSpan={7}>
-                        {!r ? <p className="app-muted">Cargando…</p> : typeof r === 'string' ? <p className="app-muted">No se pudo leer: {r}</p> : (
+                        {!r ? <Esqueleto /> : typeof r === 'string' ? <p className="app-muted">No se pudo leer: {r}</p> : (
                           <table className="yc-table">
                             <thead><tr><th>Estación</th><th>Modelo</th><th className="num">Piezas</th><th className="num">Bloqueadas</th><th className="num">Horas prom.</th><th className="num">Máx.</th></tr></thead>
                             <tbody>{r.map((x) => (

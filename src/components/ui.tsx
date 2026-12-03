@@ -30,12 +30,18 @@ export function Spark({ values, tone = 'pass' }: { values: number[]; tone?: 'pas
   );
 }
 
+/** Esqueleto de carga: barras que brillan mientras llega el contenido (la pantalla no salta). */
+export function Esqueleto({ filas = 3 }: { filas?: number }) {
+  return <div className="yc-skel" role="status" aria-label="Cargando">{Array.from({ length: filas }, (_, i) => <span key={i} />)}</div>;
+}
+
 /** Medidor de porcentaje (arco de 240°) con marca de meta. `label`: texto bajo el número. */
 export function Gauge({ value, meta, label }: { value: number; meta?: number; label?: ReactNode }) {
   const k = (x: number) => Math.max(0, Math.min(100, x)) / 100, a = (x: number) => ((150 + 240 * k(x)) * Math.PI) / 180;
   const p = (x: number, r: number) => `${(100 + r * Math.cos(a(x))).toFixed(2)} ${(100 + r * Math.sin(a(x))).toFixed(2)}`;
   const arc = `M ${p(0, 80)} A 80 80 0 1 1 ${p(100, 80)}`;
   const ok = !Number.isFinite(value) || meta == null || value >= meta;
+  const cuenta = useCuenta(Number.isFinite(value) ? Math.round(value * 10) : 0, 900) / 10; // el número sube junto con el arco
   return (
     <div className="yc-gauge" role="img" aria-label={`${Number.isFinite(value) ? value.toFixed(1) : 'sin dato'} %${meta != null ? `, meta ${meta} %` : ''}`}>
       <svg viewBox="0 0 200 170" aria-hidden>
@@ -43,7 +49,7 @@ export function Gauge({ value, meta, label }: { value: number; meta?: number; la
         {Number.isFinite(value) && <path className={cx('yc-gauge-val', !ok && 'is-bad')} d={arc} pathLength={100} style={{ strokeDasharray: `${k(value) * 100} 100` }} />}
         {meta != null && <path className="yc-gauge-meta" d={`M ${p(meta, 66)} L ${p(meta, 94)}`} />}
       </svg>
-      <span className="yc-gauge-n">{Number.isFinite(value) ? value.toFixed(1) : '—'}<small>%</small></span>
+      <span className="yc-gauge-n" aria-hidden>{Number.isFinite(value) ? cuenta.toFixed(1) : '—'}<small>%</small></span>
       {label && <span className="yc-gauge-k">{label}</span>}
     </div>
   );

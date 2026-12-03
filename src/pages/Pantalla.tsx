@@ -1,6 +1,7 @@
 // Pantalla de piso (en pruebas): /pantalla/<nombre>. Con el enlace (?k=…) entra sin inicio de sesión: el servidor da una sesión de solo
 // lectura para esta pantalla y la llave se quita de la barra de direcciones. Cada 15 s pregunta qué mostrar; si cambió (edición,
 // «Actualizar» o un WIP nuevo del dueño), vuelve a cargar la vista. Sin menús.
+import { Esqueleto } from '../components/ui.tsx';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { apiMe, entrarPantalla, loadPantalla, modoPantalla, loadWipCortes, type Pantalla as P } from '../lib/db.ts';
@@ -40,7 +41,7 @@ export default function Pantalla() {
       {p?.mensaje && <p className="app-pantalla-msg" role="status">{p.mensaje}</p>}
       {fallo && <p className="yc-card app-empty">{fallo}</p>}
       <main className="app-main">
-        {Vista ? <Suspense fallback={<p className="app-muted">Cargando…</p>}><Vista key={`${p.actualizada}|${vuelta}`} {...(p.vista === 'reproducir' ? { pantalla: true } : {})} {...(p.dueno ? { dueno: p.dueno } : {})} {...(p.etapa ? { etapa: p.etapa } : {})} /></Suspense>
+        {Vista ? <Suspense fallback={<Esqueleto />}><Vista key={`${p.actualizada}|${vuelta}`} {...(p.vista === 'reproducir' ? { pantalla: true } : {})} {...(p.dueno ? { dueno: p.dueno } : {})} {...(p.etapa ? { etapa: p.etapa } : {})} /></Suspense>
           : !fallo && <p className="app-muted">Conectando…</p>}
       </main>
     </div>

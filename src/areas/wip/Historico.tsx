@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TrendChart } from '../../components/charts.tsx';
-import { Badge, Button, Segmented, Select } from '../../components/ui.tsx';
+import { Badge, Button, Segmented, Select, Esqueleto } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipCortes, type WipCorte, type WipResumen } from '../../lib/db.ts';
 import { cambioPorEstacion, semana, tendencia, turno } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
@@ -24,7 +24,7 @@ export default function Historico() {
     }
   }, [a, b]);
 
-  if (!cortes) return <><PageHead title="Histórico · WIP" /><p className="app-muted">Cargando…</p></>;
+  if (!cortes) return <><PageHead title="Histórico · WIP" /><Esqueleto /></>;
   const puntos = tendencia(cortes, por, por === 'turno' && solo !== 'ambos' ? solo : undefined);
   const ca = cortes.find((c) => c.id === a), cb = cortes.find((c) => c.id === b);
   const filas = a && b && res[a] && res[b] ? cambioPorEstacion(res[a], res[b]) : undefined;

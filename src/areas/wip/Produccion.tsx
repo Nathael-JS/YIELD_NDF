@@ -1,6 +1,7 @@
 // Dashboard · Producción por hora: piezas que avanzaron de una estación a otra en cada hora del turno (HxH, por su hora de llegada).
 // Una barra por hora, coloreada contra el promedio del turno: alza, normal, baja y sin movimiento (tiempo muerto); después del
 // último WIP cargado, sin datos. Las barras crecen al entrar (escalonadas) y no se animan con «reducir movimiento».
+import { Esqueleto } from '../../components/ui.tsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { loadWipHxh, type WipMov } from '../../lib/db.ts';
@@ -39,7 +40,7 @@ export default function Produccion({ corte, dueno, conCorte, movs: dados, ventan
         </div>
         <ul className="app-pr-leg" aria-label="Colores">{(['alza', 'normal', 'baja', 'muerto', 'est', 'sin'] as const).map((e) => <li key={e}><i className={`is-${e}`} />{tr(e === 'est' ? 'Estimado' : ESTADO[e])}</li>)}</ul>
       </header>
-      {movs === undefined ? <p className="app-muted">Cargando…</p> : !total ? (
+      {movs === undefined ? <Esqueleto /> : !total ? (
         <p className="app-empty">Sin movimientos guardados en este turno. Se ven cuando hay al menos dos WIP total del turno: <Link to="/wip/carga">carga el siguiente</Link>.</p>
       ) : (
         <>
