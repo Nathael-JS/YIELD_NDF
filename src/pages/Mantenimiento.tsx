@@ -4,7 +4,7 @@ import { Badge, Button } from '../components/ui.tsx';
 import { avisoAccion, borrarTodo, cargarRespaldoGeneral, compactar, loadAvisos, loadBase, respaldoGeneral, TABLAS_DATOS, vaciar, vaciarTablas, type Aviso, type EstadoBase, type Recordatorio } from '../lib/db.ts';
 import { download } from '../lib/download.ts';
 import { useApp } from '../store.ts';
-import { setMetas } from '../lib/tcqs.ts';
+import { META_FPY, MIN_SAMPLE, setMetas } from '../lib/tcqs.ts';
 
 export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
   const principal = useApp((s) => s.cuenta.principal);
@@ -96,7 +96,8 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
 
 /** Meta FPY y mínimo de entradas para juzgar una estación (0.73): para todos, al instante (cada quien al recargar la página). */
 function Metas() {
-  const actual = useApp((s) => s.cuenta.metas) ?? { fpy: 95, min: 10 }, [m, setM] = useState(actual), [msg, setMsg] = useState<['ok' | 'bad', string]>();
+  // las vigentes: setMetas las actualiza al guardar
+  const [m, setM] = useState({ fpy: META_FPY, min: MIN_SAMPLE }), [msg, setMsg] = useState<['ok' | 'bad', string]>();
   const guardar = () => avisoAccion({ accion: 'metas', ...m }).then(() => { setMetas(m); /* sin tocar el store: la clave de la página la volvería a montar y se perdería este mensaje */ setMsg(['ok', `Meta FPY ${m.fpy} % · mínimo ${m.min} entradas. Los demás la ven al recargar la página.`]); }, (e) => setMsg(['bad', e.message]));
   return (
     <section className="yc-card yc-pad app-sec" aria-labelledby="met-t">

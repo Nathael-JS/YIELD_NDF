@@ -49,10 +49,11 @@ test('by, rty y diagnose', () => {
   assert.equal(diagnose({ ...st[0], input: 20, fpy: 80, final: 90 })[1], 'bad');
   // metas de un administrador: con 5 entradas ya se juzga y 80 % es OK con meta de 80
   setMetas({ fpy: 80, min: 5 });
-  assert.notEqual(diagnose(st[0])[0], 'Datos insuficientes'); // 8 entradas ya bastan
-  assert.equal(diagnose({ ...st[0], input: 20, fpy: 80, final: 90 })[1], 'ok');
-  assert.match(dxHint('Datos insuficientes')!, /menos de 5/);
-  setMetas({ fpy: 95, min: 10 });
+  try {
+    assert.notEqual(diagnose(st[0])[0], 'Datos insuficientes'); // 8 entradas ya bastan
+    assert.equal(diagnose({ ...st[0], input: 20, fpy: 80, final: 90 })[1], 'ok');
+    assert.match(dxHint('Datos insuficientes')!, /menos de 5/);
+  } finally { setMetas({ fpy: 95, min: 10 }); }
 });
 
 test('modelsFrom saca los números de modelo del texto del BOM', () => {

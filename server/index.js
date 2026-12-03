@@ -421,6 +421,8 @@ async function database(req, res, me) {
         if (seq?.s) await c.query(`select setval($1, coalesce((select max(id) from ${t}), 0) + 1, false)`, [seq.s]);
       }
       await c.query('commit');
+      // el respaldo pudo traer otras metas (o ninguna): las de memoria siguen a la base
+      const { rows: [mt] } = await db.query(`select valor from ajustes where clave = 'metas'`); Object.assign(METAS, { fpy: 95, min: 10 }, mt?.valor);
       console.log(`${b.accion} por ${me.usuario}:`, filas);
       return json(res, 200, { filas });
     } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }

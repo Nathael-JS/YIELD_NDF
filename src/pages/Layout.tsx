@@ -31,7 +31,7 @@ function Rail({ side, label, items, done }: { side: 'left' | 'right'; label: str
 export default function Layout() {
   const ml = useApp((s) => !!s.cuenta.ml), user = useApp((s) => s.user), logout = useApp((s) => s.logout), admin = useApp((s) => s.admin), t = useT(), idioma = useApp((s) => s.idioma), setIdioma = useApp((s) => s.setIdioma);
   // contraseña temporal o administrador sin MFA: no se usa nada más hasta resolverlo
-  const metas = useApp((s) => `${s.cuenta.metas?.fpy}-${s.cuenta.metas?.min}`); // cambiar la meta FPY vuelve a dibujar la página
+  const metas = useApp((s) => `${s.cuenta.metas?.fpy ?? 95}-${s.cuenta.metas?.min ?? 10}`); // cambiar la meta FPY vuelve a dibujar la página
   const blocked = useApp((s) => s.cuenta.debeCambiar || s.cuenta.mfaPendiente);
   const go = useNavigate();
   const { records } = useData(), files = useApp((s) => s.files);
