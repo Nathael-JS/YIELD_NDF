@@ -1,0 +1,472 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Yield Control · servidor propio (Nginx + PostgreSQL)",
+  "quality_profile": "standard",
+  "viewBox": [
+   1340,
+   830
+  ]
+ },
+ "components": [
+  {
+   "id": "nav",
+   "type": "external",
+   "label": "Navegador",
+   "sublabel": "App React",
+   "pos": [
+    40,
+    300
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "tv",
+   "type": "external",
+   "label": "Pantalla TV",
+   "sublabel": "solo su WIP",
+   "pos": [
+    40,
+    500
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "nginx",
+   "type": "cloud",
+   "label": "Nginx",
+   "sublabel": "TLS :443 · proxy",
+   "pos": [
+    250,
+    400
+   ],
+   "size": [
+    150,
+    60
+   ],
+   "tag": "HTTP → HTTPS"
+  },
+  {
+   "id": "dist",
+   "type": "frontend",
+   "label": "dist/",
+   "sublabel": "npm run build",
+   "pos": [
+    250,
+    620
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "node",
+   "type": "backend",
+   "label": "Node · systemd",
+   "sublabel": "127.0.0.1:3000",
+   "pos": [
+    470,
+    400
+   ],
+   "size": [
+    160,
+    60
+   ],
+   "tag": "NODE_ENV=production"
+  },
+  {
+   "id": "guard",
+   "type": "security",
+   "label": "Sesión y áreas",
+   "sublabel": "MFA · 401 · 403",
+   "pos": [
+    470,
+    180
+   ],
+   "size": [
+    160,
+    60
+   ]
+  },
+  {
+   "id": "cuenta",
+   "type": "backend",
+   "label": "Cuenta",
+   "sublabel": "/login · /me · /seguridad/*",
+   "pos": [
+    720,
+    40
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "t_cuenta",
+   "type": "database",
+   "label": "usuarios · sesiones",
+   "pos": [
+    1040,
+    40
+   ],
+   "size": [
+    250,
+    60
+   ],
+   "sublabel": "intentos"
+  },
+  {
+   "id": "yield",
+   "type": "backend",
+   "label": "Yield",
+   "sublabel": "/cargas · /resumen · /respaldos",
+   "pos": [
+    720,
+    150
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "t_yield",
+   "type": "database",
+   "label": "yield_cargas · yield_resumen",
+   "pos": [
+    1040,
+    150
+   ],
+   "size": [
+    250,
+    60
+   ],
+   "sublabel": "respaldos · modelos · comentarios"
+  },
+  {
+   "id": "wip",
+   "type": "backend",
+   "label": "WIP",
+   "sublabel": "/wip/rutas · flujo · dias · hxh · cortes",
+   "pos": [
+    720,
+    260
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "t_wip",
+   "type": "database",
+   "label": "wip_rutas · wip_flujo",
+   "pos": [
+    1040,
+    260
+   ],
+   "size": [
+    250,
+    60
+   ],
+   "sublabel": "wip_cortes · wip_hxh · hxh_dias"
+  },
+  {
+   "id": "pallets",
+   "type": "backend",
+   "label": "Pallets",
+   "sublabel": "/pallets/cargas · items · tarimas",
+   "pos": [
+    720,
+    370
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "t_pallets",
+   "type": "database",
+   "label": "pallet_cargas · pallet_items",
+   "pos": [
+    1040,
+    370
+   ],
+   "size": [
+    250,
+    60
+   ],
+   "sublabel": "pallet_tarimas"
+  },
+  {
+   "id": "admin",
+   "type": "backend",
+   "label": "Administración",
+   "sublabel": "/usuarios · /base · /accesos · /avisos",
+   "pos": [
+    720,
+    480
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "t_admin",
+   "type": "database",
+   "label": "accesos · ajustes · avisos",
+   "pos": [
+    1040,
+    480
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "pant",
+   "type": "backend",
+   "label": "Pantallas",
+   "sublabel": "/pantallas · /pantallas/entrar",
+   "pos": [
+    720,
+    590
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "t_pant",
+   "type": "database",
+   "label": "pantallas",
+   "pos": [
+    1040,
+    590
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "ml",
+   "type": "backend",
+   "label": "ML y comentarios",
+   "sublabel": "/ml/ejemplos · /feedback",
+   "pos": [
+    720,
+    700
+   ],
+   "size": [
+    250,
+    60
+   ]
+  },
+  {
+   "id": "t_ml",
+   "type": "database",
+   "label": "ml_ejemplos · comentarios",
+   "pos": [
+    1040,
+    700
+   ],
+   "size": [
+    250,
+    60
+   ],
+   "sublabel": "comentario_archivos"
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "security-group",
+   "label": "Nginx · único puerto abierto: 443",
+   "wraps": [
+    "nginx",
+    "dist"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Node · server/index.js",
+   "wraps": [
+    "node",
+    "guard",
+    "cuenta",
+    "yield",
+    "wip",
+    "pallets",
+    "admin",
+    "pant",
+    "ml"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "PostgreSQL · 127.0.0.1:5432",
+   "wraps": [
+    "t_cuenta",
+    "t_yield",
+    "t_wip",
+    "t_pallets",
+    "t_admin",
+    "t_pant",
+    "t_ml"
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "c-nav",
+   "from": "nav",
+   "to": "nginx",
+   "label": "HTTPS",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c-tv",
+   "from": "tv",
+   "to": "nginx",
+   "label": "HTTPS"
+  },
+  {
+   "id": "c-dist",
+   "from": "nginx",
+   "to": "dist",
+   "label": "estáticos", "labelDy": 24
+  },
+  {
+   "id": "c-node",
+   "from": "nginx",
+   "to": "node",
+   "label": "/api",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c-guard",
+   "from": "node",
+   "to": "guard",
+   "label": "current()",
+   "variant": "security"
+  },
+  {
+   "id": "r-cuenta",
+   "from": "node",
+   "to": "cuenta"
+  },
+  {
+   "id": "s-cuenta",
+   "from": "cuenta",
+   "to": "t_cuenta",
+   "label": "yc_app"
+  },
+  {
+   "id": "r-yield",
+   "from": "node",
+   "to": "yield"
+  },
+  {
+   "id": "s-yield",
+   "from": "yield",
+   "to": "t_yield",
+   "label": "yc_app"
+  },
+  {
+   "id": "r-wip",
+   "from": "node",
+   "to": "wip"
+  },
+  {
+   "id": "s-wip",
+   "from": "wip",
+   "to": "t_wip",
+   "label": "yc_app"
+  },
+  {
+   "id": "r-pallets",
+   "from": "node",
+   "to": "pallets"
+  },
+  {
+   "id": "s-pallets",
+   "from": "pallets",
+   "to": "t_pallets",
+   "label": "yc_app"
+  },
+  {
+   "id": "r-admin",
+   "from": "node",
+   "to": "admin"
+  },
+  {
+   "id": "s-admin",
+   "from": "admin",
+   "to": "t_admin",
+   "label": "yc_app"
+  },
+  {
+   "id": "r-pant",
+   "from": "node",
+   "to": "pant"
+  },
+  {
+   "id": "s-pant",
+   "from": "pant",
+   "to": "t_pant",
+   "label": "yc_app"
+  },
+  {
+   "id": "r-ml",
+   "from": "node",
+   "to": "ml"
+  },
+  {
+   "id": "s-ml",
+   "from": "ml",
+   "to": "t_ml",
+   "label": "yc_app"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Nginx",
+   "items": [
+    "Certificado TLS y redirección de 80 a 443",
+    "Sirve dist/ y manda /api a 127.0.0.1:3000",
+    "Fija X-Forwarded-For a $remote_addr: la app usa la primera IP para los intentos de login"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Node",
+   "items": [
+    "systemd con NODE_ENV=production (cookie Secure) y SESSION_SECRET fijo",
+    "DATABASE_URL = yc_app (rol limitado); MIGRATION_URL = dueño, solo para migrar",
+    "El puerto 3000 cerrado en el firewall"
+   ]
+  },
+  {
+   "dot": "violet",
+   "title": "PostgreSQL",
+   "items": [
+    "Escucha solo en localhost; las mismas 23 tablas que en Neon",
+    "pg_dump diario fuera del servidor (Neon lo hacía solo)"
+   ]
+  }
+ ]
+}
