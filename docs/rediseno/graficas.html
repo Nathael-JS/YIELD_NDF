@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gráficas · vista previa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Mismos tokens que la app (0.84). Datos inventados. */
+:root { --s0:#ffffff; --s1:#f3f5f3; --s2:#e8ece9; --line:#dde2de; --ls:#8a948e; --ink:#0f1613; --mut:#4c5852; --brand:#0a7467; --tint:#e3f0ed; --fail:#d4650c; --second:#3f68c9; --ok:#138a55; --warn:#e07b00; --bad:#d0342c; --panel:rgba(255,255,255,.72); --glow1:rgba(11,122,107,.10); --glow2:rgba(212,101,12,.07); --shadow:0 1px 2px rgba(15,22,19,.06),0 8px 24px -12px rgba(15,22,19,.18); }
+:root[data-theme="dark"] { --s0:#101413; --s1:#07090a; --s2:#1a201e; --line:#222a27; --ls:#4a5550; --ink:#eef3f0; --mut:#a3aea8; --brand:#35d0b9; --tint:#10302b; --fail:#ff9a4a; --second:#7aa2ff; --ok:#4ade9a; --warn:#fbbf4a; --bad:#ff6b6b; --panel:rgba(255,255,255,.035); --glow1:rgba(53,208,185,.14); --glow2:rgba(255,154,74,.08); --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px -12px rgba(0,0,0,.6); }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(900px 520px at 8% -8%, var(--glow1), transparent 60%), radial-gradient(700px 500px at 100% 100%, var(--glow2), transparent 60%), var(--s1); background-attachment: fixed; color: var(--ink); font: 400 14px/21px Geist, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 16px; background: color-mix(in srgb, var(--s1) 80%, transparent); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); font-size: 13px; }
+.bar b { margin-right: auto; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.btn { height: 32px; padding: 0 12px; border: 1px solid var(--ls); border-radius: 999px; background: var(--s0); }
+.btn:hover { border-color: var(--brand); }
+main { max-width: 1280px; margin: 0 auto; padding: 24px 16px 64px; display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
+.card { position: relative; min-width: 0; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); backdrop-filter: blur(18px) saturate(1.4); }
+.wide { grid-column: 1 / -1; }
+.k { color: var(--brand); font: 500 11px/16px "Geist Mono", monospace; letter-spacing: .06em; text-transform: uppercase; }
+h2 { margin: 2px 0 2px; font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -.01em; }
+.sub { margin: 0 0 12px; color: var(--mut); font-size: 13px; }
+.what { margin: 12px 0 0; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--mut); font-size: 12.5px; }
+.what b { color: var(--ink); font-weight: 600; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ax { fill: var(--mut); font: 400 11px "Geist Mono", monospace; }
+.grid { stroke: var(--line); }
+.goal { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .7; }
+.goal-t { fill: var(--ink); font: 500 11px Geist, sans-serif; }
+/* tooltip de vidrio compartido */
+.tip { position: fixed; z-index: 20; pointer-events: none; min-width: 150px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--s0) 88%, transparent); backdrop-filter: blur(14px); box-shadow: var(--shadow); font-size: 12.5px; opacity: 0; transform: translateY(4px); transition: opacity .14s, transform .14s; }
+.tip.on { opacity: 1; transform: none; }
+.tip .t { display: block; margin-bottom: 4px; font-weight: 600; }
+.tip .r { display: flex; align-items: center; gap: 8px; } .tip .r b { margin-left: auto; font: 500 12px "Geist Mono", monospace; }
+.tip i { width: 10px; height: 3px; border-radius: 2px; }
+/* barras */
+.b { transition: y .5s cubic-bezier(.2,.8,.2,1), height .5s cubic-bezier(.2,.8,.2,1), opacity .2s; }
+.grp:hover ~ .grp .b, .grp:has(~ .grp:hover) .b { opacity: .35; }
+.hit { fill: transparent; }
+.lbl { fill: var(--ink); font: 600 11px Geist, sans-serif; opacity: 0; transition: opacity .15s; }
+.grp:hover .lbl { opacity: 1; }
+.leg { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.leg button { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: none; font-size: 12px; }
+.leg button[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+.leg i { width: 12px; height: 3px; border-radius: 2px; }
+/* línea */
+.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.2s .1s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.fade { animation: fade .8s .5s both; } @keyframes fade { from { opacity: 0; } }
+.cross { stroke: var(--ls); stroke-dasharray: 3 3; opacity: 0; }
+.dot { fill: var(--s0); stroke-width: 2.5; opacity: 0; }
+/* pareto */
+.pz { fill: var(--brand); opacity: .07; }
+.pb.on { fill: var(--brand) !important; }
+/* dona */
+.don path { transition: transform .25s cubic-bezier(.2,.8,.2,1), opacity .2s; transform-origin: 110px 110px; cursor: pointer; }
+.don:hover path:not(:hover) { opacity: .35; } .don path:hover { transform: scale(1.04); }
+.dn { fill: var(--ink); font: 600 30px Geist, sans-serif; letter-spacing: -.03em; } .dk { fill: var(--mut); font: 400 12px Geist, sans-serif; }
+.donwrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; } .donwrap svg { width: 220px; flex: none; }
+.dl { flex: 1 1 180px; display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.dl li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; } .dl li:hover, .dl li.on { background: var(--s2); }
+.dl i { width: 10px; height: 10px; border-radius: 3px; } .dl b { margin-left: auto; font: 500 12px "Geist Mono", monospace; }
+/* bullet */
+.bul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.bul li { display: grid; grid-template-columns: 64px minmax(0,1fr) 56px; gap: 12px; align-items: center; font: 500 12px "Geist Mono", monospace; }
+.bul .tr { position: relative; height: 18px; border-radius: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--bad) 16%, transparent) 0 60%, color-mix(in srgb, var(--warn) 16%, transparent) 60% 75%, color-mix(in srgb, var(--ok) 14%, transparent) 75%); }
+.bul .v { position: absolute; top: 5px; bottom: 5px; left: 0; border-radius: 4px; background: var(--brand); transform-origin: left; animation: grow .9s cubic-bezier(.2,.8,.2,1) both; }
+.bul .v.bad { background: var(--fail); }
+.bul .m { position: absolute; top: 1px; bottom: 1px; width: 2.5px; border-radius: 2px; background: var(--ink); }
+.bul b { text-align: right; } .bul b.bad { color: var(--fail); }
+@keyframes grow { from { transform: scaleX(0); } }
+/* heatmap */
+.hm { display: grid; gap: 3px; font: 500 11px "Geist Mono", monospace; }
+.hm span { display: grid; place-items: center; height: 30px; border-radius: 6px; color: var(--ink); transition: transform .15s; }
+.hm span.c:hover { transform: scale(1.12); box-shadow: 0 0 0 2px var(--brand); position: relative; z-index: 1; }
+.hm .h { color: var(--mut); height: 20px; }
+.hm .n { justify-content: start; color: var(--mut); }
+.scale { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--mut); font-size: 11px; } .scale i { width: 120px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--s2), var(--brand)); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .draw { stroke-dashoffset: 0; } }
+</style>
+</head>
+<body>
+<div class="bar"><b>Gráficas · vista previa (datos inventados)</b>
+  <button class="btn" id="tema">Tema claro</button>
+  <button class="btn" id="otra">Cambiar periodo</button>
+  <button class="btn" id="rep">Repetir animaciones</button>
+</div>
+<main id="m">
+  <section class="card wide">
+    <span class="k">1 · Barras</span><h2>FPY y Final Yield por estación</h2><p class="sub">Pasa el mouse: se resalta la estación, aparece el valor y un tooltip con todo. «Cambiar periodo» muestra la transición.</p>
+    <ul class="leg" id="legA"></ul><svg id="A" viewBox="0 0 900 280" role="img" aria-label="FPY y Final Yield por estación"></svg>
+    <p class="what"><b>Qué cambia:</b> barras con esquinas redondeadas y degradado; tooltip de vidrio en lugar del <code>title</code> del navegador; la leyenda prende y apaga series; al cambiar filtros o periodo, las barras se mueven a su nuevo valor en lugar de redibujarse; la meta lleva su texto (no solo la línea).</p>
+  </section>
+  <section class="card wide">
+    <span class="k">2 · Tendencia</span><h2>FPY de los últimos 14 días</h2><p class="sub">Línea que se dibuja, área con degradado, banda bajo la meta y un punto que sigue al cursor.</p>
+    <svg id="B" viewBox="0 0 900 240" role="img" aria-label="Tendencia de FPY"></svg>
+    <p class="what"><b>Qué cambia:</b> se sigue al cursor con una guía vertical y el tooltip compara FPY y Final del día; Final va punteado para no depender solo del color; la zona bajo la meta se tiñe de rojo tenue.</p>
+  </section>
+  <section class="card">
+    <span class="k">3 · Pareto</span><h2>Primeras fallas por código</h2><p class="sub">Clic en una barra la elige (en la app abre sus unidades).</p>
+    <svg id="C" viewBox="0 0 440 260" role="img" aria-label="Pareto de fallas"></svg>
+    <p class="what"><b>Qué cambia:</b> la zona del 80 % se sombrea; las barras que la forman van en color fuerte y el resto en tenue; la acumulada se dibuja.</p>
+  </section>
+  <section class="card">
+    <span class="k">4 · Dona</span><h2>Fallas por estación</h2><p class="sub">Pasa por una rebanada o por la leyenda: el centro cambia.</p>
+    <div class="donwrap"><svg id="D" viewBox="0 0 220 220" role="img" aria-label="Fallas por estación"></svg><ul class="dl" id="DL"></ul></div>
+    <p class="what"><b>Qué cambia:</b> la rebanada señalada crece, las demás bajan; el centro muestra esa parte (número y %); la leyenda y la dona se resaltan juntas.</p>
+  </section>
+  <section class="card">
+    <span class="k">5 · Bullet (nuevo)</span><h2>FPY contra meta, por estación</h2><p class="sub">Compacto para pantallas de piso y para el inicio.</p>
+    <ul class="bul" id="E"></ul>
+    <p class="what"><b>Qué cambia:</b> en poco espacio se ve el valor, la meta (marca) y las zonas (mal / revisar / bien) con texto; lo recomienda la skill para «valor contra meta».</p>
+  </section>
+  <section class="card">
+    <span class="k">6 · Mapa de calor (nuevo)</span><h2>Piezas que avanzan por estación y hora</h2><p class="sub">Para Hora por hora de WIP: lo más oscuro es más movimiento.</p>
+    <div class="hm" id="F"></div><div class="scale">0 <i></i> más</div>
+    <p class="what"><b>Qué cambia:</b> la tabla de Hora por hora se lee de un vistazo; cada celda lleva su número, así que no depende solo del color.</p>
+  </section>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+<script>
+const $ = (s) => document.querySelector(s), NS = 'http://www.w3.org/2000/svg';
+const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const tip = $('#tip');
+const show = (e, t, rows) => { tip.innerHTML = `<span class="t">${t}</span>` + rows.map(([n, v, c]) => `<span class="r"><i style="background:${c}"></i>${n}<b>${v}</b></span>`).join(''); tip.classList.add('on'); const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8); tip.style.left = x + 'px'; tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 12) + 'px'; };
+const hide = () => tip.classList.remove('on');
+const ST = ['ICT', 'FT', 'AOI', 'FCT', 'SMT', 'VI', 'PACK'];
+let seed = 3; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+const datos = () => ST.map((s) => { const f = 92 + rnd() * 7.5; return { s, fpy: +f.toFixed(1), fin: +Math.min(99.9, f + 1 + rnd() * 2).toFixed(1) }; });
+let A = datos(); const on = { fpy: true, fin: true };
+
+function barras() {
+  const svg = $('#A'), W = 900, H = 280, L = 40, B = 30, T = 16, lo = 85, hi = 100, y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  if (!svg.firstChild) {
+    const d = el('defs', {}, svg);
+    for (const [id, c] of [['gA', '--brand'], ['gB', '--second']]) { const g = el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, d); el('stop', { offset: 0, 'stop-color': `var(${c})` }, g); el('stop', { offset: 1, 'stop-color': `var(${c})`, 'stop-opacity': .55 }, g); }
+    for (const v of [85, 90, 95, 100]) { el('line', { class: 'grid', x1: L, x2: W, y1: y(v), y2: y(v) }, svg); el('text', { class: 'ax', x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = v; }
+    const gw = (W - L) / ST.length;
+    ST.forEach((s, i) => {
+      const g = el('g', { class: 'grp' }, svg), x = L + i * gw + gw * .2, bw = gw * .28;
+      el('rect', { class: 'b ba', x, width: bw, rx: 6, fill: 'url(#gA)' }, g); el('rect', { class: 'b bb', x: x + bw + 6, width: bw, rx: 6, fill: 'url(#gB)' }, g);
+      el('text', { class: 'lbl la', x: x + bw / 2, 'text-anchor': 'middle' }, g); el('text', { class: 'lbl lb', x: x + bw * 1.5 + 6, 'text-anchor': 'middle' }, g);
+      el('text', { class: 'ax', x: L + i * gw + gw / 2, y: H - 8, 'text-anchor': 'middle' }, g).textContent = s;
+      const h = el('rect', { class: 'hit', x: L + i * gw, y: 0, width: gw, height: H }, g);
+      h.addEventListener('pointermove', (e) => { const d = A[i]; show(e, d.s, [['FPY', d.fpy + ' %', css('--brand')], ['Final Yield', d.fin + ' %', css('--second')], ['Meta', '95 %', css('--ink')]]); });
+      h.addEventListener('pointerleave', hide);
+    });
+    el('line', { class: 'goal', x1: L, x2: W, y1: y(95), y2: y(95) }, svg); el('text', { class: 'goal-t', x: W, y: y(95) - 6, 'text-anchor': 'end' }, svg).textContent = 'Meta 95 %';
+  }
+  svg.querySelectorAll('.grp').forEach((g, i) => {
+    const d = A[i];
+    for (const [k, c, lc] of [['fpy', '.ba', '.la'], ['fin', '.bb', '.lb']]) {
+      const r = g.querySelector(c), v = on[k] ? d[k] : lo; r.setAttribute('y', y(v)); r.setAttribute('height', Math.max(0, H - B - y(v)));
+      const t = g.querySelector(lc); t.setAttribute('y', y(v) - 6); t.textContent = on[k] ? d[k] : '';
+    }
+  });
+}
+$('#legA').innerHTML = [['fpy', 'FPY', '--brand'], ['fin', 'Final Yield', '--second']].map(([k, n, c]) => `<li><button aria-pressed="true" data-k="${k}"><i style="background:var(${c})"></i>${n}</button></li>`).join('');
+$('#legA').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; on[b.dataset.k] = !on[b.dataset.k]; b.setAttribute('aria-pressed', on[b.dataset.k]); barras(); });
+
+function tendencia() {
+  const svg = $('#B'); svg.innerHTML = '';
+  const W = 900, H = 240, L = 40, B = 26, T = 12, n = 14, lo = 90, hi = 100, x = (i) => L + (i / (n - 1)) * (W - L - 10), y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const f = Array.from({ length: n }, (_, i) => +(94 + Math.sin(i / 2) * 2 + rnd() * 2).toFixed(1)), fi = f.map((v) => +Math.min(99.8, v + 1.5 + rnd()).toFixed(1));
+  const d = el('defs', {}, svg), g = el('linearGradient', { id: 'gT', x1: 0, y1: 0, x2: 0, y2: 1 }, d); el('stop', { offset: 0, 'stop-color': 'var(--brand)', 'stop-opacity': .35 }, g); el('stop', { offset: 1, 'stop-color': 'var(--brand)', 'stop-opacity': 0 }, g);
+  el('rect', { x: L, y: y(95), width: W - L - 10, height: H - B - y(95), fill: 'var(--bad)', opacity: .06 }, svg);
+  for (const v of [90, 95, 100]) { el('line', { class: 'grid', x1: L, x2: W - 10, y1: y(v), y2: y(v) }, svg); el('text', { class: 'ax', x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = v; }
+  el('line', { class: 'goal', x1: L, x2: W - 10, y1: y(95), y2: y(95) }, svg);
+  const pts = (a) => a.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+  el('polygon', { class: 'fade', points: `${x(0)},${H - B} ${pts(f)} ${x(n - 1)},${H - B}`, fill: 'url(#gT)' }, svg);
+  el('polyline', { class: 'fade', points: pts(fi), fill: 'none', stroke: 'var(--second)', 'stroke-width': 2, 'stroke-dasharray': '6 5' }, svg);
+  el('polyline', { class: 'draw', points: pts(f), fill: 'none', stroke: 'var(--brand)', 'stroke-width': 2.5, 'stroke-linejoin': 'round', pathLength: 1 }, svg);
+  f.forEach((_, i) => { if (i % 2 === 0) el('text', { class: 'ax', x: x(i), y: H - 6, 'text-anchor': 'middle' }, svg).textContent = 20 + i > 30 ? `${i - 10} dic` : `${20 + i} nov`; });
+  const cr = el('line', { class: 'cross', y1: T, y2: H - B }, svg), d1 = el('circle', { class: 'dot', r: 5, stroke: 'var(--brand)' }, svg), d2 = el('circle', { class: 'dot', r: 4, stroke: 'var(--second)' }, svg);
+  const hit = el('rect', { class: 'hit', x: L, y: 0, width: W - L, height: H }, svg);
+  hit.addEventListener('pointermove', (e) => {
+    const r = svg.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * W, i = Math.max(0, Math.min(n - 1, Math.round(((px - L) / (W - L - 10)) * (n - 1))));
+    for (const [c, a] of [[d1, f], [d2, fi]]) { c.setAttribute('cx', x(i)); c.setAttribute('cy', y(a[i])); c.style.opacity = 1; }
+    cr.setAttribute('x1', x(i)); cr.setAttribute('x2', x(i)); cr.style.opacity = 1;
+    show(e, `Día ${i + 1}`, [['FPY', f[i] + ' %', css('--brand')], ['Final Yield', fi[i] + ' %', css('--second')], [f[i] < 95 ? 'Bajo meta' : 'En meta', '', f[i] < 95 ? css('--bad') : css('--ok')]]);
+  });
+  hit.addEventListener('pointerleave', () => { hide(); [cr, d1, d2].forEach((c) => (c.style.opacity = 0)); });
+}
+
+function pareto() {
+  const svg = $('#C'); svg.innerHTML = '';
+  const W = 440, H = 260, L = 30, B = 28, T = 14, R = 34, data = [['E102', 31], ['E215', 22], ['E007', 14], ['E331', 9], ['E044', 6], ['E120', 4], ['Otros', 3]], tot = data.reduce((s, d) => s + d[1], 0), max = data[0][1];
+  const gw = (W - L - R) / data.length, y = (v) => T + (1 - v / max) * (H - T - B), yc = (p) => T + (1 - p) * (H - T - B);
+  let acc = 0; const cum = data.map((d) => (acc += d[1]) / tot), k80 = cum.findIndex((c) => c >= .8);
+  el('rect', { class: 'pz', x: L, y: T, width: gw * (k80 + 1), height: H - T - B, rx: 8 }, svg);
+  el('line', { class: 'goal', x1: L, x2: W - R, y1: yc(.8), y2: yc(.8) }, svg); el('text', { class: 'ax', x: W - R + 6, y: yc(.8) + 4 }, svg).textContent = '80%';
+  data.forEach(([c, v], i) => {
+    const g = el('g', { class: 'grp' }, svg), x = L + i * gw + gw * .18, bw = gw * .64;
+    const r = el('rect', { class: 'b pb', x, width: bw, rx: 5, y: y(v), height: H - B - y(v), fill: i <= k80 ? 'var(--fail)' : 'color-mix(in srgb, var(--fail) 40%, transparent)', style: 'cursor:pointer' }, g);
+    el('text', { class: 'lbl', x: x + bw / 2, y: y(v) - 6, 'text-anchor': 'middle' }, g).textContent = v;
+    el('text', { class: 'ax', x: x + bw / 2, y: H - 8, 'text-anchor': 'middle' }, g).textContent = c;
+    r.addEventListener('pointermove', (e) => show(e, c, [['Fallas', v, css('--fail')], ['Del total', Math.round((v / tot) * 100) + ' %', css('--mut')], ['Acumulado', Math.round(cum[i] * 100) + ' %', css('--ink')]]));
+    r.addEventListener('pointerleave', hide);
+    r.addEventListener('click', () => { svg.querySelectorAll('.pb').forEach((b) => b !== r && b.classList.remove('on')); r.classList.toggle('on'); });
+  });
+  el('polyline', { class: 'draw', points: cum.map((c, i) => `${L + i * gw + gw / 2},${yc(c)}`).join(' '), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2, pathLength: 1 }, svg);
+  cum.forEach((c, i) => el('circle', { class: 'fade', cx: L + i * gw + gw / 2, cy: yc(c), r: 3.5, fill: 'var(--s0)', stroke: 'var(--ink)', 'stroke-width': 2 }, svg));
+}
+
+function dona() {
+  const svg = $('#D'), ul = $('#DL'); svg.innerHTML = ''; ul.innerHTML = '';
+  const data = [['ICT', 67, '--fail'], ['FT', 63, '--second'], ['AOI', 22, '--brand'], ['FCT', 21, '--warn'], ['Otras', 30, '--ls']], tot = data.reduce((s, d) => s + d[1], 0), R = 86, r = 58;
+  svg.classList.add('don'); let a0 = -Math.PI / 2;
+  const n = el('text', { class: 'dn', x: 110, y: 112, 'text-anchor': 'middle' }, svg), k = el('text', { class: 'dk', x: 110, y: 134, 'text-anchor': 'middle' }, svg);
+  const centro = (d) => { n.textContent = d ? d[1] : tot; k.textContent = d ? `${d[0]} · ${Math.round((d[1] / tot) * 100)} %` : 'primeras fallas'; };
+  centro();
+  data.forEach((d, i) => {
+    const a1 = a0 + (d[1] / tot) * Math.PI * 2, p = (a, rr) => `${110 + rr * Math.cos(a)} ${110 + rr * Math.sin(a)}`, big = a1 - a0 > Math.PI ? 1 : 0;
+    const path = el('path', { d: `M ${p(a0 + .015, R)} A ${R} ${R} 0 ${big} 1 ${p(a1 - .015, R)} L ${p(a1 - .02, r)} A ${r} ${r} 0 ${big} 0 ${p(a0 + .02, r)} Z`, fill: `var(${d[2]})` }, svg);
+    svg.insertBefore(path, n); a0 = a1;
+    const li = document.createElement('li'); li.innerHTML = `<i style="background:var(${d[2]})"></i>${d[0]}<b>${d[1]}</b>`; ul.appendChild(li);
+    const enter = () => { centro(d); li.classList.add('on'); path.style.transform = 'scale(1.04)'; svg.querySelectorAll('path').forEach((q) => (q.style.opacity = q === path ? 1 : .35)); };
+    const leave = () => { centro(); li.classList.remove('on'); path.style.transform = ''; svg.querySelectorAll('path').forEach((q) => (q.style.opacity = '')); };
+    path.addEventListener('pointerenter', enter); path.addEventListener('pointerleave', leave); li.addEventListener('pointerenter', enter); li.addEventListener('pointerleave', leave);
+  });
+}
+
+function bullet() {
+  $('#E').innerHTML = A.map((d) => { const bad = d.fpy < 95; return `<li>${d.s}<span class="tr" aria-label="${d.s}: ${d.fpy} %, meta 95 %"><span class="v${bad ? ' bad' : ''}" style="width:${((d.fpy - 80) / 20) * 100}%"></span><span class="m" style="left:${((95 - 80) / 20) * 100}%"></span></span><b class="${bad ? 'bad' : ''}">${d.fpy}%</b></li>`; }).join('') +
+    '<li style="color:var(--mut);font-family:Geist;font-weight:400"><span></span><span>Zonas: <span style="color:var(--bad)">&lt; 92 mal</span> · <span style="color:var(--warn)">92–95 revisar</span> · <span style="color:var(--ok)">≥ 95 bien</span> · ▍ meta</span></li>';
+}
+
+function heat() {
+  const hs = ['07', '08', '09', '10', '11', '12', '13', '14'], f = $('#F');
+  f.style.gridTemplateColumns = `56px repeat(${hs.length}, minmax(0, 1fr))`;
+  let h = '<span class="h"></span>' + hs.map((x) => `<span class="h">${x}:00</span>`).join('');
+  for (const s of ST.slice(0, 6)) { h += `<span class="n">${s}</span>`; for (const _ of hs) { const v = Math.round(rnd() * 40); h += `<span class="c" style="background:color-mix(in srgb, var(--brand) ${Math.round((v / 40) * 85)}%, var(--s2));${v > 24 ? 'color:var(--s0)' : ''}" title="${s}: ${v} piezas">${v}</span>`; } }
+  f.innerHTML = h;
+}
+
+const todo = () => { barras(); tendencia(); pareto(); dona(); bullet(); heat(); };
+todo();
+$('#otra').onclick = () => { A = datos(); barras(); bullet(); };
+$('#rep').onclick = () => { const m = $('#m'); m.style.display = 'none'; m.offsetHeight; m.style.display = ''; tendencia(); pareto(); bullet(); };
+const t = $('#tema'); const set = (d) => { document.documentElement.dataset.theme = d ? 'dark' : 'light'; t.textContent = d ? 'Tema claro' : 'Tema oscuro'; };
+set(!matchMedia('(prefers-color-scheme: light)').matches); t.onclick = () => set(document.documentElement.dataset.theme !== 'dark');
+</script>
+</body>
+</html>

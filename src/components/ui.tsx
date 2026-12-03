@@ -398,7 +398,13 @@ export function MultiSelect({ label, value, options, onChange, todos = 'Todos' }
   const TAGS = 24; // más etiquetas tapan la lista
   return (
     <div className={cx('yc-multi', value.length > 0 && 'is-set')}>
-      <details ref={box} className="yc-multi-box" onKeyDown={(e) => { if (e.key === 'Escape' && box.current) { box.current.open = false; box.current.querySelector('summary')?.focus(); } }}>
+      <details ref={box} className="yc-multi-box" onToggle={(e) => {
+        // cerca del borde derecho la lista se abre hacia la izquierda, para no salirse de la pantalla
+        const pop = e.currentTarget.querySelector<HTMLElement>('.yc-multi-pop');
+        if (!e.currentTarget.open || !pop) return;
+        pop.classList.remove('is-right');
+        if (pop.getBoundingClientRect().right > innerWidth - 8) pop.classList.add('is-right');
+      }} onKeyDown={(e) => { if (e.key === 'Escape' && box.current) { box.current.open = false; box.current.querySelector('summary')?.focus(); } }}>
         <summary className="yc-chip" aria-label={`${label}: ${resumen}`}><span className="yc-chip-k">{label}</span><b>{resumen}</b></summary>
         <div className="yc-multi-pop">
           {value.length > 0 && (

@@ -8,11 +8,11 @@
   --line-strong: #8a948e;
   --ink: #0f1613;
   --ink-muted: #4c5852;
-  --ink-faint: #727d77;
-  --brand: #0b7a6b;
+  --ink-faint: #636d67; /* 0.84: 4.5:1 sobre surface-100 y -200 */
+  --brand: #0a7467; /* 0.84: 4.5:1 sobre brand-tint */
   --brand-hover: #0d6157;
   --brand-tint: #e3f0ed;
-  --brand-ring: rgba(11, 122, 107, 0.28);
+  --brand-ring: rgba(10, 116, 103, 0.28);
   --on-brand: #ffffff;
   --accent: #d4650c;
   --on-accent: #1a1209;

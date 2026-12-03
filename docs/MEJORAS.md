@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.84.0 | **Rediseño, fase 6: contraste y celular** | Barrido de 21 rutas en oscuro y claro a 1440 y 390 px con Playwright; contraste medido sobre los tokens; la lista del filtro se voltea midiendo su borde al abrir | Sin dependencias nuevas |
 | 0.83.0 | **Rediseño, fase 5 y entrada de áreas** | Esqueleto con degradado animado; `useCuenta` (ya existía) en el medidor; luz del cursor con variables CSS `--mx`/`--my` puestas en `pointermove`; la última área se toma del mismo `localStorage` de antes | Sin dependencias nuevas |
 | 0.82.0 | **Rediseño, fase 4: menú y Ctrl K** | Menús con `<details>` (se cierran fuera, con Esc y al navegar); paleta en `<dialog>` con patrón combobox/listbox (`aria-activedescendant`); la orden elegida llega a Yield por `location.state` | Sin dependencias nuevas |
 | 0.81.0 | **Rediseño, fase 3: filtros en chips** | El mismo `<details>` nativo (teclado y lector de pantalla sin JS extra) con el `summary` como chip; la × es un botón hermano, no dentro del `summary`, para que no abra la lista | Sin dependencias nuevas |
