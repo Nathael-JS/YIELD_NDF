@@ -8,6 +8,18 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.87.0] — 2026-12-03
+
+Rediseño del login: dirección C (bento) de `docs/rediseno/login.html`.
+
+### Cambiado
+- El login es un bento: formulario a la izquierda y mosaicos con la meta FPY, el estado del servidor, las áreas y un flujo WIP decorativo.
+- El formulario lleva logo, título grande, campos de 44 px, botón «Mostrar» la contraseña, aviso de Bloq Mayús, «Entrando…» mientras responde el servidor y el botón «Entrar con la cuenta de prueba».
+- El mosaico del servidor consulta `/api/salud`: dice si está en línea, sin base o si no hay servidor (modo local).
+
+### Quitado
+- La escena 3D, la gráfica animada y el panel «¿Qué es Yield Control?» del login (el mosaico de áreas lo explica). Se quitó la dependencia `three`.
+
 ## [0.86.0] — 2026-12-03
 
 ### Agregado
