@@ -8,6 +8,15 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.81.0] — 2026-12-03
+
+### Cambiado
+- **Componentes:** rediseño, fase 3 ([plan](rediseno/PLAN.md)). `MultiSelect` pasa a chip de filtro: nombre y valor en una píldora («Modelo · 2 elegidos»), con borde de marca cuando filtra y una × que lo quita de un clic. Lo elegido aparece como etiquetas quitables arriba del buscador. La cascada Modelo → Orden → Estación no cambia.
+- **Pantallas:** las barras de filtros de Yield, WIP y Comparar acomodan los chips en fila, con «Quitar filtros» al final.
+
+### Corregido
+- **Componentes:** `PeriodTabs` se salía de la pantalla en celular (cada opción conservaba su ancho mínimo de 150 px).
+
 ## [0.80.0] — 2026-12-03
 
 ### Cambiado

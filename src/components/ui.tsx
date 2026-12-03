@@ -368,7 +368,8 @@ export function Ampliable({ children, className, label = 'esta vista' }: { child
   );
 }
 
-/** Filtro de varios valores: lista desplegable con buscador. Vacío = todos. En el buscador, Enter elige lo que coincide;
+/** Filtro de varios valores en chip («Modelo · 2 elegidos»): lista desplegable con buscador y las elegidas como etiquetas quitables;
+ * la × del chip quita el filtro de un clic. Vacío = todos. En el buscador, Enter elige lo que coincide;
  * pegar varios valores separados por coma, espacio o renglón elige los que existen. Se cierra con Escape o al hacer clic fuera. */
 export function MultiSelect({ label, value, options, onChange, todos = 'Todos' }: {
   label: string; value: string[]; options: string[]; onChange: (v: string[]) => void; todos?: string;
@@ -388,11 +389,18 @@ export function MultiSelect({ label, value, options, onChange, todos = 'Todos' }
     if (nuevos.length) { onChange([...new Set([...value, ...nuevos])]); setQ(''); }
   };
   const resumen = !value.length ? `${todos} (${options.length})` : value.length === 1 ? value[0] : `${value.length} elegidos`;
+  const TAGS = 24; // más etiquetas tapan la lista
   return (
-    <div className="yc-field yc-multi">{label}
+    <div className={cx('yc-multi', value.length > 0 && 'is-set')}>
       <details ref={box} className="yc-multi-box" onKeyDown={(e) => { if (e.key === 'Escape' && box.current) { box.current.open = false; box.current.querySelector('summary')?.focus(); } }}>
-        <summary className={cx('yc-input', value.length > 0 && 'is-set')} aria-label={`${label}: ${resumen}`}>{resumen}</summary>
+        <summary className="yc-chip" aria-label={`${label}: ${resumen}`}><span className="yc-chip-k">{label}</span><b>{resumen}</b></summary>
         <div className="yc-multi-pop">
+          {value.length > 0 && (
+            <ul className="yc-multi-tags" aria-label={`Elegidos en ${label}`}>
+              {value.slice(0, TAGS).map((v) => <li key={v}><span>{v}</span><button type="button" aria-label={`Quitar ${v}`} onClick={() => toggle(v)}>×</button></li>)}
+              {value.length > TAGS && <li className="yc-multi-mas">y {value.length - TAGS} más</li>}
+            </ul>
+          )}
           <input className="yc-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar o pegar varios…" aria-label={`Buscar en ${label}`}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); enter(); } }} />
           <div className="yc-multi-acc">
@@ -408,6 +416,7 @@ export function MultiSelect({ label, value, options, onChange, todos = 'Todos' }
           </ul>
         </div>
       </details>
+      {value.length > 0 && <button type="button" className="yc-chip-x" aria-label={`Quitar el filtro ${label}`} onClick={() => onChange([])}>×</button>}
     </div>
   );
 }

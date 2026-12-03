@@ -708,3 +708,11 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 /* selector con columnas de ancho propio: sin indicador deslizante, la opción elegida lleva su fondo */
 :is(.app-db-charts-head, .app-hh-ctrl) .yc-seg::before { display: none; }
 :is(.app-db-charts-head, .app-hh-ctrl) .yc-seg button[aria-pressed="true"] { background: var(--surface-000); box-shadow: var(--shadow-card); }
+/* Filtros en chips (0.81): en fila, lo demás (selects, búsquedas) con su ancho mínimo y «Quitar filtros» al final */
+.app-wip-filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3); }
+.app-wip-filters > :not(.yc-multi, .app-wip-clear) { flex: 1 1 150px; max-width: 260px; }
+.app-wip-filters > .app-wip-win { flex-basis: 300px; max-width: none; }
+.app-wip-filters > .yc-multi { flex: 0 1 auto; max-width: 100%; }
+.app-wip-filters > .app-wip-clear { margin-left: auto; }
+@media (max-width: 640px) { .app-wip-filters > .yc-multi { flex: 1 1 100%; } }
+.app-ndf-filters .yc-multi { width: 100%; }

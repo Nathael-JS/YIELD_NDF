@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.81.0 | **Rediseño, fase 3: filtros en chips** | El mismo `<details>` nativo (teclado y lector de pantalla sin JS extra) con el `summary` como chip; la × es un botón hermano, no dentro del `summary`, para que no abra la lista | Sin dependencias nuevas |
 | 0.80.0 | **Rediseño, fases 2 y 2b: componentes y bento** | Indicador deslizante con `::before` y variables `--i`/`--n` (sin JS de medidas); medidor y mini gráfica en SVG con `pathLength`; bento con `grid` de 4 columnas que baja a 2 y a 1 | Sin dependencias nuevas |
 | 0.79.0 | **Rediseño, fase 1: tokens de la dirección C** | Mismos nombres de tokens con valores nuevos: fondo con luces y rejilla, paneles de vidrio con `backdrop-filter`, radios y sombras en capas, tokens de movimiento. Ver [rediseno/PLAN.md](rediseno/PLAN.md) | `@fontsource/geist-sans` y `geist-mono` (sale IBM Plex) |
 | 0.72.0 | **ML (experimental): panel y calidad** | Lector de todas las hojas con el encabezado donde esté; rasgos (palabras de encabezados y formas `A9`, nunca valores); reglas por columnas obligatorias + Naive Bayes de Bernoulli × cobertura, entrenado en el navegador con `ml_ejemplos`. Calidad: dejar uno fuera descontando el ejemplo del modelo ya entrenado (sin reentrenar), matriz de confusión y dudosos para borrar | Sin dependencias nuevas; `read-excel-file` en el Web Worker |
