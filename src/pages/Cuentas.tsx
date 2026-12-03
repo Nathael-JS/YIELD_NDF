@@ -1,6 +1,7 @@
+import { AREAS } from '../areas.ts';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button } from '../components/ui.tsx';
-import { cuentaAccion, loadCuentas, type AccionCuenta, type Cuenta } from '../lib/db.ts';
+import { cuentaAccion, DEPTOS, loadCuentas, type AccionCuenta, type Cuenta } from '../lib/db.ts';
 import { shortDate, useApp } from '../store.ts';
 import { PageHead } from './Layout.tsx';
 import Accesos from './Accesos.tsx';
@@ -42,7 +43,7 @@ export default function Cuentas() {
       {list && (
         <div className="yc-table-wrap">
           <table className="yc-table">
-            <thead><tr><th>Usuario</th><th>Nombre</th><th>Creada</th><th>Estado</th><th>Rol</th><th>Seguridad</th><th>Acciones</th></tr></thead>
+            <thead><tr><th>Usuario</th><th>Nombre</th><th>Creada</th><th>Estado</th><th>Rol</th><th>Departamento</th><th>Áreas</th><th>Seguridad</th><th>Acciones</th></tr></thead>
             <tbody>
               {list.map((c) => {
                 const self = c.nombre === me, locked = self || c.principal || (c.admin && !principal);
@@ -53,6 +54,14 @@ export default function Cuentas() {
                     <td>{shortDate(new Date(c.creado))}</td>
                     <td><Badge tone={c.activo ? 'ok' : 'warn'}>{c.activo ? 'Activa' : 'Desactivada'}</Badge></td>
                     <td><Badge tone={c.principal ? 'ok' : c.admin ? 'info' : 'neutral'}>{c.principal ? 'Super administrador' : c.admin ? 'Administrador' : 'Usuario'}</Badge></td>
+                    <td><select className="yc-input" aria-label={`Departamento de ${c.usuario}`} disabled={locked} value={c.depto ?? ''}
+                      onChange={(e) => act({ accion: 'editar', id: c.id, depto: e.target.value || null }, `${c.usuario}: ${e.target.value || 'sin departamento'}.`)}>
+                      <option value="">—</option>{DEPTOS.map((d) => <option key={d}>{d}</option>)}</select></td>
+                    {/* el administrador usa todas; a los demás se les marcan (el servidor rechaza las rutas de un área sin permiso) */}
+                    <td>{c.admin ? <span className="app-muted">Todas</span> : <div className="app-actions">{AREAS.map((a) => (
+                      <label key={a.id} className="app-check"><input type="checkbox" disabled={locked} checked={c.areas.includes(a.id)}
+                        onChange={(e) => act({ accion: 'editar', id: c.id, areas: e.target.checked ? [...c.areas, a.id] : c.areas.filter((x) => x !== a.id) }, `${c.usuario}: ${e.target.checked ? 'con' : 'sin'} ${a.name}.`)} /> {a.name}</label>
+                    ))}</div>}</td>
                     <td><div className="app-actions">
                       <Badge tone={c.mfa ? 'ok' : 'neutral'}>{c.mfa ? 'MFA' : 'Sin MFA'}</Badge>
                       {c.debe_cambiar && <Badge tone="warn">Clave temporal</Badge>}

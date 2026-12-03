@@ -8,6 +8,13 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.74.0] — 2026-12-03
+
+### Seguridad
+- **Áreas por cuenta:** en Cuentas, el administrador marca qué áreas usa cada cuenta (WIP, Yield, Pallets). El servidor rechaza las rutas de un área sin permiso, la rueda de inicio solo muestra las suyas y entrar a una sin permiso regresa al inicio. Las cuentas que ya existían quedan con las tres; los administradores, siempre todas.
+- **Departamento** por cuenta (Calidad, Producto, Pruebas, IT, Producción), en una lista en Cuentas.
+- **Dos usuarios de base:** con `MIGRATION_URL` (el dueño) la app crea y migra tablas, vacía y compacta; `DATABASE_URL` puede ser un usuario con solo leer y escribir filas. Pasos y SQL en BASE_DE_DATOS.md («Dos usuarios»).
+
 ## [0.73.0] — 2026-12-03
 
 ### Pantallas

@@ -43,8 +43,8 @@ export const AREAS: Area[] = [
 export const areaById = (id?: string) => AREAS.find((a) => a.id === id);
 /** El área de una ruta («/wip/carga» → WIP); fuera de un área (inicio, cuentas…) no hay. */
 export const areaOf = (path: string) => areaById(path.split('/')[1]);
-/** Áreas que ve un usuario. shortcut: todos ven las tres hasta que el administrador asigne áreas (backend). */
-export const areasDe = (_user: string | null) => AREAS;
+/** Áreas que usa una cuenta (las marca un administrador en Cuentas); sin dato (sesión de antes de 0.74), las tres. */
+export const areasDe = (permitidas?: AreaId[]) => (permitidas ? AREAS.filter((a) => permitidas.includes(a.id)) : AREAS);
 
 /** Área de la página actual (las páginas compartidas —Carga, Validación, Historial, Descargas— la toman de la ruta). */
 export const useArea = () => areaOf(useLocation().pathname) ?? AREAS[1];
