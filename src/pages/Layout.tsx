@@ -39,7 +39,9 @@ export default function Layout() {
   const cargado = !!area?.files.some((f) => files[f]);
   useAutoSave(records);
   useEffect(() => { document.documentElement.lang = idioma; }, [idioma]);
+  const permitidas = useApp((s) => s.cuenta.areas);
   if (!user) return <Navigate to="/login" replace />;
+  if (area && permitidas && !permitidas.includes(area.id)) return <Navigate to="/" replace />; // área sin permiso: al inicio
   return (
     <>
       <header className="app-top">

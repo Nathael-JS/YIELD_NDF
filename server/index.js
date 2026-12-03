@@ -16,9 +16,12 @@ const TYPES = { '.ico': 'image/x-icon', '.html': 'text/html; charset=utf-8', '.j
 const LIMIT = 5 * 1024 * 1024;
 
 const db = process.env.DATABASE_URL ? new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3 }) : null;
+// MIGRATION_URL (0.74, opcional): el usuario dueño de las tablas, solo para crearlas y migrarlas al arrancar, vaciar (truncate) y compactar
+// (vacuum). DATABASE_URL puede ser entonces un usuario con solo select, insert, update y delete (BASE_DE_DATOS.md, «Dos usuarios»).
+const own = process.env.MIGRATION_URL && db ? new pg.Pool({ connectionString: process.env.MIGRATION_URL, max: 1 }) : db;
 /** Respaldos vencidos (7 días): se borran al arrancar, al ver Base de datos y en cada uso de respaldos. */
 const purge = () => db.query('delete from yield_respaldos where vence < now()');
-const ready = db?.query(`create table if not exists yield_resumen (
+const ready = own?.query(`create table if not exists yield_resumen (
   fecha date not null, modelo text not null, estacion text not null,
   entradas int not null, primer_pase int not null, primera_falla int not null, segundo_pase int not null,
   archivo text not null, guardado_en timestamptz not null default now(),
@@ -132,6 +135,9 @@ alter table sesiones add column if not exists pantalla text;
 -- 0.71: ML (experimental): ejemplos confirmados (tipo y rasgos: palabras de encabezados y formas, nunca valores) y quién puede usarlo
 create table if not exists ml_ejemplos (id serial primary key, tipo text not null, rasgos text[] not null, usuario text not null, creado timestamptz not null default now());
 alter table usuarios add column if not exists ml boolean not null default false;
+-- 0.74: áreas que usa cada cuenta (las de antes, las tres) y su departamento
+alter table usuarios add column if not exists areas text[] not null default '{wip,yield,pallets}';
+alter table usuarios add column if not exists depto text;
 -- 0.66: HxH por día (para ver y comparar días y semanas): por dueño y hora, cuántas piezas avanzaron, terminaron y se movieron,
 -- y las piezas en proceso del último corte de esa hora. Se suma con cada corte nuevo; el vaciado no la toca
 create table if not exists wip_hxh_dias (dueno text not null, hora text not null, avance int not null default 0, terminadas int not null default 0,
@@ -145,30 +151,30 @@ insert into wip_hxh_dias (dueno, hora, avance, terminadas, movimientos)
   .then(async () => {
     const semilla = (f) => JSON.parse(readFileSync(new URL(`./semilla/${f}`, import.meta.url), 'utf8'));
     const f = semilla('flujo.json');
-    await db.query(`insert into wip_flujo (archivo, usuario, pasos) select $1, 'sistema', $2 where not exists (select 1 from wip_flujo)`, [f.archivo, JSON.stringify(f.pasos)]);
+    await own.query(`insert into wip_flujo (archivo, usuario, pasos) select $1, 'sistema', $2 where not exists (select 1 from wip_flujo)`, [f.archivo, JSON.stringify(f.pasos)]);
     // 0.58: las rutas se nombran por su última estación antes de STOCKIN
-    await db.query(`update wip_rutas set modelo = 'KANBAN_IN', ruta = jsonb_set(ruta, '{model}', '"KANBAN_IN"') where modelo = 'Final Assy · SA029400' and not exists (select 1 from wip_rutas where modelo = 'KANBAN_IN')`);
+    await own.query(`update wip_rutas set modelo = 'KANBAN_IN', ruta = jsonb_set(ruta, '{model}', '"KANBAN_IN"') where modelo = 'Final Assy · SA029400' and not exists (select 1 from wip_rutas where modelo = 'KANBAN_IN')`);
     // cada ruta de la semilla se pone una sola vez (ajustes.semillas_rutas): si un administrador la quita, no regresa al reiniciar
-    const { rows: [hechas] } = await db.query(`select valor from ajustes where clave = 'semillas_rutas'`), ya = new Set(hechas?.valor ?? []);
+    const { rows: [hechas] } = await own.query(`select valor from ajustes where clave = 'semillas_rutas'`), ya = new Set(hechas?.valor ?? []);
     const rutas = semilla('rutas.json');
-    for (const r of rutas.filter((x) => !ya.has(x.model))) await db.query(`insert into wip_rutas (modelo, ruta, usuario) values ($1, $2, 'sistema') on conflict (modelo) do nothing`, [r.model, JSON.stringify(r)]);
-    await db.query(`insert into ajustes (clave, valor, usuario) values ('semillas_rutas', $1, 'sistema') on conflict (clave) do update set valor = excluded.valor`, [JSON.stringify([...new Set([...ya, ...rutas.map((x) => x.model)])])]);
-    const { rows: [mt] } = await db.query(`select valor from ajustes where clave = 'metas'`); Object.assign(METAS, mt?.valor);
+    for (const r of rutas.filter((x) => !ya.has(x.model))) await own.query(`insert into wip_rutas (modelo, ruta, usuario) values ($1, $2, 'sistema') on conflict (modelo) do nothing`, [r.model, JSON.stringify(r)]);
+    await own.query(`insert into ajustes (clave, valor, usuario) values ('semillas_rutas', $1, 'sistema') on conflict (clave) do update set valor = excluded.valor`, [JSON.stringify([...new Set([...ya, ...rutas.map((x) => x.model)])])]);
+    const { rows: [mt] } = await own.query(`select valor from ajustes where clave = 'metas'`); Object.assign(METAS, mt?.valor);
     // 0.61: el dueño de lo de antes se buscó por el nombre visible; con nombres repetidos pudo quedar con otra cuenta: revisar a mano
-    const { rows: rep } = await db.query('select nombre from usuarios group by nombre having count(*) > 1');
+    const { rows: rep } = await own.query('select nombre from usuarios group by nombre having count(*) > 1');
     if (rep.length) console.warn(`Nombres repetidos (revisa el dueño de sus cargas viejas): ${rep.map((r) => r.nombre).join(', ')}`);
   })
   // cuenta principal (super administrador) desde el entorno: ADMIN_USER (y ADMIN_PASSWORD si hay que crearla)
   .then(async () => {
     // si la cuenta ya existe (creada desde «Crear cuenta») se activa como administradora y conserva su contraseña
     // cuenta de prueba siempre activa: demo / yield2026 (pública; quitarla cuando se entregue a producción)
-    await db.query(`insert into usuarios (usuario, nombre, clave, activo) values ('demo', 'Usuario de prueba', $1, true) on conflict (usuario) do update set activo = true`, [await hashPassword('yield2026')]);
+    await own.query(`insert into usuarios (usuario, nombre, clave, activo) values ('demo', 'Usuario de prueba', $1, true) on conflict (usuario) do update set activo = true`, [await hashPassword('yield2026')]);
     if (!PRINCIPAL) return console.log('Cuenta principal: falta ADMIN_USER');
-    const { rowCount } = await db.query('update usuarios set activo = true, admin = true where usuario = $1', [PRINCIPAL]);
+    const { rowCount } = await own.query('update usuarios set activo = true, admin = true where usuario = $1', [PRINCIPAL]);
     if (rowCount) return console.log(`Cuenta principal: ${PRINCIPAL} activada como administradora (con su propia contraseña)`);
     if (!process.env.ADMIN_PASSWORD) return console.log(`Cuenta principal: ${PRINCIPAL} no existe; créala desde «Crear cuenta» o pon ADMIN_PASSWORD`);
     // la contraseña de Render es temporal: se pide cambiarla (y configurar el MFA) al primer inicio
-    await db.query(`insert into usuarios (usuario, nombre, clave, activo, admin, debe_cambiar) values ($1, $1, $2, true, true, true)`, [PRINCIPAL, await hashPassword(process.env.ADMIN_PASSWORD)]);
+    await own.query(`insert into usuarios (usuario, nombre, clave, activo, admin, debe_cambiar) values ($1, $1, $2, true, true, true)`, [PRINCIPAL, await hashPassword(process.env.ADMIN_PASSWORD)]);
     console.log(`Cuenta principal: ${PRINCIPAL} creada; pedirá cambiar la contraseña y configurar el MFA`);
   });
 // sin esto, una base que no responde al arrancar tumba el servidor; así sigue en pie y /api/salud lo explica
@@ -208,7 +214,7 @@ async function current(req) {
   const tv = !!req.headers['x-yc-pantalla'], s = verify((tv && cookieOf(req, 'yc_pantalla')) || cookieOf(req, 'yc_sesion'), SECRET);
   if (!s) return null;
   // la sesión tiene que seguir en la base: cerrar sesión o restablecer la contraseña la borra
-  const { rows: [u] } = await db.query(`select u.usuario, u.activo, u.admin, u.debe_cambiar, u.mfa, u.ml, x.pantalla from usuarios u join sesiones x on x.uid = u.id
+  const { rows: [u] } = await db.query(`select u.usuario, u.activo, u.admin, u.debe_cambiar, u.mfa, u.ml, u.areas, u.depto, x.pantalla from usuarios u join sesiones x on x.uid = u.id
     where u.id = $1 and x.sid = $2 and x.vence > now()`, [s.uid, s.sid]);
   if (!u?.activo) return null;
   if (tv && !u.pantalla) return null; // la página de la TV nunca usa la sesión de una cuenta (sin su enlace, lo pide)
@@ -218,7 +224,7 @@ async function current(req) {
   db.query(`update sesiones set ultimo = now() where sid = $1 and ultimo < now() - interval '1 minute'`, [s.sid]).catch(() => {});
   // mientras falte cambiar la contraseña temporal o (si administra) configurar el MFA, solo puede usar /api/seguridad
   const debeCambiar = u.debe_cambiar, mfaPendiente = u.admin && !u.mfa;
-  return { ...s, usuario: u.usuario, admin: u.admin, ml: u.admin || u.ml, principal: u.usuario === PRINCIPAL, mfa: !!u.mfa, debeCambiar, mfaPendiente, limitado: debeCambiar || mfaPendiente };
+  return { ...s, usuario: u.usuario, admin: u.admin, ml: u.admin || u.ml, areas: u.admin ? AREAS : u.areas, depto: u.depto, principal: u.usuario === PRINCIPAL, mfa: !!u.mfa, debeCambiar, mfaPendiente, limitado: debeCambiar || mfaPendiente };
 }
 
 /** Dueños cuyos datos ve una cuenta: los suyos, los que le compartieron y los de antes de 0.61 (sin dueño). El administrador, todos (null). */
@@ -253,7 +259,8 @@ const VE = (i) => `($${i}::text[] is null or dueno = any($${i}))`;
 // meta FPY y mínimo de entradas para juzgar una estación (0.73): en memoria, se leen al arrancar y las cambia un administrador
 // shortcut: una sola instancia del servidor (Render); con varias, leerlas de la base en cada /api/me
 const METAS = { fpy: 95, min: 10 };
-const me = (s) => ({ metas: METAS, nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, ml: !!s.ml, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
+const AREAS = ['wip', 'yield', 'pallets'], DEPTOS = ['Calidad', 'Producto', 'Pruebas', 'IT', 'Producción'];
+const me = (s) => ({ metas: METAS, areas: s.areas, depto: s.depto, nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, ml: !!s.ml, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
 const strong = (c) => typeof c === 'string' && c.length >= 12 && c.length <= 200;
 const WEAK = 'La contraseña debe tener al menos 12 caracteres';
 
@@ -287,7 +294,7 @@ async function security(req, res, s, path) {
 async function accounts(req, res, me) {
   if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
   if (req.method === 'GET') {
-    const { rows } = await db.query(`select id, usuario, nombre, activo, admin, ml, debe_cambiar, mfa is not null as mfa, creado, usuario = $1 as principal
+    const { rows } = await db.query(`select id, usuario, nombre, activo, admin, ml, areas, depto, debe_cambiar, mfa is not null as mfa, creado, usuario = $1 as principal
       from usuarios order by usuario = $1 desc, activo, creado desc`, [PRINCIPAL]);
     return json(res, 200, { usuarios: rows });
   }
@@ -311,8 +318,12 @@ async function accounts(req, res, me) {
   if ((t.admin || b.admin !== undefined || b.accion === 'borrar') && !me.principal) return json(res, 403, { error: 'Solo el super administrador gestiona administradores y borra cuentas' });
   if (b.accion === 'editar') {
     if (b.nombre !== undefined && !String(b.nombre).trim()) return json(res, 400, { error: 'El nombre no puede quedar vacío' });
-    await db.query('update usuarios set nombre = coalesce($2, nombre), activo = coalesce($3, activo), admin = coalesce($4, admin), ml = coalesce($5, ml) where id = $1',
-      [id, b.nombre === undefined ? null : String(b.nombre).trim().slice(0, 80), typeof b.activo === 'boolean' ? b.activo : null, typeof b.admin === 'boolean' ? b.admin : null, typeof b.ml === 'boolean' ? b.ml : null]);
+    if (b.areas !== undefined && !(Array.isArray(b.areas) && b.areas.every((a) => AREAS.includes(a)))) return json(res, 400, { error: 'Áreas inválidas' });
+    if (b.depto !== undefined && b.depto !== null && !DEPTOS.includes(b.depto)) return json(res, 400, { error: 'Departamento inválido' });
+    await db.query(`update usuarios set nombre = coalesce($2, nombre), activo = coalesce($3, activo), admin = coalesce($4, admin), ml = coalesce($5, ml),
+      areas = coalesce($6, areas), depto = case when $7 then $8 else depto end where id = $1`,
+      [id, b.nombre === undefined ? null : String(b.nombre).trim().slice(0, 80), typeof b.activo === 'boolean' ? b.activo : null, typeof b.admin === 'boolean' ? b.admin : null, typeof b.ml === 'boolean' ? b.ml : null,
+        b.areas === undefined ? null : [...new Set(b.areas)], b.depto !== undefined, b.depto ?? null]);
   } else if (b.accion === 'clave') {
     if (!strong(b.clave)) return json(res, 400, { error: WEAK });
     await db.query('update usuarios set clave = $2, debe_cambiar = true where id = $1', [id, await hashPassword(b.clave)]);
@@ -405,7 +416,7 @@ async function database(req, res, me) {
   if (b.accion === 'borrarTodo' || b.accion === 'cargarRespaldo') {
     const d = b.accion === 'cargarRespaldo' ? b : null;
     if (d && (d.tipo !== 'yield-control-respaldo-general' || typeof d.tablas !== 'object' || !d.tablas)) return json(res, 400, { error: 'No es un respaldo general de Yield Control' });
-    const c = await db.connect(), filas = {};
+    const c = await own.connect(), filas = {}; // truncate: con el usuario dueño
     try {
       await c.query('begin');
       // cargar = reemplazar: se borra todo y se vuelve a poner lo del archivo, en una transacción (si falla, queda como estaba)
@@ -432,14 +443,14 @@ async function database(req, res, me) {
     const tablas = Array.isArray(b.tablas) ? b.tablas.filter((t) => RESPALDO.includes(t) && !CONFIG.includes(t)) : [];
     if (!tablas.length || tablas.length !== b.tablas.length) return json(res, 400, { error: 'Tablas inválidas' });
     const antes = Number((await db.query('select pg_database_size(current_database()) b')).rows[0].b);
-    await db.query(`truncate ${tablas.join(', ')} restart identity cascade`);
+    await own.query(`truncate ${tablas.join(', ')} restart identity cascade`);
     console.log(`Vaciado de tablas por ${me.usuario}:`, tablas.join(', '));
     return json(res, 200, { tablas, antes });
   }
   // compactar: reescribe las tablas para devolver el espacio de lo borrado (borrar solo lo marca como libre)
   if (b.accion === 'compactar') {
     const tam = async () => Number((await db.query('select pg_database_size(current_database()) b')).rows[0].b), antes = await tam();
-    for (const t of RESPALDO) await db.query(`vacuum (full, analyze) ${t}`); // fuera de transacción; bloquea cada tabla unos segundos
+    for (const t of RESPALDO) await own.query(`vacuum (full, analyze) ${t}`); // fuera de transacción; bloquea cada tabla unos segundos
     return json(res, 200, { antes, despues: await tam() });
   }
   // vaciado completo: deja el último corte WIP de cada usuario (y su HxH) y todo el resumen de Yield
@@ -853,7 +864,7 @@ async function entrarPantalla(req, res) {
   const b = await body(req), ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
   if (await limited(ip)) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
   const nombre = typeof b.nombre === 'string' ? b.nombre.toLowerCase() : '', k = typeof b.k === 'string' ? b.k : '';
-  const { rows: [p] } = /^[a-z0-9-]{1,60}$/.test(nombre) && k.length >= 30 ? await db.query(`select p.nombre, p.clave, u.id uid from pantallas p join usuarios u on u.usuario = coalesce(p.dueno, p.creador) and u.activo where p.nombre = $1`, [nombre]) : { rows: [] };
+  const { rows: [p] } = /^[a-z0-9-]{1,60}$/.test(nombre) && k.length >= 30 ? await db.query(`select p.nombre, p.clave, u.id uid from pantallas p join usuarios u on u.usuario = coalesce(p.dueno, p.creador) and u.activo and (u.admin or 'wip' = any(u.areas)) where p.nombre = $1`, [nombre]) : { rows: [] };
   const ok = p?.clave && timingSafeEqual(Buffer.from(p.clave, 'hex'), huella(k));
   if (!ok) { await failed(ip); return json(res, 401, { error: 'Enlace inválido o regenerado: pide uno nuevo' }); }
   const sid = randomUUID(), dias = 30;
@@ -879,6 +890,7 @@ async function pantallas(req, res, me, url) {
       from pantallas where ${mias()} order by nombre`, [me.admin, me.usuario]);
     return json(res, 200, { pantallas: rows, maximo: MAX_PANTALLAS });
   }
+  if (!me.areas?.includes('wip')) return json(res, 403, { error: 'Las pantallas muestran el WIP: tu cuenta no tiene esa área' }); // si no, el enlace saltaría el permiso
   const b = await body(req), nombre = typeof b.nombre === 'string' ? b.nombre.trim().toLowerCase() : '';
   if (!/^[a-z0-9-]{1,60}$/.test(nombre)) return json(res, 400, { error: 'Nombre de pantalla: letras, números y guiones (máx. 60)' });
   const { rows: [ya] } = await db.query('select creador from pantallas where nombre = $1', [nombre]);
@@ -1011,6 +1023,9 @@ async function api(req, res) {
     return json(res, 403, { error: 'Una pantalla solo puede ver su WIP' });
   if (url.pathname.startsWith('/api/seguridad/')) return req.method === 'POST' ? security(req, res, s, url.pathname) : json(res, 405, { error: 'Método no permitido' });
   if (s.limitado) return json(res, 403, { error: 'Completa la seguridad de tu cuenta', seguridad: true });
+  // cada área solo para las cuentas que la tienen (el administrador, todas; la pantalla ya está limitada arriba)
+  const area = url.pathname.startsWith('/api/wip/') ? 'wip' : url.pathname.startsWith('/api/pallets/') ? 'pallets' : ['/api/cargas', '/api/resumen', '/api/respaldos'].includes(url.pathname) ? 'yield' : null;
+  if (area && !s.pantalla && !s.areas?.includes(area)) return json(res, 403, { error: `Tu cuenta no tiene el área ${area.toUpperCase()}: pídela a un administrador` });
   if (url.pathname === '/api/usuarios') return accounts(req, res, s);
   if (url.pathname === '/api/base') return database(req, res, s);
   if (url.pathname === '/api/modelos') return models(req, res, s);

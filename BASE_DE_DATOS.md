@@ -73,6 +73,7 @@ sudo -u postgres psql -c "create role yield_app login password 'CAMBIAR'" -c "cr
 | Variable | Para qué | Ejemplo |
 |---|---|---|
 | `DATABASE_URL` | Conexión: `postgres://USUARIO:CLAVE@SERVIDOR:PUERTO/BASE`. Fuera de la red del servidor, agrega `?sslmode=require` | `postgres://yield_app:CAMBIAR@localhost:5432/yield` |
+| `MIGRATION_URL` | Opcional (0.74): conexión del **dueño** de las tablas, solo para crearlas y migrarlas al arrancar, vaciar y compactar. Con ella, `DATABASE_URL` puede ser un usuario de permisos mínimos ([Dos usuarios](#dos-usuarios-074)) | `postgres://neondb_owner:…` |
 | `ADMIN_USER` | Usuario de la **cuenta principal** (super administrador). Ningún otro administrador puede desactivarla ni quitarle el rol | `nombre.apellido@empresa.com` |
 | `ADMIN_PASSWORD` | Contraseña **temporal** para crear la cuenta principal la primera vez. Después se borra | una clave larga |
 | `SESSION_SECRET` | Firma las sesiones. Sin ella, las sesiones se pierden al reiniciar. En Render se genera sola | 64 caracteres al azar |
@@ -154,7 +155,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 
 | Tabla | Qué guarda |
 |---|---|
-| `usuarios` | Cuentas: usuario, nombre, contraseña cifrada, activo, administrador, contraseña temporal y MFA |
+| `usuarios` | Cuentas: usuario, nombre, contraseña cifrada, activo, administrador, contraseña temporal y MFA; acceso a ML, **áreas** que usa (WIP, Yield, Pallets; 0.74) y **departamento** (Calidad, Producto, Pruebas, IT, Producción) |
 | `yield_resumen` | Resumen de Yield por día × modelo × estación (entradas, primer pase, primera falla, segundo pase y órdenes) |
 | `yield_cargas` | Cada carga de Yield: quién, cuándo, el rango de fechas, los totales y la congruencia |
 | `yield_respaldos` | Respaldos de 7 días antes de reemplazar datos; se borran solos al vencer |
@@ -287,3 +288,29 @@ En **Base de datos** (super administrador):
 ## Limpieza por tabla y compactar (0.67)
 
 En **Base de datos** (super administrador), «Limpieza por tabla» vacía solo las tablas elegidas. Antes descarga el respaldo general y deja la configuración: cuentas, estructura de flujo, rutas, ajustes y accesos. **Compactar la base** corre `VACUUM (FULL, ANALYZE)` tabla por tabla, para devolver el espacio de lo borrado: borrar solo lo marca como libre. Cada tabla queda bloqueada unos segundos mientras se reescribe.
+
+## Dos usuarios (0.74)
+
+La app ya no necesita permisos de dueño para trabajar: solo para crear y migrar tablas al arrancar, vaciar (`truncate`) y compactar (`vacuum`). Con dos usuarios, si alguien se llevara `DATABASE_URL` no podría borrar ni cambiar tablas.
+
+1. En Neon → **Roles** → *New role*: `yc_app`. Copia su contraseña.
+2. En Neon → **SQL Editor**, con el rol dueño (`neondb_owner`):
+
+   ```sql
+   grant connect on database neondb to yc_app;
+   grant usage on schema public to yc_app;
+   grant select, insert, update, delete on all tables in schema public to yc_app;
+   grant usage, select, update on all sequences in schema public to yc_app;
+   -- las tablas que la app cree después (al actualizarse) también
+   alter default privileges for role neondb_owner in schema public grant select, insert, update, delete on tables to yc_app;
+   alter default privileges for role neondb_owner in schema public grant usage, select, update on sequences to yc_app;
+   ```
+
+3. En Render → **Environment**:
+   - `MIGRATION_URL`: la cadena actual (la de `neondb_owner`);
+   - `DATABASE_URL`: la misma cadena con `yc_app` y su contraseña.
+4. Guarda (Render reinicia) y abre `/api/salud`: debe decir `"base": true`. Prueba cargar un WIP y compactar en Base de datos.
+
+**Para regresar:** borra `MIGRATION_URL` y pon otra vez la cadena del dueño en `DATABASE_URL`.
+
+**Rama de pruebas:** en Neon → **Branches** → *Create branch* desde `main`. Su cadena va en un servicio de Render aparte (o en tu equipo), nunca en el de producción. **Restauración a un punto en el tiempo:** Neon → **Restore**: elige la hora antes del error; pruébala primero en una rama.

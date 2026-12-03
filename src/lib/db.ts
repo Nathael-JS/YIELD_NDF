@@ -1,4 +1,5 @@
 // API del servidor (server/index.js): cuentas y datos en Neon. Misma dirección que la app: la sesión va en una
+import type { AreaId } from '../areas.ts';
 // cookie que JavaScript no puede leer, y ninguna clave vive en el navegador.
 import type { Congruencia, DbRow } from './tcqs.ts';
 import type { Item } from './sfc.ts';
@@ -27,7 +28,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 const post = <T>(path: string, data: unknown) => call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
 
-export interface Sesion { metas?: { fpy: number; min: number }; nombre: string; usuario: string; sesion: string; admin: boolean; ml?: boolean; principal: boolean; mfa: boolean; debeCambiar: boolean; mfaPendiente: boolean }
+export const DEPTOS = ['Calidad', 'Producto', 'Pruebas', 'IT', 'Producción'] as const;
+export interface Sesion { metas?: { fpy: number; min: number }; areas?: AreaId[]; depto?: string | null; nombre: string; usuario: string; sesion: string; admin: boolean; ml?: boolean; principal: boolean; mfa: boolean; debeCambiar: boolean; mfaPendiente: boolean }
 /** Con MFA activo, el primer paso devuelve un ticket de 5 min para el código. */
 export const apiLogin = (usuario: string, clave: string) => post<Sesion | { paso: 'codigo'; ticket: string }>('/api/login', { usuario, clave });
 export const apiCodigo = (ticket: string, codigo: string) => post<Sesion>('/api/login/codigo', { ticket, codigo });
@@ -37,11 +39,11 @@ export const mfaConfirm = (codigo: string) => post('/api/seguridad/mfa/confirmar
 export const apiLogout = () => post('/api/logout', {});
 export const apiMe = () => call<Sesion>('/api/me');
 
-export interface Cuenta { id: number; usuario: string; nombre: string; activo: boolean; admin: boolean; debe_cambiar: boolean; mfa: boolean; creado: string; principal: boolean; ml: boolean }
+export interface Cuenta { id: number; usuario: string; nombre: string; activo: boolean; admin: boolean; debe_cambiar: boolean; mfa: boolean; creado: string; principal: boolean; ml: boolean; areas: AreaId[]; depto: string | null }
 export const loadCuentas = () => call<{ usuarios: Cuenta[] }>('/api/usuarios').then((b) => b.usuarios);
 export type AccionCuenta =
   | { accion: 'crear'; usuario: string; nombre: string; clave: string; admin: boolean }
-  | { accion: 'editar'; id: number; nombre?: string; activo?: boolean; admin?: boolean; ml?: boolean }
+  | { accion: 'editar'; id: number; nombre?: string; activo?: boolean; admin?: boolean; ml?: boolean; areas?: AreaId[]; depto?: string | null }
   | { accion: 'clave'; id: number; clave: string }
   | { accion: 'mfa' | 'borrar'; id: number };
 export const cuentaAccion = (a: AccionCuenta) => post('/api/usuarios', a);

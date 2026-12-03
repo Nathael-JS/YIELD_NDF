@@ -84,7 +84,8 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 1. ~~**Confirmar con el piso:** meta FPY y mínimo de muestra~~ → editables por un administrador en Base de datos (0.73.0); el piso decide los valores.
 2. **Proteger más la información** (en orden; se trabaja junto con el filtrado de información y la seguridad en la página y la base):
-   - Usuario de Neon con solo los permisos que usa la app (sin `drop`/`alter`) y rama de Neon aparte para pruebas.
+   - ~~Usuario de Neon con solo los permisos que usa la app y rama de pruebas~~ → `MIGRATION_URL` + `DATABASE_URL` limitado y guía (0.74.0); falta aplicarlo en Neon y Render.
+   - ~~Permisos por área~~ → áreas y departamento por cuenta (0.74.0).
    - Respaldos: restauración a un punto en el tiempo de Neon activada y probada.
    - Retención: cuánto tiempo guardar `yield_cargas` y quién puede verlas.
 3. **DATA ANALYSIS y QM:** validación y match por serial + estación; Pareto 2do nivel por código de error. *En espera del formato de los archivos (encabezados o ejemplo inventado).*
