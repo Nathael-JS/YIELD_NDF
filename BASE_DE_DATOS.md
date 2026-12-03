@@ -165,7 +165,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `wip_rutas` | Rutas de flujo generales (línea, reparaciones, retornos y saltos). Se siembra con la de SA029400 si está vacía (`server/semilla/rutas.json`); un administrador agrega más desde la imagen del MES |
 | `wip_hxh` | HxH: una fila por serial que cambió entre un corte y el siguiente (de qué estación, a cuál, y a qué hora llegó). Solo se escribe al guardar el corte más reciente ([HxH.md](HxH.md)) |
 | `accesos` | Acceso compartido (0.61): quién (lector) ve los WIP y el Yield de quién (dueño); `pedido` hasta que un administrador lo da |
-| `ajustes` | Ajustes del sistema; hoy, el recordatorio de carga del WIP (activo y cada cuántos minutos) |
+| `ajustes` | Ajustes del sistema: el recordatorio de carga del WIP (activo y cada cuántos minutos) y, desde 0.73, `metas` (meta FPY y mínimo de entradas; las cambia un administrador en Base de datos) |
 | `avisos` | Avisos a todos (vaciado programado): hacen brillar la campana; `usuarios.avisos_limpios` guarda cuándo vació cada quien la suya |
 | `comentarios` | Caja de comentarios: feedback, recomendaciones y fallos de cada cuenta, con su estado |
 | `comentario_archivos` | Adjuntos de los comentarios (imágenes y Excel, 2 MB c/u, hasta 3): se borran con su comentario y en el vaciado a los 90 días |

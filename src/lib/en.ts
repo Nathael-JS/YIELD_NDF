@@ -574,4 +574,9 @@ export const MAS: Record<string, string> = {
   'Ejemplo {#} borrado.': 'Example {1} deleted.',
   'Sin comparar (único ejemplo de su tipo): {}.': 'Not compared (only example of its type): {}.',
   'Se muestran 200 de {}.': 'Showing 200 of {}.',
+  'Meta FPY y muestra mínima': 'FPY target and minimum sample',
+  'Con FPY igual o mayor que la meta, la estación está OK; con menos entradas que el mínimo, «Datos insuficientes» (no se juzga). También marcan los cuellos de botella del WIP y la línea punteada de las gráficas.': 'With FPY at or above the target, the station is OK; with fewer inputs than the minimum, “Not enough data” (not judged). They also mark WIP bottlenecks and the dotted line on the charts.',
+  'Meta FPY (%)': 'FPY target (%)',
+  'Mínimo de entradas': 'Minimum inputs',
+  'Meta FPY {#} % · mínimo {#} entradas. Los demás la ven al recargar la página.': 'FPY target {1} % · minimum {2} inputs. Others see it when they reload the page.',
 };

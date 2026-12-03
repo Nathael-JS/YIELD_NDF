@@ -3,7 +3,8 @@
 // «Actualizar» o un WIP nuevo del dueño), vuelve a cargar la vista. Sin menús.
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { entrarPantalla, loadPantalla, modoPantalla, loadWipCortes, type Pantalla as P } from '../lib/db.ts';
+import { apiMe, entrarPantalla, loadPantalla, modoPantalla, loadWipCortes, type Pantalla as P } from '../lib/db.ts';
+import { setMetas } from '../lib/tcqs.ts';
 
 const VISTAS = {
   dashboard: lazy(() => import('../areas/wip/Dashboard.tsx')), horas: lazy(() => import('../areas/wip/Horas.tsx')), reproducir: lazy(() => import('../areas/wip/Horas.tsx')),
@@ -20,9 +21,10 @@ export default function Pantalla() {
     const f = () => loadPantalla(nombre).then((x) => { setFallo(undefined); setP((y) => { if (y && y.actualizada === x.actualizada) return y; loadWipCortes.olvidar(); return x; }); }, (e) => setFallo(e.status === 401 ? 'Esta pantalla necesita su enlace: pídelo a quien la maneja (Pantallas → Crear enlace).' : e.message));
     const k = new URLSearchParams(location.search).get('k');
     // con llave: entrar una vez y quitarla de la barra (no queda a la vista ni en el historial)
-    (k ? entrarPantalla(nombre, k).then(() => history.replaceState(null, '', `/pantalla/${nombre}`)) : Promise.resolve()).then(() => {
+    const metas = () => apiMe().then((s) => setMetas(s.metas), () => {}); // meta FPY y mínimo de entradas (las cambia un administrador)
+    (k ? entrarPantalla(nombre, k).then(() => history.replaceState(null, '', `/pantalla/${nombre}`)) : Promise.resolve()).then(metas).then(() => {
       if (!vivo) return;
-      f(); t = window.setInterval(f, 15e3); r = window.setInterval(() => { loadWipCortes.olvidar(); setVuelta((v) => v + 1); }, 5 * 60e3);
+      f(); t = window.setInterval(f, 15e3); r = window.setInterval(() => { loadWipCortes.olvidar(); metas().then(() => setVuelta((v) => v + 1)); }, 5 * 60e3);
     }, (e) => setFallo(e.message));
     const h = setInterval(() => setHora(new Date()), 30e3);
     return () => { vivo = false; clearInterval(t); clearInterval(r); clearInterval(h); };

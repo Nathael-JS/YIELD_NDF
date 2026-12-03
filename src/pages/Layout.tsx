@@ -31,6 +31,7 @@ function Rail({ side, label, items, done }: { side: 'left' | 'right'; label: str
 export default function Layout() {
   const ml = useApp((s) => !!s.cuenta.ml), user = useApp((s) => s.user), logout = useApp((s) => s.logout), admin = useApp((s) => s.admin), t = useT(), idioma = useApp((s) => s.idioma), setIdioma = useApp((s) => s.setIdioma);
   // contraseña temporal o administrador sin MFA: no se usa nada más hasta resolverlo
+  const metas = useApp((s) => `${s.cuenta.metas?.fpy}-${s.cuenta.metas?.min}`); // cambiar la meta FPY vuelve a dibujar la página
   const blocked = useApp((s) => s.cuenta.debeCambiar || s.cuenta.mfaPendiente);
   const go = useNavigate();
   const { records } = useData(), files = useApp((s) => s.files);
@@ -61,7 +62,7 @@ export default function Layout() {
       {/* izquierda: el flujo del área (✓ = paso hecho); derecha: sus consultas */}
       {area && <Rail key={area.id} side="left" label={`Flujo de ${area.name}`} items={area.flow} done={[cargado, area.id === 'yield' ? records.length > 0 : cargado, false]} />}
       {area && <Rail key={`${area.id}r`} side="right" label={`Consulta de ${area.name}`} items={area.views} />}
-      <div className={`app-body${area ? '' : ' is-home'}`}><main className="app-main">{blocked ? <Seguridad /> : <Suspense fallback={<p className="app-muted">Cargando…</p>}><Outlet /></Suspense>}</main></div>
+      <div className={`app-body${area ? '' : ' is-home'}`}><main className="app-main">{blocked ? <Seguridad /> : <Suspense fallback={<p className="app-muted">Cargando…</p>}><Outlet key={metas} /></Suspense>}</main></div>
     </>
   );
 }

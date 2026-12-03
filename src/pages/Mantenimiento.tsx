@@ -4,6 +4,7 @@ import { Badge, Button } from '../components/ui.tsx';
 import { avisoAccion, borrarTodo, cargarRespaldoGeneral, compactar, loadAvisos, loadBase, respaldoGeneral, TABLAS_DATOS, vaciar, vaciarTablas, type Aviso, type EstadoBase, type Recordatorio } from '../lib/db.ts';
 import { download } from '../lib/download.ts';
 import { useApp } from '../store.ts';
+import { setMetas } from '../lib/tcqs.ts';
 
 export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
   const principal = useApp((s) => s.cuenta.principal);
@@ -43,6 +44,7 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
           </div>
         )}
       </section>
+      <Metas />
       <section className="yc-card yc-pad app-sec" aria-labelledby="vac-t">
         <h2 id="vac-t" className="app-h3">Vaciado de archivos</h2>
         <p className="app-muted">Libera espacio para que el sistema no se vuelva lento, sin tocar lo vigente: deja el último corte WIP de cada usuario (con su HxH) y todo el resumen de Yield. Primero avisa: la campana de todos brilla con la fecha y les pide respaldar.</p>
@@ -89,5 +91,23 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
       )}
       {msg && <p className="app-muted" role={msg[0] === 'bad' ? 'alert' : 'status'}><Badge tone={msg[0]}>{msg[0] === 'ok' ? 'Listo' : 'Error'}</Badge> {msg[1]}</p>}
     </>
+  );
+}
+
+/** Meta FPY y mínimo de entradas para juzgar una estación (0.73): para todos, al instante (cada quien al recargar la página). */
+function Metas() {
+  const actual = useApp((s) => s.cuenta.metas) ?? { fpy: 95, min: 10 }, [m, setM] = useState(actual), [msg, setMsg] = useState<['ok' | 'bad', string]>();
+  const guardar = () => avisoAccion({ accion: 'metas', ...m }).then(() => { setMetas(m); /* sin tocar el store: la clave de la página la volvería a montar y se perdería este mensaje */ setMsg(['ok', `Meta FPY ${m.fpy} % · mínimo ${m.min} entradas. Los demás la ven al recargar la página.`]); }, (e) => setMsg(['bad', e.message]));
+  return (
+    <section className="yc-card yc-pad app-sec" aria-labelledby="met-t">
+      <h2 id="met-t" className="app-h3">Meta FPY y muestra mínima</h2>
+      <p className="app-muted">Con FPY igual o mayor que la meta, la estación está OK; con menos entradas que el mínimo, «Datos insuficientes» (no se juzga). También marcan los cuellos de botella del WIP y la línea punteada de las gráficas.</p>
+      <div className="yc-row app-acc-form">
+        <label className="yc-field">Meta FPY (%)<input className="yc-input" type="number" min={50} max={100} step={0.5} value={m.fpy} onChange={(e) => setM({ ...m, fpy: Number(e.target.value) })} /></label>
+        <label className="yc-field">Mínimo de entradas<input className="yc-input" type="number" min={1} max={1000} step={1} value={m.min} onChange={(e) => setM({ ...m, min: Number(e.target.value) })} /></label>
+        <Button variant="primary" onClick={guardar}>Guardar</Button>
+      </div>
+      {msg && <p className="app-muted" role={msg[0] === 'bad' ? 'alert' : 'status'}><Badge tone={msg[0]}>{msg[0] === 'ok' ? 'Listo' : 'Error'}</Badge> {msg[1]}</p>}
+    </section>
   );
 }

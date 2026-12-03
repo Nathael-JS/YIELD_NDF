@@ -153,6 +153,7 @@ insert into wip_hxh_dias (dueno, hora, avance, terminadas, movimientos)
     const rutas = semilla('rutas.json');
     for (const r of rutas.filter((x) => !ya.has(x.model))) await db.query(`insert into wip_rutas (modelo, ruta, usuario) values ($1, $2, 'sistema') on conflict (modelo) do nothing`, [r.model, JSON.stringify(r)]);
     await db.query(`insert into ajustes (clave, valor, usuario) values ('semillas_rutas', $1, 'sistema') on conflict (clave) do update set valor = excluded.valor`, [JSON.stringify([...new Set([...ya, ...rutas.map((x) => x.model)])])]);
+    const { rows: [mt] } = await db.query(`select valor from ajustes where clave = 'metas'`); Object.assign(METAS, mt?.valor);
     // 0.61: el dueño de lo de antes se buscó por el nombre visible; con nombres repetidos pudo quedar con otra cuenta: revisar a mano
     const { rows: rep } = await db.query('select nombre from usuarios group by nombre having count(*) > 1');
     if (rep.length) console.warn(`Nombres repetidos (revisa el dueño de sus cargas viejas): ${rep.map((r) => r.nombre).join(', ')}`);
@@ -249,7 +250,10 @@ async function sumarDias(dueno, corte, ms, piezas) {
 
 const VE = (i) => `($${i}::text[] is null or dueno = any($${i}))`;
 
-const me = (s) => ({ nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, ml: !!s.ml, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
+// meta FPY y mínimo de entradas para juzgar una estación (0.73): en memoria, se leen al arrancar y las cambia un administrador
+// shortcut: una sola instancia del servidor (Render); con varias, leerlas de la base en cada /api/me
+const METAS = { fpy: 95, min: 10 };
+const me = (s) => ({ metas: METAS, nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, ml: !!s.ml, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
 const strong = (c) => typeof c === 'string' && c.length >= 12 && c.length <= 200;
 const WEAK = 'La contraseña debe tener al menos 12 caracteres';
 
@@ -926,6 +930,13 @@ async function avisos(req, res, me) {
     await db.query(`insert into ajustes (clave, valor, usuario) values ('recordatorio', $1, $2) on conflict (clave) do update set valor = excluded.valor, usuario = excluded.usuario, guardado = now()`,
       [{ activo: b.activo, minutos: b.minutos }, me.usuario]);
     return json(res, 200, {});
+  }
+  if (b.accion === 'metas') {
+    if (typeof b.fpy !== 'number' || !(b.fpy >= 50 && b.fpy <= 100) || !Number.isInteger(b.min) || b.min < 1 || b.min > 1000) return json(res, 400, { error: 'Meta FPY entre 50 y 100 % y mínimo de entradas entre 1 y 1000' });
+    const v = { fpy: Math.round(b.fpy * 10) / 10, min: b.min };
+    await db.query(`insert into ajustes (clave, valor, usuario) values ('metas', $1, $2) on conflict (clave) do update set valor = excluded.valor, usuario = excluded.usuario, guardado = now()`, [v, me.usuario]);
+    Object.assign(METAS, v); console.log(`Metas por ${me.usuario}:`, v);
+    return json(res, 200, v);
   }
   if (b.accion === 'vaciado') {
     const texto = typeof b.texto === 'string' ? b.texto.trim().slice(0, 500) : '', para = Date.parse(b.para);

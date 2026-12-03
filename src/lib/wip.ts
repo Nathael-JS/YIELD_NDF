@@ -3,7 +3,7 @@
 // por orden y estación (FPY de la estación junto a las piezas que esperan en ella).
 import type { Cell, ParsedFile } from './files.ts';
 import type { FlowStage } from '../components/flow.tsx';
-import { by, META_FPY, periodOf, text, type Rec } from './tcqs.ts';
+import { by, META_FPY, MIN_SAMPLE, periodOf, text, type Rec } from './tcqs.ts';
 
 export const WIP_REQUIRED = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'ERROR_FLAG'] as const;
 /** Opcionales. HOUR: horas en la estación (reporte general); sin ella (reporte por orden) se cuentan hasta la hora de carga.
@@ -174,7 +174,7 @@ export function stations(ps: Pieza[], recs: Rec[]) {
       bad: list.filter((p) => nivel(p.hours) === 'bad').length, urgent: list.filter((p) => urgente(p.hours)).length,
       blocked: list.filter((p) => p.blocked).length, max: Math.max(...list.map((p) => p.hours)), fpy: f,
       // se acumulan piezas donde el TCQS dice que la estación falla: cuello de botella probable
-      cuello: f < META_FPY && list.length >= 10,
+      cuello: f < META_FPY && list.length >= MIN_SAMPLE,
       piezas: list.sort((a, b) => b.hours - a.hours),
     };
   }).sort((a, b) => sec(a.section) - sec(b.section) || a.section.localeCompare(b.section) || ruta(a.name) - ruta(b.name) || rk(a.name) - rk(b.name) || b.n - a.n); // secciones nuevas juntas; dentro, ruta por ruta y en su orden

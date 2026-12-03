@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Badge, KpiTile, PeriodTabs, Select } from '../../components/ui.tsx';
-import { by, byFpy, countOrders, change, diagnose, DX_HINT, pctText, periodOf, periodsOf, rty, shortDay, totals, type Grain, type Rec } from '../../lib/tcqs.ts';
+import { by, byFpy, countOrders, change, diagnose, dxHint, pctText, periodOf, periodsOf, rty, shortDay, totals, type Grain, type Rec } from '../../lib/tcqs.ts';
 import { useApp, useData } from '../../store.ts';
 import { NeedTcqs, PageHead } from '../../pages/Layout.tsx';
 import { useUnidades } from './Ndf.tsx';
@@ -98,7 +98,7 @@ export function view(rs: Rec[], period: Grain, key: string | undefined, prevKey:
                 <td className="num">{p1(s.fpy)}</td>
                 <td className="num">{p1(s.final)}</td>
                 <td className="num">{p1(s.retest)}</td>
-                <td><Badge tone={tone} title={DX_HINT[text]}>{text}</Badge></td>
+                <td><Badge tone={tone} title={dxHint(text)}>{text}</Badge></td>
               </tr>
             );
           })}
