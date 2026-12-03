@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge, KpiTile, PeriodTabs, Select } from '../../components/ui.tsx';
 import { by, byFpy, countOrders, change, diagnose, dxHint, pctText, periodOf, periodsOf, rty, shortDay, totals, type Grain, type Rec } from '../../lib/tcqs.ts';
 import { useApp, useData } from '../../store.ts';
@@ -22,9 +22,11 @@ export const GRAINS = [
 export default function Yield() {
   const { records, from, to } = useData();
   const period = useApp((s) => s.period), setPeriod = useApp((s) => s.setPeriod);
-  const desde = (useLocation().state as { mo?: string } | null)?.mo; // orden elegida en el buscador (Ctrl K)
+  const loc = useLocation(), nav = useNavigate();
+  const desde = (loc.state as { mo?: string } | null)?.mo; // orden elegida en el buscador (Ctrl K)
   const [f, setF] = useState(FILTROY0);
-  useEffect(() => { if (desde) setF({ ...FILTROY0, mo: [desde] }); }, [desde]);
+  // por loc.key: elegir la misma orden otra vez vuelve a filtrar; se borra el estado para que recargar no la reponga
+  useEffect(() => { if (desde) { setF({ ...FILTROY0, mo: [desde] }); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
   const [pick, setPick] = useState<string>(); // clave del periodo; sin elegir = el último con datos
   const db = useApp((s) => s.db);
   // las unidades de Yield son las primeras fallas (FirstFail) del periodo elegido

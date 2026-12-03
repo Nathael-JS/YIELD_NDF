@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { areaOf, areasDe, I, type Area, type Item } from '../areas.ts';
 import { saveSummary } from '../lib/db.ts';
@@ -24,8 +24,9 @@ function useMenu() {
     document.addEventListener('pointerdown', f);
     return () => document.removeEventListener('pointerdown', f);
   }, []);
+  const onClick = (e: React.MouseEvent) => { if ((e.target as Element).closest('.app-menu-pop :is(a, button)') && ref.current) ref.current.open = false; };
   const onKeyDown = (e: React.KeyboardEvent) => { if (e.key === 'Escape' && ref.current?.open) { ref.current.open = false; ref.current.querySelector('summary')?.focus(); } };
-  return { ref, onKeyDown };
+  return { ref, onKeyDown, onClick };
 }
 
 /** Menú lateral del área: el flujo (✓ = paso hecho) y las consultas, con nombres. Se contrae a íconos (se recuerda);
@@ -113,11 +114,13 @@ export default function Layout() {
   const [cajon, setCajon] = useState(false), [paleta, setPaleta] = useState(false);
   const path = useLocation().pathname;
   useEffect(() => setCajon(false), [path]);
-  const disponibles = areasDe(permitidas);
+  const disponibles = useMemo(() => areasDe(permitidas), [permitidas]);
+  const ordenes = useMemo(() => ordenesDe(records), [records]);
   // Ctrl K abre la paleta; 1, 2 y 3 cambian de área (fuera de campos de texto)
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaleta(true); return; }
+      if (e.key === 'Escape') setCajon(false);
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest?.('input, textarea, select, [contenteditable], dialog')) return;
       const a = disponibles[Number(e.key) - 1];
       if (a) go(`/${a.id}`);
@@ -134,13 +137,13 @@ export default function Layout() {
         .map((it) => ({ grupo: t('Páginas'), label: t(it.label), run: () => go(it.to) })),
     ];
     // órdenes solo al escribir: con miles, la lista sin filtro no sirve
-    const ordenes: Opcion[] = q.length < 2 ? [] : ordenesDe(records).filter((o) => o.toLowerCase().includes(q)).slice(0, 8)
+    const deOrden: Opcion[] = q.length < 2 ? [] : ordenes.filter((o) => o.toLowerCase().includes(q)).slice(0, 8)
       .map((o) => ({ grupo: t('Órdenes'), label: o, hint: t('Yield por estación'), run: () => go('/yield/estaciones', { state: { mo: o } }) }));
     const acciones: Opcion[] = [
       { grupo: t('Acciones'), label: idioma === 'en' ? 'Cambiar a español' : 'Switch to English', run: () => setIdioma(idioma === 'en' ? 'es' : 'en') },
       { grupo: t('Acciones'), label: t('Salir'), run: () => logout() },
     ];
-    return [...paginas.filter((o) => o.label.toLowerCase().includes(q)).slice(0, 10), ...ordenes, ...acciones.filter((o) => o.label.toLowerCase().includes(q))];
+    return [...paginas.filter((o) => o.label.toLowerCase().includes(q)).slice(0, 10), ...deOrden, ...acciones.filter((o) => o.label.toLowerCase().includes(q))];
   };
   const iniciales = user.split(/[\s.@]+/).filter((w) => w.length > 2).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   if (area && permitidas && !permitidas.includes(area.id)) return <Navigate to="/" replace />; // área sin permiso: al inicio
@@ -149,37 +152,37 @@ export default function Layout() {
       <header className="app-top">
         {area && <button type="button" className="app-hamb" aria-expanded={cajon} aria-controls="app-side" aria-label={t('Menú')} onClick={() => setCajon(!cajon)}><Icon d="M4 7h16M4 12h16M4 17h16" /></button>}
         <Link to="/" className="yc-nav-mark">Yield Control</Link>
-        <details ref={menuArea.ref} onKeyDown={menuArea.onKeyDown} className="app-menu app-areas">
+        <details ref={menuArea.ref} onKeyDown={menuArea.onKeyDown} onClick={menuArea.onClick} className="app-menu app-areas">
           <summary className={`app-area-btn${area ? '' : ' is-home'}`}><Icon d={area?.icon ?? I.areas} /><span>{area ? area.name : t('Áreas')}</span><Icon d="M7 10l5 5 5-5" /></summary>
-          <div className="app-menu-pop" role="menu">
+          <div className="app-menu-pop">
             {disponibles.map((a, i) => (
-              <Link key={a.id} role="menuitem" to={`/${a.id}`} className="app-menu-area" aria-current={a.id === area?.id ? 'true' : undefined}>
+              <Link key={a.id} to={`/${a.id}`} className="app-menu-area" aria-current={a.id === area?.id ? 'true' : undefined}>
                 <Icon d={a.icon} /><span><b>{a.name}</b><small>{t(a.hint)}</small></span><kbd aria-label={`${t('atajo')} ${i + 1}`}>{i + 1}</kbd>
               </Link>
             ))}
-            <Link role="menuitem" to="/" className="app-menu-item"><Icon d={I.areas} />{t('Todas las áreas')}</Link>
+            <Link to="/" className="app-menu-item"><Icon d={I.areas} />{t('Todas las áreas')}</Link>
           </div>
         </details>
         <button type="button" className="app-buscar" onClick={() => setPaleta(true)} aria-keyshortcuts="Control+K">
           <Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5" /><span>{t('Buscar orden o página')}</span><kbd>Ctrl K</kbd>
         </button>
         <Suspense fallback={null}><Campana /></Suspense>
-        <details ref={menuUser.ref} onKeyDown={menuUser.onKeyDown} className="app-menu app-cuenta">
+        <details ref={menuUser.ref} onKeyDown={menuUser.onKeyDown} onClick={menuUser.onClick} className="app-menu app-cuenta">
           <summary className="app-user" aria-label={`${t('Cuenta')}: ${user}`}><span className="app-avatar" aria-hidden>{iniciales}</span><span className="app-user-name">{user}</span><Icon d="M7 10l5 5 5-5" /></summary>
-          <div className="app-menu-pop is-right" role="menu">
-            <NavLink role="menuitem" to="/seguridad" className="app-menu-item"><Icon d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />{t('Seguridad de tu cuenta')}</NavLink>
-            <NavLink role="menuitem" to="/comentarios" className="app-menu-item"><Icon d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5" />{t('Comentarios')}</NavLink>
-            <NavLink role="menuitem" to="/pantallas" className="app-menu-item"><Icon d="M3 5h18v11H3zM8 20h8M12 16v4" />{t('Pantallas')}</NavLink>
-            {(admin || ml) && <NavLink role="menuitem" to="/ml" className="app-menu-item"><Icon d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M9 9h6v6H9z" />{t('ML (experimental)')}</NavLink>}
+          <div className="app-menu-pop is-right">
+            <NavLink to="/seguridad" className="app-menu-item"><Icon d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />{t('Seguridad de tu cuenta')}</NavLink>
+            <NavLink to="/comentarios" className="app-menu-item"><Icon d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5" />{t('Comentarios')}</NavLink>
+            <NavLink to="/pantallas" className="app-menu-item"><Icon d="M3 5h18v11H3zM8 20h8M12 16v4" />{t('Pantallas')}</NavLink>
+            {(admin || ml) && <NavLink to="/ml" className="app-menu-item"><Icon d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M9 9h6v6H9z" />{t('ML (experimental)')}</NavLink>}
             {admin && <>
               <span className="app-menu-k">{t('Administración')}</span>
-              {ADMIN.map((it) => <NavLink key={it.to} role="menuitem" to={it.to} className="app-menu-item"><Icon d={it.icon} />{t(it.label)}</NavLink>)}
+              {ADMIN.map((it) => <NavLink key={it.to} to={it.to} className="app-menu-item"><Icon d={it.icon} />{t(it.label)}</NavLink>)}
             </>}
             <hr />
-            <button type="button" role="menuitem" className="app-menu-item" translate="no" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')}>
+            <button type="button" className="app-menu-item" translate="no" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')}>
               <Icon d="M4 5h9M8.5 3v2c0 4-2.5 7-5 8M6 9c1 2.5 3 4 6 5M13 21l4-10 4 10M14.5 17.5h5" />{idioma === 'en' ? 'Español' : 'English'}
             </button>
-            <button type="button" role="menuitem" className="app-menu-item" onClick={() => logout()}><Icon d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />{t('Salir')}</button>
+            <button type="button" className="app-menu-item" onClick={() => logout()}><Icon d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />{t('Salir')}</button>
           </div>
         </details>
       </header>

@@ -16,6 +16,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
   - El botón del área pasa a **menú de áreas** con la descripción de cada una y atajos de teclado 1, 2 y 3.
   - **Barra superior más limpia:** Comentarios, Pantallas, ML, Cuentas, Base de datos, idioma y Salir van en el menú de la cuenta.
   - **Buscador con Ctrl K:** páginas de las áreas permitidas, órdenes del TCQS cargado (abre Yield por estación ya filtrado por esa orden) y acciones (idioma, salir). Se maneja con flechas, Enter y Esc.
+  - Revisión: elegir la misma orden dos veces vuelve a filtrar y recargar no la repone; Esc cierra el cajón; los menús se cierran al elegir algo aunque no cambie la página.
 
 ## [0.81.0] — 2026-12-03
 
