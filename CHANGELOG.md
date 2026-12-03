@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.75.1] — 2026-12-03
+
+### Corregido
+- Si la base no se pudo preparar al arrancar, el login decía «Error del servidor». Ahora dice por qué, igual que `/api/salud`. Por ejemplo, con `DATABASE_URL` limitado y sin `MIGRATION_URL`: «Sin permiso para preparar las tablas…».
+
 ## [0.75.0] — 2026-12-03
 
 ### Agregado

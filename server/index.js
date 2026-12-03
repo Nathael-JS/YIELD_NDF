@@ -722,9 +722,11 @@ async function health(res) {
     const principal = !PRINCIPAL ? 'falta ADMIN_USER' : !u ? 'no existe' : u.activo && u.admin ? 'activa' : 'pendiente';
     return json(res, 200, { servidor: true, base: true, principal, sesionesFijas: !!process.env.SESSION_SECRET });
   } catch (e) {
-    return json(res, 200, { servidor: true, base: false, aviso: `No se pudo conectar a la base: ${e.code ?? 'error'}` });
+    return json(res, 200, { servidor: true, base: false, aviso: avisoBase(e) });
   }
 }
+// 42501 al preparar la base: DATABASE_URL es un usuario limitado y falta MIGRATION_URL (o no es el dueño de las tablas)
+const avisoBase = (e) => (e.code === '42501' ? 'Sin permiso para preparar las tablas: falta MIGRATION_URL (el usuario dueño) en Render, o regresa DATABASE_URL al dueño' : `No se pudo conectar a la base: ${e.code ?? 'error'}`);
 
 /** Guarda una carga ya validada: resumen (upsert) + registro en el historial, en una transacción. Devuelve filas guardadas. */
 async function store(v, dueno) {
@@ -1007,7 +1009,7 @@ async function feedback(req, res, me, url) {
 async function api(req, res) {
   if (req.url === '/api/salud') return health(res);
   if (!db) return json(res, 503, { error: 'Base de datos no configurada (falta DATABASE_URL)' });
-  await ready;
+  try { await ready; } catch (e) { return json(res, 503, { error: avisoBase(e) }); } // el login dice por qué, no «Error del servidor»
   const url = new URL(req.url, 'http://x');
   // un POST de otro sitio no puede mandar JSON sin permiso del navegador: junto con SameSite=Strict, frena CSRF
   if (req.method === 'POST' && !req.headers['content-type']?.startsWith('application/json')) return json(res, 415, { error: 'Se esperaba JSON' });
