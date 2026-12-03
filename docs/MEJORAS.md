@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.86.0 | **Fase 7 del rediseño** | Ctrl K ofrece el serial escrito y abre WIP · piezas con él en el filtro (estado de navegación, que se limpia al usarse); `data-fondo="solido"` en `<html>` quita vidrio, desenfoque, luces y rejilla, y lo mismo con `prefers-reduced-transparency`; la cifra del encabezado lleva un degradado de texto. | Sin dependencias nuevas |
 | 0.85.0 | **Gráficas dinámicas** | Tooltip en un portal (el vidrio atrapa a los `position: fixed`); columna resaltada con `:has()` y el índice bajo el cursor; degradados SVG definidos una vez en Layout con color sólido de respaldo para el reporte; transiciones CSS de `x`/`y`/`height` | Sin dependencias nuevas |
 | 0.84.0 | **Rediseño, fase 6: contraste y celular** | Barrido de 21 rutas en oscuro y claro a 1440 y 390 px con Playwright; contraste medido sobre los tokens; la lista del filtro se voltea midiendo su borde al abrir | Sin dependencias nuevas |
 | 0.83.0 | **Rediseño, fase 5 y entrada de áreas** | Esqueleto con degradado animado; `useCuenta` (ya existía) en el medidor; luz del cursor con variables CSS `--mx`/`--my` puestas en `pointermove`; la última área se toma del mismo `localStorage` de antes | Sin dependencias nuevas |

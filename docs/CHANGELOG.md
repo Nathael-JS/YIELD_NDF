@@ -8,6 +8,15 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.86.0] — 2026-12-03
+
+### Agregado
+- Ctrl K busca seriales: con 4 caracteres o más ofrece «Buscar en WIP · piezas» y abre WIP con el serial ya en el filtro.
+- Menú de cuenta: «Fondo sólido (equipos lentos)» quita el vidrio, el desenfoque, las luces y la rejilla. Se recuerda en el equipo. También se aplica solo si el sistema pide menos transparencia.
+
+### Cambiado
+- La cifra del encabezado de Yield lleva el degradado de la dirección C (marca → azul).
+
 ## [0.85.0] — 2026-12-03
 
 Rediseño: gráficas más dinámicas (las de `docs/rediseno/graficas.html`).

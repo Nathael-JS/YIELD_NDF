@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, Segmented } from '../../components/ui.tsx';
 import { cruce, desde, filtrar, lugarDe, nivel, ordenes, stations, type Filtro, type Paso, type Pieza, type Ventana } from '../../lib/wip.ts';
 import { useApp } from '../../store.ts';
@@ -41,6 +41,9 @@ export default function Wip() {
 function WipView() {
   const { read, records, mine } = useWip(true);
   const pasos = useFlujo(), [f, setF] = useState<Filtro>(FILTRO0), [q, setQ] = useState(''), [win, setWin] = useState<Ventana>('todo');
+  // serial que llega desde Ctrl K (0.86): se pone en el buscador y se limpia el estado para que «atrás» no lo repita
+  const loc = useLocation(), nav = useNavigate(), deK = (loc.state as { serial?: string } | null)?.serial;
+  useEffect(() => { if (deK) { setQ(deK); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
   const [vista, setVista] = useState<'estacion' | 'orden'>('estacion'), [tl, setTl] = useState(true), [lista, setLista] = useState<Lista>('linea');
   const [open, setOpen] = useState<string>(), [ver, setVer] = useState<{ titulo: string; ps: Pieza[] }>();
   const [ultimo, setUltimo] = useState<string>(); // último corte guardado en la base: si el archivo es anterior, son datos antiguos

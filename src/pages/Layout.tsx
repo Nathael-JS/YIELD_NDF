@@ -78,7 +78,7 @@ function Paleta({ opciones, onClose }: { opciones: (q: string) => Opcion[]; onCl
   const correr = (o?: Opcion) => { if (!o) return; ref.current?.close(); o.run(); };
   return (
     <dialog ref={ref} className="yc-card app-paleta" aria-label="Buscar" onClose={onClose} onClick={(e) => e.target === ref.current && ref.current?.close()}>
-      <input className="app-paleta-q" autoFocus value={q} placeholder="Buscar página, orden o acción…" role="combobox" aria-expanded aria-controls="paleta-l" aria-activedescendant={xs.length ? `paleta-${k}` : undefined}
+      <input className="app-paleta-q" autoFocus value={q} placeholder="Buscar página, orden, serial o acción…" role="combobox" aria-expanded aria-controls="paleta-l" aria-activedescendant={xs.length ? `paleta-${k}` : undefined}
         onChange={(e) => { setQ(e.target.value); setSel(0); }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setSel((k + (e.key === 'ArrowDown' ? 1 : -1) + xs.length) % Math.max(xs.length, 1)); }
@@ -118,6 +118,9 @@ export default function Layout() {
   useEffect(() => setCajon(false), [path]);
   // la entrada marca «Última» el área usada al final, se haya llegado por tarjeta, menú, Ctrl K o atajo
   useEffect(() => { if (area) guardar('yc-area', area.id); }, [area]);
+  // fondo sólido (0.86): sin vidrio ni desenfoque, para equipos de planta lentos; se recuerda en el equipo
+  const [solido, setSolido] = useState(() => { try { return localStorage.getItem('yc-fondo') === 'solido'; } catch { return false; } });
+  useEffect(() => { if (solido) document.documentElement.dataset.fondo = 'solido'; else delete document.documentElement.dataset.fondo; }, [solido]);
   const disponibles = useMemo(() => areasDe(permitidas), [permitidas]);
   const ordenes = useMemo(() => ordenesDe(records), [records]);
   // Ctrl K abre la paleta; 1, 2 y 3 cambian de área (fuera de campos de texto)
@@ -143,11 +146,15 @@ export default function Layout() {
     // órdenes solo al escribir: con miles, la lista sin filtro no sirve
     const deOrden: Opcion[] = q.length < 2 ? [] : ordenes.filter((o) => o.toLowerCase().includes(q)).slice(0, 8)
       .map((o) => ({ grupo: t('Órdenes'), label: o, hint: t('Yield por estación'), run: () => go('/yield/estaciones', { state: { mo: o } }) }));
+    // seriales (0.86): no se cargan aquí; se abre WIP · piezas ya filtrado por lo escrito
+    const serial = q.replace(/\s+/g, '').toUpperCase();
+    const deSerial: Opcion[] = serial.length >= 4 && /\d/.test(serial) && disponibles.some((a) => a.id === 'wip')
+      ? [{ grupo: t('Seriales'), label: serial, hint: t('Buscar en WIP · piezas'), run: () => go('/wip/piezas', { state: { serial } }) }] : [];
     const acciones: Opcion[] = [
       { grupo: t('Acciones'), label: idioma === 'en' ? 'Cambiar a español' : 'Switch to English', run: () => setIdioma(idioma === 'en' ? 'es' : 'en') },
       { grupo: t('Acciones'), label: t('Salir'), run: () => logout() },
     ];
-    return [...paginas.filter((o) => o.label.toLowerCase().includes(q)).slice(0, 10), ...deOrden, ...acciones.filter((o) => o.label.toLowerCase().includes(q))];
+    return [...paginas.filter((o) => o.label.toLowerCase().includes(q)).slice(0, 10), ...deOrden, ...deSerial, ...acciones.filter((o) => o.label.toLowerCase().includes(q))];
   };
   const iniciales = user.split(/[\s.@]+/).filter((w) => w.length > 2).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   if (area && permitidas && !permitidas.includes(area.id)) return <Navigate to="/" replace />; // área sin permiso: al inicio
@@ -168,7 +175,7 @@ export default function Layout() {
           </div>
         </details>
         <button type="button" className="app-buscar" onClick={() => setPaleta(true)} aria-keyshortcuts="Control+K">
-          <Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5" /><span>{t('Buscar orden o página')}</span><kbd>Ctrl K</kbd>
+          <Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5" /><span>{t('Buscar orden, serial o página')}</span><kbd>Ctrl K</kbd>
         </button>
         <Suspense fallback={null}><Campana /></Suspense>
         <details ref={menuUser.ref} onKeyDown={menuUser.onKeyDown} onClick={menuUser.onClick} className="app-menu app-cuenta">
@@ -185,6 +192,9 @@ export default function Layout() {
             <hr />
             <button type="button" className="app-menu-item" translate="no" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')}>
               <Icon d="M4 5h9M8.5 3v2c0 4-2.5 7-5 8M6 9c1 2.5 3 4 6 5M13 21l4-10 4 10M14.5 17.5h5" />{idioma === 'en' ? 'Español' : 'English'}
+            </button>
+            <button type="button" className="app-menu-item" aria-pressed={solido} onClick={() => { setSolido(!solido); guardar('yc-fondo', solido ? 'vidrio' : 'solido'); }}>
+              <Icon d="M4 5h16v14H4zM4 10h16" />{t('Fondo sólido (equipos lentos)')}
             </button>
             <button type="button" className="app-menu-item" onClick={() => logout()}><Icon d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />{t('Salir')}</button>
           </div>

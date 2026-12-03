@@ -803,3 +803,19 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-area-go span { transition: transform var(--dur-2) var(--ease-out); }
 .app-area-card:hover .app-area-go span { transform: translateX(4px); }
 @media (max-width: 760px) { .app-areas-grid { grid-template-columns: minmax(0, 1fr); } .app-areas-grid > .is-ultima { grid-column: auto; } }
+
+/* 0.86: cifra del encabezado con degradado (dirección C) */
+.app-hero-num { background: linear-gradient(100deg, var(--brand), var(--data-second, var(--accent))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* 0.86: fondo sólido para equipos lentos (ajuste en el menú de cuenta) o si el sistema pide menos transparencia */
+.app-menu-item[aria-pressed="true"] { background: var(--brand-tint); color: var(--brand); }
+:root[data-fondo="solido"] { --surface-glass: var(--surface-000); --panel: var(--surface-000); }
+:root[data-fondo="solido"] *, :root[data-fondo="solido"] *::backdrop { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+:root[data-fondo="solido"] body { background-image: none !important; }
+:root[data-fondo="solido"] body::before, :root[data-fondo="solido"] body::after { display: none; }
+@media (prefers-reduced-transparency: reduce) {
+  /* :root:root gana a los selectores de tema de tokens.css (:root:not([data-theme]) y :root[data-theme]) */
+  :root:root:root { --surface-glass: var(--surface-000); --panel: var(--surface-000); }
+  *, *::backdrop { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  body { background-image: none !important; }
+  body::before, body::after { display: none; }
+}
