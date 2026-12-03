@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.83.0 | **Rediseño, fase 5 y entrada de áreas** | Esqueleto con degradado animado; `useCuenta` (ya existía) en el medidor; luz del cursor con variables CSS `--mx`/`--my` puestas en `pointermove`; la última área se toma del mismo `localStorage` de antes | Sin dependencias nuevas |
 | 0.82.0 | **Rediseño, fase 4: menú y Ctrl K** | Menús con `<details>` (se cierran fuera, con Esc y al navegar); paleta en `<dialog>` con patrón combobox/listbox (`aria-activedescendant`); la orden elegida llega a Yield por `location.state` | Sin dependencias nuevas |
 | 0.81.0 | **Rediseño, fase 3: filtros en chips** | El mismo `<details>` nativo (teclado y lector de pantalla sin JS extra) con el `summary` como chip; la × es un botón hermano, no dentro del `summary`, para que no abra la lista | Sin dependencias nuevas |
 | 0.80.0 | **Rediseño, fases 2 y 2b: componentes y bento** | Indicador deslizante con `::before` y variables `--i`/`--n` (sin JS de medidas); medidor y mini gráfica en SVG con `pathLength`; bento con `grid` de 4 columnas que baja a 2 y a 1 | Sin dependencias nuevas |

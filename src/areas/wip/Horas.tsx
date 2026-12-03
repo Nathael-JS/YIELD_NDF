@@ -5,7 +5,7 @@
 // - Llegadas: del último corte, cuántas llegaron en cada hora (IN_STATION_TIME) y siguen ahí; un clic abre sus seriales.
 import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ampliable, Badge, Button, Segmented, Select, useCuenta } from '../../components/ui.tsx';
+import { Ampliable, Badge, Button, Segmented, Select, useCuenta, Esqueleto } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipHxh, type WipMov, type WipResumen } from '../../lib/db.ts';
 import { avance, desfasados, filtrar, flujoDe, lugarDe, porHora, turno, ventanaHoras, type Filtro, type VentanaHoras } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
@@ -154,7 +154,7 @@ export default function Horas({ dueno, pantalla, etapa }: { dueno?: string; pant
         ventana={{ cols, nombre: VENTANAS.find((x) => x.value === v)!.label }} />}
       <section className="yc-card yc-pad app-hh-sec">
         {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : ver === 'reproducir' ? (
-          <Ampliable label="la reproducción"><Suspense fallback={<p className="app-muted">Cargando…</p>}><Reproducir grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} auto={pantalla} /></Suspense></Ampliable>
+          <Ampliable label="la reproducción"><Suspense fallback={<Esqueleto />}><Reproducir grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} auto={pantalla} /></Suspense></Ampliable>
         ) : (
         <Ampliable label="la tabla de estaciones">
         <div className="yc-table-wrap">

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart } from '../../components/charts.tsx';
-import { Badge, KpiTile, Segmented, Select } from '../../components/ui.tsx';
+import { Badge, KpiTile, Segmented, Select, Esqueleto } from '../../components/ui.tsx';
 import { loadWipCortes, loadWipDias, type WipDia } from '../../lib/db.ts';
 import { comparar, semana } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
@@ -47,7 +47,7 @@ export default function Comparativas({ dueno }: { dueno?: string } = {}) {
         <Select label={modo === 'dias' ? 'Día B' : 'Semana B'} value={vb} onChange={setB} options={ops} />
       </section>
       {fallo && <p className="app-muted" role="alert"><Badge tone="bad">Error</Badge> {fallo}</p>}
-      {dias === undefined ? <p className="app-muted">Cargando…</p> : !ops.length ? (
+      {dias === undefined ? <Esqueleto /> : !ops.length ? (
         <p className="yc-card app-empty">Aún no hay HxH guardado por día para esta cuenta. Se llena al cargar los WIP total del día: <Link to="/wip/carga">Carga de datos</Link>.</p>
       ) : (
         <>

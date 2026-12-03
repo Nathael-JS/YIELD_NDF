@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Esqueleto } from '../components/ui.tsx';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { areaOf, areasDe, I, type Area, type Item } from '../areas.ts';
 import { saveSummary } from '../lib/db.ts';
@@ -114,6 +115,8 @@ export default function Layout() {
   const [cajon, setCajon] = useState(false), [paleta, setPaleta] = useState(false);
   const path = useLocation().pathname;
   useEffect(() => setCajon(false), [path]);
+  // la entrada marca «Última» el área usada al final, se haya llegado por tarjeta, menú, Ctrl K o atajo
+  useEffect(() => { if (area) guardar('yc-area', area.id); }, [area]);
   const disponibles = useMemo(() => areasDe(permitidas), [permitidas]);
   const ordenes = useMemo(() => ordenesDe(records), [records]);
   // Ctrl K abre la paleta; 1, 2 y 3 cambian de área (fuera de campos de texto)
@@ -188,7 +191,7 @@ export default function Layout() {
       </header>
       {area && <Side key={area.id} area={area} done={[cargado, area.id === 'yield' ? records.length > 0 : cargado, false]} abierto={cajon} cerrar={() => setCajon(false)} />}
       {paleta && <Paleta opciones={opciones} onClose={() => setPaleta(false)} />}
-      <div className={`app-body${area ? '' : ' is-home'}`}><main className="app-main">{blocked ? <Seguridad /> : <Suspense fallback={<p className="app-muted">Cargando…</p>}><Outlet key={metas} /></Suspense>}</main></div>
+      <div className={`app-body${area ? '' : ' is-home'}`}><main className="app-main">{blocked ? <Seguridad /> : <Suspense fallback={<Esqueleto />}><Outlet key={metas} /></Suspense>}</main></div>
     </>
   );
 }
