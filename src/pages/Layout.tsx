@@ -115,6 +115,8 @@ export default function Layout() {
   const [cajon, setCajon] = useState(false), [paleta, setPaleta] = useState(false);
   const path = useLocation().pathname;
   useEffect(() => setCajon(false), [path]);
+  // la entrada marca «Última» el área usada al final, se haya llegado por tarjeta, menú, Ctrl K o atajo
+  useEffect(() => { if (area) guardar('yc-area', area.id); }, [area]);
   const disponibles = useMemo(() => areasDe(permitidas), [permitidas]);
   const ordenes = useMemo(() => ordenesDe(records), [records]);
   // Ctrl K abre la paleta; 1, 2 y 3 cambian de área (fuera de campos de texto)

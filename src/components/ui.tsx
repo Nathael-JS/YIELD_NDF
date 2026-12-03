@@ -41,7 +41,7 @@ export function Gauge({ value, meta, label }: { value: number; meta?: number; la
   const p = (x: number, r: number) => `${(100 + r * Math.cos(a(x))).toFixed(2)} ${(100 + r * Math.sin(a(x))).toFixed(2)}`;
   const arc = `M ${p(0, 80)} A 80 80 0 1 1 ${p(100, 80)}`;
   const ok = !Number.isFinite(value) || meta == null || value >= meta;
-  const cuenta = useCuenta(Number.isFinite(value) ? Math.round(value * 10) : 0, 900) / 10; // el número sube junto con el arco
+  const cuenta = useCuenta(Number.isFinite(value) ? Math.round(value * 10) : 0, 900, 0) / 10; // el número sube junto con el arco
   return (
     <div className="yc-gauge" role="img" aria-label={`${Number.isFinite(value) ? value.toFixed(1) : 'sin dato'} %${meta != null ? `, meta ${meta} %` : ''}`}>
       <svg viewBox="0 0 200 170" aria-hidden>
@@ -335,9 +335,9 @@ export function SplitBar({ parts, format = (v) => v.toLocaleString('es-MX') }: {
   );
 }
 
-/** Número que cuenta hasta su valor en ~0.6 s (sin animación con «reducir movimiento»). */
-export function useCuenta(valor: number, ms = 600) {
-  const [v, setV] = useState(valor), desde = useRef(valor);
+/** Número que cuenta hasta su valor en ~0.6 s (sin animación con «reducir movimiento»). `inicio`: desde dónde cuenta al aparecer. */
+export function useCuenta(valor: number, ms = 600, inicio = valor) {
+  const [v, setV] = useState(inicio), desde = useRef(inicio);
   useEffect(() => {
     if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) { setV(valor); desde.current = valor; return; }
     const a = desde.current, t0 = performance.now();

@@ -597,7 +597,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-nov > .yc-btn { margin: 0 var(--space-6) var(--space-6); justify-self: start; }
 .app-crono { padding: 2px 8px; border: 1px dashed var(--line-strong); border-radius: var(--radius-pill); font: 600 12px var(--font-mono); color: var(--ink-muted); text-decoration: none; }
 .app-crono:hover { color: var(--ink); }
-.app-recordatorio { position: fixed; z-index: 60; right: var(--space-4); bottom: var(--space-4); display: grid; gap: var(--space-2); max-width: min(360px, calc(100vw - 32px)); padding: var(--space-4) var(--space-4) var(--space-4) 56px; border: 1px solid color-mix(in srgb, var(--brand) 40%, var(--line)); border-radius: var(--radius-lg); box-shadow: var(--shadow-panel); }
+.app-recordatorio { position: fixed; z-index: 60; background: var(--surface-000); right: var(--space-4); bottom: var(--space-4); display: grid; gap: var(--space-2); max-width: min(360px, calc(100vw - 32px)); padding: var(--space-4) var(--space-4) var(--space-4) 56px; border: 1px solid color-mix(in srgb, var(--brand) 40%, var(--line)); border-radius: var(--radius-lg); box-shadow: var(--shadow-panel); }
 /* aviso: ícono de carga en un círculo de marca; entra desde abajo con un rebote corto */
 .app-recordatorio::before { content: ""; position: absolute; top: var(--space-4); left: var(--space-4); width: 28px; height: 28px; border-radius: 50%; background: var(--brand-tint); }
 .app-recordatorio::after { content: ""; position: absolute; top: calc(var(--space-4) + 6px); left: calc(var(--space-4) + 6px); width: 16px; height: 16px; background: var(--brand);
@@ -778,7 +778,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 /* Entrada: áreas en bento; la última usada va grande */
 .app-areas-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
 .app-areas-grid > li { display: grid; min-width: 0; }
-.app-areas-grid > .is-ultima { grid-column: 1 / -1; } /* la última usada, a lo ancho y primero */
+.app-areas-grid > .is-ultima, .app-areas-grid:has(.is-ultima) > li:last-child:nth-child(even) { grid-column: 1 / -1; } /* la última usada, a lo ancho y primero; con un número par de áreas, la sobrante también */
 .app-areas-grid:not(:has(.is-ultima)) { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
 .app-area-card { position: relative; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-6); overflow: hidden; color: var(--ink); text-decoration: none; transition: border-color var(--dur-2), transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2); }
 .app-main a.app-area-card { color: var(--ink); }

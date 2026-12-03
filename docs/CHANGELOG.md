@@ -12,7 +12,8 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 
 ### Cambiado
 - **Pantallas:** nueva entrada de áreas. El menú giratorio 3D (había que girar para ver WIP y Pallets) pasa a un bento con las tres a la vista: saludo, ícono, descripción, archivos cargados de cada área, atajo 1/2/3 y luz que sigue al cursor. La última usada va primero, a lo ancho y marcada «Última».
-- **Componentes:** rediseño, fase 5 ([plan](rediseno/PLAN.md)). `Esqueleto` (barras que brillan) reemplaza los «Cargando…» de espera; el número del `Gauge` sube junto con el arco; entrada escalonada de las tarjetas en bentos y rejillas de KPIs; el aviso de «Recuerda cargar el WIP» entra con rebote y lleva ícono.
+- **Componentes:** rediseño, fase 5 ([plan](rediseno/PLAN.md)). `Esqueleto` (barras que brillan) reemplaza los «Cargando…» de espera; el número del `Gauge` sube junto con el arco; entrada escalonada de las tarjetas en bentos y rejillas de KPIs; el aviso de «Recuerda cargar el WIP» entra con rebote y lleva ícono (y fondo sólido: sobre el contenido no se leía).
+- Revisión: el medidor cuenta desde 0 al aparecer; «Última» se guarda al entrar a un área por cualquier camino (tarjeta, menú, Ctrl K o atajo); el saludo va con mayúscula.
 
 ### Quitado
 - **Componentes:** `AreaWheel` y `lib/wheel.ts` (con su prueba): ya no se usan.
