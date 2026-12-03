@@ -25,12 +25,12 @@ const ext = (file: File) => file.name.split('.').pop()?.toLowerCase();
 const leerCsv = async (file: File) => Papa.parse<string[]>((await file.text()).replaceAll('\\"', '""'), { skipEmptyLines: true }).data as Cell[][];
 
 // el «.xls» que exporta el MES es una tabla HTML; el .xls binario (Excel 97-2003) no se lee
-const ent = (c: string) => c.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').trim();
+const ent = (c: string) => c.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/&amp;/g, '&').trim();
 /** Filas de una tabla HTML, como texto (igual que el CSV). shortcut: sin rowspan/colspan, basta para las exportaciones del MES. */
 export const leerHtml = (t: string): Cell[][] => [...t.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map(([, tr]) => [...tr.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(([, c]) => ent(c)));
 async function leerXls(file: File) {
   const t = await file.text();
-  if (!/<table/i.test(t.slice(0, 2000))) throw new Error('Este .xls es de Excel 97-2003: ábrelo en Excel y guárdalo como .xlsx');
+  if (!/<table/i.test(t)) throw new Error('Este .xls es de Excel 97-2003: ábrelo en Excel y guárdalo como .xlsx');
   return leerHtml(t);
 }
 

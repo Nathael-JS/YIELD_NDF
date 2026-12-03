@@ -28,4 +28,6 @@ test('.xls del MES (tabla HTML): una hoja, celdas como texto; el .xls binario av
   assert.deepEqual(await leerHojas(f), [{ nombre: 'XLS', filas: [['MO', 'MO QTY'], ['00123', '5'], ['A&B', '']] }]);
   assert.deepEqual((await parseFile(f)).rows, [['00123', '5'], ['A&B', '']]);
   await assert.rejects(parseFile(new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0])], 'viejo.xls')), /97-2003/);
+  const largo = new File([`<head><style>${'x'.repeat(3000)}</style></head><table><tr><td>DESCRIPCI&#211;N</td><td>&#x41;</td></tr></table>`], 'largo.xls');
+  assert.deepEqual((await leerHojas(largo))[0].filas, [['DESCRIPCIÓN', 'A']]);
 });
