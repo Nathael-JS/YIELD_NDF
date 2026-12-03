@@ -13,6 +13,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 ### Documentación
 - Todos los `.md` (menos el README) pasan a `docs/`, junto a los diagramas. El README y Novedades apuntan ahí.
 - BASE_DE_DATOS: sección **13. Servidor propio con Nginx**. Cubre PostgreSQL solo en localhost con dos usuarios, el archivo de entorno, el servicio de systemd, Nginx con TLS y `X-Forwarded-For` fijo, el firewall, `pg_dump` nocturno y las comprobaciones.
+- Servidor: `LISTEN_HOST` opcional, para que Node escuche solo en `127.0.0.1` detrás de Nginx. Sin ella todo sigue igual (Render).
 - Diagramas con archify: `docs/arquitectura.html`, `docs/endpoints.html` y `docs/servidor-propio.html`, con su fuente `.json`.
 
 ## [0.78.0] — 2026-12-03

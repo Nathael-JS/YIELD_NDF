@@ -5696,9 +5696,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Node</h3>
         </div>
         <ul>
-          <li>&bull; systemd con NODE_ENV=production (cookie Secure) y SESSION_SECRET fijo</li>
+          <li>&bull; systemd con NODE_ENV=production (cookie Secure), SESSION_SECRET fijo y LISTEN_HOST=127.0.0.1</li>
           <li>&bull; DATABASE_URL = yc_app (rol limitado); MIGRATION_URL = dueño, solo para migrar</li>
-          <li>&bull; El puerto 3000 cerrado en el firewall</li>
+          <li>&bull; Firewall: solo SSH, 80 y 443</li>
         </ul>
       </div>
 

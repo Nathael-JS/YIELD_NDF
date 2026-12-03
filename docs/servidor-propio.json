@@ -455,9 +455,9 @@
    "dot": "emerald",
    "title": "Node",
    "items": [
-    "systemd con NODE_ENV=production (cookie Secure) y SESSION_SECRET fijo",
+    "systemd con NODE_ENV=production (cookie Secure), SESSION_SECRET fijo y LISTEN_HOST=127.0.0.1",
     "DATABASE_URL = yc_app (rol limitado); MIGRATION_URL = dueño, solo para migrar",
-    "El puerto 3000 cerrado en el firewall"
+    "Firewall: solo SSH, 80 y 443"
    ]
   },
   {
