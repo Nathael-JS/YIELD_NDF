@@ -127,7 +127,7 @@ const $ = (s) => document.querySelector(s), NS = 'http://www.w3.org/2000/svg';
 const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const tip = $('#tip');
-const show = (e, t, rows) => { tip.innerHTML = `<span class="t">${t}</span>` + rows.map(([n, v, c]) => `<span class="r"><i style="background:${c}"></i>${n}<b>${v}</b></span>`).join(''); tip.classList.add('on'); const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8); tip.style.left = x + 'px'; tip.style.top = (e.clientY - tip.offsetHeight - 12) + 'px'; };
+const show = (e, t, rows) => { tip.innerHTML = `<span class="t">${t}</span>` + rows.map(([n, v, c]) => `<span class="r"><i style="background:${c}"></i>${n}<b>${v}</b></span>`).join(''); tip.classList.add('on'); const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8); tip.style.left = x + 'px'; tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 12) + 'px'; };
 const hide = () => tip.classList.remove('on');
 const ST = ['ICT', 'FT', 'AOI', 'FCT', 'SMT', 'VI', 'PACK'];
 let seed = 3; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
