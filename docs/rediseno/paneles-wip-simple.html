@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paneles WIP simples</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Vista previa «Simple» con datos inventados: primero la respuesta en una frase, luego tres cifras, luego lo que pide atención; el resto se abre a pedido. */
+:root {
+  color-scheme: dark; --s0: #101413; --s1: #07090a; --s2: #1a201e; --line: #222a27; --line2: #4a5550; --ink: #eef3f0; --mut: #a3aea8; --faint: #76817b;
+  --brand: #35d0b9; --tint: #10302b; --second: #7aa2ff; --warn: #fbbf4a; --bad: #ff6b6b; --ok: #4ade9a; --warn-bg: #33270c; --bad-bg: #3a1515;
+  --panel: rgba(255, 255, 255, .035); --sans: Geist, system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px; background: radial-gradient(900px 520px at 8% -8%, rgba(32, 178, 158, .2), transparent 60%), var(--s1); color: var(--ink); font: 400 15px/24px var(--sans); }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 16px; }
+.t { margin: 24px 0 0; font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); } .t:first-child { margin-top: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* 1. la respuesta en una frase, con el corte en letra chica y un solo botón para cambiar */
+.hola { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.hola h1 { margin: 0; max-width: 30ch; font-size: 26px; line-height: 34px; font-weight: 600; letter-spacing: -.02em; }
+.hola h1 em { font-style: normal; color: var(--brand); } .hola h1 .w { color: var(--warn); }
+.hola small { display: block; margin-top: 6px; color: var(--faint); font-size: 13px; }
+.acc { display: flex; gap: 8px; }
+.btn { height: 36px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 10px; background: none; font-size: 13.5px; }
+.btn:hover { background: var(--s2); } .btn b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; border-radius: 999px; background: var(--tint); color: var(--brand); font-size: 11.5px; }
+
+/* 2. tres cifras, cada una con una frase que la explica */
+.tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.cifra { padding: 20px 22px; display: grid; gap: 4px; align-content: start; }
+.cifra span { color: var(--mut); font-size: 13.5px; }
+.cifra b { font: 600 40px/44px var(--sans); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.cifra p { margin: 0; color: var(--mut); font-size: 13.5px; line-height: 20px; }
+.cifra .up { color: var(--bad); } .cifra .ok { color: var(--ok); }
+.mini { display: flex; align-items: flex-end; gap: 3px; height: 28px; margin-top: 6px; }
+.mini i { flex: 1; border-radius: 2px; background: var(--second); opacity: .8; } .mini i.a { background: var(--brand); } .mini i.e { background: var(--warn); }
+
+/* 3. lo que pide atención: pocas filas, cada una con su acción */
+.aten { padding: 8px; }
+.aten h2 { margin: 10px 14px 6px; font-size: 15px; font-weight: 600; }
+.fila { display: grid; grid-template-columns: 36px 1fr auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 12px; }
+.fila:hover { background: rgba(255, 255, 255, .03); }
+.fila i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; font-style: normal; font-weight: 600; }
+.fila.bad i { background: var(--bad-bg); color: var(--bad); } .fila.warn i { background: var(--warn-bg); color: var(--warn); } .fila.info i { background: #172341; color: var(--second); }
+.fila strong { display: block; font-weight: 500; } .fila small { color: var(--mut); font-size: 13px; }
+.fila a { color: var(--brand); font-size: 13.5px; text-decoration: none; white-space: nowrap; } .fila a:hover { text-decoration: underline; }
+
+/* 4. el detalle se abre a pedido */
+details.mas { padding: 0; }
+details.mas summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; list-style: none; cursor: pointer; color: var(--mut); }
+details.mas summary::-webkit-details-marker { display: none; }
+details.mas summary::after { content: "+"; font: 400 20px var(--mono); color: var(--faint); } details.mas[open] summary::after { content: "−"; }
+details.mas summary b { color: var(--ink); font-weight: 500; }
+.det { padding: 0 22px 20px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.grid4 div { padding: 12px 14px; background: var(--s0); } .grid4 span { display: block; color: var(--mut); font-size: 12.5px; } .grid4 b { font-size: 20px; font-weight: 600; }
+.bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; height: 150px; margin-top: 18px; }
+.col { display: grid; grid-template-rows: 1fr auto; gap: 6px; text-align: center; }
+.trk { position: relative; display: flex; align-items: flex-end; }
+.trk::after { content: ""; position: absolute; left: -6px; right: -6px; bottom: 59%; border-top: 1px dashed var(--faint); }
+.b { width: 100%; border-radius: 6px 6px 2px 2px; background: var(--second); position: relative; } .b.a { background: var(--brand); } .b.l { background: var(--warn); }
+.b.e { background: repeating-linear-gradient(135deg, var(--warn) 0 4px, #4a3a10 4px 8px); }
+.b em { position: absolute; top: -19px; left: 0; right: 0; font: 500 11.5px var(--mono); font-style: normal; color: var(--mut); }
+.col small { font: 400 11px var(--mono); color: var(--faint); }
+.nota { margin: 14px 0 0; color: var(--faint); font-size: 12.5px; }
+
+@media (max-width: 760px) {
+  body { padding: 16px; } .hola h1 { font-size: 21px; line-height: 28px; }
+  .tres { grid-template-columns: 1fr; gap: 10px; } .cifra { padding: 14px 16px; gap: 2px; }
+  .cifra b { font-size: 30px; line-height: 36px; } .cifra .mini { display: none; }
+  .grid4 { grid-template-columns: 1fr 1fr; } .bars { gap: 4px; } .fila { grid-template-columns: 32px 1fr; } .fila a { grid-column: 2; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<p class="t">Dashboard WIP · simple</p>
+
+<header class="hola">
+  <div>
+    <h1>Hay <em>3,320 piezas</em> en proceso y <span class="w">640 llevan más de 100 h</span>.</h1>
+    <small>Corte de las 14:08 · Turno 1 · hace 20 min</small>
+  </div>
+  <div class="acc"><button class="btn" type="button">Filtros<b>2</b></button><button class="btn" type="button">Cambiar corte</button></div>
+</header>
+
+<section class="tres">
+  <div class="card cifra"><span>En proceso</span><b>3,320</b><p><span class="up">▲ 28</span> desde el corte de las 13:16</p></div>
+  <div class="card cifra"><span>Avanzaron este turno</span><b>2,800</b><p>350 por hora en promedio · la mejor fue a las 09:00</p>
+    <div class="mini" aria-hidden="true"><i style="height:54%"></i><i style="height:68%"></i><i class="a" style="height:100%"></i><i style="height:59%"></i><i style="height:40%"></i><i class="e" style="height:58%"></i><i class="a" style="height:91%"></i><i class="e" style="height:10%"></i></div></div>
+  <div class="card cifra"><span>Tiempo promedio en la línea</span><b>8 d 1 h</b><p>Desde que la pieza entra hasta ahora</p></div>
+</section>
+
+<section class="card aten">
+  <h2>Pide atención</h2>
+  <div class="fila bad"><i>!</i><span><strong>640 piezas llevan más de 100 h</strong><small>La mayoría en ICT y FCT</small></span><a href="#">Ver piezas →</a></div>
+  <div class="fila warn"><i>⏸</i><span><strong>310 piezas bloqueadas</strong><small>No pueden avanzar hasta que se liberen</small></span><a href="#">Ver piezas →</a></div>
+  <div class="fila info"><i>i</i><span><strong>Las 12:00 son un estimado</strong><small>No se cargó un WIP en esa hora; carga uno cada hora para verlo real</small></span><a href="#">Cargar WIP →</a></div>
+</section>
+
+<details class="card mas">
+  <summary><span><b>Producción por hora y más cifras</b> · hold, reparación, en línea, terminadas</span></summary>
+  <div class="det">
+    <div class="grid4">
+      <div><span>En línea</span><b>2,850</b></div><div><span>Hold</span><b>150</b></div><div><span>Reparación y bonpile</span><b>320</b></div><div><span>Terminadas</span><b>22,500</b></div>
+    </div>
+    <div class="bars" aria-label="Producción por hora">
+      <div class="col"><div class="trk"><div class="b" style="height:54%"><em>320</em></div></div><small>07</small></div>
+      <div class="col"><div class="trk"><div class="b" style="height:68%"><em>400</em></div></div><small>08</small></div>
+      <div class="col"><div class="trk"><div class="b a" style="height:100%"><em>590</em></div></div><small>09</small></div>
+      <div class="col"><div class="trk"><div class="b" style="height:59%"><em>350</em></div></div><small>10</small></div>
+      <div class="col"><div class="trk"><div class="b" style="height:40%"><em>240</em></div></div><small>11</small></div>
+      <div class="col"><div class="trk"><div class="b e" style="height:58%"><em>340</em></div></div><small>12</small></div>
+      <div class="col"><div class="trk"><div class="b a" style="height:91%"><em>540</em></div></div><small>13</small></div>
+      <div class="col"><div class="trk"><div class="b l" style="height:10%"><em>60</em></div></div><small>14</small></div>
+    </div>
+    <p class="nota">Verde azulado: arriba del promedio · azul: normal · ámbar: baja · rayado: estimado · línea punteada: promedio 350/h.</p>
+  </div>
+</details>
+
+</div>
+</body>
+</html>
