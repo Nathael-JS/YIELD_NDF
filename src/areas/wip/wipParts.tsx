@@ -202,6 +202,10 @@ export function FiltrosY({ f, set, opciones }: { f: FiltroY; set: (f: FiltroY) =
       onChange={(v) => set({ ...f, [k]: v, ...Object.fromEntries(ks.slice(i + 1).map((c) => [c, []])) })} />
   ))}</>;
 }
+/** Los filtros de Yield en su tarjeta, con «Quitar filtros» (Yield y Comparativas). */
+export function BarraFiltrosY({ f, set, opciones, activos }: { f: FiltroY; set: (f: FiltroY) => void; opciones: Record<keyof FiltroY, string[]>; activos: number }) {
+  return <section className="yc-card app-wip-filters" aria-label="Filtros"><FiltrosY f={f} set={set} opciones={opciones} /><QuitarFiltros n={activos} onClick={() => set({ model: [], mo: [], group: [] })} /></section>;
+}
 /** Reparación (R_, REPAIR, bonpile) y hold (HOLD-) van en su propio apartado, fuera de la lista de la línea. */
 export type Lista = 'linea' | 'aparte';
 const aparte = (p: { station: string }) => estadoOf(p.station) !== 'Línea';

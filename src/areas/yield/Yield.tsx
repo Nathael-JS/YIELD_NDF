@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Badge, KpiTile, PeriodTabs, Select } from '../../components/ui.tsx';
 import { by, byFpy, countOrders, change, diagnose, dxHint, pctText, periodOf, periodsOf, rty, shortDay, totals, type Grain, type Rec } from '../../lib/tcqs.ts';
@@ -6,6 +6,8 @@ import { useApp, useData } from '../../store.ts';
 import { NeedTcqs, PageHead } from '../../pages/Layout.tsx';
 import { useUnidades } from './Ndf.tsx';
 import { slides } from './slides.tsx';
+import { FILTROY0, filtrarY } from '../../lib/analisis.ts';
+import { BarraFiltrosY } from '../wip/wipParts.tsx';
 import { ndfStations } from '../../lib/fails.ts';
 
 export const ALL = 'Todos los modelos';
@@ -20,11 +22,12 @@ export const GRAINS = [
 export default function Yield() {
   const { records, from, to } = useData();
   const period = useApp((s) => s.period), setPeriod = useApp((s) => s.setPeriod);
-  const [model, setModel] = useState(ALL);
+  const [f, setF] = useState(FILTROY0);
   const [pick, setPick] = useState<string>(); // clave del periodo; sin elegir = el último con datos
   const db = useApp((s) => s.db);
   // las unidades de Yield son las primeras fallas (FirstFail) del periodo elegido
-  const u = useUnidades(model === ALL ? '' : model);
+  const u = useUnidades(f);
+  const fil = useMemo(() => filtrarY(records, f), [records, f]);
   // estación que llega desde «Dónde mirar primero» (/yield#FT): se resalta y se lleva a la vista
   const focus = decodeURIComponent(useLocation().hash.slice(1));
   useEffect(() => {
@@ -32,11 +35,11 @@ export default function Yield() {
   }, [focus]);
   if (!records.length) return <><PageHead title="Yield" /><NeedTcqs /></>;
 
-  const rs = model === ALL ? records : records.filter((r) => r.model === model);
+  const rs = fil.lista;
   const ps = periodsOf(rs, period);
   const cur = pick === WHOLE ? undefined : ps.find(([k]) => k === pick) ?? ps.at(-1);
   const i = cur ? ps.indexOf(cur) : -1;
-  const { sl, kpiList, table, scope } = view(rs, period, cur?.[0], ps[i - 1]?.[0], model === ALL ? 'todas las estaciones' : model, focus);
+  const { sl, kpiList, table, scope } = view(rs, period, cur?.[0], ps[i - 1]?.[0], [...f.model, ...f.mo, ...f.group].join(', ') || 'todas las estaciones', focus);
   const chart = (id: string) => sl.find((s) => s.id === id)?.content;
   const sub = cur ? `Juliet · ${cur[1]}${i > 0 ? ` · comparado con ${ps[i - 1][1]}` : ''}` : `Juliet · ${shortDay(from!)} – ${shortDay(to!)}`;
   const kpis = <>{kpiList.map((k) => <KpiTile key={k.label} {...k} onClick={u.abrir(k.label, (f) => !cur || periodOf(f.date, period)[0] === cur[0])} />)}</>;
@@ -45,8 +48,8 @@ export default function Yield() {
       <PageHead title="Yield" sub={sub}>
         <PeriodTabs value={period} onChange={setPeriod} options={GRAINS} />
         <Select label="Periodo" value={cur?.[0] ?? WHOLE} onChange={setPick} options={[...[...ps].reverse().map(([value, label]) => ({ value, label })), { value: WHOLE, label: 'Todo el rango' }]} />
-        <Select label="Modelo" value={model} onChange={setModel} options={[ALL, ...new Set(records.map((r) => r.model))]} />
       </PageHead>
+      <BarraFiltrosY f={f} set={setF} opciones={fil.opciones} activos={fil.activos} />
       <div className="yc-grid-kpi">{kpis}</div>
       {u.aviso}{u.ventana}
       <div className="yc-row">

@@ -4,11 +4,11 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, KpiTile } from '../../components/ui.tsx';
 import { BarChart } from '../../components/charts.tsx';
-import { cruzarDfan, FILTROY0, filtrarY, readDfan, readQm, validarQm, type FiltroY } from '../../lib/analisis.ts';
+import { cruzarDfan, cumple, FILTROY0, filtrarY, readDfan, readQm, validarQm } from '../../lib/analisis.ts';
 import { readFails } from '../../lib/fails.ts';
 import { useApp, useData } from '../../store.ts';
 import { PageHead } from '../../pages/Layout.tsx';
-import { FiltrosY, QuitarFiltros } from '../wip/wipParts.tsx';
+import { BarraFiltrosY } from '../wip/wipParts.tsx';
 
 const n = (v: number) => v.toLocaleString('es-MX');
 const FILAS = 200, BARRAS = 15, NOTORIOS = 5;
@@ -22,9 +22,6 @@ function Marco({ titulo, sub, vista, falta, children }: { titulo: string; sub: s
     </>
   );
 }
-function Filtros({ f, set, opciones, activos }: { f: FiltroY; set: (f: FiltroY) => void; opciones: Record<keyof FiltroY, string[]>; activos: number }) {
-  return <section className="yc-card app-wip-filters" aria-label="Filtros"><FiltrosY f={f} set={set} opciones={opciones} /><QuitarFiltros n={activos} onClick={() => set(FILTROY0)} /></section>;
-}
 const Mas = ({ total }: { total: number }) => (total > FILAS ? <p className="app-muted">Se muestran {FILAS} de {n(total)}.</p> : null);
 
 export function TcqsVsQm({ vista }: { vista: ReactNode }) {
@@ -34,7 +31,7 @@ export function TcqsVsQm({ vista }: { vista: ReactNode }) {
   const fil = useMemo(() => qm && filtrarY<{ model: string; mo: string; group: string }>([...qm.recs, ...all], f), [qm, all, f]);
   const v = useMemo(() => {
     if (!qm || qm.missing.length || !all.length) return;
-    const pasa = (x: { model: string; mo: string; group: string }) => (['model', 'mo', 'group'] as const).every((c) => !f[c].length || f[c].includes(x[c]));
+    const pasa = cumple(f);
     return validarQm(qm.recs.filter(pasa), all.filter(pasa));
   }, [qm, all, f]);
   const falta = !QM ? 'Carga el QM para compararlo con el TCQS.' : !all.length ? 'Carga el TCQS para compararlo con el QM.' : qm?.missing.length ? `Al QM le faltan columnas: ${qm.missing.join(', ')}.` : undefined;
@@ -42,7 +39,7 @@ export function TcqsVsQm({ vista }: { vista: ReactNode }) {
   return (
     <Marco titulo="Comparativas · TCQS vs QM" sub="Mismo día × orden × estación en los dos archivos: entradas, 1er pase, 1ra falla y 2do pase. Ninguno trae serial." vista={vista} falta={falta}>
       {fil && v && <>
-        <Filtros f={f} set={setF} opciones={fil.opciones} activos={fil.activos} />
+        <BarraFiltrosY f={f} set={setF} opciones={fil.opciones} activos={fil.activos} />
         {!v.dias.length ? <p className="yc-card app-empty">Sin días en común entre los dos archivos.</p> : <>
           <div className="yc-grid-kpi">
             <KpiTile label="Comparados" value={n(v.comparados)} />
@@ -79,7 +76,7 @@ export function DefectVsFirstFail({ vista }: { vista: ReactNode }) {
   const fil = useMemo(() => ok ? filtrarY<{ model: string; mo: string; group: string }>([...df.rows, ...ff.fails], f) : undefined, [ok, df, ff, f]);
   const c = useMemo(() => {
     if (!ok) return;
-    const pasa = (x: { model: string; mo: string; group: string }) => (['model', 'mo', 'group'] as const).every((k) => !f[k].length || f[k].includes(x[k]));
+    const pasa = cumple(f);
     return cruzarDfan(df.rows.filter(pasa), ff.fails.filter(pasa));
   }, [ok, df, ff, f]);
   const falta = !DF ? 'Carga el DATA ANALYSIS (Defect) para compararlo con las primeras fallas.' : !FF ? 'Carga las primeras fallas (FirstFail) para compararlas con el Defect.'
@@ -97,7 +94,7 @@ export function DefectVsFirstFail({ vista }: { vista: ReactNode }) {
   return (
     <Marco titulo="Comparativas · Defect vs FirstFail" sub="Cada serial + estación: si está en los dos archivos, solo en el Defect (analizado sin primera falla) o solo en el FirstFail (sin analizar)." vista={vista} falta={falta}>
       {fil && c && <>
-        <Filtros f={f} set={setF} opciones={fil.opciones} activos={fil.activos} />
+        <BarraFiltrosY f={f} set={setF} opciones={fil.opciones} activos={fil.activos} />
         <div className="yc-grid-kpi">
           <KpiTile label="Seriales" value={n(total)} />
           <KpiTile label="En los dos" value={pct(c.conFalla.length, total)} unit="%" />

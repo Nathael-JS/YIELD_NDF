@@ -88,7 +88,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
    - ~~Permisos por área~~ → áreas y departamento por cuenta (0.74.0).
    - Respaldos: restauración a un punto en el tiempo de Neon activada y probada.
    - Retención: cuánto tiempo guardar `yield_cargas` y quién puede verlas.
-3. ~~**DATA ANALYSIS y QM:** validación y match por serial + estación; Pareto 2do nivel por código de error~~ → página Análisis QM · DfAn, casillas en Carga y tipos del ML (0.75.0).
+3. ~~**DATA ANALYSIS y QM:** validación y match por serial + estación; Pareto 2do nivel por código de error~~ → página Análisis QM · DfAn, casillas en Carga y tipos del ML (0.75.0). Comparativas TCQS vs QM y Defect vs FirstFail, y filtros de WIP en Yield (0.76.0).
 4. **PDF:** anexo con validación y fórmulas, si se pide.
 5. **Etiquetas de git:** `scripts/etiquetas.sh` las crea; falta subirlas desde un equipo con permiso (`git push origin --tags`).
 

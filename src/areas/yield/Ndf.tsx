@@ -2,8 +2,11 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Button, Segmented, Select, SplitBar, type SplitPart } from '../../components/ui.tsx';
 import { ParetoChart } from '../../components/charts.tsx';
-import { byLabel, classify, ndfStations, readFails, top80, type Estado, type Marked } from '../../lib/fails.ts';
+import { byLabel, classify, ndfStations, readFails, top80, type Estado, type Fail, type Marked } from '../../lib/fails.ts';
 import { modelKey, pctText, type Rec } from '../../lib/tcqs.ts';
+import { cumple, FILTROY0, filtrarY, type FiltroY } from '../../lib/analisis.ts';
+import { DefectPareto } from './Defect.tsx';
+import { FiltrosY } from '../wip/wipParts.tsx';
 import { useApp, useData } from '../../store.ts';
 import { NeedTcqs, PageHead, Ventana } from '../../pages/Layout.tsx';
 
@@ -26,9 +29,9 @@ export const codesOf = (ms: Marked[]) => byLabel(ms, (m) => m.code);
  * `abrir('FPY')` abre todas; `abrir('NDF')`, solo las NDF; otro panel, nada. Sin FirstFail cargado, los paneles quedan como números. */
 const MAX_FILAS = 2000; // una ventana con más filas se vuelve lenta
 
-export function useUnidades(model: string) {
+export function useUnidades(filtro: string | FiltroY) {
   const { records, models } = useData();
-  const { marked } = useFails(records, models, model);
+  const { marked } = useFails(records, models, filtro);
   const [ver, setVer] = useState<{ titulo: string; us: Marked[] }>();
   const abrir = (label: string, keep: (u: Marked) => boolean = () => true) => {
     const fallas = marked ? marked.marked.filter(keep) : [];
@@ -45,10 +48,14 @@ export function useUnidades(model: string) {
   return { abrir, ventana, aviso };
 }
 
-export function useFails(records: Rec[], models: Set<string> | null, model = ALL) {
+/** `filtro`: un modelo ('' = todos) o el filtro de Yield (modelo, orden, estación). */
+export function useFails(records: Rec[], models: Set<string> | null, filtro: string | FiltroY = ALL) {
   const file = useApp((s) => s.files.FALLAS);
   const read = useMemo(() => file && readFails(file), [file]);
-  const marked = useMemo(() => read && !read.missing.length && classify(read.fails.filter((f) => (!models || models.has(modelKey(f.model))) && (!model || f.model === model)), records), [read, records, models, model]);
+  const marked = useMemo(() => {
+    const pasa = typeof filtro === 'string' ? (f: Fail) => !filtro || f.model === filtro : cumple(filtro);
+    return read && !read.missing.length && classify(read.fails.filter((f) => (!models || models.has(modelKey(f.model))) && pasa(f)), records);
+  }, [read, records, models, filtro]);
   return { read, marked };
 }
 
@@ -94,20 +101,22 @@ export function UnitTable({ units, code }: { units: Marked[]; code?: boolean }) 
 /** NDF (no defect found): cuántas del TCQS y por qué, con los códigos del reporte de primeras fallas. Filtra por modelo, estación y tester. */
 export default function Ndf() {
   const { records, models } = useData();
-  const [model, setModel] = useState(ALL), [station, setStation] = useState(ALL), [tester, setTester] = useState(ALL), [code, setCode] = useState<string>(), [lvl2, setLvl2] = useState<'tester' | 'codigo'>('tester');
-  const recs = useMemo(() => (model ? records.filter((r) => r.model === model) : records), [records, model]);
+  const [f, setF] = useState(FILTROY0), [tester, setTester] = useState(ALL), [code, setCode] = useState<string>(), [lvl2, setLvl2] = useState<'tester' | 'codigo'>('tester');
+  // modelo y orden filtran las filas; la estación (varias) filtra lo de abajo y se elige también desde la tabla
+  const fil = useMemo(() => filtrarY(records, { ...f, group: [] }), [records, f]), recs = fil.lista;
+  const station = f.group.length === 1 ? f.group[0] : ALL, enSt = (g: string) => !f.group.length || f.group.includes(g);
   const stations = useMemo(() => ndfStations(recs), [recs]);
-  const { read, marked } = useFails(recs, models, model);
+  const { read, marked } = useFails(recs, models, f);
   if (!records.length) return <><PageHead title="NDF" /><NeedTcqs /></>;
 
   // cada filtro reinicia los de abajo: otro modelo puede no tener esa estación, ni esa estación ese tester
-  const pickModel = (m: string) => { setModel(m); setStation(ALL); setTester(ALL); setCode(undefined); };
-  const pickStation = (s: string) => { setStation(s); setTester(ALL); setCode(undefined); };
-  const shown = station ? stations.filter((s) => s.name === station) : stations;
+  const pickF = (x: FiltroY) => { setF(x); setTester(ALL); setCode(undefined); };
+  const pickStation = (s: string) => pickF({ ...f, group: s ? [s] : [] });
+  const shown = stations.filter((s) => enSt(s.name));
   const sum = (k: 'ff' | 'ndf' | 'real' | 'pend') => shown.reduce((a, s) => a + s[k], 0);
   // entradas de todas las estaciones (también las que no fallaron): si no, el SPY total sale inflado
-  const input = recs.reduce((a, r) => (!station || r.group === station ? a + r.input : a), 0);
-  const inStation = (marked ? marked.marked : []).filter((m) => !station || m.group === station);
+  const input = recs.reduce((a, r) => (enSt(r.group) ? a + r.input : a), 0);
+  const inStation = (marked ? marked.marked : []).filter((m) => enSt(m.group));
   const view = inStation.filter((m) => !tester || m.tester === tester);
   const codes = codesOf(view), top = new Set(top80(codes).map((c) => c.name));
   const testers = byLabel(view.filter((m) => top.has(m.code)), (m) => m.tester);
@@ -116,7 +125,7 @@ export default function Ndf() {
   const testerCodes = byLabel(view.filter((m) => topTesters.has(m.tester)), (m) => m.code);
   const picked = code && codes.find((c) => c.name === code);
   const units = picked ? view.filter((m) => m.code === code) : [];
-  const where = [model, station, tester].filter(Boolean).join(' · ') || 'todas las estaciones';
+  const where = [f.model.join(', '), f.mo.join(', '), f.group.join(', '), tester].filter(Boolean).join(' · ') || 'todas las estaciones';
 
   const ndf = sum('ndf'), ff = sum('ff'), real = sum('real'), pend = sum('pend');
   const lvl2Data = lvl2 === 'tester' ? testers.map((t) => ({ label: t.name, value: t.total }))
@@ -182,6 +191,7 @@ export default function Ndf() {
             <h2 id="estaciones" className="app-h3">NDF por estación <span className="app-muted">· {stations.length} con fallas · «Ver códigos» filtra la página</span></h2>
             <StationTable stations={stations} focus={station} onPick={pickStation} />
           </section>
+          <DefectPareto />
         </div>
         <aside className="yc-card app-ndf-side" aria-label="Opciones y resumen">
           <div className="app-ndf-hero">
@@ -191,11 +201,10 @@ export default function Ndf() {
           </div>
           <SplitBar parts={splitParts(ndf, real, pend)} format={n} />
           <div className="app-ndf-filters">
-            <Select label="Modelo" value={model} onChange={pickModel} options={[{ value: ALL, label: 'Todos los modelos' }, ...[...new Set(records.map((r) => r.model))].sort()]} />
-            <Select label="Estación" value={station} onChange={pickStation} options={[{ value: ALL, label: 'Todas las estaciones' }, ...stations.map((s) => s.name).sort()]} />
+            <FiltrosY f={f} set={pickF} opciones={{ ...fil.opciones, group: stations.map((s) => s.name).sort() }} />
             <Select label="Tester" value={tester} onChange={(t) => { setTester(t); setCode(undefined); }} disabled={!marked}
               options={[{ value: ALL, label: 'Todos los testers' }, ...[...new Set(inStation.map((m) => m.tester))].sort()]} />
-            {(model || station || tester) && <Button variant="quiet" onClick={() => pickModel(ALL)}>Quitar filtros</Button>}
+            {(fil.activos || f.group.length || tester) ? <Button variant="quiet" onClick={() => pickF(FILTROY0)}>Quitar filtros</Button> : null}
           </div>
           <Segmented label="2do nivel" value={lvl2} onChange={setLvl2}
             options={[{ value: 'tester', label: 'Testers del 80 %' }, { value: 'codigo', label: 'Códigos del 80 %' }]} />

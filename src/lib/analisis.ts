@@ -94,3 +94,5 @@ export function filtrarY<T extends { model: string; mo: string; group: string }>
   }
   return { lista, opciones, activos: CAMPOSY.filter((c) => f[c].length).length };
 }
+/** ¿La fila pasa el filtro? (todos los campos con algo elegido) */
+export const cumple = (f: FiltroY) => (x: { model: string; mo: string; group: string }) => CAMPOSY.every((c) => !f[c].length || f[c].includes(x[c]));
