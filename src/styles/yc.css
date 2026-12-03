@@ -241,6 +241,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .yc-hover:hover :is(.yc-cross, .yc-focus) { opacity: 1; }
 .yc-pareto-zone { fill: var(--brand); opacity: .07; }
 .yc-pareto-bar.is-tail { fill: color-mix(in srgb, var(--data-fail) 40%, transparent); }
+.yc-pareto-bar.is-tail.is-picked { fill: var(--brand); }
 .yc-tip { position: fixed; z-index: 100; display: grid; gap: 2px; min-width: 150px; max-width: 240px; padding: 10px 12px; transform: translateY(calc(-100% - 12px)); pointer-events: none;
   background: color-mix(in srgb, var(--surface-000) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-panel); font-size: 12.5px; line-height: 18px; color: var(--ink); }
 .yc-tip.is-below { transform: translateY(16px); }

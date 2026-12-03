@@ -39,6 +39,14 @@ function useTip() {
     onPointerMove: (e: PointerEvent) => setT({ x: e.clientX, y: e.clientY, head, rows, k }),
     onPointerLeave: () => setT(null),
   });
+  // con la rueda la página se mueve bajo el cursor quieto y no llega pointerleave
+  const visible = t !== null;
+  useEffect(() => {
+    if (!visible) return;
+    const off = () => setT(null);
+    addEventListener('scroll', off, { passive: true, capture: true });
+    return () => removeEventListener('scroll', off, { capture: true });
+  }, [visible]);
   const el = t && createPortal(
     <div className={`yc-tip${t.y < 160 ? ' is-below' : ''}`} role="tooltip" style={{ left: Math.max(8, Math.min(t.x + 14, innerWidth - 248)), top: t.y }}>
       <strong>{t.head}</strong>

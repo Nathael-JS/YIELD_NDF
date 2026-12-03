@@ -81,7 +81,7 @@ export default function Inicio() {
 
       {/* 0.85: FPY contra meta por estación, de peor a mejor; zona «revisar» hasta 5 puntos bajo la meta */}
       {st.length > 0 && <BulletList title="FPY contra meta, por estación" subtitle={`meta ${META_FPY} % · de peor a mejor`} meta={META_FPY} revisar={META_FPY - 5}
-        lo={Math.max(0, Math.min(80, Math.floor(Math.min(...st.map((s) => s.fpy)) / 10) * 10))} data={[...st].sort((a, b) => a.fpy - b.fpy).slice(0, 10).map((s) => ({ label: s.name, value: +s.fpy.toFixed(1) }))} />}
+        lo={Math.max(0, Math.min(80, Math.floor(Math.min(META_FPY - 5, ...st.map((s) => s.fpy)) / 10) * 10))} data={[...st].sort((a, b) => a.fpy - b.fpy).slice(0, 10).map((s) => ({ label: s.name, value: +s.fpy.toFixed(1) }))} />}
 
       {watch.length > 0 && (
         <section aria-labelledby="watch">
