@@ -8,6 +8,14 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.77.0] — 2026-12-03
+
+### Agregado
+- Se lee el **.xls que exporta el MES**, que en realidad es una tabla HTML. Funciona en el ML y en las casillas de Carga. Un .xls de Excel 97-2003 avisa que hay que guardarlo como .xlsx.
+
+### Corregido
+- **ML:** un reporte con órdenes (MO) que trae números de modelo ya no sale como «Modelos de Juliet (BOM)». El resumen de WIP del MES salía como BOM al 90 %, y el QM y el DfAn también tenían BOM al 90 %.
+
 ## [0.76.0] — 2026-12-03
 
 ### Agregado

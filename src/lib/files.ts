@@ -24,11 +24,22 @@ const ext = (file: File) => file.name.split('.').pop()?.toLowerCase();
 // los avisos de papaparse (p. ej. delimitador en archivo de una columna) no impiden leer; vacío se reporta en parseFile
 const leerCsv = async (file: File) => Papa.parse<string[]>((await file.text()).replaceAll('\\"', '""'), { skipEmptyLines: true }).data as Cell[][];
 
-/** Todas las hojas de un .xlsx, tal cual (el renglón de encabezado lo busca quien las usa: ML). Un .csv es una sola hoja. */
+// el «.xls» que exporta el MES es una tabla HTML; el .xls binario (Excel 97-2003) no se lee
+const ent = (c: string) => c.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/&amp;/g, '&').trim();
+/** Filas de una tabla HTML, como texto (igual que el CSV). shortcut: sin rowspan/colspan, basta para las exportaciones del MES. */
+export const leerHtml = (t: string): Cell[][] => [...t.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map(([, tr]) => [...tr.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(([, c]) => ent(c)));
+async function leerXls(file: File) {
+  const t = await file.text();
+  if (!/<table/i.test(t)) throw new Error('Este .xls es de Excel 97-2003: ábrelo en Excel y guárdalo como .xlsx');
+  return leerHtml(t);
+}
+
+/** Todas las hojas de un .xlsx, tal cual (el renglón de encabezado lo busca quien las usa: ML). Un .csv o el .xls del MES es una sola hoja. */
 export async function leerHojas(file: File): Promise<{ nombre: string; filas: Cell[][] }[]> {
   const e = ext(file);
   if (e === 'csv' || e === 'txt') return [{ nombre: 'CSV', filas: await leerCsv(file) }];
-  if (e !== 'xlsx') throw new Error('Formato no soportado: usa .xlsx o .csv');
+  if (e === 'xls') return [{ nombre: 'XLS', filas: await leerXls(file) }];
+  if (e !== 'xlsx') throw new Error('Formato no soportado: usa .xlsx, .csv o el .xls del MES');
   return enWorker(file, true).catch(async () => (await readXlsxFile(file)).map((h) => ({ nombre: h.sheet, filas: h.data as Cell[][] })));
 }
 
@@ -42,8 +53,10 @@ export async function parseFile(file: File, donde?: { hoja: string; fila: number
     table = await enWorker(file).catch(async () => ((await readXlsxFile(file))[0]?.data ?? []) as Cell[][]); // sin worker: en la página, como antes
   } else if (e === 'csv' || e === 'txt') {
     table = await leerCsv(file);
+  } else if (e === 'xls') {
+    table = await leerXls(file);
   } else {
-    throw new Error('Formato no soportado: usa .xlsx o .csv');
+    throw new Error('Formato no soportado: usa .xlsx, .csv o el .xls del MES');
   }
   if (!table.length) throw new Error('El archivo no tiene filas');
   const [head, ...rows] = table;
