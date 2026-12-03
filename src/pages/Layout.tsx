@@ -1,9 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { areaOf, I, type Item } from '../areas.ts';
+import { areaOf, areasDe, I, type Area, type Item } from '../areas.ts';
 import { saveSummary } from '../lib/db.ts';
-import { congruence, daily, modelKey } from '../lib/tcqs.ts';
-import { Button } from '../components/ui.tsx';
+import { congruence, daily, modelKey, type Rec } from '../lib/tcqs.ts';
 import { useApp, useData } from '../store.ts';
 import { useT } from '../lib/i18n.ts';
 import Seguridad from './Seguridad.tsx';
@@ -13,20 +12,91 @@ const Campana = lazy(() => import('./Campana.tsx'));
 const ADMIN: Item[] = [{ label: 'Cuentas', to: '/cuentas', icon: I.cuentas }, { label: 'Base de datos', to: '/base', icon: I.base }];
 export const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden><path d={d} /></svg>;
 
-/** Riel lateral: íconos siempre a la vista; al pasar el mouse o con el foco se desliza y muestra los nombres encima del contenido. */
-function Rail({ side, label, items, done }: { side: 'left' | 'right'; label: string; items: Item[]; done?: boolean[] }) {
-  const t = useT();
-  return (
-    <nav className={`app-rail is-${side}`} aria-label={label}>
+const leer = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento: solo esta vez */ } };
+
+/** Menú desplegable con <details>: se cierra al hacer clic fuera, con Escape y al cambiar de página. */
+function useMenu() {
+  const ref = useRef<HTMLDetailsElement>(null), path = useLocation().pathname;
+  useEffect(() => { if (ref.current) ref.current.open = false; }, [path]);
+  useEffect(() => {
+    const f = (e: PointerEvent) => { if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false; };
+    document.addEventListener('pointerdown', f);
+    return () => document.removeEventListener('pointerdown', f);
+  }, []);
+  const onKeyDown = (e: React.KeyboardEvent) => { if (e.key === 'Escape' && ref.current?.open) { ref.current.open = false; ref.current.querySelector('summary')?.focus(); } };
+  return { ref, onKeyDown };
+}
+
+/** Menú lateral del área: el flujo (✓ = paso hecho) y las consultas, con nombres. Se contrae a íconos (se recuerda);
+ * en pantallas angostas es un cajón que abre ☰. Abajo, qué archivos del área están cargados. */
+function Side({ area, done, abierto, cerrar }: { area: Area; done: boolean[]; abierto: boolean; cerrar: () => void }) {
+  const t = useT(), files = useApp((s) => s.files);
+  const [corto, setCorto] = useState(() => leer('yc-side') === 'corto');
+  const cargados = area.files.filter((f) => files[f]);
+  const grupo = (titulo: string, items: Item[], hecho?: boolean[]) => (
+    <div className="app-side-g" role="group" aria-label={t(titulo)}>
+      <span className="app-side-k" aria-hidden>{t(titulo)}</span>
       {items.map((it, i) => (
-        <NavLink key={it.to} to={it.to} end className="app-rail-link">
-          <span className="app-rail-ico"><Icon d={it.icon} />{done?.[i] && <i className="app-rail-done" aria-hidden>✓</i>}</span>
-          <span className="app-rail-txt">{done ? `${i + 1}. ` : ''}{t(it.label)}{done?.[i] && <span className="yc-sr-only"> (hecho)</span>}</span>
+        <NavLink key={it.to} to={it.to} end className="app-side-link" title={corto ? t(it.label) : undefined}>
+          <span className="app-rail-ico"><Icon d={it.icon} />{hecho?.[i] && <i className="app-rail-done" aria-hidden>✓</i>}</span>
+          <span className="app-side-txt">{t(it.label)}{hecho?.[i] && <span className="yc-sr-only"> (hecho)</span>}</span>
         </NavLink>
       ))}
-    </nav>
+    </div>
+  );
+  return (
+    <>
+      <nav id="app-side" className={`app-side${corto ? ' is-corto' : ''}${abierto ? ' is-open' : ''}`} aria-label={`${t('Menú de')} ${area.name}`}>
+        {grupo('Flujo', area.flow, done)}
+        {grupo('Consulta', area.views)}
+        {area.files.length > 0 && (
+          <p className="app-side-estado" title={corto ? cargados.map((f) => `${f} · ${files[f]!.loadedAt}`).join('\n') || t('Sin archivos cargados') : undefined}>
+            <i className={cargados.length ? 'is-ok' : ''} aria-hidden />
+            <span className="app-side-txt">{cargados.length ? cargados.map((f) => <span key={f}><b>{f}</b> · {files[f]!.loadedAt}</span>) : t('Sin archivos cargados')}</span>
+          </p>
+        )}
+        <button type="button" className="app-side-toggle" aria-pressed={corto} onClick={() => { setCorto(!corto); guardar('yc-side', corto ? 'largo' : 'corto'); }}
+          aria-label={corto ? t('Mostrar nombres del menú') : t('Contraer el menú')}>
+          <Icon d={corto ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} /><span className="app-side-txt">{t('Contraer')}</span>
+        </button>
+      </nav>
+      {abierto && <div className="app-side-velo" onClick={cerrar} aria-hidden />}
+    </>
   );
 }
+
+type Opcion = { grupo: string; label: string; hint?: string; run: () => void };
+/** Paleta de comandos (Ctrl K): páginas, órdenes del TCQS cargado y acciones; flechas para moverse, Enter abre, Esc cierra. */
+function Paleta({ opciones, onClose }: { opciones: (q: string) => Opcion[]; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null), [q, setQ] = useState(''), [sel, setSel] = useState(0);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  const xs = opciones(q.trim().toLowerCase()), k = Math.min(sel, xs.length - 1);
+  const correr = (o?: Opcion) => { if (!o) return; ref.current?.close(); o.run(); };
+  return (
+    <dialog ref={ref} className="yc-card app-paleta" aria-label="Buscar" onClose={onClose} onClick={(e) => e.target === ref.current && ref.current?.close()}>
+      <input className="app-paleta-q" autoFocus value={q} placeholder="Buscar página, orden o acción…" role="combobox" aria-expanded aria-controls="paleta-l" aria-activedescendant={xs.length ? `paleta-${k}` : undefined}
+        onChange={(e) => { setQ(e.target.value); setSel(0); }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setSel((k + (e.key === 'ArrowDown' ? 1 : -1) + xs.length) % Math.max(xs.length, 1)); }
+          if (e.key === 'Enter') { e.preventDefault(); correr(xs[k]); }
+        }} />
+      <ul id="paleta-l" role="listbox" className="app-paleta-l" aria-label="Resultados">
+        {xs.map((o, i) => (
+          <li key={`${o.grupo}-${o.label}`} id={`paleta-${i}`} role="option" aria-selected={i === k} className={i === k ? 'is-on' : undefined} onPointerMove={() => setSel(i)} onClick={() => correr(o)}>
+            {(i === 0 || xs[i - 1].grupo !== o.grupo) && <span className="app-paleta-g">{o.grupo}</span>}
+            <span className="app-paleta-t">{o.label}</span>{o.hint && <span className="app-paleta-h">{o.hint}</span>}
+          </li>
+        ))}
+        {!xs.length && <li className="app-paleta-vacio">Sin resultados.</li>}
+      </ul>
+      <p className="app-paleta-pie"><kbd>↑</kbd><kbd>↓</kbd> moverse · <kbd>↵</kbd> abrir · <kbd>Esc</kbd> cerrar</p>
+    </dialog>
+  );
+}
+
+/** Órdenes distintas del TCQS cargado (MO_NUMBER puede traer varias separadas por coma). */
+const ordenesDe = (rs: Rec[]) => [...new Set(rs.flatMap((r) => r.mo.split(',')).filter(Boolean))].sort();
 
 export default function Layout() {
   const ml = useApp((s) => !!s.cuenta.ml), user = useApp((s) => s.user), logout = useApp((s) => s.logout), admin = useApp((s) => s.admin), t = useT(), idioma = useApp((s) => s.idioma), setIdioma = useApp((s) => s.setIdioma);
@@ -40,30 +110,81 @@ export default function Layout() {
   useAutoSave(records);
   useEffect(() => { document.documentElement.lang = idioma; }, [idioma]);
   const permitidas = useApp((s) => s.cuenta.areas);
+  const [cajon, setCajon] = useState(false), [paleta, setPaleta] = useState(false);
+  const path = useLocation().pathname;
+  useEffect(() => setCajon(false), [path]);
+  const disponibles = areasDe(permitidas);
+  // Ctrl K abre la paleta; 1, 2 y 3 cambian de área (fuera de campos de texto)
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaleta(true); return; }
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest?.('input, textarea, select, [contenteditable], dialog')) return;
+      const a = disponibles[Number(e.key) - 1];
+      if (a) go(`/${a.id}`);
+    };
+    document.addEventListener('keydown', f);
+    return () => document.removeEventListener('keydown', f);
+  }, [disponibles, go]);
+  const menuArea = useMenu(), menuUser = useMenu();
   if (!user) return <Navigate to="/login" replace />;
+  const opciones = (q: string): Opcion[] => {
+    const paginas: Opcion[] = [
+      ...disponibles.flatMap((a) => [...a.flow, ...a.views].map((it) => ({ grupo: t('Páginas'), label: `${a.name} › ${t(it.label)}`, run: () => go(it.to) }))),
+      ...[{ label: 'Comentarios', to: '/comentarios' }, { label: 'Pantallas', to: '/pantallas' }, { label: 'Seguridad de tu cuenta', to: '/seguridad' }, ...(admin || ml ? [{ label: 'ML (experimental)', to: '/ml' }] : []), ...(admin ? ADMIN : [])]
+        .map((it) => ({ grupo: t('Páginas'), label: t(it.label), run: () => go(it.to) })),
+    ];
+    // órdenes solo al escribir: con miles, la lista sin filtro no sirve
+    const ordenes: Opcion[] = q.length < 2 ? [] : ordenesDe(records).filter((o) => o.toLowerCase().includes(q)).slice(0, 8)
+      .map((o) => ({ grupo: t('Órdenes'), label: o, hint: t('Yield por estación'), run: () => go('/yield/estaciones', { state: { mo: o } }) }));
+    const acciones: Opcion[] = [
+      { grupo: t('Acciones'), label: idioma === 'en' ? 'Cambiar a español' : 'Switch to English', run: () => setIdioma(idioma === 'en' ? 'es' : 'en') },
+      { grupo: t('Acciones'), label: t('Salir'), run: () => logout() },
+    ];
+    return [...paginas.filter((o) => o.label.toLowerCase().includes(q)).slice(0, 10), ...ordenes, ...acciones.filter((o) => o.label.toLowerCase().includes(q))];
+  };
+  const iniciales = user.split(/[\s.@]+/).filter((w) => w.length > 2).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   if (area && permitidas && !permitidas.includes(area.id)) return <Navigate to="/" replace />; // área sin permiso: al inicio
   return (
     <>
       <header className="app-top">
+        {area && <button type="button" className="app-hamb" aria-expanded={cajon} aria-controls="app-side" aria-label={t('Menú')} onClick={() => setCajon(!cajon)}><Icon d="M4 7h16M4 12h16M4 17h16" /></button>}
         <Link to="/" className="yc-nav-mark">Yield Control</Link>
-        <Link to="/" className={`app-area-btn${area ? '' : ' is-home'}`} title={t('Cambiar de área')}><Icon d={I.areas} /><span>{area ? area.name : t('Áreas')}</span></Link>
-        {admin && <nav className="app-top-links" aria-label="Administración">
-          {ADMIN.map((it) => <NavLink key={it.to} to={it.to} className="app-top-link"><Icon d={it.icon} />{t(it.label)}</NavLink>)}
-        </nav>}
-        <NavLink to="/comentarios" className="app-top-link app-top-com" title={t('Comentarios')}><Icon d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5" /><span>{t('Comentarios')}</span></NavLink>
-        {(admin || ml) && <NavLink to="/ml" className="app-top-link app-top-com2" title={t('ML (experimental)')}><Icon d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M9 9h6v6H9z" /><span>{t('ML (experimental)')}</span></NavLink>}
-        <NavLink to="/pantallas" className="app-top-link app-top-com2" title={t('Pantallas')}><Icon d="M3 5h18v11H3zM8 20h8M12 16v4" /><span>{t('Pantallas')}</span></NavLink>
-        <button type="button" className="app-lang" translate="no" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')} aria-label={idioma === 'en' ? 'Cambiar a español' : 'Switch to English'} title={idioma === 'en' ? 'Español' : 'English'}>{idioma === 'en' ? 'ES' : 'EN'}</button>
-        <Suspense fallback={null}><Campana /></Suspense>
-        <button type="button" className="app-user" title={t('Seguridad de tu cuenta')} onClick={() => go('/seguridad')}>
-          <span className="app-avatar" aria-hidden>{user.split(/[\s.@]+/).filter((w) => w.length > 2).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>
-          <span className="app-user-name">{user}</span>
+        <details ref={menuArea.ref} onKeyDown={menuArea.onKeyDown} className="app-menu app-areas">
+          <summary className={`app-area-btn${area ? '' : ' is-home'}`}><Icon d={area?.icon ?? I.areas} /><span>{area ? area.name : t('Áreas')}</span><Icon d="M7 10l5 5 5-5" /></summary>
+          <div className="app-menu-pop" role="menu">
+            {disponibles.map((a, i) => (
+              <Link key={a.id} role="menuitem" to={`/${a.id}`} className="app-menu-area" aria-current={a.id === area?.id ? 'true' : undefined}>
+                <Icon d={a.icon} /><span><b>{a.name}</b><small>{t(a.hint)}</small></span><kbd aria-label={`${t('atajo')} ${i + 1}`}>{i + 1}</kbd>
+              </Link>
+            ))}
+            <Link role="menuitem" to="/" className="app-menu-item"><Icon d={I.areas} />{t('Todas las áreas')}</Link>
+          </div>
+        </details>
+        <button type="button" className="app-buscar" onClick={() => setPaleta(true)} aria-keyshortcuts="Control+K">
+          <Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5" /><span>{t('Buscar orden o página')}</span><kbd>Ctrl K</kbd>
         </button>
-        <Button variant="quiet" onClick={() => logout()}>{t('Salir')}</Button>
+        <Suspense fallback={null}><Campana /></Suspense>
+        <details ref={menuUser.ref} onKeyDown={menuUser.onKeyDown} className="app-menu app-cuenta">
+          <summary className="app-user" aria-label={`${t('Cuenta')}: ${user}`}><span className="app-avatar" aria-hidden>{iniciales}</span><span className="app-user-name">{user}</span><Icon d="M7 10l5 5 5-5" /></summary>
+          <div className="app-menu-pop is-right" role="menu">
+            <NavLink role="menuitem" to="/seguridad" className="app-menu-item"><Icon d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />{t('Seguridad de tu cuenta')}</NavLink>
+            <NavLink role="menuitem" to="/comentarios" className="app-menu-item"><Icon d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5" />{t('Comentarios')}</NavLink>
+            <NavLink role="menuitem" to="/pantallas" className="app-menu-item"><Icon d="M3 5h18v11H3zM8 20h8M12 16v4" />{t('Pantallas')}</NavLink>
+            {(admin || ml) && <NavLink role="menuitem" to="/ml" className="app-menu-item"><Icon d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M9 9h6v6H9z" />{t('ML (experimental)')}</NavLink>}
+            {admin && <>
+              <span className="app-menu-k">{t('Administración')}</span>
+              {ADMIN.map((it) => <NavLink key={it.to} role="menuitem" to={it.to} className="app-menu-item"><Icon d={it.icon} />{t(it.label)}</NavLink>)}
+            </>}
+            <hr />
+            <button type="button" role="menuitem" className="app-menu-item" translate="no" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')}>
+              <Icon d="M4 5h9M8.5 3v2c0 4-2.5 7-5 8M6 9c1 2.5 3 4 6 5M13 21l4-10 4 10M14.5 17.5h5" />{idioma === 'en' ? 'Español' : 'English'}
+            </button>
+            <button type="button" role="menuitem" className="app-menu-item" onClick={() => logout()}><Icon d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />{t('Salir')}</button>
+          </div>
+        </details>
       </header>
-      {/* izquierda: el flujo del área (✓ = paso hecho); derecha: sus consultas */}
-      {area && <Rail key={area.id} side="left" label={`Flujo de ${area.name}`} items={area.flow} done={[cargado, area.id === 'yield' ? records.length > 0 : cargado, false]} />}
-      {area && <Rail key={`${area.id}r`} side="right" label={`Consulta de ${area.name}`} items={area.views} />}
+      {area && <Side key={area.id} area={area} done={[cargado, area.id === 'yield' ? records.length > 0 : cargado, false]} abierto={cajon} cerrar={() => setCajon(false)} />}
+      {paleta && <Paleta opciones={opciones} onClose={() => setPaleta(false)} />}
       <div className={`app-body${area ? '' : ' is-home'}`}><main className="app-main">{blocked ? <Seguridad /> : <Suspense fallback={<p className="app-muted">Cargando…</p>}><Outlet key={metas} /></Suspense>}</main></div>
     </>
   );

@@ -22,7 +22,9 @@ export const GRAINS = [
 export default function Yield() {
   const { records, from, to } = useData();
   const period = useApp((s) => s.period), setPeriod = useApp((s) => s.setPeriod);
+  const desde = (useLocation().state as { mo?: string } | null)?.mo; // orden elegida en el buscador (Ctrl K)
   const [f, setF] = useState(FILTROY0);
+  useEffect(() => { if (desde) setF({ ...FILTROY0, mo: [desde] }); }, [desde]);
   const [pick, setPick] = useState<string>(); // clave del periodo; sin elegir = el último con datos
   const db = useApp((s) => s.db);
   // las unidades de Yield son las primeras fallas (FirstFail) del periodo elegido
