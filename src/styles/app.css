@@ -20,7 +20,6 @@
 /* Marca del menú como botón a Inicio */
 
 /* Login a pantalla completa; usuario en el menú */
-.app-login .yc-login { min-height: 100vh; }
 .app-user { border: 0; background: none; cursor: pointer; font: inherit; display: inline-flex; align-items: center; gap: var(--space-2); height: 36px; padding: 0 var(--space-2) 0 4px; border-radius: var(--radius-pill); font-size: 12px; color: var(--ink-muted); white-space: nowrap; }
 .app-avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-pill); background: var(--brand-tint); color: var(--brand); font: 600 11px/1 var(--font-mono); }
 @media (max-width: 640px) { .app-user-name { display: none; } }
@@ -34,22 +33,6 @@
 .app-checks p { margin: 2px 0 0; }
 .app-checks .yc-badge { justify-self: start; }
 
-/* Ilustración del login (LoginPanel backdrop): crece, se dibuja y se queda quieta */
-.app-art-chart { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34%; opacity: .5; }
-.app-art-bar { transform-box: fill-box; transform-origin: bottom; transition: transform 1.2s cubic-bezier(.4, 0, .2, 1); }
-.app-art-meta { stroke: var(--ink-muted); stroke-dasharray: 6 6; vector-effect: non-scaling-stroke; }
-.app-art-line { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; animation: app-draw 1.6s .8s ease-out forwards; transition: d 1.2s cubic-bezier(.4, 0, .2, 1); }
-/* escena 3D del login: misma franja inferior que la gráfica que reemplaza */
-.app-art-3d { position: absolute; left: 0; right: 0; bottom: 0; height: 42%; }
-.app-art-3d canvas { display: block; width: 100%; height: 100%; animation: app-in .8s both; }
-.app-art-cards { position: absolute; top: 50%; left: max(24px, calc(25% - 250px)); width: 250px; display: grid; gap: var(--space-3); transform: translateY(-60%); }
-.app-art-cards > * { min-width: 0; animation: app-in .5s cubic-bezier(.2, .7, .2, 1) both; }
-.app-art-cards > :nth-child(2) { animation-delay: .5s; }
-.app-art-cards > :nth-child(3) { animation-delay: 1s; }
-@keyframes app-draw { to { stroke-dashoffset: 0; } }
-@keyframes app-in { from { opacity: 0; transform: translateY(16px); } }
-@media (max-width: 1100px) { .app-art-cards { display: none; } }
-@media (prefers-reduced-motion: reduce) { .app-art * { animation: none !important; transition: none !important; } .app-art-line { stroke-dashoffset: 0; } }
 
 /* Inicio como landing */
 .app-hero { display: grid; gap: var(--space-3); padding: var(--space-4) 0 var(--space-2); }
@@ -705,7 +688,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 /* selector de idioma (ES/EN) del inicio de sesión */
 .app-lang { min-width: 36px; height: 30px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: none; color: var(--ink-muted); font: 600 12px var(--font-mono); cursor: pointer; }
 .app-dl-idioma { max-width: 260px; margin-bottom: var(--space-4, 16px); }
-.app-login-lang { position: fixed; top: 12px; right: 12px; z-index: 5; background: var(--surface); }
 .app-lang:hover { color: var(--ink); border-color: var(--ink-muted); } .app-lang:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* Producción por hora · bloques: la columna se llena con bloques que caen y se apilan (tipo tetris); el color, el del estado de la hora */
@@ -819,3 +801,54 @@ strong.app-hh-d { display: inline; font-size: 18px; }
   body { background-image: none !important; }
   body::before, body::after { display: none; }
 }
+
+@keyframes app-draw { to { stroke-dashoffset: 0; } }
+@keyframes app-in { from { opacity: 0; transform: translateY(16px); } }
+/* 0.87: login en bento (dirección C, docs/rediseno/login.html) */
+.app-login { display: grid; place-items: center; min-height: 100vh; padding: var(--space-8) var(--space-4); }
+.app-login-bento { display: grid; grid-template-columns: 420px 220px 220px; gap: 14px; }
+.app-login-card { grid-row: span 3; display: flex; flex-direction: column; gap: 22px; padding: var(--space-8); animation: app-in .5s cubic-bezier(.2, .7, .2, 1) both; }
+.app-login-mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+.app-login-mark i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, var(--brand), var(--data-second)); }
+.app-login-mark svg { width: 16px; height: 16px; fill: none; stroke: var(--on-brand); stroke-width: 2.4; stroke-linecap: round; }
+.app-login-form { display: grid; gap: 14px; }
+.app-login-form h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -.03em; }
+.app-login-form h1 + p { margin: 4px 0 6px; color: var(--ink-muted); }
+.app-login-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(--ink-muted); }
+.app-login-form .yc-input, .app-login-form .yc-btn { min-height: 44px; }
+.app-login-form .yc-btn { justify-content: center; }
+.app-login-pass { position: relative; display: grid; }
+.app-login-pass .yc-input { padding-right: 84px; }
+.app-login-pass button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+.app-login-pass button:hover { background: var(--surface-200); color: var(--ink); }
+.app-login-caps { margin: -4px 0 0; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--warn-bg); color: var(--warn-fg); font-size: 12.5px; }
+.app-login-or { display: flex; align-items: center; gap: 10px; color: var(--ink-faint); font-size: 12px; }
+.app-login-or::before, .app-login-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.app-login-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; color: var(--ink-faint); font-size: 12.5px; }
+.app-login-tile { display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-3); min-height: 150px; padding: 18px; animation: app-in .5s .1s cubic-bezier(.2, .7, .2, 1) both; }
+.app-login-tile.is-wide { grid-column: span 2; }
+.app-login-tile small { color: var(--ink-muted); font-size: 12.5px; line-height: 18px; }
+.app-login-k { font-size: 13px; font-weight: 500; color: var(--ink-muted); }
+.app-login-tile .yc-gauge { width: min(100%, 150px); }
+.app-login-tile .yc-gauge-n { font-size: 30px; }
+.app-login-salud { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+.app-login-salud::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-faint); }
+.app-login-salud.is-ok::before { background: var(--sem-ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sem-ok) 22%, transparent); animation: app-login-pulso 2s ease-in-out infinite; }
+.app-login-salud.is-sin-base::before, .app-login-salud.is-sin-servidor::before { background: var(--sem-warn); }
+@keyframes app-login-pulso { 50% { box-shadow: 0 0 0 7px transparent; } }
+.app-login-areas { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.app-login-areas li { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: center; }
+.app-login-areas i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--brand-tint); }
+.app-login-areas svg { width: 17px; height: 17px; fill: none; stroke: var(--brand); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app-login-areas strong { display: block; font-size: 13px; } .app-login-areas small { display: block; }
+.app-login-flujo { display: flex; align-items: flex-end; gap: 6px; height: 56px; }
+.app-login-flujo i { flex: 1; border-radius: 4px; background: var(--data-pass); transform-origin: bottom; animation: app-login-ola 2.4s ease-in-out infinite alternate; }
+.app-login-flujo i.is-second { background: var(--data-second); } .app-login-flujo i.is-fail { background: var(--data-fail); }
+@keyframes app-login-ola { from { transform: scaleY(.7); } }
+@media (max-width: 960px) {
+  .app-login-bento { width: min(100%, 520px); grid-template-columns: 1fr 1fr; }
+  .app-login-card { grid-column: span 2; grid-row: auto; padding: var(--space-6); }
+  .app-login-tile { min-height: 120px; }
+}
+@media (max-width: 520px) { .app-login-tile:not(.is-keep) { display: none; } .app-login-tile.is-keep { grid-column: span 2; } }
+@media (prefers-reduced-motion: reduce) { .app-login * { animation: none !important; } }
