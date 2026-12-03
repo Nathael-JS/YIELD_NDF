@@ -79,7 +79,7 @@ export default function Ml() {
                 ))}
               </ul>
               {!!ev?.length && <><h3 className="app-h3">Dónde encaja</h3><ul>{ev.map((x) => <li key={x}>{x}</li>)}</ul></>}
-              {t && <p>Va a <b>{t.donde}</b>.</p>}
+              {t && (t.ruta ? <p>Va a <b>{t.donde}</b>.</p> : <p>Se reconoce, pero todavía no se carga en ninguna sección.</p>)}
               {!t && <p className="app-muted">No se parece a ningún tipo que la app sepa cargar: no se carga. Si sí es uno, elígelo abajo para enseñarle.</p>}
               <div className="yc-row">
                 {t && !listo && <Button variant="primary" onClick={() => ensenar(res.tipo as Tipo)}>Sí, es {res.tipo}</Button>}

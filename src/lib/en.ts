@@ -614,7 +614,7 @@ export const MAS: Record<string, string> = {
   'QM (yield por línea)': 'QM (yield by line)',
   'DATA ANALYSIS (fallas analizadas)': 'DATA ANALYSIS (analyzed failures)',
   'WIP por orden (MES)': 'WIP by order (MES)',
-  'ninguna sección todavía (solo se reconoce)': 'no section yet (recognized only)',
+  'Se reconoce, pero todavía no se carga en ninguna sección.': 'Recognized, but not loaded into any section yet.',
   'Periodos': 'Periods',
   'Comparativas · TCQS vs QM': 'Comparisons · TCQS vs QM',
   'Comparativas · Defect vs FirstFail': 'Comparisons · Defect vs FirstFail',

@@ -37,7 +37,7 @@ Cada tipo de archivo de la app ya tiene una **firma** clara (las columnas obliga
 | Modelos de Juliet (BOM) | Base de datos → Modelos | `modelsFrom` |
 | QM (0.75) | Yield → Carga | `QM_REQUIRED` (`LINE_NAME`, `TARGET_QTY`, `INPUT_QTY`…) |
 | DATA ANALYSIS (0.75) | Yield → Carga | `DFAN_REQUIRED` (`SERIAL_NUMBER`, `TEST_CODE`, `LOCATION`…) |
-| WIP por orden (MES) (0.78) | Solo se reconoce | `MO`, `MODEL`, `MO QTY`, `ON_LINE` |
+| WIP por orden (MES) (0.78) | Solo se reconoce | `MO`, `MODEL`, `SAP_MODEL_NAME`, `PLAN_CODE`, `MO QTY`, `ON_LINE` |
 | Tabla de piso | Pallets → Tabla de Pallets | Physical, palet, # carton |
 
 Con una **regla de puntaje** (qué porcentaje de la firma trae el archivo) se reconocen casi todos los archivos de hoy, **sin ML**. El ML entra para lo que las reglas no alcanzan:

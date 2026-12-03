@@ -14,7 +14,7 @@ export const TIPOS = {
   QM: { nombre: 'QM (yield por línea)', firma: QM_REQUIRED, ruta: '/yield/carga', donde: 'Yield → Carga de datos (QM)' },
   DFAN: { nombre: 'DATA ANALYSIS (fallas analizadas)', firma: DFAN_REQUIRED, ruta: '/yield/carga', donde: 'Yield → Carga de datos (DATA ANALYSIS)' },
   // resumen por orden del MES (.xls): una fila por MO con piezas por estación; se reconoce pero aún no se carga en la app
-  WIPMO: { nombre: 'WIP por orden (MES)', firma: ['MO', 'MODEL', 'MO QTY', 'ON_LINE'] as readonly string[], ruta: '', donde: 'ninguna sección todavía (solo se reconoce)' },
+  WIPMO: { nombre: 'WIP por orden (MES)', firma: ['MO', 'MODEL', 'SAP_MODEL_NAME', 'PLAN_CODE', 'MO QTY', 'ON_LINE'] as readonly string[], ruta: '', donde: '' },
   BOM: { nombre: 'Modelos de Juliet (BOM)', firma: [] as readonly string[], ruta: '/base', donde: 'Base de datos → Modelos' },
 } as const;
 export type Tipo = keyof typeof TIPOS;
