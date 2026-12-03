@@ -4,15 +4,15 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Segmented } from '../../components/ui.tsx';
 import { ParetoChart } from '../../components/charts.tsx';
-import { pareto, readDfan } from '../../lib/analisis.ts';
+import { pareto, readDfan, type Dfan } from '../../lib/analisis.ts';
 import { useApp } from '../../store.ts';
 
-const TOP = 20;
+const TOP = 20, NADA: Dfan[] = [];
 
 export function DefectPareto() {
   const DF = useApp((s) => s.files.DFAN), df = useMemo(() => DF && readDfan(DF), [DF]);
   const [code, setCode] = useState<string>(), [nivel2, setNivel2] = useState('location');
-  const rows = df && !df.missing.length ? df.rows : [];
+  const rows = df && !df.missing.length ? df.rows : NADA;
   const codes = useMemo(() => pareto(rows, (x) => x.code), [rows]);
   const lvl2 = useMemo(() => (code ? pareto(rows.filter((x) => x.code === code), (x) => (nivel2 === 'location' ? x.location : x.desc || '(sin descripción)')) : []), [rows, code, nivel2]);
   if (!df) return null;

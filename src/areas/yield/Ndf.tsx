@@ -103,10 +103,10 @@ export default function Ndf() {
   const { records, models } = useData();
   const [f, setF] = useState(FILTROY0), [tester, setTester] = useState(ALL), [code, setCode] = useState<string>(), [lvl2, setLvl2] = useState<'tester' | 'codigo'>('tester');
   // modelo y orden filtran las filas; la estación (varias) filtra lo de abajo y se elige también desde la tabla
-  const fil = useMemo(() => filtrarY(records, { ...f, group: [] }), [records, f]), recs = fil.lista;
+  const fmo = useMemo(() => ({ ...f, group: [] }), [f]), fil = useMemo(() => filtrarY(records, fmo), [records, fmo]), recs = fil.lista;
   const station = f.group.length === 1 ? f.group[0] : ALL, enSt = (g: string) => !f.group.length || f.group.includes(g);
   const stations = useMemo(() => ndfStations(recs), [recs]);
-  const { read, marked } = useFails(recs, models, f);
+  const { read, marked } = useFails(recs, models, fmo); // la estación la filtra inStation: la nota «Archivo vs. TCQS» sigue por modelo y orden
   if (!records.length) return <><PageHead title="NDF" /><NeedTcqs /></>;
 
   // cada filtro reinicia los de abajo: otro modelo puede no tener esa estación, ni esa estación ese tester
