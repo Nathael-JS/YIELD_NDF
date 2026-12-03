@@ -12,11 +12,11 @@ import NuevoPallet from '../areas/pallets/Nuevo.tsx';
 
 const plural = (n: number, w: string) => `${n.toLocaleString('es-MX')} ${w}${n === 1 ? '' : 's'}`;
 const SLOTS: { type: FileType; label: string; accept: string; hint: string; multiple?: boolean }[] = [
-  { type: 'TCQS', label: 'TCQS', accept: '.csv,.xlsx', hint: 'Yield por orden, modelo y estación (.csv o .xlsx)' },
-  { type: 'FALLAS', label: 'PRIMERAS FALLAS', accept: '.csv,.xlsx', hint: 'FirstFail por unidad con su código de error (.csv o .xlsx): para NDF' },
-  { type: 'QM', label: 'QM', accept: '.csv,.xlsx', hint: 'Yield por día, línea, orden y estación (.csv o .xlsx): se valida contra el TCQS' },
-  { type: 'DFAN', label: 'DATA ANALYSIS', accept: '.csv,.xlsx', hint: 'Unidades analizadas con su código y location (.csv o .xlsx): cruce con las primeras fallas y Pareto de 2do nivel' },
-  { type: 'WIP', label: 'WIP', accept: '.xlsx,.csv', hint: 'Reporte WIP del MES por pieza, general o de una o varias órdenes (.xlsx): dónde está cada una y desde hace cuánto', multiple: true },
+  { type: 'TCQS', label: 'TCQS', accept: '.csv,.xlsx,.xls', hint: 'Yield por orden, modelo y estación (.csv o .xlsx)' },
+  { type: 'FALLAS', label: 'PRIMERAS FALLAS', accept: '.csv,.xlsx,.xls', hint: 'FirstFail por unidad con su código de error (.csv o .xlsx): para NDF' },
+  { type: 'QM', label: 'QM', accept: '.csv,.xlsx,.xls', hint: 'Yield por día, línea, orden y estación (.csv o .xlsx): se valida contra el TCQS' },
+  { type: 'DFAN', label: 'DATA ANALYSIS', accept: '.csv,.xlsx,.xls', hint: 'Unidades analizadas con su código y location (.csv o .xlsx): cruce con las primeras fallas y Pareto de 2do nivel' },
+  { type: 'WIP', label: 'WIP', accept: '.xlsx,.csv,.xls', hint: 'Reporte WIP del MES por pieza, general o de una o varias órdenes (.xlsx): dónde está cada una y desde hace cuánto', multiple: true },
 ];
 
 function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {

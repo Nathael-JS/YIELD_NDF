@@ -21,3 +21,11 @@ test('CSV en ML: una sola hoja y la carga respeta el renglón de encabezado que 
   assert.deepEqual(await leerHojas(f), [{ nombre: 'CSV', filas: [['Reporte X'], ['Serial', 'Station'], ['00123', 'FT']] }]);
   assert.deepEqual((await parseFile(f, { hoja: 'CSV', fila: 1 })).rows, [['00123', 'FT']]);
 });
+
+test('.xls del MES (tabla HTML): una hoja, celdas como texto; el .xls binario avisa', async () => {
+  const { leerHojas, parseFile } = await import('./files.ts');
+  const f = new File([`<table border='2'><tr bgcolor='#418BCA'><th data-v-1="">MO</th><th>MO QTY</th></tr><tr><td>00123</td><td>5&nbsp;</td></tr><tr><td>A&amp;B</td><td></td></tr></table>`], 'export.xls');
+  assert.deepEqual(await leerHojas(f), [{ nombre: 'XLS', filas: [['MO', 'MO QTY'], ['00123', '5'], ['A&B', '']] }]);
+  assert.deepEqual((await parseFile(f)).rows, [['00123', '5'], ['A&B', '']]);
+  await assert.rejects(parseFile(new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0])], 'viejo.xls')), /97-2003/);
+});

@@ -41,3 +41,9 @@ test('calidad: cada ejemplo contra los demás; el mal confirmado sale dudoso', (
   assert.equal(r.filas[5].pred, 'WIP'); // confirmado como FALLAS, pero se parece a los WIP
   assert.equal(evaluar([...ej, { tipo: 'BOM', rasgos: ['h:part'] }]).sinComparar.length, 1); // el único BOM no sale dudoso
 });
+
+test('BOM: una lista de modelos sí; un reporte con órdenes (MO) que también trae modelos, no', () => {
+  const mods = ['AB123456', 'CD234567', 'EF345678']; // inventados
+  assert.equal(detectar([{ nombre: 'h', filas: [['Modelo'], ...mods.map((m) => [m])] }], []).tipo, 'BOM');
+  assert.equal(detectar([{ nombre: 'h', filas: [['MO', 'MODEL', 'MO QTY', 'STOCKIN'], ...mods.map((m, i) => [`MO${i}`, m, '5', '1'])] }], []).tipo, 'desconocido');
+});

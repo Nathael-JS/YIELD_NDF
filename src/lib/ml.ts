@@ -57,7 +57,8 @@ export function rasgos(headers: string[], filas: Cell[][]) {
 export function reglas(headers: string[], filas: Cell[][]): Record<Tipo, number> {
   const hs = new Set(headers.map((h) => h.trim().toUpperCase()));
   const out = Object.fromEntries(LISTA.map((t) => [t, TIPOS[t].firma.length ? TIPOS[t].firma.filter((c) => hs.has(c)).length / TIPOS[t].firma.length : 0])) as Record<Tipo, number>;
-  if (modelsFrom({ headers, rows: filas.slice(0, 200) }).length >= 3) out.BOM = 0.9;
+  // la lista de modelos no trae órdenes: un reporte con MO también trae modelos y no es el BOM (el resumen de WIP del MES salía BOM 90 %)
+  if (!hs.has('MO') && !hs.has('MO_NUMBER') && modelsFrom({ headers, rows: filas.slice(0, 200) }).length >= 3) out.BOM = 0.9;
   return out;
 }
 
