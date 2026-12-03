@@ -19,24 +19,29 @@ function enWorker(file: File, todas = false) {
   });
 }
 
-/** Todas las hojas de un .xlsx, tal cual (el renglón de encabezado lo busca quien las usa: ML). */
-export async function leerHojas(file: File) {
-  if (file.name.split('.').pop()?.toLowerCase() !== 'xlsx') throw new Error('Solo se aceptan archivos de Excel (.xlsx)');
+const ext = (file: File) => file.name.split('.').pop()?.toLowerCase();
+// el reporte de primeras fallas escapa las comillas como \" (no es CSV estándar) y corría columnas en ICT
+// los avisos de papaparse (p. ej. delimitador en archivo de una columna) no impiden leer; vacío se reporta en parseFile
+const leerCsv = async (file: File) => Papa.parse<string[]>((await file.text()).replaceAll('\\"', '""'), { skipEmptyLines: true }).data as Cell[][];
+
+/** Todas las hojas de un .xlsx, tal cual (el renglón de encabezado lo busca quien las usa: ML). Un .csv es una sola hoja. */
+export async function leerHojas(file: File): Promise<{ nombre: string; filas: Cell[][] }[]> {
+  const e = ext(file);
+  if (e === 'csv' || e === 'txt') return [{ nombre: 'CSV', filas: await leerCsv(file) }];
+  if (e !== 'xlsx') throw new Error('Formato no soportado: usa .xlsx o .csv');
   return enWorker(file, true).catch(async () => (await readXlsxFile(file)).map((h) => ({ nombre: h.sheet, filas: h.data as Cell[][] })));
 }
 
 /** `donde` (de ML): la hoja y el renglón de encabezado; si no, la primera hoja desde el primer renglón. */
 export async function parseFile(file: File, donde?: { hoja: string; fila: number }): Promise<ParsedFile> {
-  const ext = file.name.split('.').pop()?.toLowerCase();
+  const e = ext(file);
   let table: Cell[][];
-  if (donde && ext === 'xlsx') {
+  if (donde) {
     table = ((await leerHojas(file)).find((h) => h.nombre === donde.hoja)?.filas ?? []).slice(donde.fila);
-  } else if (ext === 'xlsx') {
+  } else if (e === 'xlsx') {
     table = await enWorker(file).catch(async () => ((await readXlsxFile(file))[0]?.data ?? []) as Cell[][]); // sin worker: en la página, como antes
-  } else if (ext === 'csv' || ext === 'txt') {
-    // los avisos de papaparse (p. ej. delimitador en archivo de una columna) no impiden leer; vacío se reporta abajo
-    // el reporte de primeras fallas escapa las comillas como \" (no es CSV estándar) y corría columnas en ICT
-    table = Papa.parse<string[]>((await file.text()).replaceAll('\\"', '""'), { skipEmptyLines: true }).data;
+  } else if (e === 'csv' || e === 'txt') {
+    table = await leerCsv(file);
   } else {
     throw new Error('Formato no soportado: usa .xlsx o .csv');
   }

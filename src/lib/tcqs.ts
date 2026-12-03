@@ -18,7 +18,7 @@ export interface Rec { date: string; model: string; mo: string; group: string; t
 
 const qty = (v: Cell) => { const n = Number(text(v)); return Number.isFinite(n) && n >= 0 ? n : NaN; };
 /** WORK_DATE llega como 20261105 (texto o número) o como fecha de Excel; sale como 2026-11-05. */
-function day(v: Cell) {
+export function day(v: Cell) {
   if (v instanceof Date) return v.toISOString().slice(0, 10);
   const s = text(v);
   return /^\d{8}$/.test(s) ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}` : /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '';

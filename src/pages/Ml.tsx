@@ -59,12 +59,12 @@ export default function Ml() {
       {aviso && (
         <Ventana titulo="ML (experimental)" cuenta="Versión en prueba" onClose={() => setAviso(false)}>
           <p>Esta herramienta está en prueba: reconoce qué tipo de archivo subes y a dónde va, y aprende de cada confirmación. Necesita usarse para mejorar; revisa siempre su sugerencia antes de cargar.</p>
-          <p><b>Solo acepta archivos de Excel (.xlsx).</b> Lo que aprende son los nombres de las columnas y la forma de los datos, nunca sus valores.</p>
+          <p><b>Acepta Excel (.xlsx) y CSV (.csv).</b> Lo que aprende son los nombres de las columnas y la forma de los datos, nunca sus valores.</p>
         </Ventana>
       )}
-      <PageHead title="ML (experimental)" sub="Sube un Excel: muestra lo que leyó, qué parece y dónde encaja con lo que ya hay en el sistema. Cada confirmación le enseña." />
+      <PageHead title="ML (experimental)" sub="Sube un Excel o CSV: muestra lo que leyó, qué parece y dónde encaja con lo que ya hay en el sistema. Cada confirmación le enseña." />
       <div className="app-ml">
-        <FileChip type="Excel" accept=".xlsx" status={res ? 'loaded' : 'empty'} meta={file?.name} onFile={leer} />
+        <FileChip type="Excel o CSV" accept=".xlsx,.csv" status={res ? 'loaded' : 'empty'} meta={file?.name} onFile={leer} />
         <p className="app-muted">{ejemplos.length} ejemplos aprendidos · {LISTA.map((x) => `${x}: ${ejemplos.filter((e) => e.tipo === x).length}`).join(' · ')}</p>
         {msg && <p role="status" className="app-muted">{msg}</p>}
         {res && L && (

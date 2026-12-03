@@ -11,7 +11,7 @@ import { usePallets } from './areas/pallets/items.ts';
 
 // Los modelos de Juliet (BOM) viven en la base (`modelos`); se actualizan en Base de datos.
 // FALLAS = reporte de primeras fallas por unidad (códigos de error), para la página NDF; WIP = reporte WIP del MES por pieza
-export const FILE_TYPES = ['TCQS', 'FALLAS', 'WIP', 'DN', 'TARIMAS'] as const;
+export const FILE_TYPES = ['TCQS', 'FALLAS', 'WIP', 'DN', 'TARIMAS', 'QM', 'DFAN'] as const; // QM y DFAN: DATA ANALYSIS y QM (Análisis)
 export type FileType = (typeof FILE_TYPES)[number];
 
 /** `cargado`: hora local de la carga («2026-11-23 10:15:00»); los archivos guardados antes de 0.27 no la traen. */
@@ -77,7 +77,7 @@ export const useApp = create<State>()(
       logout: (avisar = true) => { if (avisar) canal?.postMessage('salir'); const pend = usePallets.getState().pend; if (pend.length) usePallets.getState().push(pend).catch(() => {}); apiLogout().catch(() => {}); dropAll().catch(() => {}); usePallets.getState().clear(); set({ user: null, admin: false, cuenta: NADA, files: {}, errors: {}, savedKey: '', modelos: null, modelosListos: false }); },
       setPeriod: (period) => set({ period }),
       setFile: (t, f) => { saveFile(t, f).catch(() => {}); set((s) => ({
-        db: null, // el aviso «Guardado en el historial» era del archivo anterior
+        db: t === 'TCQS' ? null : s.db, // el aviso «Guardado en el historial» era del TCQS anterior
         files: { ...s.files, [t]: f },
         errors: { ...s.errors, [t]: undefined },
       })); },

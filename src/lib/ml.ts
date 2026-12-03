@@ -5,11 +5,14 @@ import type { Cell } from './files.ts';
 import { FAIL_REQUIRED } from './fails.ts';
 import { modelsFrom, REQUIRED } from './tcqs.ts';
 import { WIP_REQUIRED } from './wip.ts';
+import { DFAN_REQUIRED, QM_REQUIRED } from './analisis.ts';
 
 export const TIPOS = {
   TCQS: { nombre: 'TCQS (yield por estación)', firma: REQUIRED, ruta: '/yield/carga', donde: 'Yield → Carga de datos' },
   FALLAS: { nombre: 'Primeras fallas (FirstFail)', firma: FAIL_REQUIRED, ruta: '/yield/carga', donde: 'Yield → Carga de datos (NDF)' },
   WIP: { nombre: 'WIP del MES', firma: WIP_REQUIRED, ruta: '/wip/carga', donde: 'WIP → Carga de datos' },
+  QM: { nombre: 'QM (yield por línea)', firma: QM_REQUIRED, ruta: '/yield/carga', donde: 'Yield → Carga de datos (QM)' },
+  DFAN: { nombre: 'DATA ANALYSIS (fallas analizadas)', firma: DFAN_REQUIRED, ruta: '/yield/carga', donde: 'Yield → Carga de datos (DATA ANALYSIS)' },
   BOM: { nombre: 'Modelos de Juliet (BOM)', firma: [] as readonly string[], ruta: '/base', donde: 'Base de datos → Modelos' },
 } as const;
 export type Tipo = keyof typeof TIPOS;
