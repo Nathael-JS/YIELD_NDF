@@ -8,6 +8,16 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.82.0] — 2026-12-03
+
+### Cambiado
+- **Pantallas:** rediseño, fase 4: menú ([plan](rediseno/PLAN.md)).
+  - Los dos rieles de íconos (flujo a la izquierda, consultas a la derecha) pasan a **un solo menú lateral** con nombres y grupos (Flujo / Consulta), el ✓ de cada paso hecho y abajo qué archivos del área están cargados. Se contrae a íconos (se recuerda en el equipo); en pantallas de 900 px o menos es un cajón que abre ☰.
+  - El botón del área pasa a **menú de áreas** con la descripción de cada una y atajos de teclado 1, 2 y 3.
+  - **Barra superior más limpia:** Comentarios, Pantallas, ML, Cuentas, Base de datos, idioma y Salir van en el menú de la cuenta.
+  - **Buscador con Ctrl K:** páginas de las áreas permitidas, órdenes del TCQS cargado (abre Yield por estación ya filtrado por esa orden) y acciones (idioma, salir). Se maneja con flechas, Enter y Esc.
+  - Revisión: elegir la misma orden dos veces vuelve a filtrar y recargar no la repone; Esc cierra el cajón; los menús se cierran al elegir algo aunque no cambie la página.
+
 ## [0.81.0] — 2026-12-03
 
 ### Cambiado
