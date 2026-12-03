@@ -10,7 +10,7 @@ export const EN: Record<string, string> = {
   'Cambiar de área': 'Switch area', 'Notificaciones': 'Notifications', 'Seguridad de tu cuenta': 'Account security',
   'Carga de datos': 'Data upload', 'Validación': 'Validation', 'WIP · piezas': 'WIP · units', 'Dashboard': 'Dashboard', 'Hora por hora': 'Hour by hour',
   'Gráficos': 'Charts', 'Comparativas': 'Comparisons', 'Histórico': 'Trend', 'Historial': 'History', 'Descargas': 'Downloads', 'Inicio': 'Home',
-  'Yield por estación': 'Yield by station', 'NDF': 'NDF', 'Pallets': 'Pallets', 'Tabla de Pallets': 'Pallets table', 'Conexión con WIP': 'WIP link', 'Etiquetas': 'Labels',
+  'Yield por estación': 'Yield by station', 'Seriales': 'Serials', 'Buscar orden, serial o página': 'Search order, serial or page', 'Buscar en WIP · piezas': 'Search in WIP · units', 'Fondo sólido (equipos lentos)': 'Solid background (slow PCs)', 'NDF': 'NDF', 'Pallets': 'Pallets', 'Tabla de Pallets': 'Pallets table', 'Conexión con WIP': 'WIP link', 'Etiquetas': 'Labels',
   'Flujo': 'Flow', 'Consultas': 'Views',
   // áreas
   'Dónde está cada pieza y desde hace cuánto: flujo por estación y línea de tiempo.': 'Where every unit is and for how long: flow by station and timeline.',
