@@ -8,6 +8,13 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.79.0] — 2026-12-03
+
+### Cambiado
+- **Fundamentos:** rediseño, fase 1 de la dirección C «Premium oscuro» ([plan](rediseno/PLAN.md)). Mismos nombres de tokens, valores nuevos: fondo casi negro con luces de marca y rejilla tenue, paneles de vidrio con desenfoque, marca `#35d0b9` en oscuro, radios 6/10/18, sombras en capas y tokens de movimiento (`--dur-1/2/3`, `--ease-out`, `--ease-spring`).
+- **Fundamentos:** fuente Geist Sans y Geist Mono (`@fontsource`) en lugar de IBM Plex. Números grandes (KPIs, totales) en Sans 600 tabular.
+- **Fundamentos:** anillo de foco con `--brand-ring`; barra superior y menú translúcidos.
+
 ## [0.78.1] — 2026-12-03
 
 ### Documentación

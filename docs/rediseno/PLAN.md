@@ -80,4 +80,6 @@ Más cerca de los sitios premiados: oscuro primero, con la luz de la marca sobre
 - Se reacomodan las tarjetas de Yield, NDF y WIP en bento: no es solo cambiar tokens.
 - El vidrio con desenfoque gasta más GPU; en equipos de planta viejos conviene un fondo sólido (se puede detectar o dejar como ajuste).
 
+**Avance:** fase 1 (tokens, fuente, fondo y vidrio) hecha en 0.79.0.
+
 **Fases con C:** las mismas 6, pero la fase 1 incluye la fuente, el fondo y el vidrio, y se agrega una fase 2b de **reacomodo en bento** por página.

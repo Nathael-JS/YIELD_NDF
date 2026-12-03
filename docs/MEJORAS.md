@@ -11,6 +11,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 - **Cómo:** en vez de envolver cientos de textos página por página, un `MutationObserver` traduce el DOM con un diccionario (`src/lib/en.ts`); los textos con datos usan patrones `{}`/`{#}`. Sin dependencias.
 - **Límite:** fechas cortas («2 dic») y los HTML/PDF/CSV descargados siguen en español; un texto nuevo sin entrada en el diccionario se ve en español hasta agregarlo.
 ## Hechas
+- **Rediseño, fase 1 (0.79):** tokens de la dirección C «Premium oscuro»: fondo con luces y rejilla, paneles de vidrio, Geist, radios y sombras nuevas, tokens de movimiento. Ver [rediseno/PLAN.md](rediseno/PLAN.md).
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
