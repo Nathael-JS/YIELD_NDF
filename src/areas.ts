@@ -35,7 +35,7 @@ export const AREAS: Area[] = [
     flow: [...base('yield'), { label: 'Yield por estación', to: '/yield/estaciones', icon: I.yield }],
     views: [{ label: 'Inicio', to: '/yield', icon: I.inicio }, { label: 'Gráficos', to: '/yield/graficos', icon: I.graf }, { label: 'Comparativas', to: '/yield/comparativas', icon: I.comp },
       { label: 'NDF', to: '/yield/ndf', icon: I.ndf }, ...consulta('yield')] },
-  // Pallets: Carga crea un item por DN desde el SFC; Conexión con WIP muestra lo pendiente; Etiquetas, los DN completos (PALLETS.md)
+  // Pallets: Carga crea un item por DN desde el SFC; Conexión con WIP muestra lo pendiente; Etiquetas, los DN completos (docs/PALLETS.md)
   { id: 'pallets', name: 'PALLETS', hint: 'Shipping orders: un item por DN desde el export de SFC, con sus seriales y cartons.', icon: I.pal, files: [],
     flow: [base('pallets')[0], { label: 'Pallets', to: '/pallets', icon: I.pal }, { label: 'Tabla de Pallets', to: '/pallets/tabla', icon: I.tabla }, { label: 'Conexión con WIP', to: '/pallets/wip', icon: I.wip }, { label: 'Etiquetas', to: '/pallets/etiquetas', icon: I.label }], views: consulta('pallets') },
 ];

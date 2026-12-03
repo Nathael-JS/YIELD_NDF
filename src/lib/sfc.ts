@@ -1,4 +1,4 @@
-// Pallets: el export de SFC (una fila por serial) crea un item por DN. Ver PALLETS.md.
+// Pallets: el export de SFC (una fila por serial) crea un item por DN. Ver docs/PALLETS.md.
 import type { Cell, ParsedFile } from './files.ts';
 import type { PalletLabelData } from '../components/label.tsx';
 

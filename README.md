@@ -84,13 +84,13 @@ Restaurar: `pg_restore --clean --no-owner -d "$DATABASE_URL" yield-AAAA-MM-DD.du
 
 ## Documentos
 
-- Plan de trabajo y fórmulas: [PLAN.md](PLAN.md)
-- Versiones: [CHANGELOG.md](CHANGELOG.md)
-- Errores encontrados y cómo se corrigieron: [ERRORES.md](ERRORES.md)
-- Mejoras hechas, cómo y con qué; pendientes: [MEJORAS.md](MEJORAS.md)
-- Base de datos en PostgreSQL (crear, desplegar, respaldar y limpiar): [BASE_DE_DATOS.md](BASE_DE_DATOS.md)
-- WIP: [WIP.md](WIP.md) y la fase 2, [WIP2.md](WIP2.md)
-- Pallets (etiqueta 4×6, validación, exportar, impresión y riesgos): [PALLETS.md](PALLETS.md)
+- Plan de trabajo y fórmulas: [PLAN.md](docs/PLAN.md)
+- Versiones: [CHANGELOG.md](docs/CHANGELOG.md)
+- Errores encontrados y cómo se corrigieron: [ERRORES.md](docs/ERRORES.md)
+- Mejoras hechas, cómo y con qué; pendientes: [MEJORAS.md](docs/MEJORAS.md)
+- Base de datos en PostgreSQL (crear, desplegar, respaldar y limpiar): [BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md)
+- WIP: [WIP.md](docs/WIP.md) y la fase 2, [WIP2.md](docs/WIP2.md)
+- Pallets (etiqueta 4×6, validación, exportar, impresión y riesgos): [PALLETS.md](docs/PALLETS.md)
 
 ## Verificar la base y la API
 
