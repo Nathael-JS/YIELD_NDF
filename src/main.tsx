@@ -9,6 +9,8 @@ import '@fontsource/geist-mono/500.css';
 import './styles/tokens.css';
 import './styles/yc.css';
 import './styles/app.css';
+// fondo sólido (0.86) desde el arranque, también en el login; Layout lo cambia desde el menú de cuenta
+try { if (localStorage.getItem('yc-fondo') === 'solido') document.documentElement.dataset.fondo = 'solido'; } catch { /* sin almacenamiento */ }
 const Inicio = lazy(() => import('./areas/yield/Inicio.tsx'));
 import Areas from './pages/Areas.tsx';
 import Layout from './pages/Layout.tsx';

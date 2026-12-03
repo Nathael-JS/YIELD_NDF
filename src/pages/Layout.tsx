@@ -148,7 +148,7 @@ export default function Layout() {
       .map((o) => ({ grupo: t('Órdenes'), label: o, hint: t('Yield por estación'), run: () => go('/yield/estaciones', { state: { mo: o } }) }));
     // seriales (0.86): no se cargan aquí; se abre WIP · piezas ya filtrado por lo escrito
     const serial = q.replace(/\s+/g, '').toUpperCase();
-    const deSerial: Opcion[] = serial.length >= 4 && disponibles.some((a) => a.id === 'wip')
+    const deSerial: Opcion[] = serial.length >= 4 && /\d/.test(serial) && disponibles.some((a) => a.id === 'wip')
       ? [{ grupo: t('Seriales'), label: serial, hint: t('Buscar en WIP · piezas'), run: () => go('/wip/piezas', { state: { serial } }) }] : [];
     const acciones: Opcion[] = [
       { grupo: t('Acciones'), label: idioma === 'en' ? 'Cambiar a español' : 'Switch to English', run: () => setIdioma(idioma === 'en' ? 'es' : 'en') },
