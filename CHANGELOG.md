@@ -8,6 +8,16 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.75.0] — 2026-12-03
+
+### Agregado
+- **QM y DATA ANALYSIS** (punto 3): dos casillas nuevas en Yield → Carga de datos (.xlsx o .csv) y la página **Análisis QM · DfAn**:
+  - QM contra TCQS por día × orden × estación (entradas, 1er pase, 1ra falla y 2do pase), solo en los días de los dos archivos; lista de diferencias.
+  - DATA ANALYSIS contra las primeras fallas por serial + estación: analizadas con su falla, sin ella y fallas sin analizar.
+  - Pareto de 2do nivel: código de prueba → location o descripción del error, con «todas» o «con su 1ra falla».
+  - Se leen en el equipo; nada va a la base.
+- **ML lee CSV** además de Excel, y conoce los tipos QM y DATA ANALYSIS (con «Cargar en» a su casilla). Modelos de Juliet también acepta .csv.
+
 ## [0.74.0] — 2026-12-03
 
 ### Seguridad

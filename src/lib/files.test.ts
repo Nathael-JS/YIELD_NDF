@@ -14,3 +14,10 @@ test('mergeParsed: columnas por nombre (en otro orden o faltantes) y filas una t
   const m = mergeParsed([{ headers: ['DN_NO', 'SO'], rows: [['1', 'a']] }, { headers: ['SO', 'DN_NO', 'X'], rows: [['b', '2', 'x']] }]);
   assert.deepEqual(m, { headers: ['DN_NO', 'SO', 'X'], rows: [['1', 'a', null], ['2', 'b', 'x']] });
 });
+
+test('CSV en ML: una sola hoja y la carga respeta el renglón de encabezado que encontró', async () => {
+  const { leerHojas, parseFile } = await import('./files.ts');
+  const f = new File(['Reporte X\nSerial,Station\n00123,FT\n'], 'datos.csv');
+  assert.deepEqual(await leerHojas(f), [{ nombre: 'CSV', filas: [['Reporte X'], ['Serial', 'Station'], ['00123', 'FT']] }]);
+  assert.deepEqual((await parseFile(f, { hoja: 'CSV', fila: 1 })).rows, [['00123', 'FT']]);
+});
