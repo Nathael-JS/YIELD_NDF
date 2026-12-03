@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login · vista previa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Vista previa del login (datos inventados). Tokens copiados de src/styles/tokens.css. */
+:root {
+  color-scheme: dark;
+  --surface-000: #101413; --surface-100: #07090a; --surface-200: #1a201e; --line: #222a27; --line-strong: #4a5550;
+  --ink: #eef3f0; --ink-muted: #a3aea8; --ink-faint: #76817b; --brand: #35d0b9; --brand-hover: #6fe0cf; --brand-tint: #10302b;
+  --brand-ring: rgba(53, 208, 185, .35); --on-brand: #04211c; --accent: #ff9a4a; --data-second: #7aa2ff; --sem-warn: #fbbf4a;
+  --warn-bg: #33270c; --warn-fg: #fbd27a; --ok-fg: #7fe8bf;
+  --panel: rgba(255, 255, 255, .035); --edge: rgba(255, 255, 255, .06); --glow-1: rgba(32, 178, 158, .20); --glow-2: rgba(240, 140, 50, .10); --grid: rgba(255, 255, 255, .04);
+  --shadow: inset 0 1px 0 var(--edge), 0 20px 50px -20px rgba(0, 0, 0, .6);
+  --sans: "Geist", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --surface-000: #fff; --surface-100: #f3f5f3; --surface-200: #e8ece9; --line: #dde2de; --line-strong: #8a948e;
+  --ink: #0f1613; --ink-muted: #4c5852; --ink-faint: #636d67; --brand: #0a7467; --brand-hover: #0d6157; --brand-tint: #e3f0ed;
+  --brand-ring: rgba(10, 116, 103, .28); --on-brand: #fff; --accent: #d4650c; --data-second: #3f68c9; --sem-warn: #e07b00;
+  --warn-bg: #fcefd6; --warn-fg: #7a4a05; --ok-fg: #0b5a3f;
+  --panel: rgba(255, 255, 255, .72); --edge: rgba(255, 255, 255, .9); --glow-1: rgba(13, 140, 125, .16); --glow-2: rgba(230, 120, 30, .10); --grid: rgba(16, 24, 20, .05);
+  --shadow: inset 0 1px 0 var(--edge), 0 12px 32px -16px rgba(16, 24, 20, .18);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(900px 520px at 8% -8%, var(--glow-1), transparent 60%), radial-gradient(700px 500px at 100% 100%, var(--glow-2), transparent 60%), var(--surface-100); color: var(--ink); font: 400 14px/21px var(--sans); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 48px 48px; mask-image: radial-gradient(ellipse at 25% 0%, #000, transparent 70%); }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--brand-ring); }
+
+/* barra de la vista previa (no es parte del diseño) */
+.pv { position: fixed; z-index: 50; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface-000) 85%, transparent); backdrop-filter: blur(14px); box-shadow: var(--shadow); }
+.pv button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: none; cursor: pointer; font-size: 13px; color: var(--ink-muted); white-space: nowrap; }
+.pv button[aria-pressed="true"] { background: var(--brand-tint); color: var(--brand); }
+.dir { display: none; } body[data-dir="a"] .dir-a, body[data-dir="b"] .dir-b, body[data-dir="c"] .dir-c { display: grid; }
+
+/* piezas comunes */
+.mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+.mark i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, var(--brand), var(--data-second)); }
+.mark i svg { width: 16px; height: 16px; color: var(--on-brand); }
+.glass { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); backdrop-filter: blur(18px) saturate(1.4); }
+.form { display: grid; gap: 14px; }
+.form h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -.03em; }
+.form .sub { margin: -6px 0 6px; color: var(--ink-muted); }
+.form label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(--ink-muted); }
+.in { position: relative; }
+.in input { width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-000); transition: border-color .15s, box-shadow .15s; }
+.in input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-ring); outline: none; }
+.in .eye { position: absolute; right: 4px; top: 4px; height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--ink-muted); font-size: 12.5px; font-weight: 500; cursor: pointer; }
+.in .eye:hover { background: var(--surface-200); color: var(--ink); }
+.caps[hidden] { display: none; }
+.caps { display: flex; gap: 6px; align-items: center; margin: -4px 0 0; padding: 6px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-fg); font-size: 12.5px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border: 1px solid transparent; border-radius: 10px; font-weight: 600; cursor: pointer; transition: transform .1s, background .15s; }
+.btn:active { transform: scale(.98); }
+.btn-p { background: var(--brand); color: var(--on-brand); box-shadow: 0 8px 24px -10px var(--brand); }
+.btn-p:hover { background: var(--brand-hover); }
+.btn-g { background: none; border-color: var(--line-strong); color: var(--ink); font-weight: 500; }
+.btn-g:hover { background: var(--surface-200); }
+.btn .spin { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: r .7s linear infinite; }
+@keyframes r { to { transform: rotate(1turn); } }
+.or { display: flex; align-items: center; gap: 10px; color: var(--ink-faint); font-size: 12px; } .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--ink-faint); font-size: 12.5px; }
+.foot a { color: var(--ink-muted); } .lang { min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: none; font: 500 12px var(--mono); cursor: pointer; color: var(--ink-muted); }
+.grad { background: linear-gradient(100deg, var(--brand), var(--data-second)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.eyebrow { font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); }
+.status { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-muted); }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok-fg); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok-fg) 20%, transparent); animation: p 2s ease-in-out infinite; }
+@keyframes p { 50% { box-shadow: 0 0 0 7px transparent; } }
+/* banda: la línea con piezas (en la app sigue siendo la escena 3D) */
+.belt { position: relative; height: 120px; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
+.belt::after { content: ""; position: absolute; left: 0; right: 0; bottom: 30px; height: 6px; border-radius: 3px; background: var(--surface-200); }
+.belt span { position: absolute; bottom: 36px; width: 38px; height: 30px; border-radius: 6px; background: var(--brand); opacity: .9; animation: m 9s linear infinite; }
+.belt span.f { background: var(--accent); } .belt span.s { background: var(--data-second); }
+@keyframes m { from { left: -60px; } to { left: 100%; } }
+.belt b { position: absolute; bottom: 36px; width: 4px; height: 60px; border-radius: 2px; background: var(--line-strong); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+/* A · dividida */
+.dir-a { grid-template-columns: 1.15fr 1fr; min-height: 100vh; }
+.a-show { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 40px 48px; border-right: 1px solid var(--line); background: radial-gradient(600px 400px at 30% 30%, var(--glow-1), transparent 70%); }
+.a-show h2 { margin: 12px 0 16px; font-size: 44px; line-height: 48px; font-weight: 600; letter-spacing: -.04em; max-width: 14ch; }
+.a-show p { margin: 0; max-width: 46ch; color: var(--ink-muted); font-size: 15px; line-height: 24px; }
+.areas { display: grid; gap: 10px; max-width: 460px; }
+.area { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: center; padding: 12px 14px; }
+.area i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--brand-tint); color: var(--brand); }
+.area i svg { width: 18px; height: 18px; } .area strong { display: block; font-weight: 600; } .area small { color: var(--ink-muted); font-size: 12.5px; }
+.a-form { display: grid; place-items: center; padding: 40px 24px; }
+.a-form .form-slot { width: min(380px, 100%); }
+.a-form .foot { margin-top: 8px; }
+
+/* B · centrada con escena */
+.dir-b { min-height: 100vh; grid-template-rows: auto 1fr auto; }
+.b-top { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; }
+.b-mid { display: grid; place-items: center; padding: 24px 16px; }
+.b-card { width: min(420px, 100%); padding: 32px; }
+.b-card .mark { margin-bottom: 20px; }
+.b-card .glow { position: absolute; }
+
+/* C · bento */
+.dir-c { min-height: 100vh; place-items: center; padding: 32px 16px; }
+.bento { display: grid; grid-template-columns: 420px 220px 220px; grid-template-rows: auto auto auto; gap: 14px; }
+.c-form { grid-row: span 3; padding: 32px; display: flex; flex-direction: column; gap: 22px; }
+.tile { padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 150px; }
+.tile .lbl { font-size: 13px; font-weight: 500; color: var(--ink-muted); }
+.tile .big { font-size: 38px; line-height: 42px; font-weight: 600; letter-spacing: -.035em; }
+.tile.wide { grid-column: span 2; }
+.gauge { width: 100%; height: 80px; }
+.flow { display: flex; align-items: end; gap: 6px; height: 56px; } .flow i { flex: 1; border-radius: 4px; background: var(--brand); opacity: .85; animation: g 2.4s ease-in-out infinite alternate; }
+.flow i:nth-child(3n) { background: var(--data-second); } .flow i:nth-child(5) { background: var(--accent); }
+@keyframes g { from { transform: scaleY(.7); } } .flow i { transform-origin: bottom; }
+
+@media (max-width: 900px) {
+  .dir-a { grid-template-columns: 1fr; } .a-show { padding: 20px 16px 0; border: 0; background: none; } .a-show h2 { font-size: 30px; line-height: 34px; margin: 8px 0 0; } .a-show p, .areas, .a-show .belt { display: none; }
+  .a-form { place-items: start center; padding: 24px 16px 96px; }
+  .bento { width: 100%; grid-template-columns: 1fr 1fr; } .c-form { grid-column: span 2; grid-row: auto; padding: 24px; } .tile.wide { grid-column: span 2; } .tile { min-height: 120px; }
+  .b-card { padding: 24px; } .dir-b .belt { display: none; }
+}
+@media (max-width: 480px) { .bento .tile:not(.keep) { display: none; } .tile.keep { grid-column: span 2; } }
+</style>
+</head>
+<body data-dir="a">
+
+<template id="form">
+  <form class="form" onsubmit="event.preventDefault(); entrar(this)">
+    <div>
+      <h1>Iniciar sesión</h1>
+    </div>
+    <p class="sub">Con tu cuenta de la planta.</p>
+    <label>Usuario o correo<span class="in"><input name="user" autocomplete="username" required></span></label>
+    <label>Contraseña<span class="in"><input name="password" type="password" autocomplete="current-password" required onkeyup="caps(event, this)"><button type="button" class="eye" onclick="ver(this)" aria-label="Mostrar contraseña">Mostrar</button></span></label>
+    <p class="caps" hidden>⇪ Bloq Mayús está activado</p>
+    <button class="btn btn-p" type="submit">Entrar</button>
+    <div class="or">o</div>
+    <button class="btn btn-g" type="button" onclick="demo(this)">Entrar con la cuenta de prueba</button>
+  </form>
+</template>
+
+<!-- A · dividida: presentación a la izquierda, formulario a la derecha -->
+<main class="dir dir-a">
+  <section class="a-show">
+    <span class="mark"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 18V11M12 18V6M18 18v-4"/></svg></i>Yield Control</span>
+    <div>
+      <span class="eyebrow">Proyecto Juliet · planta</span>
+      <h2>Toda la línea, <span class="grad">en un vistazo</span></h2>
+      <p>Carga el TCQS y el WIP del turno y ve el yield por estación, dónde está cada pieza y qué pallets faltan.</p>
+    </div>
+    <div class="areas">
+      <div class="area glass"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 18V11M12 18V6M18 18v-4"/></svg></i><span><strong>Yield</strong><small>FPY, Final Yield y NDF por estación</small></span></div>
+      <div class="area glass"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></i><span><strong>WIP</strong><small>Dónde está cada pieza y desde hace cuánto</small></span></div>
+      <div class="area glass"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8l8-4 8 4-8 4zM4 8v8l8 4 8-4V8M12 12v8"/></svg></i><span><strong>Pallets</strong><small>Armado, etiquetas y conexión con WIP</small></span></div>
+    </div>
+    <div class="belt" aria-hidden="true"></div>
+  </section>
+  <section class="a-form">
+    <div class="form-slot"></div>
+  </section>
+</main>
+
+<!-- B · centrada: tarjeta grande sobre la escena -->
+<main class="dir dir-b">
+  <header class="b-top"><span class="mark"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 18V11M12 18V6M18 18v-4"/></svg></i>Yield Control</span><button class="lang" type="button">EN</button></header>
+  <div class="b-mid"><div class="b-card glass"><div class="form-slot"></div></div></div>
+  <div class="belt" aria-hidden="true"></div>
+</main>
+
+<!-- C · bento: formulario y mosaicos decorativos -->
+<main class="dir dir-c">
+  <div class="bento">
+    <section class="c-form glass">
+      <span class="mark"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 18V11M12 18V6M18 18v-4"/></svg></i>Yield Control</span>
+      <div class="form-slot"></div>
+    </section>
+    <div class="tile glass keep"><span class="lbl">Meta FPY</span>
+      <svg class="gauge" viewBox="0 0 200 106" aria-hidden="true"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="var(--brand)"/><stop offset="1" stop-color="var(--data-second)"/></linearGradient></defs><path d="M20 100a80 80 0 0 1 160 0" fill="none" stroke="var(--surface-200)" stroke-width="14" stroke-linecap="round"/><path d="M20 100a80 80 0 0 1 160 0" fill="none" stroke="url(#gg)" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="95 100"/><text x="100" y="92" text-anchor="middle" font-size="34" font-weight="600" fill="var(--ink)" font-family="Geist">95%</text></svg>
+    </div>
+    <div class="tile glass"><span class="lbl">Áreas</span><span class="big">3</span><small style="color:var(--ink-muted)">Yield · WIP · Pallets</small></div>
+    <div class="tile glass wide"><span class="lbl">Flujo WIP</span><div class="flow" aria-hidden="true"><i style="height:60%"></i><i style="height:85%"></i><i style="height:70%"></i><i style="height:95%"></i><i style="height:40%"></i><i style="height:75%"></i><i style="height:88%"></i><i style="height:66%"></i><i style="height:92%"></i><i style="height:80%"></i></div></div>
+    <div class="tile glass wide"><span class="status">Servidor en línea · TCQS al día</span><span style="color:var(--ink-muted);font-size:13px">Las cuentas con verificación en dos pasos piden después el código de tu app autenticadora.</span></div>
+  </div>
+</main>
+
+<nav class="pv" aria-label="Vista previa">
+  <button type="button" aria-pressed="true" data-d="a">A · Dividida</button>
+  <button type="button" aria-pressed="false" data-d="b">B · Centrada</button>
+  <button type="button" aria-pressed="false" data-d="c">C · Bento</button>
+  <button type="button" id="tema">Claro</button>
+</nav>
+
+<script>
+// formulario común en las tres direcciones; pie con «¿Qué es?», idioma y versión
+const tpl = document.getElementById('form');
+for (const slot of document.querySelectorAll('.form-slot')) {
+  slot.append(tpl.content.cloneNode(true));
+  const a = slot.closest('.dir-a');
+  if (a) slot.insertAdjacentHTML('beforeend', '<div class="foot"><a href="#">¿Qué es Yield Control?</a><span>v0.87 <button class="lang" type="button">EN</button></span></div>');
+  else slot.insertAdjacentHTML('beforeend', '<div class="foot" style="margin-top:16px"><a href="#">¿Qué es Yield Control?</a><span>v0.87</span></div>');
+}
+for (const b of document.querySelectorAll('.belt')) {
+  let h = ''; for (let i = 0; i < 10; i++) h += `<span class="${i === 6 ? 'f' : i % 4 === 3 ? 's' : ''}" style="left:${i * 10}%;animation-delay:${-i * 0.9}s"></span>`;
+  for (const x of [22, 44, 66, 88]) h += `<b style="left:${x}%"></b>`;
+  b.innerHTML = h;
+}
+const ver = (b) => { const i = b.previousElementSibling, v = i.type === 'password'; i.type = v ? 'text' : 'password'; b.textContent = v ? 'Ocultar' : 'Mostrar'; b.setAttribute('aria-label', v ? 'Ocultar contraseña' : 'Mostrar contraseña'); };
+const caps = (e, i) => { i.closest('form').querySelector('.caps').hidden = !e.getModifierState?.('CapsLock'); };
+const entrar = (f) => { const b = f.querySelector('.btn-p'); b.innerHTML = '<span class="spin"></span>Entrando…'; b.disabled = true; setTimeout(() => { b.textContent = 'Entrar'; b.disabled = false; }, 1600); };
+const demo = (b) => { const f = b.closest('form'); f.user.value = 'demo'; f.password.value = 'yield2026'; entrar(f); };
+for (const b of document.querySelectorAll('.pv [data-d]')) b.onclick = () => { document.body.dataset.dir = b.dataset.d; for (const o of document.querySelectorAll('.pv [data-d]')) o.setAttribute('aria-pressed', o === b); };
+document.getElementById('tema').onclick = (e) => { const l = document.documentElement.dataset.theme !== 'light'; document.documentElement.dataset.theme = l ? 'light' : 'dark'; e.target.textContent = l ? 'Oscuro' : 'Claro'; };
+const q = new URLSearchParams(location.search); if (q.get('d')) document.querySelector(`.pv [data-d="${q.get('d')}"]`).click(); if (q.get('t') === 'light') document.getElementById('tema').click();
+</script>
+</body>
+</html>
