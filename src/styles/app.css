@@ -880,8 +880,9 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 
 /* Piso de producción (0.98): para la TV de la línea. Panel lateral (grupo en turno, cifras, filtros, botones) y a la derecha la
    gráfica por hora (barras verticales en ola) o la lista de bloqueadas y urgentes; cabe en 1920×1080 y en 1366×768 sin scroll */
-.app-piso { display: grid; grid-template-columns: minmax(260px, 22%) 1fr; gap: var(--space-3); min-block-size: calc(100dvh - 170px); }
-.app-pantalla .app-piso { block-size: calc(100dvh - 110px); }
+.app-piso { display: grid; grid-template-columns: minmax(260px, 22%) 1fr; gap: var(--space-3); min-block-size: calc(100dvh - 180px); }
+/* en la TV ocupa el alto que deja el encabezado (y el mensaje, si hay) */
+.app-pantalla:has(.app-piso) { block-size: 100dvh; } .app-pantalla .app-main:has(.app-piso) { min-block-size: 0; } .app-pantalla .app-piso { block-size: 100%; min-block-size: 0; }
 .app-piso-lado { display: grid; gap: var(--space-2); align-content: start; min-inline-size: 0; }
 .app-piso-grupo { display: grid; gap: 4px; padding: var(--space-3) var(--space-4); }
 .app-piso-grupo > b { font: 700 clamp(26px, 2.6vw, 48px)/1.05 var(--font-mono); color: var(--brand); overflow-wrap: anywhere; }

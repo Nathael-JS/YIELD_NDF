@@ -41,6 +41,7 @@ function Cuerpo({ dueno, etapa, actualizar }: { dueno?: string; etapa?: string; 
   }, [d, cols]);
   useEffect(() => { if (pausa) return; const t = setTimeout(() => { setPaso((p) => (p + 1) % (grupos.length * 2)); setCiclo((c) => c + 1); }, dura * 1e3); return () => clearTimeout(t); }, [ciclo, pausa, dura, grupos.length]);
   useEffect(() => { const h = () => setLleno(!!document.fullscreenElement); document.addEventListener('fullscreenchange', h); return () => document.removeEventListener('fullscreenchange', h); }, []);
+  useEffect(() => setBaja(true), [gi, clave]); // cada grupo mide su propia lista
   const ir = (p: number) => { setPaso(p); setCiclo((c) => c + 1); };
   // como en los filtros del Dashboard: cambiar uno limpia los que dependen de él
   const filtro = (k: Campo, v: string[]) => { const i = CAMPOS.findIndex((c) => c[0] === k); setF({ ...f, [k]: v, ...Object.fromEntries(CAMPOS.slice(i + 1).map((c) => [c[0], []])) }); ir(0); };
@@ -78,8 +79,8 @@ function Cuerpo({ dueno, etapa, actualizar }: { dueno?: string; etapa?: string; 
           {CAMPOS.map(([k, label, todos]) => <MultiSelect key={k} label={label} todos={todos} value={f[k]} options={opciones[k]} onChange={(v) => filtro(k, v)} />)}
         </div>
         <div className="app-piso-btns">
-          <Button aria-pressed={pausa} onClick={() => setPausa(!pausa)}>{pausa ? '▶ Seguir' : '⏸ Pausa'}</Button>
-          <Button aria-pressed={lleno} onClick={() => (lleno ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})}>{lleno ? 'Salir de pantalla completa' : '⛶ Pantalla completa'}</Button>
+          <Button aria-pressed={pausa} onClick={() => { if (pausa) ir(paso); setPausa(!pausa); }}>{/* al seguir, la vista vuelve a empezar: la barra y el tiempo van juntos */}{pausa ? '▶ Seguir' : '⏸ Pausa'}</Button>
+          {document.fullscreenEnabled && <Button aria-pressed={lleno} onClick={() => (lleno ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})}>{lleno ? 'Salir de pantalla completa' : '⛶ Pantalla completa'}</Button>}
           {actualizarBtn}
         </div>
       </aside>
