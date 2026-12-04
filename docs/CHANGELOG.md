@@ -8,6 +8,14 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.98.0] — 2026-12-04
+### Cambiado
+- **Piso de producción con panel lateral**: a la izquierda el grupo en turno, bloqueadas / urgentes / en proceso, los filtros y los botones; a la derecha la gráfica o la lista. Más compacto: cabe sin scroll en 1920×1080 y 1366×768.
+- **Filtros de varios valores** (modelo, MO, estación) con el selector de los filtros del Dashboard. Con varios valores en un filtro, cada valor es un grupo y se turnan uno por uno: gráfica 20 s → lista → siguiente grupo.
+- **Dos tiempos**: la gráfica 20 s; la lista baja despacio, un renglón cada 2 s (de 20 a 90 s); si cabe completa, 20 s.
+- **Barras verticales** otra vez, con ola al aparecer, cifra arriba y leyenda.
+- **Pausa** (detiene el turno y la animación) y **Pantalla completa**.
+
 ## [0.97.0] — 2026-12-04
 ### Cambiado
 - **Piso de producción, vistas que se turnan**: abajo de las cifras, cada 30 s cambia entre «Piezas por hora» (barras horizontales que crecen en ola, con la línea del promedio) y «Bloqueadas y urgentes» (serial, estación, MO y tiempo; si no caben, la lista sube sola). Una barra arriba marca los 30 s; tocar una pestaña cambia de vista. Sale «Dónde están atoradas» (la lista ya dice estación y tiempo).

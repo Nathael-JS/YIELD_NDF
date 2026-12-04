@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.98.0 | **Piso: panel lateral, grupos que se turnan, pausa y pantalla completa** | Filtros de varios valores; cada valor elegido se turna (gráfica 20 s, lista según sus renglones); barras verticales | `MultiSelect`, `gruposDe`, `segLista`, Fullscreen API |
 | 0.97.0 | **Piso: vistas que se turnan y filtros** | Cada 30 s piezas por hora (barras horizontales en ola) o bloqueadas/urgentes (lista que se desplaza); filtros de modelo, estación y MO | `produccion()`, `filtrar()`, animaciones CSS |
 | 0.96.0 | **Piso de producción para ver de lejos** | Todo el ancho de la TV, turno, la pieza más vieja por estación atorada y la gráfica por hora con letra grande | `app-piso`, `.app-pantalla .app-main` |
 | 0.95.0 | **Piso de producción y Pallets oculto** | Vista para la TV de la línea con piezas por hora, atoradas y bloqueadas/urgentes; se actualiza con el WIP principal. Pallets sale del menú | `app-piso`, `Produccion` |
