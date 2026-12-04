@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.92.0 | **Inicio de Yield y Yield por estación simples** | El mismo patrón del Dashboard WIP: frase, tres cifras, «Pide atención» y el detalle en `<details>`; en estaciones, frase y KPIs en franja | `app-db-hola`, `app-db-tres`, `app-db-aten`, `app-kpi-franja` |
 | 0.91.0 | **Historial y Descargas simples** | Historial: frase del último corte y un `<details>` por día; Descargas: frase de lo que se descarga y los filtros con el idioma detrás de «Qué incluir» | `app-db-hola`, `app-db-mas`, `app-db-n` |
 | 0.90.0 | **Comparativas e Histórico de WIP simples** | Una frase con la respuesta, selectores a pedido y la tabla en un desplegable, como el Dashboard | `app-db-hola`, `app-hh-bar`, `app-db-mas` |
 | 0.89.0 | **Hora por hora y WIP · piezas simples** | Las mismas clases del Dashboard (`app-db-hola`, `app-db-frase`); la franja de KPIs es solo CSS sobre `Kpis` (`.app-kpi-franja`), así el HTML descargable no cambia | Sin dependencias nuevas |

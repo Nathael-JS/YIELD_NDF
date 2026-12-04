@@ -43,24 +43,29 @@ export default function Yield() {
   const ps = periodsOf(rs, period);
   const cur = pick === WHOLE ? undefined : ps.find(([k]) => k === pick) ?? ps.at(-1);
   const i = cur ? ps.indexOf(cur) : -1;
-  const { sl, kpiList, table, scope } = view(rs, period, cur?.[0], ps[i - 1]?.[0], [...f.model, ...f.mo, ...f.group].join(', ') || 'todas las estaciones', focus);
+  const { sl, kpiList, table, scope, st } = view(rs, period, cur?.[0], ps[i - 1]?.[0], [...f.model, ...f.mo, ...f.group].join(', ') || 'todas las estaciones', focus);
   const chart = (id: string) => sl.find((s) => s.id === id)?.content;
   const sub = cur ? `Juliet · ${cur[1]}${i > 0 ? ` · comparado con ${ps[i - 1][1]}` : ''}` : `Juliet · ${shortDay(from!)} – ${shortDay(to!)}`;
   const kpis = <>{kpiList.map((k) => <KpiTile key={k.label} {...k} onClick={u.abrir(k.label, (f) => !cur || periodOf(f.date, period)[0] === cur[0])} />)}</>;
+  // frase: FPY del periodo, su cambio y cuántas estaciones están bajo meta (crítico o posible falsa falla)
+  const fpy = kpiList.find((k) => k.label === 'FPY')!, dF = (fpy as { delta?: number }).delta, malas = st.filter((s) => diagnose(s)[1] !== 'ok' && diagnose(s)[1] !== 'neutral').length;
   return (
     <>
       <PageHead title="Yield" sub={sub}>
         <PeriodTabs value={period} onChange={setPeriod} options={GRAINS} />
         <Select label="Periodo" value={cur?.[0] ?? WHOLE} onChange={setPick} options={[...[...ps].reverse().map(([value, label]) => ({ value, label })), { value: WHOLE, label: 'Todo el rango' }]} />
       </PageHead>
+      {/* simple (0.92): la respuesta en una frase; las cifras en una franja. shortcut: la frase se queda en español */}
+      <section className="app-db-hola" aria-label="Resumen">
+        <div>
+          <p className="app-db-frase">{cur ? `En ${cur[1]}` : 'En todo el rango'}, FPY de <em>{fpy.value} %</em>{dF ? <> · <em className={dF < 0 ? 'is-warn' : undefined}>{dF > 0 ? '▲' : '▼'} {Math.abs(dF).toFixed(1)} pts</em></> : ''}{malas ? <> y <em className="is-warn">{malas === 1 ? 'una estación' : `${malas} estaciones`}</em> bajo meta</> : ''}.</p>
+          {(fil.activos > 0 || db) && <p className="app-muted">{fil.activos ? 'Con filtros' : ''}{fil.activos && db ? ' · ' : ''}{db ? <><Badge tone={db[0]}>Historial</Badge> {db[1]} {db[0] === 'ok' && <Link to="/yield/historial">Ver historial</Link>}</> : null}</p>}
+        </div>
+        <div className="yc-row"><Link className="yc-btn yc-btn-secondary" to="/yield/descargas">Descargar HTML o PDF</Link></div>
+      </section>
       <BarraFiltrosY f={f} set={setF} opciones={fil.opciones} activos={fil.activos} />
-      <div className="yc-grid-kpi">{kpis}</div>
+      <div className="app-kpi-franja"><div className="yc-grid-kpi">{kpis}</div></div>
       {u.aviso}{u.ventana}
-      <div className="yc-row">
-        <Link className="yc-btn yc-btn-secondary" to="/yield/descargas">Descargar HTML o PDF</Link>
-        {/* lo que se ve aquí ya quedó en el historial (se guarda solo al leer el TCQS) */}
-        {db && <span className="app-muted" role="status"><Badge tone={db[0]}>Historial</Badge> {db[1]} {db[0] === 'ok' && <Link to="/yield/historial">Ver historial</Link>}</span>}
-      </div>
       {chart('estaciones')}
       {table}
       <div className="app-charts">{slides(rs, period, scope).find((s) => s.id === 'tendencia')?.content}{chart('pareto')}</div>
