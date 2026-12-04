@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.94.0] — 2026-12-04
+
+- **NDF.** Una frase arriba («128 de 203 primeras fallas fueron NDF: el 63.1 % pasó al re-probar sin reparación») con el SPY, la estación con más NDF y el código más repetido; la cifra grande del panel lateral sale (ya está en la frase).
+- **Historial de Yield.** Una frase con cuántas cargas hay y su rango, y «Ver todo el histórico» junto a ella; los respaldos en un desplegable (abierto si hay alguno).
+
 ## [0.93.0] — 2026-12-04
 
 - **Gráficos de Yield.** Una frase con lo que dice el Pareto («ICT y FT juntan el 64 % de las 203 primeras fallas») sobre el carrusel.

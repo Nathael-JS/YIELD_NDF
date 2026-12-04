@@ -4,6 +4,7 @@ import { Badge, Button, FileChip, HistoryList, type HistoryItem } from '../../co
 import { getRespaldo, loadCargas, loadRespaldos, loadSummary, respaldoAccion, type Carga, type Respaldo } from '../../lib/db.ts';
 import { download } from '../../lib/download.ts';
 import { fromDb, pctText, shortDay } from '../../lib/tcqs.ts';
+import { num as n } from '../../lib/chart.ts';
 import { shortDate, useApp } from '../../store.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 
@@ -51,9 +52,17 @@ export default function Historial() {
   for (const c of cargas ?? []) (sessions.get(c.sesion) ?? sessions.set(c.sesion, []).get(c.sesion)!).push(c);
   return (
     <>
-      <PageHead title="Historial" sub="Todo lo cargado y guardado en la base, por sesión. Cada carga se abre en Yield con su rango de fechas.">
-        <Button variant="primary" onClick={() => open()} disabled={!cargas?.length}>Ver todo el histórico</Button>
-      </PageHead>
+      <PageHead title="Historial" sub="Todo lo cargado y guardado en la base, por sesión. Cada carga se abre en Yield con su rango de fechas." />
+      {/* simple (0.94): lo guardado en una frase; los respaldos a pedido. shortcut: la frase se queda en español */}
+      {!!cargas?.length && (
+        <section className="app-db-hola" aria-label="Resumen">
+          <div>
+            <p className="app-db-frase">Hay <em>{cargas.length >= 200 ? 'más de 200 cargas' : `${cargas.length} ${cargas.length === 1 ? 'carga' : 'cargas'}`}</em> {cargas.length === 1 ? 'guardada' : 'guardadas'}{cargas.length >= 200 ? '; las últimas 200 van' : ','} del {shortDay(cargas.reduce((a, c) => (c.desde < a ? c.desde : a), cargas[0].desde))} al {shortDay(cargas.reduce((a, c) => (c.hasta > a ? c.hasta : a), cargas[0].hasta))}.</p>
+            <p className="app-muted">{n(cargas.reduce((a, c) => a + c.entradas, 0))} entradas en {sessions.size} {sessions.size === 1 ? 'sesión' : 'sesiones'} · la última, {cargas[0].archivo}, de {cargas[0].usuario}{respaldos.length ? ` · ${respaldos.length} ${respaldos.length === 1 ? 'respaldo' : 'respaldos'}` : ''}</p>
+          </div>
+          <div className="yc-row"><Button variant="primary" onClick={() => open()}>Ver todo el histórico</Button></div>
+        </section>
+      )}
       {msg && <p className="app-muted" role="status"><Badge tone="info">Base</Badge> {msg}</p>}
       {cargas && !cargas.length && <p className="yc-card app-empty">Todavía no hay cargas guardadas. Se guardan solas al cargar el TCQS y el Excel de modelos.</p>}
       {[...sessions].map(([id, list]) => (
@@ -72,8 +81,9 @@ export default function Historial() {
           </>}
         />
       ))}
-      <section className="yc-card yc-pad app-sec" aria-labelledby="respaldos">
-        <h2 id="respaldos" className="app-h3">Respaldos <Badge tone="info">se borran solos a los 7 días</Badge></h2>
+      <details className="yc-card app-db-mas" open={respaldos.length > 0}>
+        <summary><span><b>Respaldos</b> · {respaldos.length ? `${respaldos.length} guardados` : 'ninguno'}; se borran solos a los 7 días</span></summary>
+        <div className="app-db-mas-body">
         <p className="app-muted">Se crean al borrar un registro (automático) o con «Crear respaldo». Descárgalos para guardarlos más tiempo; «Restaurar» o «Cargar respaldo» los vuelve a poner en el historial.</p>
         <FileChip type="CARGAR RESPALDO" accept=".json,application/json" onFile={upload} meta="Arrastra el .json descargado o haz clic" />
         {respaldos.length > 0 && (
@@ -91,7 +101,8 @@ export default function Historial() {
             ))}
           </ul>
         )}
-      </section>
+        </div>
+      </details>
     </>
   );
 }

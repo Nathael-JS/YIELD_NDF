@@ -128,12 +128,22 @@ export default function Ndf() {
   const where = [f.model.join(', '), f.mo.join(', '), f.group.join(', '), tester].filter(Boolean).join(' · ') || 'todas las estaciones';
 
   const ndf = sum('ndf'), ff = sum('ff'), real = sum('real'), pend = sum('pend');
+  const masNdf = [...shown].sort((x, y) => y.ndf - x.ndf)[0];
   const lvl2Data = lvl2 === 'tester' ? testers.map((t) => ({ label: t.name, value: t.total }))
     : testerCodes.map((c) => ({ label: c.name, value: c.total, hint: `${c.desc} · NDF estimado ${n(c.est)}` }));
 
   return (
     <>
       <PageHead title="NDF" sub="No defect found: fallaron la primera vez y pasaron al re-probar sin reparación (2do pase del TCQS). Los códigos vienen del reporte de primeras fallas." />
+      {/* simple (0.94): la respuesta en una frase arriba; el resto de la página igual. shortcut: la frase se queda en español */}
+      {ff > 0 && (
+        <section className="app-db-hola" aria-label="Resumen">
+          <div>
+            <p className="app-db-frase"><em>{n(ndf)} de {n(ff)}</em> primeras fallas fueron NDF: el {pctText((ndf / ff) * 100)} % pasó al re-probar sin reparación.</p>
+            <p className="app-muted">{[f.model.join(', '), f.mo.join(', '), f.group.join(', ')].filter(Boolean).join(' · ') || 'todas las estaciones'}{tester ? ' (las cifras no filtran por tester)' : ''} · SPY {pctText((ndf / input) * 100)} %{masNdf?.ndf ? <> · la estación con más: <span className="app-mono">{masNdf.name}</span> ({n(masNdf.ndf)})</> : ''}{codes.length ? <> · el código más repetido: <span className="app-mono">{cut(codes[0].name)}</span> ({n(codes[0].total)})</> : ''}</p>
+          </div>
+        </section>
+      )}
       <div className="app-ndf">
         <div className="app-ndf-main">
           <section className="yc-card yc-pad app-sec" aria-labelledby="codigos">
@@ -194,11 +204,8 @@ export default function Ndf() {
           <DefectPareto />
         </div>
         <aside className="yc-card app-ndf-side" aria-label="Opciones y resumen">
-          <div className="app-ndf-hero">
-            <span className="yc-kpi-label">NDF · {where}</span>
-            <span className="app-ndf-big">{n(ndf)}<small> de {n(ff)} primeras fallas</small></span>
-            <span className="app-ndf-pct">{pctText((ndf / ff) * 100)} % se recupera al re-probar · SPY {pctText((ndf / input) * 100)} %</span>
-          </div>
+          {/* la cifra grande ya está en la frase de arriba */}
+          {!ff && <p className="app-muted">Sin primeras fallas con estos filtros.</p>}
           <SplitBar parts={splitParts(ndf, real, pend)} format={n} />
           <div className="app-ndf-filters">
             <FiltrosY f={f} set={pickF} opciones={{ ...fil.opciones, group: stations.map((s) => s.name).sort() }} />

@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.94.0 | **NDF e Historial de Yield simples** | Frase arriba con la respuesta; en NDF el panel lateral queda para la barra y los filtros; en Historial los respaldos en `<details>` | `app-db-hola`, `app-db-mas` |
 | 0.93.0 | **Gráficos y Comparativas de Yield simples** | Frase con la lectura (Pareto en Gráficos, cambio de FPY en Comparativas), KPIs en franja y tablas en `<details>` | `app-db-hola`, `app-kpi-franja`, `app-db-mas` |
 | 0.92.0 | **Inicio de Yield y Yield por estación simples** | El mismo patrón del Dashboard WIP: frase, tres cifras, «Pide atención» y el detalle en `<details>`; en estaciones, frase y KPIs en franja | `app-db-hola`, `app-db-tres`, `app-db-aten`, `app-kpi-franja` |
 | 0.91.0 | **Historial y Descargas simples** | Historial: frase del último corte y un `<details>` por día; Descargas: frase de lo que se descarga y los filtros con el idioma detrás de «Qué incluir» | `app-db-hola`, `app-db-mas`, `app-db-n` |
