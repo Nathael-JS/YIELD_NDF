@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.100.1 | **Piso: seriales legibles en la lista** | Serial y MO en letra monoespaciada; estación en segundo plano | `@fontsource/ibm-plex-mono` |
 | 0.100.0 | **Piso: meta por hora, filtros vigentes y letra para TV** | Cada TV guarda su meta y las barras se pintan contra ella; filtros que ya no existen se quitan; opciones por dueño de la pantalla; IBM Plex Sans solo en Piso | `pantallas.meta`, `produccion(meta)`, `vigentes()`, `@fontsource/ibm-plex-sans` |
 | 0.99.0 | **Piso: filtros por TV, aviso de WIP viejo y hora actual; MO en Yield** | Cada pantalla guarda sus filtros; aviso si el WIP pasa de 2 h; hora actual resaltada y «quedan N h del turno»; Yield Inicio filtra por MO | `pantallas.filtros` (jsonb), `MultiSelect`, `Select` |
 | 0.98.0 | **Piso: panel lateral, grupos que se turnan, pausa y pantalla completa** | Filtros de varios valores; cada valor elegido se turna (gráfica 20 s, lista según sus renglones); barras verticales | `MultiSelect`, `gruposDe`, `segLista`, Fullscreen API |
