@@ -10,7 +10,7 @@ export const EN: Record<string, string> = {
   'Cambiar de área': 'Switch area', 'Notificaciones': 'Notifications', 'Seguridad de tu cuenta': 'Account security',
   'Carga de datos': 'Data upload', 'Validación': 'Validation', 'WIP · piezas': 'WIP · units', 'Dashboard': 'Dashboard', 'Hora por hora': 'Hour by hour',
   'Gráficos': 'Charts', 'Comparativas': 'Comparisons', 'Histórico': 'Trend', 'Historial': 'History', 'Descargas': 'Downloads', 'Inicio': 'Home',
-  'Yield por estación': 'Yield by station', 'Seriales': 'Serials', 'Con tu cuenta de la planta.': 'With your plant account.', 'Mostrar contraseña': 'Show password', 'Ocultar contraseña': 'Hide password',
+  'Yield por estación': 'Yield by station', 'Seriales': 'Serials', 'Cambiar corte': 'Change cut', 'Pide atención': 'Needs attention', 'Avanzaron este turno': 'Moved this shift', 'Producción por hora y más cifras': 'Output per hour and more figures', 'Desde que la pieza llegó a su estación': 'Since the unit reached its station', 'Ver piezas →': 'See units →', 'Cargar WIP →': 'Load WIP →', 'Ver por hora →': 'See by hour →', 'Con tu cuenta de la planta.': 'With your plant account.', 'Mostrar contraseña': 'Show password', 'Ocultar contraseña': 'Hide password',
   '⇪ Bloq Mayús está activado': '⇪ Caps Lock is on', 'Entrando…': 'Signing in…', 'Entrar con la cuenta de prueba': 'Sign in with the demo account',
   'Qué hay dentro': 'What is inside', 'Flujo WIP': 'WIP flow', 'Revisando el servidor…': 'Checking the server…', 'Servidor en línea': 'Server online',
   'Servidor sin base de datos': 'Server without database', 'Sin servidor: modo local': 'No server: local mode',

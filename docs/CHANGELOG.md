@@ -8,6 +8,17 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.88.0] — 2026-12-03
+
+Dashboard WIP simple (vista previa en `docs/rediseno/paneles-wip-simple.html`).
+
+### Cambiado
+- Arriba va una frase con la respuesta («Hay 140 piezas en proceso y 15 llevan más de 100 h») y, en letra chica, el corte, el turno, la semana y hace cuánto.
+- Los filtros y el cambio de corte (WIP de, fecha y turno) se abren con los botones «Filtros» y «Cambiar corte». El botón de filtros dice cuántos hay puestos.
+- Tres cifras: en proceso (con el cambio desde el corte anterior), avanzaron este turno (o bloqueadas si no hay movimientos) y tiempo promedio.
+- «Pide atención»: urgentes y bloqueadas con las dos estaciones donde más se juntan, horas sin movimiento y horas estimadas, cada una con su acción. El aviso grande de horas estimadas pasa aquí.
+- La producción por hora, bloqueadas y terminadas van en «Producción por hora y más cifras», que se abre a pedido y se recuerda abierto o cerrado en el equipo.
+
 ## [0.87.0] — 2026-12-03
 
 Rediseño del login: dirección C (bento) de `docs/rediseno/login.html`.

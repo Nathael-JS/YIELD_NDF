@@ -852,3 +852,37 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 }
 @media (max-width: 520px) { .app-login-tile:not(.is-keep) { display: none; } .app-login-tile.is-keep { grid-column: span 2; } }
 @media (prefers-reduced-motion: reduce) { .app-login * { animation: none !important; } }
+
+/* 0.88: Dashboard WIP simple (docs/rediseno/paneles-wip-simple.html): la frase, tres cifras, lo que pide atención y el detalle a pedido */
+.app-db-hola { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3) var(--space-6); }
+.app-db-hola > div:first-child { display: grid; gap: 6px; }
+.app-db-frase { margin: 0; max-width: 34ch; font: 600 26px/34px var(--font-sans); letter-spacing: -.02em; text-wrap: balance; }
+.app-db-frase em { font-style: normal; color: var(--brand); }
+.app-db-hola .is-warn { color: var(--warn-fg); } /* sem-warn no llega a 3:1 en claro */
+.app-db-hola .app-muted { margin: 0; font-size: 13px; }
+.app-db-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--brand-tint); color: var(--brand); font-size: 11.5px; }
+.app-db-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.app-db-aten { padding: var(--space-2); }
+.app-db-aten h2 { margin: var(--space-3) var(--space-4) var(--space-1); }
+.app-db-aten ul { margin: 0; padding: 0; list-style: none; }
+.app-db-aten li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); }
+.app-db-aten li:hover { background: var(--surface-200); }
+.app-db-aten i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-md); font-style: normal; font-weight: 600; }
+.app-db-aten .is-bad i { background: var(--bad-bg); color: var(--bad-fg); }
+.app-db-aten .is-warn i { background: var(--warn-bg); color: var(--warn-fg); }
+.app-db-aten .is-info i { background: var(--info-bg); color: var(--info-fg); }
+.app-db-aten strong { display: block; font-weight: 500; }
+.app-db-aten small { display: block; color: var(--ink-muted); font-size: 13px; line-height: 19px; }
+.app-db-aten .yc-link { white-space: nowrap; }
+.app-db-mas > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-6); list-style: none; cursor: pointer; color: var(--ink-muted); border-radius: inherit; }
+.app-db-mas > summary::-webkit-details-marker { display: none; }
+.app-db-mas > summary::after { content: "+"; font: 400 20px var(--font-mono); color: var(--ink-faint); }
+.app-db-mas[open] > summary::after { content: "−"; }
+.app-db-mas > summary b { color: var(--ink); font-weight: 500; }
+.app-db-mas-body { display: grid; gap: var(--space-4); padding: 0 var(--space-4) var(--space-4); }
+.app-db-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); }
+@media (max-width: 760px) {
+  .app-db-frase { font-size: 21px; line-height: 28px; }
+  .app-db-tres { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .app-db-aten li { grid-template-columns: 32px minmax(0, 1fr); } .app-db-aten .yc-link { grid-column: 2; justify-self: start; }
+}

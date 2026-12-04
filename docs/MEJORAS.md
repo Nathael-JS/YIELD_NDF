@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.88.0 | **Dashboard WIP simple** | La información por capas: frase, tres cifras, lo que pide atención y el detalle en un `<details>` recordado en `localStorage`; `Produccion` avisa su resumen con `onResumen`; «la mayoría en…» cuenta las dos estaciones con más piezas del grupo | Sin dependencias nuevas |
 | 0.87.0 | **Login en bento** | Formulario propio en `Login.tsx` (el `Button` con `loading`, `Gauge` e `Icon` que ya había); el estado del servidor sale de `/api/salud`; Bloq Mayús con `getModifierState`; escena 3D y `three` fuera | Sin dependencias nuevas (una menos) |
 | 0.86.0 | **Fase 7 del rediseño** | Ctrl K ofrece el serial escrito y abre WIP · piezas con él en el filtro (estado de navegación, que se limpia al usarse); `data-fondo="solido"` en `<html>` quita vidrio, desenfoque, luces y rejilla, y lo mismo con `prefers-reduced-transparency`; la cifra del encabezado lleva un degradado de texto. | Sin dependencias nuevas |
 | 0.85.0 | **Gráficas dinámicas** | Tooltip en un portal (el vidrio atrapa a los `position: fixed`); columna resaltada con `:has()` y el índice bajo el cursor; degradados SVG definidos una vez en Layout con color sólido de respaldo para el reporte; transiciones CSS de `x`/`y`/`height` | Sin dependencias nuevas |
