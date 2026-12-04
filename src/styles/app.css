@@ -679,7 +679,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 
 /* selector de idioma (ES/EN) del inicio de sesión */
 .app-lang { min-width: 36px; height: 30px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: none; color: var(--ink-muted); font: 600 12px var(--font-mono); cursor: pointer; }
-.app-dl-idioma { max-width: 260px; margin-bottom: var(--space-4, 16px); }
 .app-lang:hover { color: var(--ink); border-color: var(--ink-muted); } .app-lang:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* Producción por hora · bloques: la columna se llena con bloques que caen y se apilan (tipo tetris); el color, el del estado de la hora */
@@ -893,3 +892,8 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-db-hola > div:first-child { flex: 1 1 420px; }
 .app-db-hola > .yc-row { flex: 0 0 auto; flex-wrap: nowrap; }
 @media (max-width: 640px) { .app-db-hola > .yc-row { flex: 1 1 100%; flex-wrap: wrap; } .app-wip-serial { flex: 1 1 160px; width: auto; } }
+/* 0.91: Historial y Descargas simples */
+.app-hist-dia { min-width: 0; }
+.app-hist-dia .yc-table-wrap { overflow-x: auto; border: 0; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+.app-dl-frase { max-width: none; font-size: 22px; line-height: 30px; }
+.app-dl-card .app-db-frase em.is-warn { color: var(--warn-fg); }

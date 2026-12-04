@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.91.0] — 2026-12-04
+
+- **Historial de WIP simple.** Abre con una frase del último corte («El último corte, de las 09:00 del 08/12, tiene 125 piezas en proceso, −15 contra el anterior») y una línea chica con cuántos cortes y días hay; cada día es un desplegable con su tabla (el más nuevo, abierto).
+- **Descargas simple.** Cada tarjeta dice en una frase qué se va a descargar («WIP del 08/12 a las 09:00 con 125 piezas»); modelo, orden, periodo e idioma pasan a «Qué incluir», con una insignia de cuántos cambiaste. La insignia de «en proceso» sale (ya está en la frase).
+
 ## [0.90.0] — 2026-12-04
 
 - **Comparativas e Histórico de WIP, simples.** Comparativas abre con una frase («El 02/12 avanzó 512 piezas menos que el 01/12 (−15.1 %)»); los días o semanas se cambian con «Cambiar días» y la tabla por hora se abre a pedido. Las cuatro tarjetas de cifras salen (quedan en la frase y la línea chica). Histórico abre con «Entre los dos cortes el WIP bajó N piezas», con la línea chica de cortes, bloqueadas y la estación donde más subió; los cortes se cambian con «Cambiar cortes» y el cambio por estación se abre a pedido.
