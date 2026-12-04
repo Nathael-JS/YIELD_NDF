@@ -34,18 +34,7 @@
 .app-checks .yc-badge { justify-self: start; }
 
 
-/* Inicio como landing */
-.app-hero { display: grid; gap: var(--space-3); padding: var(--space-4) 0 var(--space-2); }
 .app-eyebrow { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--brand); }
-.app-hero h1 { margin: 0; max-width: 30ch; font-size: 28px; line-height: 40px; font-weight: 600; letter-spacing: -.3px; }
-.app-hero-num { font: 600 38px/42px var(--font-sans); letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.app-hero p { margin: 0; max-width: 62ch; color: var(--ink-muted); }
-.app-section-title { margin: 0 0 var(--space-3); font-size: 20px; line-height: 28px; font-weight: 600; }
-.app-watch { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--space-4); }
-.app-watch-card { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-4); color: inherit; text-decoration: none; }
-.app-main .app-watch-card { color: inherit; }
-.app-watch-card:hover { border-color: var(--line-strong); }
-.app-watch-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
 
 /* Estación que llega desde «Dónde mirar primero» */
 .yc-table tr.is-focus td { background: var(--brand-tint); }
@@ -240,7 +229,6 @@
 .app-paleta-vacio { color: var(--ink-muted); cursor: default; }
 .app-paleta-pie { margin: 0; padding: var(--space-2) var(--space-4); border-top: 1px solid var(--line); color: var(--ink-muted); font-size: 12px; }
 
-.app-hero-actions { align-items: flex-end; }
 /* Gráficos: la gráfica ocupa el alto visible (la proporción se mantiene; el SVG se centra) */
 .app-graficos .yc-carousel-body { display: grid; align-content: center; min-height: calc(100dvh - 340px); }
 .app-graficos .yc-carousel-body :is(.yc-chart, .yc-pareto) > svg { max-height: calc(100dvh - 400px); }
@@ -251,8 +239,8 @@
   .app-main > * { animation: app-in .45s cubic-bezier(.2, .7, .2, 1) both; }
   .app-main > :nth-child(2) { animation-delay: .05s; } .app-main > :nth-child(3) { animation-delay: .1s; }
   .app-main > :nth-child(4) { animation-delay: .15s; } .app-main > :nth-child(n + 5) { animation-delay: .2s; }
-  :is(.yc-kpi, .app-watch-card, .yc-file) { transition: transform .2s cubic-bezier(.2, .7, .2, 1), box-shadow .2s; }
-  :is(.yc-kpi, .app-watch-card, .yc-file):hover { transform: perspective(600px) translateY(-3px) rotateX(2deg); box-shadow: var(--shadow-panel); }
+  :is(.yc-kpi, .yc-file) { transition: transform .2s cubic-bezier(.2, .7, .2, 1), box-shadow .2s; }
+  :is(.yc-kpi, .yc-file):hover { transform: perspective(600px) translateY(-3px) rotateX(2deg); box-shadow: var(--shadow-panel); }
 }
 /* en el carrusel la gráfica no tiene padding de tarjeta: «Ampliar» va a la altura del título */
 .app-graficos .app-zoom-btn { top: 0; right: 0; }
@@ -690,7 +678,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
   .app-pr-col .app-pr-b { animation: app-pr-cae .55s cubic-bezier(.3, .9, .3, 1.15) both; }
 }
 @keyframes app-pr-cae { from { opacity: 0; transform: translateY(-180px); } 60% { opacity: 1; } }
-.app-centrar { align-self: center; display: inline-flex; }
 
 .app-pnt-link { display: grid; gap: var(--space-2); margin: 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-200); }
 
@@ -702,17 +689,10 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-ml-tipos li small { grid-column: 1 / -1; margin-top: -4px; }
 
 /* Bento de Yield (0.80): FPY grande (2×2) con medidor, KPIs con tendencia y fallas por estación */
-.app-bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
-.app-bento-fpy { grid-column: span 2; grid-row: span 2; display: grid; align-content: space-between; gap: var(--space-4); padding: var(--space-6); }
-.app-bento-fallas { grid-column: span 2; display: grid; align-content: start; gap: var(--space-3); padding: var(--space-6); }
+.app-bento-fallas { display: grid; align-content: start; gap: var(--space-3); }
 .app-bento-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
 .app-bento-head .app-h3 { margin: 0; }
 .app-bento-head .app-muted { font-size: 12px; }
-.app-bento-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
-.app-bento-mini div { padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: color-mix(in srgb, var(--surface-200) 40%, transparent); }
-.app-bento-mini dt { font-size: 12px; color: var(--ink-muted); }
-.app-bento-mini dd { margin: 0; font: 600 20px/28px var(--font-sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.app-bento-mini dd.is-fail { color: var(--data-fail); }
 .app-bars { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .app-bars a { display: grid; grid-template-columns: minmax(60px, 120px) minmax(0, 1fr) 48px; align-items: center; gap: var(--space-3); padding: 4px var(--space-2); border-radius: var(--radius-sm); color: inherit; text-decoration: none; }
 .app-bars a:hover { background: var(--brand-tint); }
@@ -721,9 +701,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-bars b { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--data-fail) 70%, transparent), var(--data-fail)); }
 .app-bars strong { text-align: right; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: no-preference) { .app-bars b { animation: yc-grow-x .7s var(--ease-out) both; transform-origin: left; } }
-.app-bento > .yc-kpi { min-height: 160px; }
-@media (max-width: 1100px) { .app-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .app-bento { grid-template-columns: minmax(0, 1fr); } .app-bento-fpy, .app-bento-fallas { grid-column: auto; grid-row: auto; padding: var(--space-4); } }
+
 /* Bento de WIP: «En proceso» grande (2×2) y los demás KPIs a su lado */
 .app-bento-wip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
 .app-bento-wip > :first-child { grid-column: span 2; grid-row: span 2; justify-content: space-between; padding: var(--space-6); }
@@ -776,7 +754,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 @media (max-width: 760px) { .app-areas-grid { grid-template-columns: minmax(0, 1fr); } .app-areas-grid > .is-ultima { grid-column: auto; } }
 
 /* 0.86: cifra del encabezado con degradado (dirección C) */
-.app-hero-num { background: linear-gradient(100deg, var(--brand), var(--data-second, var(--accent))); -webkit-background-clip: text; background-clip: text; color: transparent; }
 /* 0.86: fondo sólido para equipos lentos (ajuste en el menú de cuenta) o si el sistema pide menos transparencia */
 .app-menu-item[aria-pressed="true"] { background: var(--brand-tint); color: var(--brand); }
 :root[data-fondo="solido"] { --surface-glass: var(--surface-000); --panel: var(--surface-000); }

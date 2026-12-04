@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.92.0] — 2026-12-04
+
+- **Inicio de Yield simple.** Abre con una frase («FPY de 97.8 % en 9,388 entradas; todas las estaciones están en meta» o «…y 2 estaciones piden atención»), tres cifras (FPY, Final Yield, RTY), «Pide atención» con cada estación bajo meta y su acción, y las gráficas en un desplegable. El modelo se elige con «Filtros».
+- **Yield por estación.** Una frase con el FPY del periodo, su cambio contra el anterior y cuántas estaciones están bajo meta; los siete KPIs en una franja.
+- Arreglo: «Dónde mirar primero» y las barras de fallas llevaban a `/yield#estación` (el Inicio) en vez de `/yield/estaciones#estación`.
+
 ## [0.91.0] — 2026-12-04
 
 - **Historial de WIP simple.** Abre con una frase del último corte («El último corte, de las 09:00 del 08/12, tiene 125 piezas en proceso, −15 contra el anterior») y una línea chica con cuántos cortes y días hay; cada día es un desplegable con su tabla (el más nuevo, abierto).
