@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Badge, Button, ChartCarousel, KpiTile, Select } from '../../components/ui.tsx';
 import { BulletList } from '../../components/charts.tsx';
@@ -14,7 +14,7 @@ export default function Inicio() {
   const { records: all, models, from, to } = useData();
   const [model, setModel] = useState(''), [mo, setMo] = useState(''), [filtros, setFiltros] = useState(false); // '' = todos
   const delModelo = model ? all.filter((r) => r.model === model) : all, records = mo ? delModelo.filter((r) => r.mo === mo) : delModelo;
-  const go = useNavigate(), u = useUnidades(model);
+  const go = useNavigate(), u = useUnidades(useMemo(() => ({ model: model ? [model] : [], mo: mo ? [mo] : [], group: [] }), [model, mo]));
   if (!all.length) return (
     <>
       <PageHead title="Yield" sub="Carga el TCQS y el Excel de modelos del proyecto para ver yield, fallas y tendencias." />
@@ -44,7 +44,7 @@ export default function Inicio() {
       {/* simple (0.92): la respuesta en una frase, tres cifras, lo que pide atención y el resto a pedido. shortcut: la frase se queda en español */}
       <section className="app-db-hola" aria-label="Resumen">
         <div>
-          <p className="app-db-frase">FPY de <em>{pctText(t.fpy)} %</em> en {n(t.input)} entradas{model && ` de ${model}`}{watch.length ? <> y <em className="is-warn">{watch.length === 1 ? 'una estación' : `${watch.length} estaciones`}</em> {watch.length === 1 ? 'pide' : 'piden'} atención</> : <>; todas las estaciones están en meta</>}.</p>
+          <p className="app-db-frase">FPY de <em>{pctText(t.fpy)} %</em> en {n(t.input)} entradas{model && ` de ${model}`}{mo && ` · ${mo}`}{watch.length ? <> y <em className="is-warn">{watch.length === 1 ? 'una estación' : `${watch.length} estaciones`}</em> {watch.length === 1 ? 'pide' : 'piden'} atención</> : <>; todas las estaciones están en meta</>}.</p>
           <p className="app-muted">Final Yield {pctText(t.final)} % · {pctText(t.retest)} % se recupera en retest · meta FPY {META_FPY} %{!models && <> · <Badge tone="warn">Sin filtro de proyecto</Badge></>}</p>
         </div>
         <div className="yc-row">
@@ -94,7 +94,7 @@ export default function Inicio() {
           {/* 0.85: FPY contra meta por estación, de peor a mejor; zona «revisar» hasta 5 puntos bajo la meta */}
           {st.length > 0 && <BulletList title="FPY contra meta, por estación" subtitle={`meta ${META_FPY} % · de peor a mejor`} meta={META_FPY} revisar={META_FPY - 5}
             lo={Math.max(0, Math.min(80, Math.floor(Math.min(META_FPY - 5, ...st.map((s) => s.fpy)) / 10) * 10))} data={[...st].sort((a, b) => a.fpy - b.fpy).slice(0, 10).map((s) => ({ label: s.name, value: +s.fpy.toFixed(1) }))} />}
-          <ChartCarousel key={model} slides={slides(records, 'dia', model || 'todas las estaciones')} />
+          <ChartCarousel key={model + mo} slides={slides(records, 'dia', [model, mo].filter(Boolean).join(' · ') || 'todas las estaciones')} />
         </div>
       </details>
     </>
