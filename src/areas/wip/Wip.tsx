@@ -90,7 +90,7 @@ function WipView() {
         </div>
         <div className="yc-row">
           <input className="yc-input app-wip-serial" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar serial…" aria-label="Serial" />
-          <Button aria-expanded={verFiltros} onClick={() => setVerFiltros(!verFiltros)}>Filtros{filtros - (term ? 1 : 0) > 0 && <b className="app-db-n">{filtros - (term ? 1 : 0)}</b>}</Button>
+          <Button aria-expanded={verFiltros} onClick={() => setVerFiltros(!verFiltros)}>Filtros{filtrado.activos + (win !== 'todo' ? 1 : 0) > 0 && <b className="app-db-n">{filtrado.activos + (win !== 'todo' ? 1 : 0)}</b>}</Button>
         </div>
       </section>
 

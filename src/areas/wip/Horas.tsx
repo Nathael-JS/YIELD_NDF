@@ -116,9 +116,9 @@ export default function Horas({ dueno, pantalla, etapa }: { dueno?: string; pant
       <PageHead title="Hora por hora · WIP" sub="Por etapa, board y estación: cómo avanzan las piezas de un corte a otro en cada hora del turno." />
       {/* simple (0.89): una frase con el avance; filtros y corte a pedido; las horas y la vista quedan a la vista */}
       {/* shortcut: la frase lleva cifras dentro y se queda en español con el idioma en inglés */}
-      <section className="app-db-hola" aria-label="Resumen" role="status">
+      <section className="app-db-hola" aria-label="Resumen">
         <div>
-          <p className="app-db-frase">{a.cambio === undefined ? <>Se necesitan dos cortes en estas horas para ver el avance.</>
+          <p className="app-db-frase" role="status">{a.cambio === undefined ? <>Se necesitan dos cortes en estas horas para ver el avance.</>
             : <>Entre las {hora(cols[0])} y las {hora(cols.at(-1)!).replace(':00', ':59')} el WIP {a.cambio > 0 ? 'subió' : a.cambio < 0 ? 'bajó' : 'no cambió'}{a.cambio ? <> <em className={a.cambio > 0 ? 'is-warn' : undefined}><Cuenta n={Math.abs(a.cambio)} f={n} /> piezas</em></> : null}{filtrado.activos ? ' con los filtros' : ''}.</>}</p>
           <p className="app-muted">{t(sel ? 'Corte elegido' : 'Último corte')} <span className="app-mono">{d.corte}</span> · {d.archivo}
             {a.cambio !== undefined && <> · de {n(a.total.find((x) => x.v !== undefined)!.v!)} a {n(a.total.filter((x) => x.v !== undefined).at(-1)!.v!)} en proceso</>}
