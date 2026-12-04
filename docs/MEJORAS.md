@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.90.0 | **Comparativas e Histórico de WIP simples** | Una frase con la respuesta, selectores a pedido y la tabla en un desplegable, como el Dashboard | `app-db-hola`, `app-hh-bar`, `app-db-mas` |
 | 0.89.0 | **Hora por hora y WIP · piezas simples** | Las mismas clases del Dashboard (`app-db-hola`, `app-db-frase`); la franja de KPIs es solo CSS sobre `Kpis` (`.app-kpi-franja`), así el HTML descargable no cambia | Sin dependencias nuevas |
 | 0.88.0 | **Dashboard WIP simple** | La información por capas: frase, tres cifras, lo que pide atención y el detalle en un `<details>` recordado en `localStorage`; `Produccion` avisa su resumen con `onResumen`; «la mayoría en…» cuenta las dos estaciones con más piezas del grupo | Sin dependencias nuevas |
 | 0.87.0 | **Login en bento** | Formulario propio en `Login.tsx` (el `Button` con `loading`, `Gauge` e `Icon` que ya había); el estado del servidor sale de `/api/salud`; Bloq Mayús con `getModifierState`; escena 3D y `three` fuera | Sin dependencias nuevas (una menos) |

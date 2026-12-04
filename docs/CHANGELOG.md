@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.90.0] — 2026-12-04
+
+- **Comparativas e Histórico de WIP, simples.** Comparativas abre con una frase («El 02/12 avanzó 512 piezas menos que el 01/12 (−15.1 %)»); los días o semanas se cambian con «Cambiar días» y la tabla por hora se abre a pedido. Las cuatro tarjetas de cifras salen (quedan en la frase y la línea chica). Histórico abre con «Entre los dos cortes el WIP bajó N piezas», con la línea chica de cortes, bloqueadas y la estación donde más subió; los cortes se cambian con «Cambiar cortes» y el cambio por estación se abre a pedido.
+- CSS sin uso fuera (`.app-hh-ctrl`, `.app-hc-sel`).
+
 ## [0.89.0] — 2026-12-04
 
 Hora por hora y WIP · piezas con el mismo patrón simple del Dashboard WIP.

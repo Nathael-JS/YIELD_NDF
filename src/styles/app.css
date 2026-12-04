@@ -500,9 +500,7 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app-hc .app-h3 { margin: 0; }
 .app-hc-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-3); }
 .app-hc-head > .yc-row { flex-wrap: wrap; align-items: end; }
-.app-hc-sel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .app-hc-t { max-height: 480px; overflow: auto; }
-@media (max-width: 760px) { .app-hc-sel { grid-template-columns: 1fr; } }
 
 /* Novedades: campana en la barra superior (punto = versión nueva sin ver) y su panel */
 .app-nov-btn { position: relative; display: grid; place-items: center; width: 36px; height: 36px; margin-left: var(--space-2); border: 0; border-radius: var(--radius-md); background: none; color: var(--ink-muted); cursor: pointer; }
@@ -878,12 +876,8 @@ strong.app-hh-d { display: inline; font-size: 18px; }
   .app-db-tres { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .app-db-aten li { grid-template-columns: 32px minmax(0, 1fr); } .app-db-aten .yc-link { grid-column: 2; justify-self: start; }
 }
-/* segmentados de Comparativas (antes también de Hora por hora) */
-.app-hh-ctrl { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-4); }
-.app-hh-ctrl > * { min-width: 0; max-width: 100%; }
-.app-hh-ctrl .yc-seg { overflow-x: auto; grid-template-columns: repeat(5, max-content) !important; }
-:is(.app-db-charts-head, .app-hh-ctrl) .yc-seg::before { display: none; }
-:is(.app-db-charts-head, .app-hh-ctrl) .yc-seg button[aria-pressed="true"] { background: var(--surface-000); box-shadow: var(--shadow-card); }
+.app-db-charts-head .yc-seg::before { display: none; }
+.app-db-charts-head .yc-seg button[aria-pressed="true"] { background: var(--surface-000); box-shadow: var(--shadow-card); }
 /* 0.89: Hora por hora y WIP · piezas con el mismo patrón simple */
 .app-db-frase em.is-warn { color: var(--warn-fg); }
 .app-hh-bar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3) var(--space-6); padding: var(--space-3) var(--space-4); }

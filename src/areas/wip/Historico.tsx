@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { TrendChart } from '../../components/charts.tsx';
 import { Badge, Button, Segmented, Select, Esqueleto } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipCortes, type WipCorte, type WipResumen } from '../../lib/db.ts';
-import { cambioPorEstacion, semana, tendencia, turno } from '../../lib/wip.ts';
+import { cambioPorEstacion, tendencia, turno } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { n } from './wipParts.tsx';
 
@@ -16,6 +16,7 @@ export default function Historico() {
   const [por, setPor] = useState<'turno' | 'semana'>('turno'), [solo, setSolo] = useState<'ambos' | 'T1' | 'T2'>('ambos');
   const [a, setA] = useState<number>(), [b, setB] = useState<number>(), [res, setRes] = useState<Record<number, WipResumen>>({});
   useEffect(() => { loadWipCortes().then((cs) => { setCortes(cs); setB(cs[0]?.id); setA(cs[1]?.id); }, (e) => { setErr(e.message); setCortes([]); }); }, []);
+  const [cambiar, setCambiar] = useState(false);
   const pedidos = useRef(new Set<number>()), [errCmp, setErrCmp] = useState<string>();
   useEffect(() => {
     for (const id of [a, b]) if (id && !pedidos.current.has(id)) {
@@ -28,6 +29,7 @@ export default function Historico() {
   const puntos = tendencia(cortes, por, por === 'turno' && solo !== 'ambos' ? solo : undefined);
   const ca = cortes.find((c) => c.id === a), cb = cortes.find((c) => c.id === b);
   const filas = a && b && res[a] && res[b] ? cambioPorEstacion(res[a], res[b]) : undefined;
+  const top = filas?.filter((f) => f.cambio > 0).sort((x, y) => y.cambio - x.cambio)[0], dif = ca && cb ? cb.piezas - ca.piezas : 0;
   const opciones = cortes.map((c) => ({ value: String(c.id), label: nombre(c) }));
   return (
     <>
@@ -35,6 +37,23 @@ export default function Historico() {
       {err && <p className="app-muted" role="status"><Badge tone="warn">Base</Badge> Sin conexión con la base: {err}</p>}
       {!cortes.length ? <p className="yc-card app-empty">Aún no hay cortes en la base. Carga un WIP en <Link to="/wip/carga">Carga de datos</Link>.</p> : (
         <>
+          {/* simple (0.90): el cambio entre los dos cortes en una frase; los cortes se cambian a pedido. shortcut: la frase se queda en español */}
+          {ca && cb && (
+            <section className="app-db-hola" aria-label="Resumen">
+              <div>
+                <p className="app-db-frase" role="status">Entre los dos cortes el WIP {dif > 0 ? 'subió' : dif < 0 ? 'bajó' : 'no cambió'}{dif ? <> <em className={dif > 0 ? 'is-warn' : undefined}>{n(Math.abs(dif))} piezas</em></> : null}.</p>
+                <p className="app-muted"><span className="app-mono">{ca.corte}</span> → <span className="app-mono">{cb.corte}</span> · {n(ca.piezas)} → {n(cb.piezas)} en proceso · {n(ca.bloqueadas)} → {n(cb.bloqueadas)} bloqueadas{top && <> · donde más subió: <span className="app-mono">{top.estacion}</span> (+{n(top.cambio)})</>}</p>
+              </div>
+              <div className="yc-row"><Button aria-expanded={cambiar} onClick={() => setCambiar(!cambiar)}>Cambiar cortes</Button></div>
+            </section>
+          )}
+          {cortes.length === 1 && <p className="app-db-frase" role="status">Hay un solo corte con <em>{n(cortes[0].piezas)} piezas</em> en proceso; carga otro para ver cómo cambia.</p>}
+          {cambiar && (
+            <section className="yc-card app-db-head" aria-label="Cortes">
+              <Select label="Antes" value={String(a ?? '')} onChange={(v) => setA(+v)} options={opciones} />
+              <Select label="Después" value={String(b ?? '')} onChange={(v) => setB(+v)} options={opciones} />
+            </section>
+          )}
           <section className="yc-card yc-pad app-hc" aria-labelledby="hc-t">
             <div className="app-hc-head">
               <h2 id="hc-t" className="app-h3">Tendencia</h2>
@@ -52,22 +71,10 @@ export default function Historico() {
             )}
           </section>
 
-          <section className="yc-card yc-pad app-hc" aria-labelledby="cmp-t">
-            <h2 id="cmp-t" className="app-h3">Comparativa de dos cortes</h2>
-            {cortes.length < 2 ? <p className="app-muted">Hace falta un segundo corte para comparar.</p> : (
-              <>
-                <div className="app-hc-sel">
-                  <Select label="Antes" value={String(a ?? '')} onChange={(v) => setA(+v)} options={opciones} />
-                  <Select label="Después" value={String(b ?? '')} onChange={(v) => setB(+v)} options={opciones} />
-                </div>
-                {ca && cb && (
-                  <ul className="app-cx-sum">
-                    <li><b>{n(ca.piezas)}</b> → <b>{n(cb.piezas)}</b> en proceso</li>
-                    <li><Badge tone={cb.piezas > ca.piezas ? 'warn' : cb.piezas < ca.piezas ? 'ok' : 'neutral'}>{cb.piezas - ca.piezas > 0 ? '+' : ''}{n(cb.piezas - ca.piezas)}</Badge></li>
-                    <li><b>{n(ca.bloqueadas)}</b> → <b>{n(cb.bloqueadas)}</b> bloqueadas</li>
-                    <li className="app-muted">{semana(ca.corte)[1]} → {semana(cb.corte)[1]}</li>
-                  </ul>
-                )}
+          {cortes.length > 1 && (
+            <details className="yc-card app-db-mas">
+              <summary><span><b>Cambio por estación</b> · antes, después y bloqueadas</span></summary>
+              <div className="app-db-mas-body">
                 {!filas ? <p className="app-muted" role="status">{errCmp ? <><Badge tone="warn">Base</Badge> No se pudo leer un corte: {errCmp}. Elige otro o recarga la página.</> : 'Cargando los cortes…'}</p> : (
                   <div className="yc-table-wrap app-hc-t">
                     <table className="yc-table">
@@ -80,9 +87,9 @@ export default function Historico() {
                     </table>
                   </div>
                 )}
-              </>
-            )}
-          </section>
+              </div>
+            </details>
+          )}
         </>
       )}
     </>
