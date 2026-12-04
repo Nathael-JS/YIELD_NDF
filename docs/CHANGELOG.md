@@ -8,6 +8,13 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.100.0] — 2026-12-04
+### Agregado
+- **Pantallas · Piso** — meta de piezas por hora por TV (`pantallas.meta`): las barras dicen si cada hora llegó a la meta y la línea punteada marca la meta en lugar del promedio.
+### Cambiado
+- **Piso** — los filtros guardados que ya no vienen en el WIP se quitan solos (`vigentes()`); las opciones de filtro en Pantallas salen del último WIP de quien da los datos a esa TV.
+- **Piso / TV** — letra IBM Plex Sans (autoalojada, solo en esta vista) para leerse mejor de lejos.
+
 ## [0.99.0] — 2026-12-04
 ### Agregado
 - **Pantallas** — cada TV de piso guarda sus filtros (modelo, MO, estación); se eligen al editar la pantalla y la TV arranca con ellos (columna `pantallas.filtros`).

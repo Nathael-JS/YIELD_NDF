@@ -3,6 +3,10 @@
 // se turnan «Piezas por hora» (barras verticales que crecen en ola, 20 s) y «Bloqueadas y urgentes» (lista que baja un renglón cada
 // 2 s, de 20 a 90 s). Con varios valores en un filtro (modelo, MO, estación), cada valor elegido es un grupo y se turnan uno por uno.
 // No se carga nada aquí: «Actualizar» vuelve a pedir el último corte; en /pantalla también se actualiza sola con cada WIP nuevo.
+// letra de la TV (solo Piso; se carga con esta vista)
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-sans/700.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, MultiSelect } from '../../components/ui.tsx';

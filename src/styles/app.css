@@ -949,3 +949,5 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-piso-viejo { margin: 0; padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--bad-bg); color: var(--bad-fg); font-size: clamp(16px, 1.5vw, 26px); }
 .app-piso-horas .is-ahora .app-piso-barra { outline: 3px solid var(--brand); outline-offset: 3px; }
 .app-piso-horas .is-ahora > span:last-child { color: var(--brand); font-weight: 700; }
+/* Piso / TV: IBM Plex Sans en todo (también cifras y horas), se lee mejor de lejos */
+.app-pantalla:has(.app-piso), .app-piso { --font-sans: 'IBM Plex Sans', system-ui, sans-serif; --font-mono: var(--font-sans); font-family: var(--font-sans); }
