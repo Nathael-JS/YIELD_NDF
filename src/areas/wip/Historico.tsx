@@ -47,6 +47,7 @@ export default function Historico() {
               <div className="yc-row"><Button aria-expanded={cambiar} onClick={() => setCambiar(!cambiar)}>Cambiar cortes</Button></div>
             </section>
           )}
+          {cortes.length === 1 && <p className="app-db-frase" role="status">Hay un solo corte con <em>{n(cortes[0].piezas)} piezas</em> en proceso; carga otro para ver cómo cambia.</p>}
           {cambiar && (
             <section className="yc-card app-db-head" aria-label="Cortes">
               <Select label="Antes" value={String(a ?? '')} onChange={(v) => setA(+v)} options={opciones} />

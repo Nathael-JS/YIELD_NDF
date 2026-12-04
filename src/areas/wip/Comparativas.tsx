@@ -42,17 +42,20 @@ export default function Comparativas({ dueno }: { dueno?: string } = {}) {
       {!!ops.length && (
         <section className="app-db-hola" aria-label="Resumen">
           <div>
-            <p className="app-db-frase" role="status">{nombre(va)} {ta === tb ? <>avanzó lo mismo que {nombre(vb)}</> : <>avanzó <em className={ta < tb ? 'is-warn' : undefined}>{n(Math.abs(ta - tb))} piezas {ta > tb ? 'más' : 'menos'}</em> que {nombre(vb)}</>}{tb && ta !== tb ? ` (${ta > tb ? '+' : ''}${Math.round(((ta - tb) / tb) * 1000) / 10} %)` : ''}.</p>
+            <p className="app-db-frase" role="status">{va === vb ? <>En {nombre(va)} avanzaron <em>{n(ta)} piezas</em>; hace falta otro {modo === 'dias' ? 'día' : 'semana'} con datos para comparar</> : <>{nombre(va)} {ta === tb ? <>avanzó lo mismo que {nombre(vb)}</> : <>avanzó <em className={ta < tb ? 'is-warn' : undefined}>{n(Math.abs(ta - tb))} piezas {ta > tb ? 'más' : 'menos'}</em> que {nombre(vb)}</>}{tb && ta !== tb ? ` (${ta > tb ? '+' : ''}${Math.round(((ta - tb) / tb) * 1000) / 10} %)` : ''}</>}.</p>
             <p className="app-muted">{n(ta)} contra {n(tb)} piezas · {modo === 'semanas' ? 'promedio por hora de los días con datos' : TURNOS.find((t) => t.value === turno)!.label} · horas sin movimiento {filas.filter((x) => !x.a).length} / {filas.filter((x) => !x.b).length}</p>
           </div>
           <div className="yc-row"><Button aria-expanded={cambiar} onClick={() => setCambiar(!cambiar)}>{modo === 'dias' ? 'Cambiar días' : 'Cambiar semanas'}</Button></div>
         </section>
       )}
-      {cambiar && (
+      {/* sin días se deja a la vista: el administrador elige otro dueño desde aquí */}
+      {(cambiar || (dias !== undefined && !ops.length && duenos.length > 1)) && (
         <section className="yc-card app-db-head" aria-label="Qué comparar">
           {duenos.length > 1 && <Select label="HxH de" value={de ?? ''} onChange={(x) => setQuien(x)} options={duenos} />}
-          <Select label={modo === 'dias' ? 'Día A' : 'Semana A'} value={va} onChange={setA} options={ops} />
-          <Select label={modo === 'dias' ? 'Día B' : 'Semana B'} value={vb} onChange={setB} options={ops} />
+          {!!ops.length && <>
+            <Select label={modo === 'dias' ? 'Día A' : 'Semana A'} value={va} onChange={setA} options={ops} />
+            <Select label={modo === 'dias' ? 'Día B' : 'Semana B'} value={vb} onChange={setB} options={ops} />
+          </>}
         </section>
       )}
       <section className="yc-card app-hh-bar" aria-label="Comparar y horas">
