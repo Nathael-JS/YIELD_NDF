@@ -402,3 +402,13 @@ export function porHora<P extends { station: string; at: string }>(ps: P[], ini:
   }
   return { cols, filas };
 }
+
+/** Piso (0.98): los filtros de la TV y los grupos que se turnan: cada valor de los filtros con más de uno (los demás filtran
+ * a todos); sin eso, un solo grupo (`undefined`). La lista dura un renglón cada 2 s, de 20 a 90 s. */
+export const CAMPOS_PISO = [['model', 'Modelo', 'Todos'], ['mo', 'MO', 'Todas'], ['station', 'Estación', 'Todas']] as const;
+export type CampoPiso = (typeof CAMPOS_PISO)[number][0];
+export const gruposDe = (f: Record<CampoPiso, string[]>) => {
+  const gs = CAMPOS_PISO.flatMap(([k, label]) => (f[k].length > 1 ? f[k].map((v) => ({ k, label, v })) : []));
+  return gs.length ? gs : [undefined];
+};
+export const segLista = (filas: number) => Math.min(90, Math.max(20, filas * 2));
