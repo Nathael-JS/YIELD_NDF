@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart } from '../../components/charts.tsx';
-import { Badge, KpiTile, Segmented, Select, Esqueleto } from '../../components/ui.tsx';
+import { Badge, Button, Segmented, Select, Esqueleto } from '../../components/ui.tsx';
 import { loadWipCortes, loadWipDias, type WipDia } from '../../lib/db.ts';
 import { comparar, semana } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
@@ -20,6 +20,7 @@ export default function Comparativas({ dueno }: { dueno?: string } = {}) {
   const usuario = useApp((s) => s.cuenta.usuario);
   const [duenos, setDuenos] = useState<{ value: string; label: string }[]>([]), [quien, setQuien] = useState<string | undefined>(dueno);
   const [dias, setDias] = useState<WipDia[]>(), [fallo, setFallo] = useState<string>();
+  const [cambiar, setCambiar] = useState(false);
   const [modo, setModo] = useState<'dias' | 'semanas'>('dias'), [turno, setTurno] = useState<'T1' | 'T2' | 'dia'>('T1'), [a, setA] = useState(''), [b, setB] = useState('');
   // los dueños visibles salen del listado de cortes (el servidor solo da los propios, los compartidos y, al administrador, todos)
   useEffect(() => { loadWipCortes().then((cs) => setDuenos([...new Map(cs.map((c) => [c.dueno, c.usuario])).entries()].map(([value, nombre]) => ({ value, label: value ? `${nombre} (${value})${value === usuario ? ' · tú' : ''}` : 'Sin dueño (antes de 0.61)' }))), () => {}); }, [usuario]);
@@ -37,40 +38,47 @@ export default function Comparativas({ dueno }: { dueno?: string } = {}) {
   return (
     <>
       <PageHead title="Comparativas · WIP" sub="Producción por hora (piezas que avanzaron de estación) de un día contra otro o de una semana contra otra." />
-      <section className="yc-card app-wip-filters" aria-label="Qué comparar">
-        <div className="app-hh-ctrl">
-          <Segmented label="Comparar" value={modo} onChange={(x) => { setModo(x); setA(''); setB(''); }} options={[{ value: 'dias', label: 'Días' }, { value: 'semanas', label: 'Semanas' }]} />
-          <Segmented label="Horas" value={turno} onChange={setTurno} options={TURNOS} />
-        </div>
-        {duenos.length > 1 && <Select label="HxH de" value={de ?? ''} onChange={(x) => setQuien(x)} options={duenos} />}
-        <Select label={modo === 'dias' ? 'Día A' : 'Semana A'} value={va} onChange={setA} options={ops} />
-        <Select label={modo === 'dias' ? 'Día B' : 'Semana B'} value={vb} onChange={setB} options={ops} />
+      {/* simple (0.90): la respuesta en una frase; los días o semanas se cambian a pedido. shortcut: la frase se queda en español */}
+      {!!ops.length && (
+        <section className="app-db-hola" aria-label="Resumen">
+          <div>
+            <p className="app-db-frase" role="status">{nombre(va)} {ta === tb ? <>avanzó lo mismo que {nombre(vb)}</> : <>avanzó <em className={ta < tb ? 'is-warn' : undefined}>{n(Math.abs(ta - tb))} piezas {ta > tb ? 'más' : 'menos'}</em> que {nombre(vb)}</>}{tb && ta !== tb ? ` (${ta > tb ? '+' : ''}${Math.round(((ta - tb) / tb) * 1000) / 10} %)` : ''}.</p>
+            <p className="app-muted">{n(ta)} contra {n(tb)} piezas · {modo === 'semanas' ? 'promedio por hora de los días con datos' : TURNOS.find((t) => t.value === turno)!.label} · horas sin movimiento {filas.filter((x) => !x.a).length} / {filas.filter((x) => !x.b).length}</p>
+          </div>
+          <div className="yc-row"><Button aria-expanded={cambiar} onClick={() => setCambiar(!cambiar)}>{modo === 'dias' ? 'Cambiar días' : 'Cambiar semanas'}</Button></div>
+        </section>
+      )}
+      {cambiar && (
+        <section className="yc-card app-db-head" aria-label="Qué comparar">
+          {duenos.length > 1 && <Select label="HxH de" value={de ?? ''} onChange={(x) => setQuien(x)} options={duenos} />}
+          <Select label={modo === 'dias' ? 'Día A' : 'Semana A'} value={va} onChange={setA} options={ops} />
+          <Select label={modo === 'dias' ? 'Día B' : 'Semana B'} value={vb} onChange={setB} options={ops} />
+        </section>
+      )}
+      <section className="yc-card app-hh-bar" aria-label="Comparar y horas">
+        <Segmented label="Comparar" value={modo} onChange={(x) => { setModo(x); setA(''); setB(''); }} options={[{ value: 'dias', label: 'Días' }, { value: 'semanas', label: 'Semanas' }]} />
+        <Segmented label="Horas" value={turno} onChange={setTurno} options={TURNOS} />
       </section>
       {fallo && <p className="app-muted" role="alert"><Badge tone="bad">Error</Badge> {fallo}</p>}
       {dias === undefined ? <Esqueleto /> : !ops.length ? (
         <p className="yc-card app-empty">Aún no hay HxH guardado por día para esta cuenta. Se llena al cargar los WIP total del día: <Link to="/wip/carga">Carga de datos</Link>.</p>
       ) : (
         <>
-          <div className="yc-grid-kpi">
-            <KpiTile label={`${nombre(va)} · piezas que avanzaron`} value={n(ta)} />
-            <KpiTile label={`${nombre(vb)} · piezas que avanzaron`} value={n(tb)} />
-            <KpiTile label="Diferencia (A − B)" value={n(ta - tb)} delta={tb ? Math.round(((ta - tb) / tb) * 1000) / 10 : undefined} deltaUnit=" %" deltaLabel={`vs. ${nombre(vb)}`} />
-            <KpiTile label="Horas sin movimiento (A / B)" value={`${filas.filter((x) => !x.a).length} / ${filas.filter((x) => !x.b).length}`} />
-          </div>
           <section className="yc-card yc-pad app-anim" aria-label="Gráfica comparativa">
             <BarChart title={`Piezas que avanzaron por hora · ${nombre(va)} contra ${nombre(vb)}`} subtitle={modo === 'semanas' ? 'Promedio por hora de los días con datos de cada semana' : TURNOS.find((t) => t.value === turno)!.label}
               categories={filas.map((x) => `${x.h}:00`)} series={[{ name: nombre(va), values: filas.map((x) => x.a), tone: 'pass' }, { name: nombre(vb), values: filas.map((x) => x.b), tone: 'second' }]} yLabel="Piezas" />
           </section>
-          <section className="yc-card yc-pad">
-            <div className="yc-table-wrap">
+          <details className="yc-card app-db-mas">
+            <summary><span><b>Tabla por hora</b> · {nombre(va)}, {nombre(vb)} y la diferencia</span></summary>
+            <div className="app-db-mas-body"><div className="yc-table-wrap">
               <table className="yc-table">
                 <thead><tr><th>Hora</th><th className="num">{nombre(va)}</th><th className="num">{nombre(vb)}</th><th className="num">Diferencia</th></tr></thead>
                 <tbody>{filas.map((x) => <tr key={x.h}><td className="app-mono">{x.h}:00</td><td className="num">{n(x.a)}</td><td className="num">{n(x.b)}</td>
                   <td className={`num ${x.a > x.b ? 'app-hh-d is-up' : x.a < x.b ? 'app-hh-d is-down' : ''}`}>{x.a - x.b > 0 ? '+' : ''}{n(x.a - x.b)}</td></tr>)}</tbody>
               </table>
             </div>
-            <p className="app-muted">Cuenta las piezas que avanzaron de una estación a otra, por su hora de llegada (HxH). Entre más WIP total se carguen en el día (uno por hora), más exacta es la comparación.</p>
-          </section>
+            <p className="app-muted">Cuenta las piezas que avanzaron de una estación a otra, por su hora de llegada (HxH). Entre más WIP total se carguen en el día (uno por hora), más exacta es la comparación.</p></div>
+          </details>
         </>
       )}
     </>
