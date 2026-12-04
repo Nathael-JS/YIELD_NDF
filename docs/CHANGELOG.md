@@ -10,7 +10,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 
 ## [0.100.1] — 2026-12-04
 ### Cambiado
-- **Piso · lista** — seriales y MO en IBM Plex Mono (cifras alineadas, se distinguen de texto); la estación en gris y más pequeña.
+- **Piso · lista** — seriales y MO en IBM Plex Mono; el serial va sombreado, en una columna más ancha y con sus últimos 5 dígitos resaltados; la estación es una etiqueta (HOLD en rojo, KANBAN en azul, el resto neutra).
 
 ## [0.100.0] — 2026-12-04
 ### Agregado

@@ -139,11 +139,17 @@ function Lista({ ps, seg, onBaja }: { ps: P[]; seg: number; onBaja: (b: boolean)
       <ul className={mover ? 'is-mueve' : undefined} style={{ '--mover': `-${mover}px`, animationDuration: `${seg}s` } as React.CSSProperties}>
         {ps.map((p) => (
           <li key={p.serial}>
-            <span className="app-mono app-piso-sn">{p.serial}</span><span className="app-piso-est">{p.station}</span><span className="app-mono">{p.mo}</span>
+            <span className="app-mono app-piso-sn"><i>{p.serial.slice(0, -5)}</i>{p.serial.slice(-5)}</span><Estacion e={p.station} /><span className="app-mono">{p.mo}</span>
             <span className={urgente(p.hours) ? 'is-bad' : 'is-warn'}><b>{dur(p.hours)}</b> {p.blocked && <small>Bloqueada</small>}{urgente(p.hours) && <small className="is-bad">Urgente</small>}</span>
           </li>
         ))}
       </ul>
     </div>
   );
+}
+
+/** Estación como etiqueta: HOLD en rojo (sin el prefijo repetido), KANBAN en azul, el resto neutra. */
+function Estacion({ e }: { e: string }) {
+  const hold = /^HOLD-?/i.test(e);
+  return <span className="app-piso-est"><u className={hold ? 'is-hold' : /KANBAN/i.test(e) ? 'is-kanban' : undefined}>{hold && <em>HOLD</em>}{hold ? e.replace(/^HOLD-?/i, '') || 'HOLD' : e}</u></span>;
 }
