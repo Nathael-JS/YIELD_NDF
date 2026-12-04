@@ -219,6 +219,14 @@ test('produccion: avance por hora, terminadas y estado contra el promedio', asyn
   assert.deepEqual(r.horas.map((h) => [h.avance, h.terminadas, h.estado]), [[120, 20, 'alza'], [30, 0, 'normal'], [0, 0, 'muerto'], [60, 0, 'normal'], [0, 0, 'sin']]);
   // sin WIP cargado en las 08 y 09: estimadas, sin calificar
   assert.deepEqual(produccion([], cols, cols[3], new Set([cols[0], cols[3]])).horas.map((h) => h.estado), ['muerto', 'est', 'est', 'muerto', 'sin']);
+  // con meta (Piso): llegó o no a la meta, sin importar el promedio
+  assert.deepEqual(produccion([m(cols[0], 'FT', 'VI', 40), m(cols[1], 'FT', 'VI', 39)], cols, cols[3], undefined, 40).horas.map((h) => h.estado), ['alza', 'baja', 'muerto', 'muerto', 'sin']);
+});
+
+test('vigentes: quita de los filtros guardados lo que ya no viene en el WIP', async () => {
+  const { vigentes } = await import('./wip.ts');
+  const ps = [{ model: 'A', mo: 'MO-1', station: 'FT' }];
+  assert.deepEqual(vigentes({ model: [], mo: ['MO-1', 'MO-9'], station: ['ICT'] }, ps), { model: [], mo: ['MO-1'], station: ['ICT'] }); // ICT: no queda ninguno, se deja
 });
 
 test('comparar: día contra día y promedio de los días con datos de una semana', async () => {

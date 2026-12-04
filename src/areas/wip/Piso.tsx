@@ -7,21 +7,22 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, MultiSelect } from '../../components/ui.tsx';
 import { loadWipCortes, loadWipHxh, type FiltrosPiso, type WipMov } from '../../lib/db.ts';
-import { CAMPOS_PISO as CAMPOS, filtrar, gruposDe, local, porHora, produccion, segLista, turno, urgente, ventanaHoras, type CampoPiso as Campo, type Filtro } from '../../lib/wip.ts';
+import { CAMPOS_PISO as CAMPOS, filtrar, gruposDe, local, porHora, produccion, segLista, turno, urgente, ventanaHoras, vigentes, type CampoPiso as Campo, type Filtro } from '../../lib/wip.ts';
 import { ms, useDatos, type P } from './Dashboard.tsx';
 import { dur, FILTRO0, n } from './wipParts.tsx';
 
 const GRAFICA = 20, VIEJO = 2; // segundos de la gráfica; VIEJO: horas sin un WIP nuevo para avisar en grande
 const TURNO = { T1: 'Turno 1', T2: 'Turno 2', pendiente: 'Fuera de turno' };
 
-export default function Piso(props: { dueno?: string; etapa?: string; filtros?: FiltrosPiso }) {
+export default function Piso(props: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; meta?: number }) {
   const [vuelta, setVuelta] = useState(0);
   return <Cuerpo key={vuelta} {...props} actualizar={() => { loadWipCortes.olvidar(); setVuelta((v) => v + 1); }} />;
 }
 
-function Cuerpo({ dueno, etapa, filtros, actualizar }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; actualizar: () => void }) {
+function Cuerpo({ dueno, etapa, filtros, meta, actualizar }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; meta?: number; actualizar: () => void }) {
   const { d, pasos, fallo, cortes } = useDatos(0, dueno);
-  const [f, setF] = useState<Record<Campo, string[]>>(filtros ?? { model: [], mo: [], station: [] }) /* los de la pantalla (Pantallas) */, [movs, setMovs] = useState<WipMov[]>();
+  const [elegidos, setF] = useState<Record<Campo, string[]>>(filtros ?? { model: [], mo: [], station: [] }) /* los de la pantalla (Pantallas) */, [movs, setMovs] = useState<WipMov[]>();
+  const f = useMemo(() => vigentes(elegidos, d?.piezas ?? []), [elegidos, d]);
   // paso: grupo × 2 + vista (0 gráfica, 1 lista); `ciclo` vuelve a lanzar la ola, el desplazamiento y la barra de tiempo
   const [paso, setPaso] = useState(0), [ciclo, setCiclo] = useState(0), [baja, setBaja] = useState(true), [pausa, setPausa] = useState(false), [lleno, setLleno] = useState(false);
   const base: Filtro = { ...FILTRO0, ...f, stage: etapa ? [etapa] : [] };
@@ -51,7 +52,7 @@ function Cuerpo({ dueno, etapa, filtros, actualizar }: { dueno?: string; etapa?:
     if (!d || !movs) return undefined;
     const en = (xs: string[], v?: string) => !xs.length || (v !== undefined && xs.includes(v));
     const ok = movs.filter((m) => en(fg.model, m.modelo) && en(fg.station, m.hacia) && en(fg.mo, m.orden));
-    const r = produccion(ok, cols, d.corte.slice(0, 13), new Set(cortes.map((c) => c.corte.slice(0, 13))));
+    const r = produccion(ok, cols, d.corte.slice(0, 13), new Set(cortes.map((c) => c.corte.slice(0, 13))), meta);
     return { ...r, total: r.horas.filter((h) => h.estado !== 'sin').reduce((t, h) => t + h.avance, 0) };
   }, [d, movs, cols, cortes, clave]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -90,21 +91,21 @@ function Cuerpo({ dueno, etapa, filtros, actualizar }: { dueno?: string; etapa?:
         <i key={`p${ciclo}`} className="app-piso-prog" style={{ animationDuration: `${dura}s` }} aria-hidden />
         <header className="app-piso-top">
           {/* shortcut: la frase lleva cifras y se queda en español con el idioma en inglés */}
-          <p className="app-piso-frase">{prod?.total ? <>Avanzaron <em>{n(prod.total)} piezas</em> · <em>{n(Math.round(prod.prom))} por hora</em>{etapa && ' (toda la línea)'}</> : <>Hay <em>{n(ps.length)} piezas</em> en proceso</>}</p>
+          <p className="app-piso-frase">{prod?.total ? <>Avanzaron <em>{n(prod.total)} piezas</em> · <em>{n(Math.round(prod.prom))} por hora</em>{meta ? <> de <em>{n(meta)}</em> meta</> : null}{etapa && ' (toda la línea)'}</> : <>Hay <em>{n(ps.length)} piezas</em> en proceso</>}</p>
           <p className="app-muted app-piso-cuando">{TURNO[turno(d.corte)]} · WIP de las <span className="app-mono">{d.corte.slice(11, 16)}</span> · <span className={viejo ? 'is-warn' : undefined}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</span>{i >= 0 && <> · {i === cols.length - 1 ? 'última hora del turno' : `quedan ${cols.length - i - 1} h del turno`}</>}</p>
         </header>
         {viejo && <p className="app-piso-viejo" role="alert"><b>Los datos tienen {dur(edad)}.</b> Carga un WIP nuevo para ver el turno real.</p>}
         <div className="app-piso-tabs" role="group" aria-label="Vista">
           {['Piezas por hora', 'Bloqueadas y urgentes'].map((label, i) => <button key={label} type="button" aria-pressed={i === vista} onClick={() => ir(paso - vista + i)}>{label}{i === 1 && <b className="app-db-n">{n(lista.length)}</b>}</button>)}
         </div>
-        {vista ? <Lista key={ciclo} ps={lista} seg={dura} onBaja={setBaja} /> : <Horas key={ciclo} horas={prod?.horas} prom={prod?.prom ?? 0} ahora={ahora} />}
+        {vista ? <Lista key={ciclo} ps={lista} seg={dura} onBaja={setBaja} /> : <Horas key={ciclo} horas={prod?.horas} prom={meta || (prod?.prom ?? 0)} meta={!!meta} ahora={ahora} />}
       </section>
     </section>
   );
 }
 
 /** Barras verticales por hora; crecen una tras otra (ola) cada vez que se muestran. */
-function Horas({ horas, prom, ahora }: { horas?: ReturnType<typeof produccion>['horas']; prom: number; ahora: string }) {
+function Horas({ horas, prom, meta, ahora }: { horas?: ReturnType<typeof produccion>['horas']; prom: number; meta: boolean; ahora: string }) {
   if (!horas) return <p className="app-muted">Sin movimientos guardados de este turno.</p>;
   const tope = Math.max(1, prom, ...horas.map((h) => h.avance));
   return (
@@ -118,7 +119,7 @@ function Horas({ horas, prom, ahora }: { horas?: ReturnType<typeof produccion>['
           </li>
         ))}
       </ol>
-      <p className="app-piso-ley app-muted"><i className="is-alza" /> alza <i className="is-normal" /> normal <i className="is-baja" /> baja <i className="is-est" /> estimado (sin WIP en esa hora) <i className="is-pm" /> promedio</p>
+      <p className="app-piso-ley app-muted">{meta ? <><i className="is-alza" /> llegó a la meta <i className="is-baja" /> abajo de la meta</> : <><i className="is-alza" /> alza <i className="is-normal" /> normal <i className="is-baja" /> baja</>} <i className="is-est" /> estimado (sin WIP en esa hora) <i className="is-pm" /> {meta ? 'meta' : 'promedio'}</p>
     </div>
   );
 }
