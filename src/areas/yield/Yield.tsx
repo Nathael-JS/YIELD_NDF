@@ -48,7 +48,7 @@ export default function Yield() {
   const sub = cur ? `Juliet · ${cur[1]}${i > 0 ? ` · comparado con ${ps[i - 1][1]}` : ''}` : `Juliet · ${shortDay(from!)} – ${shortDay(to!)}`;
   const kpis = <>{kpiList.map((k) => <KpiTile key={k.label} {...k} onClick={u.abrir(k.label, (f) => !cur || periodOf(f.date, period)[0] === cur[0])} />)}</>;
   // frase: FPY del periodo, su cambio y cuántas estaciones están bajo meta (crítico o posible falsa falla)
-  const fpy = kpiList.find((k) => k.label === 'FPY')!, dF = (fpy as { delta?: number }).delta, malas = st.filter((s) => diagnose(s)[1] !== 'ok' && diagnose(s)[1] !== 'neutral').length;
+  const fpy = kpiList.find((k) => k.label === 'FPY')!, dF = +((fpy as { delta?: number }).delta ?? 0).toFixed(1), malas = st.filter((s) => diagnose(s)[1] !== 'ok' && diagnose(s)[1] !== 'neutral').length;
   return (
     <>
       <PageHead title="Yield" sub={sub}>
@@ -58,8 +58,8 @@ export default function Yield() {
       {/* simple (0.92): la respuesta en una frase; las cifras en una franja. shortcut: la frase se queda en español */}
       <section className="app-db-hola" aria-label="Resumen">
         <div>
-          <p className="app-db-frase">{cur ? `En ${cur[1]}` : 'En todo el rango'}, FPY de <em>{fpy.value} %</em>{dF ? <> · <em className={dF < 0 ? 'is-warn' : undefined}>{dF > 0 ? '▲' : '▼'} {Math.abs(dF).toFixed(1)} pts</em></> : ''}{malas ? <> y <em className="is-warn">{malas === 1 ? 'una estación' : `${malas} estaciones`}</em> bajo meta</> : ''}.</p>
-          {(fil.activos > 0 || db) && <p className="app-muted">{fil.activos ? 'Con filtros' : ''}{fil.activos && db ? ' · ' : ''}{db ? <><Badge tone={db[0]}>Historial</Badge> {db[1]} {db[0] === 'ok' && <Link to="/yield/historial">Ver historial</Link>}</> : null}</p>}
+          <p className="app-db-frase">{cur ? `En ${cur[1]}` : 'En todo el rango'}{!st.some((x) => x.input) ? ' no hay entradas con estos filtros' : <>, FPY de <em>{fpy.value} %</em>{dF ? <> · <em className={dF < 0 ? 'is-warn' : undefined}>{dF > 0 ? '▲' : '▼'} {Math.abs(dF)} pts</em></> : ''}{malas ? <> y <em className="is-warn">{malas === 1 ? 'una estación' : `${malas} estaciones`}</em> bajo meta</> : ''}</>}.</p>
+          {(fil.activos > 0 || db) && <p className="app-muted" role="status">{fil.activos ? 'Con filtros' : ''}{fil.activos && db ? ' · ' : ''}{db ? <><Badge tone={db[0]}>Historial</Badge> {db[1]} {db[0] === 'ok' && <Link to="/yield/historial">Ver historial</Link>}</> : null}</p>}
         </div>
         <div className="yc-row"><Link className="yc-btn yc-btn-secondary" to="/yield/descargas">Descargar HTML o PDF</Link></div>
       </section>
