@@ -54,6 +54,8 @@ function Periodos({ vista }: { vista: ReactNode }) {
   const before = new Map(by(ra, (r) => r.group).map((s) => [s.name, s]));
   const stations = by(rb, (r) => r.group).filter((s) => s.input > 0).sort(byFpy);
   const orders = countOrders(rb);
+  // frase: el cambio de FPY y cuántas estaciones bajaron 2 pts o más (el mismo umbral que marca la tabla)
+  const dF = change(tb, ta, 'fpy'), bajaron = stations.filter((s) => { const p = before.get(s.name), d = p && change(s, p, 'fpy'); return d != null && d <= -2; }).length;
   // la revisión de la carga que cubre todo el rango elegido (la más reciente); si ninguna, la que más días cubre
   const days = (c: Carga) => Math.min(Date.parse(c.hasta), Date.parse(cur[1])) - Math.max(Date.parse(c.desde), Date.parse(cur[0]));
   const review = cargas.filter((c) => c.congruencia && days(c) >= 0).sort((a, b) => days(b) - days(a))[0];
@@ -86,13 +88,22 @@ function Periodos({ vista }: { vista: ReactNode }) {
       )}
       {rows && rb.length > 0 && ra.length > 0 && (
         <>
-          <div className="yc-grid-kpi">
+          {/* simple (0.93): la respuesta en una frase; la tabla por estación y lo que no cuadra, a pedido. shortcut: la frase se queda en español */}
+          <section className="app-db-hola" aria-label="Resumen">
+            <div>
+              <p className="app-db-frase">{mode === 'dia' ? 'El' : 'La semana del'} {label(cur)} el FPY fue <em>{pctText(tb.fpy)} %</em>{dF ? <>, <em className={dF < 0 ? 'is-warn' : undefined}>{dF > 0 ? '▲' : '▼'} {Math.abs(dF)} pts</em> contra {mode === 'dia' ? 'el ' : 'la semana del '}{label(prev)}</> : dF === 0 ? <>, igual que {mode === 'dia' ? 'el ' : 'la semana del '}{label(prev)}</> : null}.</p>
+              <p className="app-muted">{n(tb.input)} entradas contra {n(ta.input)} · Final Yield {pctText(tb.final)} % · {bajaron} {bajaron === 1 ? 'estación bajó' : 'estaciones bajaron'} 2 pts o más</p>
+            </div>
+          </section>
+          <div className="app-kpi-franja"><div className="yc-grid-kpi">
             <KpiTile label={orders ? 'Entradas / órdenes' : 'Entradas'} value={n(tb.input)} unit={orders ? ` / ${n(orders)} órdenes` : undefined}
               delta={tb.input - ta.input} good={tb.input >= ta.input} />
             {kpi('FPY', 'fpy')}
             {kpi('Final Yield', 'final')}
             {kpi('A retest', 'retest', true)}
-          </div>
+          </div></div>
+          <details className="yc-card app-db-mas app-hist-dia">
+          <summary><span><b>Por estación</b> · FPY y Final Yield de {label(prev)} contra {label(cur)}</span></summary>
           <div className="yc-table-wrap">
             <table className="yc-table">
               <thead><tr>
@@ -115,10 +126,12 @@ function Periodos({ vista }: { vista: ReactNode }) {
               </tbody>
             </table>
           </div>
+          </details>
         </>
       )}
-      <section className="yc-card yc-pad app-sec" aria-labelledby="nocuadra">
-        <h2 id="nocuadra" className="app-h3">Datos que no cuadran · {label(cur)}</h2>
+      <details className="yc-card app-db-mas">
+        <summary><span><b>Datos que no cuadran</b> · {!review ? 'sin revisión del TCQS' : !bad.length ? 'todo cuadra' : `${bad.length} ${bad.length === 1 ? 'columna' : 'columnas'} con diferencias`}</span></summary>
+        <div className="app-db-mas-body">
         {!review ? (
           <>
             <p className="app-muted">No hay revisión del TCQS para este rango: se hace al cargar el archivo. Carga el TCQS que lo incluya y vuelve aquí.</p>
@@ -145,7 +158,8 @@ function Periodos({ vista }: { vista: ReactNode }) {
             )}
           </>
         )}
-      </section>
+        </div>
+      </details>
     </>
   );
 }

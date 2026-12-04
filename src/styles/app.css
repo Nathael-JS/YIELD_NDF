@@ -875,3 +875,4 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-dl-frase { max-width: none; font-size: 22px; line-height: 30px; }
 .app-dl-card .app-db-frase em.is-warn { color: var(--warn-fg); }
 .app-hist-h { display: inline; margin: 0; font: inherit; font-weight: 500; color: var(--ink); }
+.app-db-frase em { white-space: nowrap; }
