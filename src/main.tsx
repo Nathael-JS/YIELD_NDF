@@ -22,11 +22,7 @@ import { traducirPagina } from './lib/i18n.ts';
 const Yield = lazy(() => import('./areas/yield/Yield.tsx'));
 const Wip = lazy(() => import('./areas/wip/Wip.tsx'));
 const Descargas = lazy(() => import('./pages/Descargas.tsx'));
-const Pallets = lazy(() => import('./areas/pallets/Pallets.tsx'));
-const Etiquetas = lazy(() => import('./areas/pallets/Etiquetas.tsx'));
-const Conexion = lazy(() => import('./areas/pallets/Conexion.tsx'));
-const HistorialPallets = lazy(() => import('./areas/pallets/Historial.tsx'));
-const Tabla = lazy(() => import('./areas/pallets/Tabla.tsx'));
+const PisoWip = lazy(() => import('./areas/wip/Piso.tsx'));
 const HistorialWip = lazy(() => import('./areas/wip/Historial.tsx'));
 const DashboardWip = lazy(() => import('./areas/wip/Dashboard.tsx'));
 const HistoricoWip = lazy(() => import('./areas/wip/Historico.tsx'));
@@ -71,14 +67,11 @@ const router = createBrowserRouter([
       { path: '/wip/graficos', element: <GraficosWip /> },
       { path: '/wip/comparativas', element: <ComparativasWip /> },
       { path: '/wip/historial', element: <HistorialWip /> },
-      // PALLETS
-      { path: '/pallets', element: <Pallets /> },
-      { path: '/pallets/etiquetas', element: <Etiquetas /> },
-      { path: '/pallets/wip', element: <Conexion /> },
-      { path: '/pallets/tabla', element: <Tabla /> },
-      { path: '/pallets/historial', element: <HistorialPallets /> },
+      { path: '/wip/piso', element: <PisoWip /> },
+      // Pallets oculto (0.95): el código y la base se quedan; sus direcciones van al inicio
+      { path: '/pallets/*', element: <Navigate to="/" replace /> },
       // compartidas: cada una muestra lo de su área
-      ...['yield', 'wip', 'pallets'].flatMap((a) => [
+      ...['yield', 'wip'].flatMap((a) => [
         { path: `/${a}/carga`, element: <Carga /> }, { path: `/${a}/validacion`, element: <Validacion /> }, { path: `/${a}/descargas`, element: <Descargas /> },
       ]),
       { path: '/cuentas', element: <Cuentas /> },

@@ -855,7 +855,7 @@ async function sesionesApi(req, res, me) {
   return json(res, 400, { error: 'Acción inválida' });
 }
 
-const VISTAS_PANTALLA = ['dashboard', 'horas', 'reproducir', 'graficos', 'comparativas'];
+const VISTAS_PANTALLA = ['piso', 'dashboard', 'horas', 'reproducir', 'graficos', 'comparativas'];
 const MAX_PANTALLAS = 8; // cada una pregunta cada 15 s y recarga sus datos al cambiar: con más, conviene pasar a un aviso por WebSocket
 const SOLO_PANTALLA = ['/api/wip/cortes', '/api/wip/hxh', '/api/wip/dias', '/api/wip/flujo', '/api/wip/rutas'];
 const huella = (k) => createHash('sha256').update(k).digest();

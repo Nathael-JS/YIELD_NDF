@@ -6,7 +6,7 @@ import { enlacePantalla, loadPantallas, loadWipCortes, loadWipFlujo, pantallaAcc
 import { useApp } from '../store.ts';
 import { PageHead } from './Layout.tsx';
 
-const VISTAS: { value: VistaPantalla; label: string }[] = [{ value: 'dashboard', label: 'Dashboard' }, { value: 'horas', label: 'Hora por hora' },
+const VISTAS: { value: VistaPantalla; label: string }[] = [{ value: 'piso', label: 'Piso de producción (simple)' }, { value: 'dashboard', label: 'Dashboard' }, { value: 'horas', label: 'Hora por hora' },
   { value: 'reproducir', label: 'Hora por hora · reproducir en bucle' }, { value: 'graficos', label: 'Gráficos (carrusel)' }, { value: 'comparativas', label: 'Comparativas' }];
 
 function Fila({ p, duenos, etapas, listo }: { p: Pantalla; duenos: { value: string; label: string }[]; etapas: string[]; listo: (msg: string) => void }) {
