@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.97.0] — 2026-12-04
+### Cambiado
+- **Piso de producción, vistas que se turnan**: abajo de las cifras, cada 30 s cambia entre «Piezas por hora» (barras horizontales que crecen en ola, con la línea del promedio) y «Bloqueadas y urgentes» (serial, estación, MO y tiempo; si no caben, la lista sube sola). Una barra arriba marca los 30 s; tocar una pestaña cambia de vista. Sale «Dónde están atoradas» (la lista ya dice estación y tiempo).
+- **Filtros en Piso**: modelo, estación y MO, para las cifras, las barras y la lista. El HxH (`/api/wip/hxh`) ahora trae la orden para filtrar por MO.
+- **Ícono de Piso**: una TV, distinto al del Dashboard.
+
 ## [0.96.0] — 2026-12-04
 ### Cambiado
 - **Piso de producción en la TV**: la pantalla usa todo el ancho (antes se encogía al contenido); dice el turno; cada estación atorada dice cuánto lleva la pieza más vieja; la gráfica por hora con letra más grande para verse de lejos.

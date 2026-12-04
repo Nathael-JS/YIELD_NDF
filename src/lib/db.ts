@@ -118,7 +118,7 @@ export const loadWipRutas = una(() => call<WipRuta[]>('/api/wip/rutas'), 10 * 60
 export const saveWipRuta = (r: import('./ruta.ts').Ruta) => post<{ guardada?: boolean; borrada?: boolean }>('/api/wip/rutas', r).finally(loadWipRutas.olvidar);
 /** HxH: movimientos entre cortes guardados (server/hxh.js), por hora («2026-11-30 08»), estación de salida y de llegada y modelo.
  * desde '' = entró al WIP; hacia '' = salió (empaque o fuera del reporte). */
-export type WipMov = { desde: string; hacia: string; modelo: string; hora: string; n: number };
+export type WipMov = { desde: string; hacia: string; modelo: string; orden?: string; hora: string; n: number }; // orden: desde 0.97 (filtro MO de Piso)
 /** `corte`: solo los movimientos guardados hasta ese corte (Dashboard de un turno pasado). */
 export const loadWipHxh = (desde: string, hasta: string, dueno?: string, corte?: string) => call<{ movimientos: WipMov[] }>(`/api/wip/hxh?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}${dueno !== undefined ? `&dueno=${encodeURIComponent(dueno)}` : ''}${corte ? `&corte=${encodeURIComponent(corte)}` : ''}`).then((b) => b.movimientos);
 
