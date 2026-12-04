@@ -7,6 +7,7 @@
 import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-sans/700.css';
+import '@fontsource/ibm-plex-mono/500.css'; // seriales y MO en la lista
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, MultiSelect } from '../../components/ui.tsx';
@@ -138,11 +139,17 @@ function Lista({ ps, seg, onBaja }: { ps: P[]; seg: number; onBaja: (b: boolean)
       <ul className={mover ? 'is-mueve' : undefined} style={{ '--mover': `-${mover}px`, animationDuration: `${seg}s` } as React.CSSProperties}>
         {ps.map((p) => (
           <li key={p.serial}>
-            <span className="app-mono">{p.serial}</span><span>{p.station}</span><span className="app-mono">{p.mo}</span>
+            <span className="app-mono app-piso-sn"><i>{p.serial.slice(0, -5)}</i>{p.serial.slice(-5)}</span><Estacion e={p.station} /><span className="app-mono">{p.mo}</span>
             <span className={urgente(p.hours) ? 'is-bad' : 'is-warn'}><b>{dur(p.hours)}</b> {p.blocked && <small>Bloqueada</small>}{urgente(p.hours) && <small className="is-bad">Urgente</small>}</span>
           </li>
         ))}
       </ul>
     </div>
   );
+}
+
+/** Estación como etiqueta: HOLD en rojo (sin el prefijo repetido), KANBAN en azul, el resto neutra. */
+function Estacion({ e }: { e: string }) {
+  const hold = /^HOLD(?:[-_]|$)/i.test(e);
+  return <span className="app-piso-est"><u className={hold ? 'is-hold' : /KANBAN/i.test(e) ? 'is-kanban' : undefined}>{hold && <em>HOLD</em>}{hold ? e.replace(/^HOLD[-_]?/i, '') || 'HOLD' : e}</u></span>;
 }

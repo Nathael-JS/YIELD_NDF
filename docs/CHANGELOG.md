@@ -8,6 +8,10 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.100.1] — 2026-12-04
+### Cambiado
+- **Piso · lista** — seriales y MO en IBM Plex Mono; el serial va sombreado, en una columna más ancha y con sus últimos 5 dígitos resaltados; la estación es una etiqueta (HOLD en rojo, KANBAN en azul, el resto neutra).
+
 ## [0.100.0] — 2026-12-04
 ### Agregado
 - **Pantallas · Piso** — meta de piezas por hora por TV (`pantallas.meta`): las barras dicen si cada hora llegó a la meta y la línea punteada marca la meta en lugar del promedio.

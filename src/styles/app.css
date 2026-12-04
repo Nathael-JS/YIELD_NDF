@@ -951,3 +951,14 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-piso-horas .is-ahora > span:last-child { color: var(--brand); font-weight: 700; }
 /* Piso / TV: IBM Plex Sans en todo (también cifras y horas), se lee mejor de lejos */
 .app-pantalla:has(.app-piso), .app-piso { --font-sans: 'IBM Plex Sans', system-ui, sans-serif; --font-mono: var(--font-sans); font-family: var(--font-sans); }
+/* lista de Piso: serial y MO en mono (cifras alineadas, 0 distinto de O) para no confundirlos con texto; estación en segundo plano */
+.app-piso-lista .app-mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-weight: 500; font-variant-numeric: tabular-nums slashed-zero; letter-spacing: .02em; }
+@media (min-width: 901px) { .app-piso-lista li { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 1.2fr); } }
+/* serial: sombreado, un poco más chico para caber en un renglón; los últimos 5 dígitos (los que se buscan en la unidad) resaltan */
+.app-piso-lista .app-piso-sn { justify-self: start; padding: 2px 10px; border-radius: 8px; background: var(--surface-200); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-size: .9em; }
+.app-piso-lista .app-piso-sn i { font-style: normal; color: var(--ink-faint); }
+.app-piso-lista li > .app-mono:not(.app-piso-sn) { color: var(--ink-muted); font-size: .8em; }
+.app-piso-lista .app-piso-est u { display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px; border-radius: 999px; background: var(--surface-200); color: var(--ink-muted); font-size: .8em; text-decoration: none; overflow-wrap: anywhere; }
+.app-piso-lista .app-piso-est u.is-hold { background: var(--bad-bg); color: var(--bad-fg); }
+.app-piso-lista .app-piso-est u.is-kanban { background: var(--info-bg); color: var(--info-fg); }
+.app-piso-lista .app-piso-est em { font-style: normal; font-weight: 700; font-size: .75em; letter-spacing: .08em; }
