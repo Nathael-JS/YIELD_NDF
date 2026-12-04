@@ -1,6 +1,6 @@
 // Dashboard de WIP: la vista de entrada del área. Con el último corte guardado en la base (o, sin base, con el WIP cargado aquí):
 // cuánto hay, desde hace cuánto (semáforo) y dónde está, en el flujo Process Stage → Board → Station. Tocar un ícono abre sus seriales.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ampliable, Badge, Button, KpiTile, Select } from '../../components/ui.tsx';
 import Produccion, { type ResumenProd } from './Produccion.tsx';
@@ -70,9 +70,10 @@ export default function Dashboard({ dueno, etapa }: { dueno?: string; etapa?: st
   const tr = useT();
   const [quien, setQuien] = useState<string | undefined>(dueno), [sel, setSel] = useState(0), datos = useDatos(sel, quien), { pasos, fallo, rutas, antiguo, cortes, duenos } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useState<Filtro>(etapa ? { ...FILTRO0, stage: [etapa] } : FILTRO0), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useState<Lista>('linea');
   // simple (0.88): filtros y corte se abren a pedido; el detalle (producción por hora, terminadas) se recuerda abierto o cerrado en el equipo
-  const [panel, setPanel] = useState<'' | 'filtros' | 'corte'>(''), [resumen, setProd] = useState<ResumenProd>();
-  const prod = resumen?.total ? resumen : undefined; // sin movimientos en el turno no hay horas que calificar
-  const [detalle, setDetalle] = useState(() => { try { return localStorage.getItem('yc-db-detalle') === '1'; } catch { return false; } });
+  const [panel, setPanel] = useState<'' | 'filtros' | 'corte'>(''), [resumen, setProd] = useState<ResumenProd & { corte: string }>();
+  // en pantallas de piso (con `dueno`) nadie toca: el detalle va siempre abierto
+  const [detalle, setDetalle] = useState(() => { if (dueno !== undefined) return true; try { return localStorage.getItem('yc-db-detalle') === '1'; } catch { return false; } });
+  const mas = useRef<HTMLDetailsElement>(null);
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   // terminadas con los mismos filtros, salvo la estación (todas están en STOCKIN)
   const fin = useMemo(() => filtrar(d?.fin ?? [], pasos, { ...f, station: [] }).ps, [d, pasos, f]);
@@ -97,7 +98,9 @@ export default function Dashboard({ dueno, etapa }: { dueno?: string; etapa?: st
   const { ps, opciones, activos } = filtrado, t = turno(d.corte), edad = (ms(local()) - ms(d.corte)) / 36e5;
   const { stages, piezasDe } = flujoDe(pasos, deLista(ps, lista), deLista(d.piezas, lista)), urg = ps.filter((p) => urgente(p.hours)), bloq = ps.filter((p) => p.blocked);
   const prom = ps.length ? ps.reduce((a, p) => a + p.hours, 0) / ps.length : 0;
-  const abrirDetalle = (v: boolean) => { setDetalle(v); try { localStorage.setItem('yc-db-detalle', v ? '1' : '0'); } catch { /* sin almacenamiento */ } };
+  const abrirDetalle = (v: boolean) => { setDetalle(v); if (dueno === undefined) try { localStorage.setItem('yc-db-detalle', v ? '1' : '0'); } catch { /* sin almacenamiento */ } };
+  // el resumen es del corte que se ve (con datos locales no hay Produccion) y solo si hubo movimientos
+  const prod = resumen?.corte === d.corte && resumen.total ? resumen : undefined;
   return (
     <>
       <PageHead title="Dashboard · WIP" sub="Cuánto hay en proceso, desde hace cuánto y dónde está. Toca un ícono para ver sus seriales.">
@@ -138,7 +141,7 @@ export default function Dashboard({ dueno, etapa }: { dueno?: string; etapa?: st
       )}
 
       <div className="app-db-tres">
-        <KpiTile label={tr('En proceso')} value={n(ps.length)} onClick={ps.length ? () => setVer({ titulo: 'En proceso', ps }) : undefined} delta={antes !== undefined ? ps.length - antes : undefined} deltaLabel={d.antes && `desde el corte de las ${d.antes.corte.slice(11, 16)}`} good={false} />
+        <KpiTile label={tr('En proceso')} value={n(ps.length)} onClick={ps.length ? () => setVer({ titulo: 'En proceso', ps }) : undefined} delta={antes !== undefined ? ps.length - antes : undefined} deltaLabel={d.antes && `desde el corte ${d.antes.corte.slice(0, 10) === d.corte.slice(0, 10) ? `de las ${d.antes.corte.slice(11, 16)}` : d.antes.corte.slice(0, 16)}`} good={false} />
         {prod && prod.total > 0
           ? <KpiTile label={tr('Avanzaron este turno')} value={n(prod.total)} sub={`${n(Math.round(prod.prom))} por hora en promedio${prod.mejor ? ` · la mejor fue a las ${prod.mejor}` : ''}`} />
           : <KpiTile label={tr('Bloqueadas')} value={n(bloq.length)} onClick={bloq.length ? () => setVer({ titulo: 'Bloqueadas', ps: bloq }) : undefined} />}
@@ -151,13 +154,13 @@ export default function Dashboard({ dueno, etapa }: { dueno?: string; etapa?: st
           <ul>
             {urg.length > 0 && <li className="is-bad"><i aria-hidden>!</i><span><strong>{n(urg.length)} {urg.length === 1 ? 'pieza lleva' : 'piezas llevan'} más de 100 h</strong><small>La mayoría en {masEn(urg)}</small></span><button type="button" className="yc-link" onClick={() => setVer({ titulo: 'Urgentes · más de 100 h', ps: urg })}>Ver piezas →</button></li>}
             {bloq.length > 0 && <li className="is-warn"><i aria-hidden>⏸</i><span><strong>{n(bloq.length)} {bloq.length === 1 ? 'pieza bloqueada' : 'piezas bloqueadas'}</strong><small>No pueden avanzar hasta que se liberen · la mayoría en {masEn(bloq)}</small></span><button type="button" className="yc-link" onClick={() => setVer({ titulo: 'Bloqueadas', ps: bloq })}>Ver piezas →</button></li>}
-            {(prod?.muertas ?? 0) > 0 && <li className="is-warn"><i aria-hidden>–</i><span><strong>{prod!.muertas} {prod!.muertas === 1 ? 'hora' : 'horas'} sin movimiento en el turno</strong><small>Ninguna pieza avanzó de estación</small></span><button type="button" className="yc-link" onClick={() => abrirDetalle(true)}>Ver por hora →</button></li>}
+            {(prod?.muertas ?? 0) > 0 && <li className="is-warn"><i aria-hidden>–</i><span><strong>{prod!.muertas} {prod!.muertas === 1 ? 'hora' : 'horas'} sin movimiento en el turno</strong><small>Ninguna pieza avanzó de estación</small></span><button type="button" className="yc-link" onClick={() => { abrirDetalle(true); setTimeout(() => mas.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }}>Ver por hora →</button></li>}
             {(prod?.estimadas ?? 0) > 0 && <li className="is-info"><i aria-hidden>i</i><span><strong>{prod!.estimadas === 1 ? '1 hora es un estimado' : `${prod!.estimadas} horas son un estimado`}</strong><small>No se cargó un WIP en esa hora: cuenta solo la última llegada de cada pieza. Carga uno cada hora para verlo real.</small></span><Link className="yc-link" to="/wip/carga">Cargar WIP →</Link></li>}
           </ul>
         </section>
       )}
 
-      <details className="yc-card app-db-mas" open={detalle} onToggle={(e) => abrirDetalle((e.currentTarget as HTMLDetailsElement).open)}>
+      <details ref={mas} className="yc-card app-db-mas" open={detalle} onToggle={(e) => abrirDetalle((e.currentTarget as HTMLDetailsElement).open)}>
         <summary><span><b>{tr('Producción por hora y más cifras')}</b> · bloqueadas, terminadas</span></summary>
         <div className="app-db-mas-body">
           <div className="app-db-cifras">
@@ -166,7 +169,7 @@ export default function Dashboard({ dueno, etapa }: { dueno?: string; etapa?: st
             {d.fin.length || !d.terminadas ? <KpiTile label="Terminadas en el corte" value={n(fin.length)} onClick={fin.length ? () => setVer({ titulo: 'Terminadas en el corte (STOCKIN)', ps: fin }) : undefined} />
               : <KpiTile label="Terminadas en el corte" value={n(d.terminadas)} />}
           </div>
-          {d.fuente === 'base' && <Produccion key={d.corte} corte={d.corte} dueno={d.dueno} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} onResumen={setProd} />}
+          {d.fuente === 'base' && <Produccion key={d.corte} corte={d.corte} dueno={d.dueno} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} onResumen={(r) => setProd({ ...r, corte: d.corte })} />}
         </div>
       </details>
 
