@@ -343,7 +343,8 @@ export function avance(cortes: { corte: string; filas: { k: string; piezas: numb
 export type EstadoHora = 'muerto' | 'baja' | 'normal' | 'alza' | 'est' | 'sin';
 /** `conCorte`: horas con un WIP cargado. Sin corte en esa hora, el valor es estimado (`est`): una pieza que se movió dos veces entre
  * cortes separados cuenta solo su última llegada, así que no se califica (ni tiempo muerto ni baja). */
-export function produccion(movs: { desde: string; hacia: string; hora: string; n: number }[], cols: string[], hasta: string, conCorte?: Set<string>) {
+/** `meta` (piezas por hora, Piso): si se da, cada hora es alza (llegó a la meta) o baja (no llegó) en lugar de compararse contra el promedio. */
+export function produccion(movs: { desde: string; hacia: string; hora: string; n: number }[], cols: string[], hasta: string, conCorte?: Set<string>, meta?: number) {
   const por = cols.map((hora) => ({ hora, avance: 0, terminadas: 0 }));
   for (const m of movs) {
     const i = cols.indexOf(m.hora);
@@ -352,7 +353,7 @@ export function produccion(movs: { desde: string; hacia: string; hora: string; n
     if (/STOCKIN|SHIP/.test(m.hacia)) por[i].terminadas += m.n;
   }
   const con = por.filter((p) => p.hora <= hasta), prom = con.length ? con.reduce((t, p) => t + p.avance, 0) / con.length : 0;
-  const estado = (p: (typeof por)[number]): EstadoHora => (p.hora > hasta ? 'sin' : conCorte && !conCorte.has(p.hora) ? 'est' : !p.avance ? 'muerto' : p.avance < prom * 0.5 ? 'baja' : p.avance > prom * 1.25 ? 'alza' : 'normal');
+  const estado = (p: (typeof por)[number]): EstadoHora => (p.hora > hasta ? 'sin' : conCorte && !conCorte.has(p.hora) ? 'est' : !p.avance ? 'muerto' : meta ? (p.avance >= meta ? 'alza' : 'baja') : p.avance < prom * 0.5 ? 'baja' : p.avance > prom * 1.25 ? 'alza' : 'normal');
   return { horas: por.map((p) => ({ ...p, estado: estado(p) })), prom };
 }
 
@@ -407,6 +408,10 @@ export function porHora<P extends { station: string; at: string }>(ps: P[], ini:
  * a todos); sin eso, un solo grupo (`undefined`). La lista dura un renglón cada 2 s, de 20 a 90 s. */
 export const CAMPOS_PISO = [['model', 'Modelo', 'Todos'], ['mo', 'MO', 'Todas'], ['station', 'Estación', 'Todas']] as const;
 export type CampoPiso = (typeof CAMPOS_PISO)[number][0];
+/** Filtros guardados de una TV: quita los valores que ya no vienen en el WIP (si no queda ninguno, los deja: la TV muestra 0). */
+export const vigentes = (f: Record<CampoPiso, string[]>, ps: { model: string; mo: string; station: string }[]) =>
+  Object.fromEntries(CAMPOS_PISO.map(([k]) => { const hay = f[k].filter((v) => ps.some((p) => p[k] === v)); return [k, hay.length ? hay : f[k]]; })) as Record<CampoPiso, string[]>;
+
 export const gruposDe = (f: Record<CampoPiso, string[]>) => {
   const gs = CAMPOS_PISO.flatMap(([k, label]) => (f[k].length > 1 ? f[k].map((v) => ({ k, label, v })) : []));
   return gs.length ? gs : [undefined];
