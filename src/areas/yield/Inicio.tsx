@@ -44,7 +44,7 @@ export default function Inicio() {
       {/* simple (0.92): la respuesta en una frase, tres cifras, lo que pide atención y el resto a pedido. shortcut: la frase se queda en español */}
       <section className="app-db-hola" aria-label="Resumen">
         <div>
-          <p className="app-db-frase">FPY de <em>{pctText(t.fpy)} %</em> en {n(t.input)} entradas{model && ` de ${model}`}{watch.length ? <> y <em className="is-warn">{watch.length === 1 ? 'una estación pide' : `${watch.length} estaciones piden`} atención</em></> : <>; todas las estaciones están en meta</>}.</p>
+          <p className="app-db-frase">FPY de <em>{pctText(t.fpy)} %</em> en {n(t.input)} entradas{model && ` de ${model}`}{watch.length ? <> y <em className="is-warn">{watch.length === 1 ? 'una estación' : `${watch.length} estaciones`}</em> {watch.length === 1 ? 'pide' : 'piden'} atención</> : <>; todas las estaciones están en meta</>}.</p>
           <p className="app-muted">Final Yield {pctText(t.final)} % · {pctText(t.retest)} % se recupera en retest · meta FPY {META_FPY} %{!models && <> · <Badge tone="warn">Sin filtro de proyecto</Badge></>}</p>
         </div>
         <div className="yc-row">

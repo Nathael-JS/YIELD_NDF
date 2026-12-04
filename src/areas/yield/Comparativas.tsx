@@ -91,7 +91,7 @@ function Periodos({ vista }: { vista: ReactNode }) {
           {/* simple (0.93): la respuesta en una frase; la tabla por estación y lo que no cuadra, a pedido. shortcut: la frase se queda en español */}
           <section className="app-db-hola" aria-label="Resumen">
             <div>
-              <p className="app-db-frase">{mode === 'dia' ? 'El' : 'La semana del'} {label(cur)} el FPY fue <em>{pctText(tb.fpy)} %</em>{dF ? <>, <em className={dF < 0 ? 'is-warn' : undefined}>{dF > 0 ? '▲' : '▼'} {Math.abs(dF)} pts</em> contra {mode === 'dia' ? 'el ' : 'la semana del '}{label(prev)}</> : dF === 0 ? <>, igual que {mode === 'dia' ? 'el ' : 'la semana del '}{label(prev)}</> : null}.</p>
+              <p className="app-db-frase">{mode === 'dia' ? 'El' : 'La semana del'} {label(cur)} el FPY fue <em>{pctText(tb.fpy)} %</em>{dF ? <>, <em className={dF < 0 ? 'is-warn' : undefined}>{dF > 0 ? '▲' : '▼'} {Math.abs(dF)} pts</em> contra {mode === 'dia' ? 'el ' : 'la semana del '}{label(prev)}</> : dF === 0 ? <>, igual que {mode === 'dia' ? 'el ' : 'la semana del '}{label(prev)}</> : <>; no se compara: hay menos de 10 entradas en alguno de los dos</>}.</p>
               <p className="app-muted">{n(tb.input)} entradas contra {n(ta.input)} · Final Yield {pctText(tb.final)} % · {bajaron} {bajaron === 1 ? 'estación bajó' : 'estaciones bajaron'} 2 pts o más</p>
             </div>
           </section>
@@ -129,8 +129,8 @@ function Periodos({ vista }: { vista: ReactNode }) {
           </details>
         </>
       )}
-      <details className="yc-card app-db-mas">
-        <summary><span><b>Datos que no cuadran</b> · {!review ? 'sin revisión del TCQS' : !bad.length ? 'todo cuadra' : `${bad.length} ${bad.length === 1 ? 'columna' : 'columnas'} con diferencias`}</span></summary>
+      <details className="yc-card app-db-mas" open={bad.length > 0}>
+        <summary><span><b>Datos que no cuadran · {label(cur)}</b> · {!review ? 'sin revisión del TCQS' : !bad.length ? 'todo cuadra' : `${bad.length} ${bad.length === 1 ? 'columna' : 'columnas'} con diferencias`}</span></summary>
         <div className="app-db-mas-body">
         {!review ? (
           <>
