@@ -11,17 +11,20 @@ const VISTAS: { value: VistaPantalla; label: string }[] = [{ value: 'piso', labe
   { value: 'reproducir', label: 'Hora por hora · reproducir en bucle' }, { value: 'graficos', label: 'Gráficos (carrusel)' }, { value: 'comparativas', label: 'Comparativas' }];
 
 function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { value: string; label: string }[]; etapas: string[]; cortes: WipCorte[]; listo: (msg: string) => void }) {
-  const admin = useApp((s) => s.admin);
+  const admin = useApp((s) => s.admin), yo = useApp((s) => s.cuenta?.usuario);
   const [vista, setVista] = useState(p.vista), [dueno, setDueno] = useState(p.dueno ?? ''), [etapa, setEtapa] = useState(p.etapa ?? ''), [mensaje, setMensaje] = useState(p.mensaje), [link, setLink] = useState<string>(), [filtros, setFiltros] = useState<FiltrosPiso>(p.filtros ?? { model: [], mo: [], station: [] });
   const [meta, setMeta] = useState(p.meta ? String(p.meta) : ''), [opc, setOpc] = useState<FiltrosPiso>({ model: [], mo: [], station: [] });
   // opciones de los filtros de Piso: del último WIP de quien da los datos a esta pantalla
-  const id = vista === 'piso' ? cortes.find((c) => c.dueno === (dueno || p.dueno))?.id : undefined;
+  const id = vista === 'piso' ? cortes.find((c) => c.dueno === (dueno || yo))?.id /* '' = quien envía, como lo guarda el servidor */ : undefined;
   useEffect(() => {
-    if (!id) return;
+    let vivo = true;
+    if (!id) { setOpc({ model: [], mo: [], station: [] }); return; }
     loadWipCorte(id, true).then((c) => {
+      if (!vivo) return;
       const de = (k: 'model' | 'mo' | 'station') => [...new Set((c.detalle ?? []).map((x) => x[k]))].sort();
       setOpc({ model: de('model'), mo: de('mo'), station: de('station') });
     }, () => {});
+    return () => { vivo = false; };
   }, [id]);
   const hecho = (pr: Promise<unknown>, ok: string) => pr.then(() => listo(ok), (e) => listo(e.message));
   const enlace = () => {
