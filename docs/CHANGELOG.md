@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.93.0] — 2026-12-04
+
+- **Gráficos de Yield.** Una frase con lo que dice el Pareto («ICT y FT juntan el 64 % de las 203 primeras fallas») sobre el carrusel.
+- **Comparativas de Yield (Periodos).** Una frase con el FPY del día o semana y su cambio contra el anterior, y cuántas estaciones bajaron 2 pts o más; los KPIs en franja; la tabla por estación y «Datos que no cuadran» en desplegables (el resumen dice si todo cuadra).
+- Las cifras resaltadas de las frases ya no se parten en dos líneas.
+
 ## [0.92.0] — 2026-12-04
 
 - **Inicio de Yield simple.** Abre con una frase («FPY de 97.8 % en 9,388 entradas; todas las estaciones están en meta» o «…y 2 estaciones piden atención»), tres cifras (FPY, Final Yield, RTY), «Pide atención» con cada estación bajo meta y su acción, y las gráficas en un desplegable. El modelo se elige con «Filtros».
