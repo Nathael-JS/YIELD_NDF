@@ -7,11 +7,10 @@ import { Button } from '../../components/ui.tsx';
 import { loadWipCortes } from '../../lib/db.ts';
 import { filtrar, local, urgente } from '../../lib/wip.ts';
 import Produccion, { type ResumenProd } from './Produccion.tsx';
-import { useDatos } from './Dashboard.tsx';
+import { ms, useDatos } from './Dashboard.tsx';
 import { dur, FILTRO0, n } from './wipParts.tsx';
 
 const ATORADA = 20; // horas en la estación: desde aquí cuenta como atorada (rojo en el semáforo del Dashboard)
-const ms = (s: string) => Date.parse(`${s.replace(' ', 'T')}Z`);
 
 export default function Piso(props: { dueno?: string; etapa?: string }) {
   const [vuelta, setVuelta] = useState(0);
@@ -33,7 +32,7 @@ function Cuerpo({ dueno, etapa, actualizar }: { dueno?: string; etapa?: string; 
     <section className="app-piso" aria-label="Piso de producción">
       <header className="app-piso-top">
         {/* shortcut: la frase lleva cifras y se queda en español con el idioma en inglés */}
-        <p className="app-piso-frase">{prod?.total ? <>Este turno avanzaron <em>{n(prod.total)} piezas</em> · <em>{n(Math.round(prod.prom))} por hora</em></> : <>Hay <em>{n(ps.length)} piezas</em> en proceso</>}{etapa && <small> · {etapa}</small>}</p>
+        <p className="app-piso-frase">{prod?.total ? <>Este turno avanzaron <em>{n(prod.total)} piezas</em> · <em>{n(Math.round(prod.prom))} por hora</em>{etapa && ' (toda la línea)'}</> : <>Hay <em>{n(ps.length)} piezas</em> en proceso</>}{etapa && <small> · {etapa}</small>}</p>
         <p className="app-muted">WIP de las <span className="app-mono">{d.corte.slice(11, 16)}</span> · <span className={edad > 2 ? 'is-warn' : undefined}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</span></p>
         {boton}
       </header>
