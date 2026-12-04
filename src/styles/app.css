@@ -660,7 +660,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-pantalla-top { display: flex; align-items: center; gap: var(--space-4); }
 .app-pantalla-hora { margin-left: auto; font-size: 22px; font-weight: 600; }
 .app-pantalla-msg { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--brand-tint); color: var(--brand); font-size: 20px; font-weight: 600; text-align: center; }
-.app-pantalla .app-main { max-width: none; padding: 0; }
+.app-pantalla .app-main { max-width: none; width: 100%; padding: 0; } /* grid + margin auto lo encogía al contenido */
 .app-pnt-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .app-pnt { display: grid; gap: var(--space-3); }
 .app-pnt header { align-items: center; }
@@ -897,3 +897,12 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-piso-at li span { overflow-wrap: anywhere; font-weight: 600; }
 .app-piso-at li i { display: block; block-size: .8em; border-radius: 4px; background: var(--bad-fg); min-inline-size: 4px; }
 .app-piso-at li b { font-variant-numeric: tabular-nums; }
+.app-piso-cuando { font-size: clamp(14px, 1.2vw, 20px); }
+.app-piso-at li span small { display: block; font-size: .55em; font-weight: 500; color: var(--ink-faint); }
+/* la gráfica por hora con letra para verse de lejos */
+.app-piso .app-pr h2 { font-size: clamp(20px, 2.2vw, 30px); }
+.app-piso .app-pr-leg { font-size: clamp(12px, 1vw, 16px); }
+.app-piso .app-pr-res { font-size: clamp(16px, 1.4vw, 22px); }
+.app-piso .app-pr-n { font-size: clamp(12px, 1.2vw, 20px); }
+.app-piso .app-pr-h { font-size: clamp(11px, 1vw, 16px); }
+.app-piso .app-pr-res .app-mono { font-size: 1em; }

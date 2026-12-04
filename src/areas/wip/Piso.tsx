@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui.tsx';
 import { loadWipCortes } from '../../lib/db.ts';
-import { filtrar, local, urgente } from '../../lib/wip.ts';
+import { filtrar, local, turno, urgente } from '../../lib/wip.ts';
 import Produccion, { type ResumenProd } from './Produccion.tsx';
 import { ms, useDatos } from './Dashboard.tsx';
 import { dur, FILTRO0, n } from './wipParts.tsx';
@@ -25,15 +25,16 @@ function Cuerpo({ dueno, etapa, actualizar }: { dueno?: string; etapa?: string; 
   if (!d) return <section className="app-piso"><p className="yc-card app-empty">{fallo ? `No se pudo leer el último WIP (${fallo}).` : <>Aún no hay un WIP guardado: se carga en <Link to="/wip/carga">WIP · Carga de datos</Link>.</>}</p>{boton}</section>;
 
   const atoradas = ps.filter((p) => p.hours >= ATORADA), bloq = ps.filter((p) => p.blocked).length, urg = ps.filter((p) => urgente(p.hours)).length;
-  const por = new Map<string, number>(); for (const p of atoradas) por.set(p.station, (por.get(p.station) ?? 0) + 1);
-  const top = [...por].sort((a, b) => b[1] - a[1]).slice(0, 5), mayor = top[0]?.[1] ?? 1;
+  // por estación: cuántas y la que más lleva ahí
+  const por = new Map<string, [number, number]>(); for (const p of atoradas) { const [k, h] = por.get(p.station) ?? [0, 0]; por.set(p.station, [k + 1, Math.max(h, p.hours)]); }
+  const top = [...por].sort((a, b) => b[1][0] - a[1][0]).slice(0, 5), mayor = top[0]?.[1][0] ?? 1;
   const edad = (ms(local()) - ms(d.corte)) / 36e5;
   return (
     <section className="app-piso" aria-label="Piso de producción">
       <header className="app-piso-top">
         {/* shortcut: la frase lleva cifras y se queda en español con el idioma en inglés */}
         <p className="app-piso-frase">{prod?.total ? <>Este turno avanzaron <em>{n(prod.total)} piezas</em> · <em>{n(Math.round(prod.prom))} por hora</em>{etapa && ' (toda la línea)'}</> : <>Hay <em>{n(ps.length)} piezas</em> en proceso</>}{etapa && <small> · {etapa}</small>}</p>
-        <p className="app-muted">WIP de las <span className="app-mono">{d.corte.slice(11, 16)}</span> · <span className={edad > 2 ? 'is-warn' : undefined}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</span></p>
+        <p className="app-muted app-piso-cuando">{{ T1: 'Turno 1', T2: 'Turno 2', pendiente: 'Fuera de turno' }[turno(d.corte)]} · WIP de las <span className="app-mono">{d.corte.slice(11, 16)}</span> · <span className={edad > 2 ? 'is-warn' : undefined}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</span></p>
         {boton}
       </header>
 
@@ -45,8 +46,8 @@ function Cuerpo({ dueno, etapa, actualizar }: { dueno?: string; etapa?: string; 
 
       <section className="yc-card yc-pad app-piso-at" aria-labelledby="piso-at">
         <h2 id="piso-at">Dónde están atoradas <small>· más de {ATORADA} h en su estación</small></h2>
-        {top.length ? <ol>{top.map(([s, k]) => (
-          <li key={s}><span>{s}</span><i style={{ inlineSize: `${(k / mayor) * 100}%` }} aria-hidden /><b>{n(k)}</b></li>
+        {top.length ? <ol>{top.map(([s, [k, h]]) => (
+          <li key={s}><span>{s}<small>la más vieja {dur(h)}</small></span><i style={{ inlineSize: `${(k / mayor) * 100}%` }} aria-hidden /><b>{n(k)}</b></li>
         ))}</ol> : <p className="app-muted">Ninguna pieza lleva más de {ATORADA} h en su estación.</p>}
       </section>
 
