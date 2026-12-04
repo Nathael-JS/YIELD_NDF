@@ -457,6 +457,7 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app-db-head > div { display: grid; gap: 6px; }
 .app-db-head strong { font: 600 22px var(--font-sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .app-db-head .yc-field { min-width: 220px; }
+.app-db-head[aria-label="Filtros"] { justify-content: start; }
 .app-db-sem { display: grid; gap: var(--space-3); }
 .app-db-sem .app-h3, .app-db-flow .app-h3 { margin: 0; }
 .app-db-bar { display: flex; gap: 2px; height: 16px; border-radius: var(--radius-pill); overflow: hidden; background: var(--surface-200); }
@@ -894,7 +895,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-piso-tres .is-warn b { color: var(--warn-fg); } .app-piso-tres .is-bad b { color: var(--bad-fg); }
 .app-piso-filtros { display: grid; gap: var(--space-2); padding: var(--space-3); }
 .app-piso-btns { display: grid; gap: var(--space-2); }
-.app-piso-vista { position: relative; overflow: hidden; display: grid; grid-template-rows: auto auto 1fr; gap: var(--space-2); padding: var(--space-4) var(--space-5, 20px); min-block-size: 0; }
+.app-piso-vista { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4) var(--space-5, 20px); min-block-size: 0; }
 .app-piso-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--space-4); }
 .app-piso-top > p { margin: 0; }
 .app-piso-frase { font-size: clamp(22px, 2.4vw, 44px); font-weight: 650; line-height: 1.15; }
@@ -944,3 +945,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
   .app-piso-lista { max-block-size: 60vh; }
   .app-piso-lista li { grid-template-columns: 1fr auto; } .app-piso-lista li > span:nth-child(2), .app-piso-lista li > span:nth-child(3) { font-size: .8em; color: var(--ink-faint); }
 }
+.app-piso-vista > :last-child { flex: 1; min-block-size: 0; }
+.app-piso-viejo { margin: 0; padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--bad-bg); color: var(--bad-fg); font-size: clamp(16px, 1.5vw, 26px); }
+.app-piso-horas .is-ahora .app-piso-barra { outline: 3px solid var(--brand); outline-offset: 3px; }
+.app-piso-horas .is-ahora > span:last-child { color: var(--brand); font-weight: 700; }

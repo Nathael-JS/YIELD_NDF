@@ -6,22 +6,22 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, MultiSelect } from '../../components/ui.tsx';
-import { loadWipCortes, loadWipHxh, type WipMov } from '../../lib/db.ts';
+import { loadWipCortes, loadWipHxh, type FiltrosPiso, type WipMov } from '../../lib/db.ts';
 import { CAMPOS_PISO as CAMPOS, filtrar, gruposDe, local, porHora, produccion, segLista, turno, urgente, ventanaHoras, type CampoPiso as Campo, type Filtro } from '../../lib/wip.ts';
 import { ms, useDatos, type P } from './Dashboard.tsx';
 import { dur, FILTRO0, n } from './wipParts.tsx';
 
-const GRAFICA = 20; // segundos de la gráfica; la lista, según sus renglones (segLista)
+const GRAFICA = 20, VIEJO = 2; // segundos de la gráfica; VIEJO: horas sin un WIP nuevo para avisar en grande
 const TURNO = { T1: 'Turno 1', T2: 'Turno 2', pendiente: 'Fuera de turno' };
 
-export default function Piso(props: { dueno?: string; etapa?: string }) {
+export default function Piso(props: { dueno?: string; etapa?: string; filtros?: FiltrosPiso }) {
   const [vuelta, setVuelta] = useState(0);
   return <Cuerpo key={vuelta} {...props} actualizar={() => { loadWipCortes.olvidar(); setVuelta((v) => v + 1); }} />;
 }
 
-function Cuerpo({ dueno, etapa, actualizar }: { dueno?: string; etapa?: string; actualizar: () => void }) {
+function Cuerpo({ dueno, etapa, filtros, actualizar }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; actualizar: () => void }) {
   const { d, pasos, fallo, cortes } = useDatos(0, dueno);
-  const [f, setF] = useState<Record<Campo, string[]>>({ model: [], mo: [], station: [] }), [movs, setMovs] = useState<WipMov[]>();
+  const [f, setF] = useState<Record<Campo, string[]>>(filtros ?? { model: [], mo: [], station: [] }) /* los de la pantalla (Pantallas) */, [movs, setMovs] = useState<WipMov[]>();
   // paso: grupo × 2 + vista (0 gráfica, 1 lista); `ciclo` vuelve a lanzar la ola, el desplazamiento y la barra de tiempo
   const [paso, setPaso] = useState(0), [ciclo, setCiclo] = useState(0), [baja, setBaja] = useState(true), [pausa, setPausa] = useState(false), [lleno, setLleno] = useState(false);
   const base: Filtro = { ...FILTRO0, ...f, stage: etapa ? [etapa] : [] };
@@ -60,7 +60,8 @@ function Cuerpo({ dueno, etapa, actualizar }: { dueno?: string; etapa?: string; 
   if (!d) return <section className="app-piso"><p className="yc-card app-empty">{fallo ? `No se pudo leer el último WIP (${fallo}).` : <>Aún no hay un WIP guardado: se carga en <Link to="/wip/carga">WIP · Carga de datos</Link>.</>}</p>{actualizarBtn}</section>;
 
   const bloq = ps.filter((p) => p.blocked).length, urg = ps.filter((p) => urgente(p.hours)).length, edad = (ms(local()) - ms(d.corte)) / 36e5;
-  const activos = CAMPOS.filter(([k]) => f[k].length);
+  const activos = CAMPOS.filter(([k]) => f[k].length), ahora = local().slice(0, 13), i = cols.indexOf(ahora);
+  const viejo = edad > VIEJO;
   return (
     <section className={`app-piso${pausa ? ' is-pausa' : ''}`} aria-label="Piso de producción">
       <aside className="app-piso-lado">
@@ -90,26 +91,27 @@ function Cuerpo({ dueno, etapa, actualizar }: { dueno?: string; etapa?: string; 
         <header className="app-piso-top">
           {/* shortcut: la frase lleva cifras y se queda en español con el idioma en inglés */}
           <p className="app-piso-frase">{prod?.total ? <>Avanzaron <em>{n(prod.total)} piezas</em> · <em>{n(Math.round(prod.prom))} por hora</em>{etapa && ' (toda la línea)'}</> : <>Hay <em>{n(ps.length)} piezas</em> en proceso</>}</p>
-          <p className="app-muted app-piso-cuando">{TURNO[turno(d.corte)]} · WIP de las <span className="app-mono">{d.corte.slice(11, 16)}</span> · <span className={edad > 2 ? 'is-warn' : undefined}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</span></p>
+          <p className="app-muted app-piso-cuando">{TURNO[turno(d.corte)]} · WIP de las <span className="app-mono">{d.corte.slice(11, 16)}</span> · <span className={viejo ? 'is-warn' : undefined}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</span>{i >= 0 && <> · {i === cols.length - 1 ? 'última hora del turno' : `quedan ${cols.length - i - 1} h del turno`}</>}</p>
         </header>
+        {viejo && <p className="app-piso-viejo" role="alert"><b>Los datos tienen {dur(edad)}.</b> Carga un WIP nuevo para ver el turno real.</p>}
         <div className="app-piso-tabs" role="group" aria-label="Vista">
           {['Piezas por hora', 'Bloqueadas y urgentes'].map((label, i) => <button key={label} type="button" aria-pressed={i === vista} onClick={() => ir(paso - vista + i)}>{label}{i === 1 && <b className="app-db-n">{n(lista.length)}</b>}</button>)}
         </div>
-        {vista ? <Lista key={ciclo} ps={lista} seg={dura} onBaja={setBaja} /> : <Horas key={ciclo} horas={prod?.horas} prom={prod?.prom ?? 0} />}
+        {vista ? <Lista key={ciclo} ps={lista} seg={dura} onBaja={setBaja} /> : <Horas key={ciclo} horas={prod?.horas} prom={prod?.prom ?? 0} ahora={ahora} />}
       </section>
     </section>
   );
 }
 
 /** Barras verticales por hora; crecen una tras otra (ola) cada vez que se muestran. */
-function Horas({ horas, prom }: { horas?: ReturnType<typeof produccion>['horas']; prom: number }) {
+function Horas({ horas, prom, ahora }: { horas?: ReturnType<typeof produccion>['horas']; prom: number; ahora: string }) {
   if (!horas) return <p className="app-muted">Sin movimientos guardados de este turno.</p>;
   const tope = Math.max(1, prom, ...horas.map((h) => h.avance));
   return (
     <div className="app-piso-graf">
       <ol className="app-piso-horas">
         {horas.map((h, i) => (
-          <li key={h.hora} className={`is-${h.estado}`}>
+          <li key={h.hora} className={`is-${h.estado}${h.hora === ahora ? ' is-ahora' : ''}`} aria-current={h.hora === ahora ? 'time' : undefined}>
             <b className="app-mono">{h.estado === 'sin' ? '·' : n(h.avance)}</b>
             <span className="app-piso-barra"><i style={{ blockSize: `${(h.avance / tope) * 100}%`, animationDelay: `${i * 90}ms` }} /><b style={{ insetBlockEnd: `${(prom / tope) * 100}%` }} aria-hidden /></span>
             <span className="app-mono">{h.hora.slice(11, 13)}:00</span>

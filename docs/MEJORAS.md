@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.99.0 | **Piso: filtros por TV, aviso de WIP viejo y hora actual; MO en Yield** | Cada pantalla guarda sus filtros; aviso si el WIP pasa de 2 h; hora actual resaltada y «quedan N h del turno»; Yield Inicio filtra por MO | `pantallas.filtros` (jsonb), `MultiSelect`, `Select` |
 | 0.98.0 | **Piso: panel lateral, grupos que se turnan, pausa y pantalla completa** | Filtros de varios valores; cada valor elegido se turna (gráfica 20 s, lista según sus renglones); barras verticales | `MultiSelect`, `gruposDe`, `segLista`, Fullscreen API |
 | 0.97.0 | **Piso: vistas que se turnan y filtros** | Cada 30 s piezas por hora (barras horizontales en ola) o bloqueadas/urgentes (lista que se desplaza); filtros de modelo, estación y MO | `produccion()`, `filtrar()`, animaciones CSS |
 | 0.96.0 | **Piso de producción para ver de lejos** | Todo el ancho de la TV, turno, la pieza más vieja por estación atorada y la gráfica por hora con letra grande | `app-piso`, `.app-pantalla .app-main` |

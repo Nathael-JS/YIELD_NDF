@@ -1,17 +1,18 @@
 // Pantallas de piso (en pruebas): cada cuenta maneja las que crea (con sus datos); el administrador, todas. Máximo 8 en el sistema.
 // La TV abre el enlace de la pantalla (sin inicio de sesión: sesión de solo lectura, 30 días) y cambia en menos de 15 s.
 import { useEffect, useState } from 'react';
-import { Badge, Button, Select } from '../components/ui.tsx';
-import { enlacePantalla, loadPantallas, loadWipCortes, loadWipFlujo, pantallaAccion, type Pantalla, type VistaPantalla } from '../lib/db.ts';
+import { Badge, Button, MultiSelect, Select } from '../components/ui.tsx';
+import { enlacePantalla, loadPantallas, loadWipCorte, loadWipCortes, loadWipFlujo, pantallaAccion, type FiltrosPiso, type Pantalla, type VistaPantalla } from '../lib/db.ts';
+import { CAMPOS_PISO } from '../lib/wip.ts';
 import { useApp } from '../store.ts';
 import { PageHead } from './Layout.tsx';
 
-const VISTAS: { value: VistaPantalla; label: string }[] = [{ value: 'piso', label: 'Piso de producción (simple)' }, { value: 'dashboard', label: 'Dashboard' }, { value: 'horas', label: 'Hora por hora' },
+const VISTAS: { value: VistaPantalla; label: string }[] = [{ value: 'piso', label: 'Piso de producción' }, { value: 'dashboard', label: 'Dashboard' }, { value: 'horas', label: 'Hora por hora' },
   { value: 'reproducir', label: 'Hora por hora · reproducir en bucle' }, { value: 'graficos', label: 'Gráficos (carrusel)' }, { value: 'comparativas', label: 'Comparativas' }];
 
-function Fila({ p, duenos, etapas, listo }: { p: Pantalla; duenos: { value: string; label: string }[]; etapas: string[]; listo: (msg: string) => void }) {
+function Fila({ p, duenos, etapas, opc, listo }: { p: Pantalla; duenos: { value: string; label: string }[]; etapas: string[]; opc: FiltrosPiso; listo: (msg: string) => void }) {
   const admin = useApp((s) => s.admin);
-  const [vista, setVista] = useState(p.vista), [dueno, setDueno] = useState(p.dueno ?? ''), [etapa, setEtapa] = useState(p.etapa ?? ''), [mensaje, setMensaje] = useState(p.mensaje), [link, setLink] = useState<string>();
+  const [vista, setVista] = useState(p.vista), [dueno, setDueno] = useState(p.dueno ?? ''), [etapa, setEtapa] = useState(p.etapa ?? ''), [mensaje, setMensaje] = useState(p.mensaje), [link, setLink] = useState<string>(), [filtros, setFiltros] = useState<FiltrosPiso>(p.filtros ?? { model: [], mo: [], station: [] });
   const hecho = (pr: Promise<unknown>, ok: string) => pr.then(() => listo(ok), (e) => listo(e.message));
   const enlace = () => {
     if (p.enlace && !confirm(`¿Crear un enlace nuevo para «${p.nombre}»? El anterior deja de servir y la TV que lo usa se desconecta.`)) return;
@@ -28,10 +29,12 @@ function Fila({ p, duenos, etapas, listo }: { p: Pantalla; duenos: { value: stri
         <Select label="Muestra" value={vista} onChange={(v) => setVista(v as VistaPantalla)} options={VISTAS} />
         {admin && <Select label="Datos de" value={dueno} onChange={setDueno} options={[{ value: '', label: 'Quien la creó' }, ...duenos]} />}
         <Select label="Etapa" value={etapa} onChange={setEtapa} options={[{ value: '', label: 'Todas' }, ...etapas]} />
+        {/* Piso: con varios valores en un filtro, la TV los turna uno por uno */}
+        {vista === 'piso' && CAMPOS_PISO.map(([k, label, todos]) => <MultiSelect key={k} label={label} todos={todos} value={filtros[k]} options={opc[k]} onChange={(v) => setFiltros({ ...filtros, [k]: v })} />)}
         <label className="yc-field app-grow">Mensaje en la pantalla<input className="yc-input" value={mensaje} maxLength={300} onChange={(e) => setMensaje(e.target.value)} placeholder="Opcional: «Junta de turno 15:00»" /></label>
       </div>
       <div className="yc-row">
-        <Button variant="primary" onClick={() => hecho(pantallaAccion({ nombre: p.nombre, vista, dueno, etapa, mensaje }), `«${p.nombre}» cambia en menos de 15 s.`)}>Enviar a la pantalla</Button>
+        <Button variant="primary" onClick={() => hecho(pantallaAccion({ nombre: p.nombre, vista, dueno, etapa, mensaje, ...(vista === 'piso' ? { filtros } : {}) }), `«${p.nombre}» cambia en menos de 15 s.`)}>Enviar a la pantalla</Button>
         <Button onClick={() => hecho(pantallaAccion({ accion: 'actualizar', nombre: p.nombre }), `«${p.nombre}» vuelve a cargar sus datos en menos de 15 s.`)}>Actualizar</Button>
         <Button onClick={enlace}>{p.enlace ? 'Nuevo enlace' : 'Crear enlace'}</Button>
         <Button variant="quiet" onClick={() => confirm(`¿Eliminar «${p.nombre}»? La TV se desconecta.`) && hecho(pantallaAccion({ accion: 'quitar', nombre: p.nombre }), 'Pantalla eliminada.')}>Eliminar</Button>
@@ -49,13 +52,18 @@ function Fila({ p, duenos, etapas, listo }: { p: Pantalla; duenos: { value: stri
 
 export default function Pantallas() {
   const admin = useApp((s) => s.admin);
-  const [d, setD] = useState<{ pantallas: Pantalla[]; maximo: number }>(), [duenos, setDuenos] = useState<{ value: string; label: string }[]>([]), [etapas, setEtapas] = useState<string[]>([]);
+  const [d, setD] = useState<{ pantallas: Pantalla[]; maximo: number }>(), [duenos, setDuenos] = useState<{ value: string; label: string }[]>([]), [etapas, setEtapas] = useState<string[]>([]), [opc, setOpc] = useState<FiltrosPiso>({ model: [], mo: [], station: [] });
   const [msg, setMsg] = useState<string>(), [nuevo, setNuevo] = useState('');
   const recargar = () => loadPantallas().then(setD, (e) => setMsg(e.message));
   useEffect(() => {
     recargar(); const t = setInterval(recargar, 20e3);
     if (admin) loadWipCortes().then((cs) => setDuenos([...new Map(cs.map((c) => [c.dueno, c.usuario])).entries()].filter(([v]) => v).map(([value, nombre]) => ({ value, label: `${nombre} (${value})` }))), () => {});
     loadWipFlujo().then((f) => setEtapas([...new Set(f.pasos.map((x) => x.stage))]), () => {});
+    // shortcut: las opciones de los filtros de Piso salen del último WIP visible (de cualquier dueño); por dueño si se pide
+    loadWipCortes().then((cs) => cs[0] && loadWipCorte(cs[0].id, true)).then((c) => {
+      const de = (k: 'model' | 'mo' | 'station') => [...new Set((c?.detalle ?? []).map((x) => x[k]))].sort();
+      setOpc({ model: de('model'), mo: de('mo'), station: de('station') });
+    }, () => {});
     return () => clearInterval(t);
   }, [admin]);
   const listo = (m: string) => { setMsg(m); recargar(); };
@@ -71,7 +79,7 @@ export default function Pantallas() {
         {msg && <p className="app-muted" role="status">{msg}</p>}
       </section>
       {d && !d.pantallas.length && <p className="yc-card app-empty">Aún no tienes pantallas.</p>}
-      <ul className="app-pnt-list">{d?.pantallas.map((p) => <Fila key={`${p.nombre}|${p.actualizada}`} p={p} duenos={duenos} etapas={etapas} listo={listo} />)}</ul>
+      <ul className="app-pnt-list">{d?.pantallas.map((p) => <Fila key={`${p.nombre}|${p.actualizada}`} p={p} duenos={duenos} etapas={etapas} opc={opc} listo={listo} />)}</ul>
     </>
   );
 }

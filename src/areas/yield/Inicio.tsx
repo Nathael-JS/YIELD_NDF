@@ -12,8 +12,8 @@ import { num as n } from '../../lib/chart.ts';
 
 export default function Inicio() {
   const { records: all, models, from, to } = useData();
-  const [model, setModel] = useState(''), [filtros, setFiltros] = useState(false); // '' = todos los modelos
-  const records = model ? all.filter((r) => r.model === model) : all;
+  const [model, setModel] = useState(''), [mo, setMo] = useState(''), [filtros, setFiltros] = useState(false); // '' = todos
+  const delModelo = model ? all.filter((r) => r.model === model) : all, records = mo ? delModelo.filter((r) => r.mo === mo) : delModelo;
   const go = useNavigate(), u = useUnidades(model);
   if (!all.length) return (
     <>
@@ -48,12 +48,13 @@ export default function Inicio() {
           <p className="app-muted">Final Yield {pctText(t.final)} % · {pctText(t.retest)} % se recupera en retest · meta FPY {META_FPY} %{!models && <> · <Badge tone="warn">Sin filtro de proyecto</Badge></>}</p>
         </div>
         <div className="yc-row">
-          <Button aria-expanded={filtros} onClick={() => setFiltros(!filtros)}>Filtros{model && <b className="app-db-n">1</b>}</Button>
+          <Button aria-expanded={filtros} onClick={() => setFiltros(!filtros)}>Filtros{(model || mo) && <b className="app-db-n">{+!!model + +!!mo}</b>}</Button>
           <Button onClick={() => go('/yield/carga')}>Cargar otro TCQS</Button>
           <Button variant="primary" onClick={() => go('/yield/estaciones')}>Ver yield por estación</Button>
         </div>
       </section>
-      {filtros && <section className="yc-card app-db-head" aria-label="Filtros"><Select label="Modelo" value={model} onChange={setModel} options={[{ value: '', label: 'Todos los modelos' }, ...[...new Set(all.map((r) => r.model))].sort()]} /></section>}
+      {filtros && <section className="yc-card app-db-head" aria-label="Filtros"><Select label="Modelo" value={model} onChange={(v) => { setModel(v); setMo(''); }} options={[{ value: '', label: 'Todos los modelos' }, ...[...new Set(all.map((r) => r.model))].sort()]} />
+        <Select label="MO" value={mo} onChange={setMo} options={[{ value: '', label: 'Todas las MO' }, ...[...new Set(delModelo.map((r) => r.mo).filter(Boolean))].sort()]} /></section>}
 
       <div className="app-db-tres">
         <KpiTile label="FPY" value={pctText(t.fpy)} unit="%" sub={`${n(t.ff)} primeras fallas · ${orders ? `${n(orders)} órdenes` : `${n(t.fp)} al 1er pase`}`} spark={dias.map((d) => d.fpy)} onClick={verFpy} />

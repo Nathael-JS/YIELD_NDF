@@ -42,7 +42,7 @@ export default function Pantalla() {
       {p?.mensaje && <p className="app-pantalla-msg" role="status">{p.mensaje}</p>}
       {fallo && <p className="yc-card app-empty">{fallo}</p>}
       <main className="app-main">
-        {Vista ? <Suspense fallback={<Esqueleto />}><Vista key={`${p.actualizada}|${vuelta}`} {...(p.vista === 'reproducir' ? { pantalla: true } : {})} {...(p.dueno ? { dueno: p.dueno } : {})} {...(p.etapa ? { etapa: p.etapa } : {})} /></Suspense>
+        {Vista ? <Suspense fallback={<Esqueleto />}><Vista key={`${p.actualizada}|${vuelta}`} {...(p.vista === 'reproducir' ? { pantalla: true } : {})} {...(p.dueno ? { dueno: p.dueno } : {})} {...(p.etapa ? { etapa: p.etapa } : {})} {...(p.vista === 'piso' && p.filtros ? { filtros: p.filtros } : {})} /></Suspense>
           : !fallo && <p className="app-muted">Conectando…</p>}
       </main>
     </div>
