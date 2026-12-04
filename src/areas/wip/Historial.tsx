@@ -23,9 +23,17 @@ export default function HistorialWip() {
     <>
       <PageHead title="Historial · WIP" sub="Cada WIP cargado queda en la base con su corte: piezas en proceso por estación y modelo, para ver cómo cambia en el tiempo. Se guarda solo al cargarlo en Carga de datos." />
       {err && <p className="app-muted" role="status"><Badge tone="warn">Base</Badge> Sin conexión con la base: {err}</p>}
-      {!cortes ? <Esqueleto /> : !cortes.length ? <p className="yc-card app-empty">Aún no hay cortes en la base. Carga un WIP en <Link to="/wip/carga">Carga de datos</Link>.</p> : dias.map((d) => (
-        <section key={d} className="yc-card app-hist-day" aria-label={`Cortes del ${d}`}>
-          <header><h2 className="app-h3">{d}</h2><span className="app-muted">{((k) => `${k} ${k === 1 ? 'corte' : 'cortes'}`)(cortes.filter((c) => c.corte.startsWith(d)).length)}</span></header>
+      {!cortes ? <Esqueleto /> : !cortes.length ? <p className="yc-card app-empty">Aún no hay cortes en la base. Carga un WIP en <Link to="/wip/carga">Carga de datos</Link>.</p> : <>
+      {/* simple (0.91): el último corte en una frase; cada día se abre a pedido (el más nuevo, abierto). shortcut: la frase se queda en español */}
+      <section className="app-db-hola" aria-label="Resumen">
+        <div>
+          <p className="app-db-frase">El último corte, de las {cortes[0].corte.slice(11, 16)} del {cortes[0].corte.slice(8, 10)}/{cortes[0].corte.slice(5, 7)}, tiene <em>{n(cortes[0].piezas)} piezas</em> en proceso{cortes[1] && cortes[0].piezas !== cortes[1].piezas ? <>, <em className={cortes[0].piezas > cortes[1].piezas ? 'is-warn' : undefined}>{cortes[0].piezas > cortes[1].piezas ? '+' : ''}{n(cortes[0].piezas - cortes[1].piezas)}</em> contra el anterior</> : ''}.</p>
+          <p className="app-muted">{cortes.length} {cortes.length === 1 ? 'corte guardado' : 'cortes guardados'} en {dias.length} {dias.length === 1 ? 'día' : 'días'} · lo subió {cortes[0].usuario} · {cortes[0].archivo}</p>
+        </div>
+      </section>
+      {dias.map((d, i) => (
+        <details key={d} className="yc-card app-db-mas app-hist-dia" open={i === 0} aria-label={`Cortes del ${d}`}>
+          <summary><div><h2 className="app-hist-h">{d}</h2> · {((k) => `${k} ${k === 1 ? 'corte' : 'cortes'}`)(cortes.filter((c) => c.corte.startsWith(d)).length)} · el último con {n(cortes.find((c) => c.corte.startsWith(d))!.piezas)} en proceso</div></summary>
           <div className="yc-table-wrap">
             <table className="yc-table">
               <thead><tr><th>Corte</th><th className="num">En proceso</th><th className="num">Cambio</th><th className="num">Terminadas</th><th>Archivo</th><th>Subió</th><th /></tr></thead>
@@ -58,8 +66,9 @@ export default function HistorialWip() {
               })}</tbody>
             </table>
           </div>
-        </section>
+        </details>
       ))}
+      </>}
     </>
   );
 }
