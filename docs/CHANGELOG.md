@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.99.0] — 2026-12-04
+### Agregado
+- **Pantallas** — cada TV de piso guarda sus filtros (modelo, MO, estación); se eligen al editar la pantalla y la TV arranca con ellos (columna `pantallas.filtros`).
+- **Piso** — aviso grande en rojo cuando el WIP tiene más de 2 h; la hora actual se marca en la gráfica y se dice cuántas horas quedan del turno.
+- **Yield · Inicio** — filtro por MO junto al de modelo (las MO salen del modelo elegido).
+
 ## [0.98.0] — 2026-12-04
 ### Cambiado
 - **Piso de producción con panel lateral**: a la izquierda el grupo en turno, bloqueadas / urgentes / en proceso, los filtros y los botones; a la derecha la gráfica o la lista. Más compacto: cabe sin scroll en 1920×1080 y 1366×768.

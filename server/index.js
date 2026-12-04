@@ -130,6 +130,8 @@ create table if not exists pantallas (nombre text primary key, vista text not nu
 -- una sesión de pantalla es de solo lectura (sesiones.pantalla)
 alter table pantallas add column if not exists creador text;
 alter table pantallas add column if not exists etapa text;
+-- 0.99: los filtros de Piso de cada pantalla (modelo, MO y estación; varios valores se turnan)
+alter table pantallas add column if not exists filtros jsonb;
 alter table pantallas add column if not exists clave text;
 alter table sesiones add column if not exists pantalla text;
 -- 0.71: ML (experimental): ejemplos confirmados (tipo y rasgos: palabras de encabezados y formas, nunca valores) y quién puede usarlo
@@ -885,10 +887,10 @@ async function pantallas(req, res, me, url) {
     if (nombre) {
       // la pantalla misma (o quien la maneja) pregunta qué mostrar; avisa que sigue en línea
       if (!me.pantalla && !(await db.query(`select 1 from pantallas where nombre = $3 and ${mias()}`, [me.admin, me.usuario, nombre])).rowCount) return json(res, 404, { error: 'Pantalla no encontrada' });
-      const { rows: [p] } = await db.query(`update pantallas set visto = now() where nombre = $1 returning nombre, vista, dueno, etapa, mensaje, actualizada`, [nombre]);
+      const { rows: [p] } = await db.query(`update pantallas set visto = now() where nombre = $1 returning nombre, vista, dueno, etapa, filtros, mensaje, actualizada`, [nombre]);
       return p ? json(res, 200, p) : json(res, 404, { error: 'Pantalla no encontrada' });
     }
-    const { rows } = await db.query(`select nombre, vista, dueno, etapa, mensaje, por, creador, actualizada, visto, visto > now() - interval '1 minute' en_linea, clave is not null enlace
+    const { rows } = await db.query(`select nombre, vista, dueno, etapa, filtros, mensaje, por, creador, actualizada, visto, visto > now() - interval '1 minute' en_linea, clave is not null enlace
       from pantallas where ${mias()} order by nombre`, [me.admin, me.usuario]);
     return json(res, 200, { pantallas: rows, maximo: MAX_PANTALLAS });
   }
@@ -920,8 +922,11 @@ async function pantallas(req, res, me, url) {
   if (!VISTAS_PANTALLA.includes(b.vista)) return json(res, 400, { error: 'Vista inválida' });
   // los datos: los propios; el administrador puede elegir los de cualquier cuenta
   const dueno = typeof b.dueno === 'string' && b.dueno && me.admin ? b.dueno.slice(0, 80) : me.usuario;
-  await db.query(`update pantallas set vista = $2, dueno = $3, mensaje = $4, etapa = $5, por = $6, actualizada = now() where nombre = $1`,
-    [nombre, b.vista, dueno, typeof b.mensaje === 'string' ? b.mensaje.trim().slice(0, 300) : '', typeof b.etapa === 'string' && b.etapa ? b.etapa.slice(0, 120) : null, me.nombre]);
+  // filtros de Piso: solo listas de textos cortos (máx. 50 por campo); lo demás se ignora
+  const lista = (x) => (Array.isArray(x) ? x.filter((v) => typeof v === 'string' && v).slice(0, 50).map((v) => v.slice(0, 120)) : []);
+  const f = b.filtros && typeof b.filtros === 'object' ? { model: lista(b.filtros.model), mo: lista(b.filtros.mo), station: lista(b.filtros.station) } : null;
+  await db.query(`update pantallas set vista = $2, dueno = $3, mensaje = $4, etapa = $5, por = $6, filtros = $7, actualizada = now() where nombre = $1`,
+    [nombre, b.vista, dueno, typeof b.mensaje === 'string' ? b.mensaje.trim().slice(0, 300) : '', typeof b.etapa === 'string' && b.etapa ? b.etapa.slice(0, 120) : null, me.nombre, f && (f.model.length || f.mo.length || f.station.length) ? JSON.stringify(f) : null]);
   return json(res, 200, {});
 }
 
