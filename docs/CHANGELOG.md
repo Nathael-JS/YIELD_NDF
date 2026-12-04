@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.95.0] — 2026-12-04
+### Añadido
+- **Piso de producción** (`/wip/piso` y vista «Piso de producción (simple)» en Pantallas): para la TV de la línea, letra grande y pocas cifras del último WIP guardado: cuántas piezas avanzaron este turno y por hora (barras), dónde están atoradas (estaciones con más piezas de más de 20 h) y bloqueadas / urgentes. No carga archivos: «Actualizar» vuelve a pedir el último corte; en una pantalla también se actualiza sola con cada WIP nuevo.
+### Cambiado
+- **Pallets oculto**: sale del menú de áreas y sus direcciones llevan al inicio. El código y la base se quedan.
+
 ## [0.94.0] — 2026-12-04
 
 - **NDF.** Una frase arriba («128 de 203 primeras fallas fueron NDF: el 63.1 % pasó al re-probar sin reparación») con el SPY, la estación con más NDF y el código más repetido; la cifra grande del panel lateral sale (ya está en la frase).

@@ -8,6 +8,7 @@ import { apiMe, entrarPantalla, loadPantalla, modoPantalla, loadWipCortes, type 
 import { setMetas } from '../lib/tcqs.ts';
 
 const VISTAS = {
+  piso: lazy(() => import('../areas/wip/Piso.tsx')),
   dashboard: lazy(() => import('../areas/wip/Dashboard.tsx')), horas: lazy(() => import('../areas/wip/Horas.tsx')), reproducir: lazy(() => import('../areas/wip/Horas.tsx')),
   graficos: lazy(() => import('../areas/wip/Graficos.tsx')), comparativas: lazy(() => import('../areas/wip/Comparativas.tsx')),
 };

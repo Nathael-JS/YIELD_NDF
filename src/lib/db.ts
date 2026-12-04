@@ -177,7 +177,7 @@ export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'
 export interface SesionActiva { sid: string; usuario: string; nombre: string; ip: string | null; agente: string | null; creada: string; ultimo: string; pantalla: string | null; actual: boolean }
 export const loadSesiones = () => call<{ sesiones: SesionActiva[] }>('/api/sesiones').then((b) => b.sesiones);
 export const sesionAccion = (a: { accion: 'cerrar'; sid: string } | { accion: 'cerrarOtras' }) => post('/api/sesiones', a);
-export type VistaPantalla = 'dashboard' | 'horas' | 'reproducir' | 'graficos' | 'comparativas';
+export type VistaPantalla = 'piso' | 'dashboard' | 'horas' | 'reproducir' | 'graficos' | 'comparativas';
 export interface Pantalla { nombre: string; vista: VistaPantalla; dueno: string | null; etapa: string | null; mensaje: string; por?: string; creador?: string; actualizada: string; visto?: string | null; en_linea?: boolean; enlace?: boolean }
 export const loadPantallas = () => call<{ pantallas: Pantalla[]; maximo: number }>('/api/pantallas');
 export const loadPantalla = (nombre: string) => call<Pantalla>(`/api/pantallas?nombre=${encodeURIComponent(nombre)}`);
