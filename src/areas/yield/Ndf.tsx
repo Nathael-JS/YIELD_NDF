@@ -140,7 +140,7 @@ export default function Ndf() {
         <section className="app-db-hola" aria-label="Resumen">
           <div>
             <p className="app-db-frase"><em>{n(ndf)} de {n(ff)}</em> primeras fallas fueron NDF: el {pctText((ndf / ff) * 100)} % pasó al re-probar sin reparación.</p>
-            <p className="app-muted">{where} · SPY {pctText((ndf / input) * 100)} %{masNdf?.ndf ? <> · la estación con más: <span className="app-mono">{masNdf.name}</span> ({n(masNdf.ndf)})</> : ''}{codes.length ? <> · el código más repetido: <span className="app-mono">{cut(codes[0].name)}</span> ({n(codes[0].total)})</> : ''}</p>
+            <p className="app-muted">{[f.model.join(', '), f.mo.join(', '), f.group.join(', ')].filter(Boolean).join(' · ') || 'todas las estaciones'}{tester ? ' (las cifras no filtran por tester)' : ''} · SPY {pctText((ndf / input) * 100)} %{masNdf?.ndf ? <> · la estación con más: <span className="app-mono">{masNdf.name}</span> ({n(masNdf.ndf)})</> : ''}{codes.length ? <> · el código más repetido: <span className="app-mono">{cut(codes[0].name)}</span> ({n(codes[0].total)})</> : ''}</p>
           </div>
         </section>
       )}
@@ -204,12 +204,8 @@ export default function Ndf() {
           <DefectPareto />
         </div>
         <aside className="yc-card app-ndf-side" aria-label="Opciones y resumen">
-          {/* la cifra grande ya está en la frase de arriba; sin primeras fallas se queda */}
-          {!ff && <div className="app-ndf-hero">
-            <span className="yc-kpi-label">NDF · {where}</span>
-            <span className="app-ndf-big">{n(ndf)}<small> de {n(ff)} primeras fallas</small></span>
-            <span className="app-ndf-pct">{pctText((ndf / ff) * 100)} % se recupera al re-probar · SPY {pctText((ndf / input) * 100)} %</span>
-          </div>}
+          {/* la cifra grande ya está en la frase de arriba */}
+          {!ff && <p className="app-muted">Sin primeras fallas con estos filtros.</p>}
           <SplitBar parts={splitParts(ndf, real, pend)} format={n} />
           <div className="app-ndf-filters">
             <FiltrosY f={f} set={pickF} opciones={{ ...fil.opciones, group: stations.map((s) => s.name).sort() }} />

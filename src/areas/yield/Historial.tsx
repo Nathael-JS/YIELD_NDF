@@ -57,7 +57,7 @@ export default function Historial() {
       {!!cargas?.length && (
         <section className="app-db-hola" aria-label="Resumen">
           <div>
-            <p className="app-db-frase">Hay <em>{cargas.length} {cargas.length === 1 ? 'carga' : 'cargas'}</em> {cargas.length === 1 ? 'guardada' : 'guardadas'}, del {shortDay(cargas.reduce((a, c) => (c.desde < a ? c.desde : a), cargas[0].desde))} al {shortDay(cargas.reduce((a, c) => (c.hasta > a ? c.hasta : a), cargas[0].hasta))}.</p>
+            <p className="app-db-frase">Hay <em>{cargas.length >= 200 ? 'más de 200 cargas' : `${cargas.length} ${cargas.length === 1 ? 'carga' : 'cargas'}`}</em> {cargas.length === 1 ? 'guardada' : 'guardadas'}{cargas.length >= 200 ? '; las últimas 200 van' : ','} del {shortDay(cargas.reduce((a, c) => (c.desde < a ? c.desde : a), cargas[0].desde))} al {shortDay(cargas.reduce((a, c) => (c.hasta > a ? c.hasta : a), cargas[0].hasta))}.</p>
             <p className="app-muted">{n(cargas.reduce((a, c) => a + c.entradas, 0))} entradas en {sessions.size} {sessions.size === 1 ? 'sesión' : 'sesiones'} · la última, {cargas[0].archivo}, de {cargas[0].usuario}{respaldos.length ? ` · ${respaldos.length} ${respaldos.length === 1 ? 'respaldo' : 'respaldos'}` : ''}</p>
           </div>
           <div className="yc-row"><Button variant="primary" onClick={() => open()}>Ver todo el histórico</Button></div>
