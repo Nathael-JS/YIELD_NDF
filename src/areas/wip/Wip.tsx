@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, Segmented } from '../../components/ui.tsx';
-import { cruce, desde, filtrar, lugarDe, nivel, ordenes, stations, type Filtro, type Paso, type Pieza, type Ventana } from '../../lib/wip.ts';
+import { cruce, desde, filtrar, lugarDe, nivel, ordenes, stations, urgente, type Filtro, type Paso, type Pieza, type Ventana } from '../../lib/wip.ts';
 import { useApp } from '../../store.ts';
 import { loadWipCortes } from '../../lib/db.ts';
 import { PageHead } from '../../pages/Layout.tsx';
@@ -46,6 +46,7 @@ function WipView() {
   useEffect(() => { if (deK) { setQ(deK); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
   const [vista, setVista] = useState<'estacion' | 'orden'>('estacion'), [tl, setTl] = useState(true), [lista, setLista] = useState<Lista>('linea');
   const [open, setOpen] = useState<string>(), [ver, setVer] = useState<{ titulo: string; ps: Pieza[] }>();
+  const [verFiltros, setVerFiltros] = useState(false); // simple (0.89): los filtros se abren a pedido; el serial queda a la vista
   const [ultimo, setUltimo] = useState<string>(); // último corte guardado en la base: si el archivo es anterior, son datos antiguos
   const usuario = useApp((s) => s.cuenta.usuario);
   useEffect(() => { loadWipCortes().then((cs) => setUltimo(cs.find((c) => !usuario || c.dueno === usuario)?.corte), () => {}); }, [usuario]);
@@ -72,30 +73,37 @@ function WipView() {
   const fin = (xs: Pieza[]) => filtrar(xs, pasos, { ...f, station: [] }).ps.filter(otros);
   const term2 = fin(mine(read.terminadas)), ocultas = fin(mine(read.ocultas));
   const pick = (s: string) => { setVista('estacion'); setOpen(s); requestAnimationFrame(() => document.getElementById(`wip-${s}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })); };
-  const filtros = filtrado.activos + [term, win !== 'todo', lista !== 'linea'].filter(Boolean).length;
+  const filtros = filtrado.activos + [term, win !== 'todo', lista !== 'linea'].filter(Boolean).length, urg = ps.filter((p) => urgente(p.hours)).length;
 
   return (
     <>
       <PageHead title="WIP" sub={`${read.archivo} · ${read.base ? 'último corte guardado en la base (carga un WIP para ver el de este equipo)' : read.formato === 'por orden' ? 'reporte por orden' : 'reporte general'}`}>
         <Link className="yc-btn yc-btn-secondary" to="/wip/descargas">Descargar HTML o PDF</Link>
       </PageHead>
-      <p className="app-wip-times" role="status">
-        <span><span className="yc-kpi-label">Tiempo contado hasta</span> <strong className="app-mono">{read.corte.slice(0, 16)}</strong> <span className="app-muted">({FUENTE[read.fuente]})</span></span>
-        <span><span className="yc-kpi-label">Último movimiento</span> <strong className="app-mono">{read.ultimo.slice(0, 16)}</strong></span>
-        {ultimo && read.corte.slice(0, 16) < ultimo.slice(0, 16) && <span><Badge tone="warn">Datos antiguos</Badge> <span className="app-muted">anterior al último corte guardado ({ultimo})</span></span>}
-      </p>
+      {/* shortcut: la frase lleva cifras dentro y se queda en español con el idioma en inglés */}
+      <section className="app-db-hola" aria-label="Resumen">
+        <div>
+          <p className="app-db-frase">Hay <em>{n(ps.length)} {ps.length === 1 ? 'pieza' : 'piezas'}</em> en proceso{filtros ? ' con los filtros' : ''}
+            {urg ? <> y <span className="is-warn">{n(urg)} {urg === 1 ? 'lleva' : 'llevan'} más de 100 h</span></> : ', ninguna con más de 100 h'}.</p>
+          <p className="app-muted">Tiempo contado hasta <span className="app-mono">{read.corte.slice(0, 16)}</span> ({FUENTE[read.fuente]}) · último movimiento <span className="app-mono">{read.ultimo.slice(0, 16)}</span>
+            {ultimo && read.corte.slice(0, 16) < ultimo.slice(0, 16) && <> · <Badge tone="warn">Datos antiguos</Badge> anterior al último corte guardado ({ultimo})</>}</p>
+        </div>
+        <div className="yc-row">
+          <input className="yc-input app-wip-serial" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar serial…" aria-label="Serial" />
+          <Button aria-expanded={verFiltros} onClick={() => setVerFiltros(!verFiltros)}>Filtros{filtros - (term ? 1 : 0) > 0 && <b className="app-db-n">{filtros - (term ? 1 : 0)}</b>}</Button>
+        </div>
+      </section>
 
-      <section className="yc-card app-wip-filters" aria-label="Filtros">
+      {verFiltros && <section className="yc-card app-wip-filters" aria-label="Filtros">
         <Filtros f={f} set={setF} opciones={filtrado.opciones} conFlujo={pasos.length > 0} />
-        <label className="yc-field">Serial<input className="yc-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" /></label>
         <div className="app-wip-win">
           <Segmented label="Llegaron en la última" options={VENTANAS} value={win} onChange={setWin} />
           {from && <span className="app-muted">desde {from.slice(5, 16)}, contando hacia atrás desde {read.corte.slice(5, 16)}</span>}
         </div>
         <QuitarFiltros n={filtros} onClick={() => { setF(FILTRO0); setQ(''); setWin('todo'); setLista('linea'); }} />
-      </section>
+      </section>}
 
-      <Kpis ps={ps} terminadas={term2} onPick={(titulo, xs) => setVer({ titulo, ps: xs })} />
+      <div className="app-kpi-franja"><Kpis ps={ps} terminadas={term2} onPick={(titulo, xs) => setVer({ titulo, ps: xs })} /></div>
 
       <section className="yc-card app-wip" aria-labelledby="wip-flow">
         <header className="app-wip-head">

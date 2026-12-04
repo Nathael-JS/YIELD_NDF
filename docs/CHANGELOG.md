@@ -8,6 +8,15 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.89.0] — 2026-12-04
+
+Hora por hora y WIP · piezas con el mismo patrón simple del Dashboard WIP.
+
+### Cambiado
+- Hora por hora: arriba, una frase con el avance de la ventana («Entre las 07:00 y las 14:59 el WIP subió 122 piezas») y en letra chica el corte, de cuánto a cuánto y los movimientos guardados. «Filtros», «Cambiar corte» y «Descargar HTML» van en botones; las horas y la vista (Avance, Reproducir, Llegadas) quedan a la vista en una barra.
+- WIP · piezas: arriba, «Hay N piezas en proceso y M llevan más de 100 h» con el tiempo contado y el último movimiento. El buscador de serial queda a la vista junto a «Filtros»; los chips y «Llegaron en la última» se abren a pedido.
+- Los 7 KPIs de WIP · piezas van en una sola franja de cifras (antes, una tarjeta alta por cifra).
+
 ## [0.88.0] — 2026-12-03
 
 Dashboard WIP simple (vista previa en `docs/rediseno/paneles-wip-simple.html`).
