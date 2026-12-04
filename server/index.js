@@ -560,8 +560,8 @@ async function wip(req, res, me, url) {
     if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido' });
     const [desde, hasta] = ['desde', 'hasta'].map((k) => url.searchParams.get(k) ?? '');
     if (![desde, hasta].every((x) => /^\d{4}-\d{2}-\d{2} \d{2}$/.test(x))) return json(res, 400, { error: 'Rango inválido (AAAA-MM-DD HH)' });
-    const { rows } = await db.query(`select desde, hacia, modelo, hora, count(*)::int n from (select *, left(coalesce(nullif(llego, ''), corte), 13) hora from wip_hxh where ${VE(3)} and ($4::text is null or dueno = $4) and ($5::text is null or corte <= $5)) m
-      where hora between $1 and $2 group by 1, 2, 3, 4`, [desde, hasta, await visibles(me), url.searchParams.get('dueno'), url.searchParams.get('corte')]);
+    const { rows } = await db.query(`select desde, hacia, modelo, orden, hora, count(*)::int n from (select *, left(coalesce(nullif(llego, ''), corte), 13) hora from wip_hxh where ${VE(3)} and ($4::text is null or dueno = $4) and ($5::text is null or corte <= $5)) m
+      where hora between $1 and $2 group by 1, 2, 3, 4, 5`, [desde, hasta, await visibles(me), url.searchParams.get('dueno'), url.searchParams.get('corte')]);
     return json(res, 200, { movimientos: rows });
   }
   if (url.pathname !== '/api/wip/cortes') return json(res, 404, { error: 'No encontrado' });

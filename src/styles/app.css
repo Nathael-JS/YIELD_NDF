@@ -620,6 +620,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 @media (max-width: 640px) { .app-rp-grupo li { grid-template-columns: minmax(0, 1fr) 70px; } .app-rp-barra { grid-column: 1 / -1; grid-row: 2; } .app-rp-grupo .app-hh-mv { display: none; } }
 
 /* Dashboard · Producción por hora: barras por hora contra el promedio del turno; el color dice el estado de la hora */
+.app-pr, .app-piso { --pr-alza: var(--ok-fg); --pr-normal: var(--data-second); --pr-baja: var(--warn-fg); --pr-muerto: var(--bad-fg); --pr-sin: var(--line-strong); }
 .app-pr { display: grid; gap: var(--space-3); --pr-alza: var(--ok-fg); --pr-normal: var(--data-second); --pr-baja: var(--warn-fg); --pr-muerto: var(--bad-fg); --pr-sin: var(--line-strong); }
 .app-pr-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: var(--space-3); }
 .app-pr-head .app-h3, .app-pr-head p { margin: 0; }
@@ -660,7 +661,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-pantalla-top { display: flex; align-items: center; gap: var(--space-4); }
 .app-pantalla-hora { margin-left: auto; font-size: 22px; font-weight: 600; }
 .app-pantalla-msg { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--brand-tint); color: var(--brand); font-size: 20px; font-weight: 600; text-align: center; }
-.app-pantalla .app-main { max-width: none; padding: 0; }
+.app-pantalla .app-main { max-width: none; width: 100%; padding: 0; } /* grid + margin auto lo encogía al contenido */
 .app-pnt-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .app-pnt { display: grid; gap: var(--space-3); }
 .app-pnt header { align-items: center; }
@@ -890,10 +891,44 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-piso-tres span { font-size: clamp(16px, 1.6vw, 22px); }
 .app-piso-tres .is-warn b { color: var(--warn-fg); }
 .app-piso-tres .is-bad b { color: var(--bad-fg); }
-.app-piso-at h2 { margin: 0 0 var(--space-3); font-size: clamp(20px, 2.2vw, 30px); }
-.app-piso-at h2 small { font-size: .6em; font-weight: 500; color: var(--ink-faint); }
-.app-piso-at ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-.app-piso-at li { display: grid; grid-template-columns: minmax(8ch, 14ch) 1fr auto; align-items: center; gap: var(--space-3); font-size: clamp(18px, 2vw, 28px); }
-.app-piso-at li span { overflow-wrap: anywhere; font-weight: 600; }
-.app-piso-at li i { display: block; block-size: .8em; border-radius: 4px; background: var(--bad-fg); min-inline-size: 4px; }
-.app-piso-at li b { font-variant-numeric: tabular-nums; }
+.app-piso-cuando { font-size: clamp(14px, 1.2vw, 20px); }
+/* la gráfica por hora con letra para verse de lejos */
+/* 0.97: filtros, vistas que se turnan cada 30 s, barras por hora horizontales (ola) y lista que se desplaza sola */
+.app-piso-filtros { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.app-piso-filtros .yc-field { min-inline-size: 180px; }
+.app-piso-vista { display: grid; gap: var(--space-3); position: relative; overflow: hidden; }
+.app-piso-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.app-piso-tabs button { font: inherit; font-size: clamp(18px, 2vw, 28px); font-weight: 600; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink-faint); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.app-piso-tabs button[aria-pressed='true'] { color: var(--brand); border-color: var(--brand); background: var(--brand-tint); }
+.app-piso-prog { position: absolute; inset: 0 0 auto; block-size: 4px; background: var(--brand); transform-origin: left; animation: app-piso-prog linear both; }
+@keyframes app-piso-prog { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.app-piso-horas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.app-piso-horas li { display: grid; grid-template-columns: 7ch 1fr 4ch; align-items: center; gap: var(--space-3); font-size: clamp(16px, 1.6vw, 26px); }
+.app-piso-horas li > b { text-align: end; }
+.app-piso-barra { position: relative; block-size: clamp(16px, 2.2vw, 32px); border-radius: 6px; background: var(--surface-200); }
+.app-piso-barra i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--pr-normal); transform-origin: left; animation: app-piso-ola .9s cubic-bezier(.2, .8, .2, 1) both; }
+.app-piso-barra b { position: absolute; inset-block: -4px; border-inline-start: 2px dashed var(--ink-muted); }
+.app-piso-horas .is-alza i { background: var(--pr-alza); } .app-piso-horas .is-baja i { background: var(--pr-baja); }
+.app-piso-horas .is-est i { background: repeating-linear-gradient(135deg, var(--warn-fg) 0 6px, color-mix(in srgb, var(--warn-fg) 45%, transparent) 6px 12px); }
+.app-piso-horas .is-muerto .app-piso-barra { box-shadow: inset 4px 0 0 var(--pr-muerto); } .app-piso-horas .is-muerto > b { color: var(--bad-fg); }
+.app-piso-horas .is-sin { opacity: .45; } .app-piso-horas .is-sin .app-piso-barra b { display: none; }
+@keyframes app-piso-ola { 0% { transform: scaleX(0); } 70% { transform: scaleX(1.03); } 100% { transform: scaleX(1); } }
+.app-piso-lista { max-block-size: 52vh; overflow: hidden; }
+.app-piso-lista ul { list-style: none; margin: 0; padding: 0; }
+/* quieta 4 s, sube hasta el final y se queda 4 s; el ciclo siguiente vuelve a empezar */
+.app-piso-lista ul.is-mueve { animation: app-piso-sube linear both; }
+@keyframes app-piso-sube { 0%, 13% { transform: translateY(0); } 87%, 100% { transform: translateY(var(--mover)); } }
+.app-piso-lista li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--space-3); align-items: center; padding: 8px 2px; border-block-end: 1px solid var(--line); font-size: clamp(16px, 1.6vw, 26px); }
+.app-piso-lista li > span { overflow-wrap: anywhere; } .app-piso-lista li > span:last-child { text-align: end; }
+.app-piso-horas .app-mono, .app-piso-lista .app-mono { font-size: 1em; }
+.app-piso-lista .is-warn b { color: var(--warn-fg); } .app-piso-lista .is-bad b { color: var(--bad-fg); }
+.app-piso-lista small { font-size: .6em; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--warn-bg); color: var(--warn-fg); margin-inline-start: 6px; }
+.app-piso-lista small.is-bad { background: var(--bad-bg); color: var(--bad-fg); }
+/* con reducir movimiento la lista igual avanza (a saltos) para que se vean todas las piezas */
+@media (prefers-reduced-motion: reduce) { .app-piso-barra i, .app-piso-prog { animation: none; } .app-piso-lista ul.is-mueve { animation-timing-function: steps(4, end); } }
+@media (max-width: 640px) { .app-piso-lista li { grid-template-columns: 1fr auto; } .app-piso-lista li > span:nth-child(2), .app-piso-lista li > span:nth-child(3) { font-size: .8em; color: var(--ink-faint); } }
+.app-piso-horas li.app-piso-ley { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: clamp(13px, 1vw, 18px); }
+.app-piso-ley i { inline-size: 1em; block-size: 1em; border-radius: 3px; background: var(--pr-normal); }
+.app-piso-ley i.is-alza { background: var(--pr-alza); } .app-piso-ley i.is-baja { background: var(--pr-baja); }
+.app-piso-ley i.is-est { background: repeating-linear-gradient(135deg, var(--warn-fg) 0 3px, color-mix(in srgb, var(--warn-fg) 45%, transparent) 3px 6px); }
+.app-piso-ley i.is-pm { background: none; border-inline-start: 2px dashed var(--ink-muted); border-radius: 0; inline-size: 2px; }
