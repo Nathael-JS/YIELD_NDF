@@ -897,3 +897,4 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-hist-dia .yc-table-wrap { overflow-x: auto; border: 0; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 .app-dl-frase { max-width: none; font-size: 22px; line-height: 30px; }
 .app-dl-card .app-db-frase em.is-warn { color: var(--warn-fg); }
+.app-hist-h { display: inline; margin: 0; font: inherit; font-weight: 500; color: var(--ink); }

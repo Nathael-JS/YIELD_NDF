@@ -33,7 +33,7 @@ export default function HistorialWip() {
       </section>
       {dias.map((d, i) => (
         <details key={d} className="yc-card app-db-mas app-hist-dia" open={i === 0} aria-label={`Cortes del ${d}`}>
-          <summary><span><b>{d}</b> · {((k) => `${k} ${k === 1 ? 'corte' : 'cortes'}`)(cortes.filter((c) => c.corte.startsWith(d)).length)} · el último con {n(cortes.find((c) => c.corte.startsWith(d))!.piezas)} en proceso</span></summary>
+          <summary><div><h2 className="app-hist-h">{d}</h2> · {((k) => `${k} ${k === 1 ? 'corte' : 'cortes'}`)(cortes.filter((c) => c.corte.startsWith(d)).length)} · el último con {n(cortes.find((c) => c.corte.startsWith(d))!.piezas)} en proceso</div></summary>
           <div className="yc-table-wrap">
             <table className="yc-table">
               <thead><tr><th>Corte</th><th className="num">En proceso</th><th className="num">Cambio</th><th className="num">Terminadas</th><th>Archivo</th><th>Subió</th><th /></tr></thead>

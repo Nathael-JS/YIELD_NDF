@@ -26,15 +26,13 @@ function useJob() {
 }
 
 export default function Descargas() {
-  const area = useArea(), [idioma, setIdioma] = useState(useApp.getState().idioma), en = idioma === 'en';
+  const area = useArea(), base = useApp((s) => s.idioma), [idioma, setIdioma] = useState(base), en = idioma === 'en', otro = idioma !== base;
+  const sel = <span translate="no"><Segmented label="Idioma del HTML y PDF" value={idioma} onChange={setIdioma} options={[{ value: 'es', label: 'Español' }, { value: 'en', label: 'English' }]} /></span>;
   return (
     <>
       <PageHead title={`Descargas · ${area.name}`} sub="Reportes en HTML (se abre sin internet, con buscador) y PDF (para imprimir o enviar). Se generan en este equipo con lo que tienes cargado." />
       {/* simple (0.91): una frase con lo que se descarga y los dos botones; modelo, periodo e idioma a pedido */}
-      {(() => {
-        const sel = <span translate="no"><Segmented label="Idioma del HTML y PDF" value={idioma} onChange={setIdioma} options={[{ value: 'es', label: 'Español' }, { value: 'en', label: 'English' }]} /></span>;
-        return <div className="app-dl">{area.id === 'yield' ? <YieldCard en={en} idioma={sel} /> : area.id === 'wip' ? <WipCard en={en} idioma={sel} /> : <PalletsCard />}</div>;
-      })()}
+      <div className="app-dl">{area.id === 'yield' ? <YieldCard en={en} otro={otro} idioma={sel} /> : area.id === 'wip' ? <WipCard en={en} otro={otro} idioma={sel} /> : <PalletsCard />}</div>
     </>
   );
 }
@@ -42,7 +40,7 @@ export default function Descargas() {
 /** Pallets: aquí irá el Shipping report CTO (docs/PALLETS.md, F5). */
 const PalletsCard = () => <Card title="Pallets" empty={<>El Shipping report CTO se exportará aquí (en desarrollo). Los datos de cada DN completo están en <Link to="/pallets/etiquetas">Etiquetas</Link>.</>} />;
 
-function YieldCard({ en, idioma }: { en: boolean; idioma: React.ReactNode }) {
+function YieldCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: React.ReactNode }) {
   const { records, from, to, models } = useData();
   const period = useApp((s) => s.period), setPeriod = useApp((s) => s.setPeriod);
   const [model, setModel] = useState(ALL), [pick, setPick] = useState<string>();
@@ -87,7 +85,7 @@ function YieldCard({ en, idioma }: { en: boolean; idioma: React.ReactNode }) {
 
   return (
     <Card title="Yield" what="KPIs, gráficas, estaciones con diagnóstico y NDF; el HTML trae todos los modelos." busy={busy} fail={fail} onHtml={html} onPdf={pdf}
-      frase={<>Yield de <em>{cur?.[1] ?? 'todo el rango'}</em>{model !== ALL ? <> · {model}</> : ''}{en ? ' · en inglés' : ''}</>} activos={(model !== ALL ? 1 : 0) + (en ? 1 : 0)}>
+      frase={<>Yield de <em>{cur?.[1] ?? 'todo el rango'}</em>{model !== ALL ? <> · {model}</> : ''}{otro ? (en ? ' · en inglés' : ' · en español') : ''}</>} activos={(model !== ALL ? 1 : 0) + (otro ? 1 : 0)}>
       <PeriodTabs value={period} onChange={setPeriod} options={GRAINS} />
       <Select label="Periodo" value={cur?.[0] ?? WHOLE} onChange={setPick} options={[...[...ps].reverse().map(([value, label]) => ({ value, label })), { value: WHOLE, label: 'Todo el rango' }]} />
       <Select label="Modelo" value={model} onChange={setModel} options={[ALL, ...new Set(records.map((r) => r.model))]} />
@@ -96,7 +94,7 @@ function YieldCard({ en, idioma }: { en: boolean; idioma: React.ReactNode }) {
   );
 }
 
-function WipCard({ en, idioma }: { en: boolean; idioma: React.ReactNode }) {
+function WipCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: React.ReactNode }) {
   const { read, records, mine } = useWip(true);
   const [model, setModel] = useState(''), [mo, setMo] = useState('');
   const { busy, fail, run } = useJob();
@@ -122,7 +120,7 @@ function WipCard({ en, idioma }: { en: boolean; idioma: React.ReactNode }) {
 
   return (
     <Card title="WIP" what={`Resumen y semáforo, flujo por estación, urgentes y bloqueadas (${crit.length}), y por orden.`} busy={busy} fail={fail} onHtml={html} onPdf={pdf}
-      frase={<>WIP del {read.corte.slice(8, 10)}/{read.corte.slice(5, 7)} a las {read.corte.slice(11, 16)} con <em className={ps.some((p) => urgente(p.hours)) ? 'is-warn' : undefined}>{ps.length.toLocaleString('es-MX')} piezas</em>{model || mo ? <> · {scope}</> : ''}{en ? ' · en inglés' : ''}</>} activos={(model ? 1 : 0) + (mo ? 1 : 0) + (en ? 1 : 0)}>
+      frase={<>WIP del {read.corte.slice(8, 10)}/{read.corte.slice(5, 7)} a las {read.corte.slice(11, 16)} con <em className={ps.some((p) => urgente(p.hours)) ? 'is-warn' : undefined}>{ps.length.toLocaleString('es-MX')} piezas</em>{model || mo ? <> · {scope}</> : ''}{otro ? (en ? ' · en inglés' : ' · en español') : ''}</>} activos={(model ? 1 : 0) + (mo ? 1 : 0) + (otro ? 1 : 0)}>
       <Select label="Modelo" value={model} onChange={(v) => { setModel(v); setMo(''); }} options={[{ value: '', label: 'Todos' }, ...[...new Set(all.map((p) => p.model))].sort()]} />
       <Select label="Orden" value={mo} onChange={setMo} options={[{ value: '', label: 'Todas' }, ...[...new Set(all.filter((p) => !model || p.model === model).map((p) => p.mo))].sort()]} />
       {idioma}
