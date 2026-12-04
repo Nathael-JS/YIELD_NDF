@@ -150,6 +150,6 @@ function Lista({ ps, seg, onBaja }: { ps: P[]; seg: number; onBaja: (b: boolean)
 
 /** Estación como etiqueta: HOLD en rojo (sin el prefijo repetido), KANBAN en azul, el resto neutra. */
 function Estacion({ e }: { e: string }) {
-  const hold = /^HOLD-?/i.test(e);
-  return <span className="app-piso-est"><u className={hold ? 'is-hold' : /KANBAN/i.test(e) ? 'is-kanban' : undefined}>{hold && <em>HOLD</em>}{hold ? e.replace(/^HOLD-?/i, '') || 'HOLD' : e}</u></span>;
+  const hold = /^HOLD(?:[-_]|$)/i.test(e);
+  return <span className="app-piso-est"><u className={hold ? 'is-hold' : /KANBAN/i.test(e) ? 'is-kanban' : undefined}>{hold && <em>HOLD</em>}{hold ? e.replace(/^HOLD[-_]?/i, '') || 'HOLD' : e}</u></span>;
 }
