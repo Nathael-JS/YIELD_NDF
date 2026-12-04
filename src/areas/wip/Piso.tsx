@@ -31,7 +31,7 @@ function Cuerpo({ dueno, etapa, actualizar }: { dueno?: string; etapa?: string; 
     return () => { vivo = false; };
   }, [d, cols]);
   // cada 30 s la otra vista; `ciclo` vuelve a lanzar la ola y el desplazamiento
-  useEffect(() => { const t = setInterval(() => { setVista((v) => (v + 1) % VISTAS.length); setCiclo((c) => c + 1); }, CICLO * 1e3); return () => clearInterval(t); }, []);
+  useEffect(() => { const t = setTimeout(() => { setVista((v) => (v + 1) % VISTAS.length); setCiclo((c) => c + 1); }, CICLO * 1e3); return () => clearTimeout(t); }, [ciclo]); // tocar una pestaña también reinicia los 30 s
   const ver = (i: number) => { setVista(i); setCiclo((c) => c + 1); };
 
   // shortcut: la etapa de una pantalla no filtra las barras (el movimiento no trae etapa); el MO solo desde 0.97 (antes no venía la orden)
@@ -48,7 +48,7 @@ function Cuerpo({ dueno, etapa, actualizar }: { dueno?: string; etapa?: string; 
   if (!d) return <section className="app-piso"><p className="yc-card app-empty">{fallo ? `No se pudo leer el último WIP (${fallo}).` : <>Aún no hay un WIP guardado: se carga en <Link to="/wip/carga">WIP · Carga de datos</Link>.</>}</p>{boton}</section>;
 
   const bloq = ps.filter((p) => p.blocked).length, urg = ps.filter((p) => urgente(p.hours)).length, edad = (ms(local()) - ms(d.corte)) / 36e5;
-  const filtro = (k: keyof typeof f, label: string, todos: string) => <Select label={label} value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} options={[{ value: '', label: todos }, ...opciones[k]]} />;
+  const filtro = (k: keyof typeof f, label: string, todos: string) => <Select label={label} value={f[k]} onChange={(v) => setF({ ...f, [k]: v, ...(k === 'model' ? { mo: '', station: '' } : k === 'mo' ? { station: '' } : {}) })} options={[{ value: '', label: todos }, ...opciones[k]]} />;
   return (
     <section className="app-piso" aria-label="Piso de producción">
       <header className="app-piso-top">
@@ -91,6 +91,7 @@ function Horas({ horas, prom }: { horas?: ReturnType<typeof produccion>['horas']
           <b className="app-mono">{h.estado === 'sin' ? '·' : n(h.avance)}</b>
         </li>
       ))}
+      <li className="app-piso-ley app-muted"><i className="is-alza" /> alza <i className="is-normal" /> normal <i className="is-baja" /> baja <i className="is-est" /> estimado (sin WIP en esa hora) <i className="is-pm" /> promedio</li>
     </ol>
   );
 }

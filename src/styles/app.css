@@ -924,5 +924,11 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-piso-lista .is-warn b { color: var(--warn-fg); } .app-piso-lista .is-bad b { color: var(--bad-fg); }
 .app-piso-lista small { font-size: .6em; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--warn-bg); color: var(--warn-fg); margin-inline-start: 6px; }
 .app-piso-lista small.is-bad { background: var(--bad-bg); color: var(--bad-fg); }
+/* con reducir movimiento la lista igual avanza (a saltos) para que se vean todas las piezas */
 @media (prefers-reduced-motion: reduce) { .app-piso-barra i, .app-piso-prog { animation: none; } .app-piso-lista ul.is-mueve { animation-timing-function: steps(4, end); } }
 @media (max-width: 640px) { .app-piso-lista li { grid-template-columns: 1fr auto; } .app-piso-lista li > span:nth-child(2), .app-piso-lista li > span:nth-child(3) { font-size: .8em; color: var(--ink-faint); } }
+.app-piso-horas li.app-piso-ley { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: clamp(13px, 1vw, 18px); }
+.app-piso-ley i { inline-size: 1em; block-size: 1em; border-radius: 3px; background: var(--pr-normal); }
+.app-piso-ley i.is-alza { background: var(--pr-alza); } .app-piso-ley i.is-baja { background: var(--pr-baja); }
+.app-piso-ley i.is-est { background: repeating-linear-gradient(135deg, var(--warn-fg) 0 3px, color-mix(in srgb, var(--warn-fg) 45%, transparent) 3px 6px); }
+.app-piso-ley i.is-pm { background: none; border-inline-start: 2px dashed var(--ink-muted); border-radius: 0; inline-size: 2px; }
