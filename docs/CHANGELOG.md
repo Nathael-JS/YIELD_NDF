@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.100.2] — 2026-12-07
+### Corregido
+- **Piso · lista** — el serial nunca se parte: si no cabe, se recorta el inicio y los últimos 5 dígitos siempre se ven; en celular el tiempo va junto al serial; la etiqueta HOLD y las estaciones largas ya no se rompen (nombre completo al pasar el mouse); la lista se acomoda por su propio ancho (en 1024 con el panel lateral usa dos renglones).
+- **Pantallas** — una sola descarga del WIP por dueño aunque varias pantallas lo usen.
+
 ## [0.100.1] — 2026-12-04
 ### Cambiado
 - **Piso · lista** — seriales y MO en IBM Plex Mono; el serial va sombreado, en una columna más ancha y con sus últimos 5 dígitos resaltados; la estación es una etiqueta (HOLD en rojo, KANBAN en azul, el resto neutra).
