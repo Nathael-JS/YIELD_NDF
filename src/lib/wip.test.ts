@@ -250,3 +250,11 @@ test('cuello: la estación que junta más del 25 % del WIP y pasa de 8 h en prom
   assert.equal(cuello([...ps, ...Array(6).fill(p('FT', 20))])?.station, 'FT'); // 10 de 18 piezas, 20 h
   assert.equal(cuello(Array(9).fill(p('FT', 20))), undefined); // menos de 10 piezas: no avisa
 });
+
+test('colsAnterior: T1 contra el T2 de ayer, T2 contra el T1, 8 h contra las 8 de antes', async () => {
+  const { colsAnterior, porHora, ventanaHoras } = await import('./wip.ts');
+  const cols = (v: 'T1' | 'T2' | '8') => { const w = ventanaHoras('2026-12-07 16:20', v); return porHora([], w.ini, w.horas).cols; };
+  assert.deepEqual([colsAnterior(cols('T1'), 'T1')[0], colsAnterior(cols('T1'), 'T1').at(-1)], ['2026-12-06 15', '2026-12-06 22']);
+  assert.deepEqual([colsAnterior(cols('T2'), 'T2')[0], colsAnterior(cols('T2'), 'T2').at(-1)], ['2026-12-07 07', '2026-12-07 14']);
+  assert.equal(colsAnterior(cols('8'), '8')[0], '2026-12-07 01');
+});

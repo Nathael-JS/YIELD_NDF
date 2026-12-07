@@ -39,7 +39,7 @@ export const EN: Record<string, string> = {
   'Desde hace cuánto están en su estación': 'How long they have been at their station', 'Dónde están': 'Where they are', 'Por etapa y board': 'By stage and board',
   'Producción por hora': 'Hourly output', 'Avance en la ventana': 'Change in window', 'Horas': 'Hours', 'Ver': 'View', 'Avance entre cortes': 'Change between snapshots',
   'Reproducir': 'Play', 'Pausa': 'Pause', 'Repetir': 'Replay', 'Llegadas': 'Arrivals', 'Velocidad': 'Speed', 'Hora': 'Hour', 'Descargar HTML': 'Download HTML',
-  'Quitar filtros': 'Clear filters', 'Cuello de botella': 'Bottleneck', 'Cuello de botella en': 'Bottleneck at', 'piezas esperando': 'units waiting', 'del WIP': 'of WIP', 'en promedio': 'on average', 'el resto': 'the rest', 'Ver piezas': 'See units', 'Etapa': 'Stage', 'Board': 'Board', 'Modelo': 'Model', 'Orden': 'Order', 'Estación': 'Station', 'Todas': 'All', 'Todos': 'All',
+  'Quitar filtros': 'Clear filters', 'Turno anterior': 'Previous shift', 'Horas anteriores': 'Previous hours', 'Cuello de botella': 'Bottleneck', 'Cuello de botella en': 'Bottleneck at', 'piezas esperando': 'units waiting', 'del WIP': 'of WIP', 'en promedio': 'on average', 'el resto': 'the rest', 'Ver piezas': 'See units', 'Etapa': 'Stage', 'Board': 'Board', 'Modelo': 'Model', 'Orden': 'Order', 'Estación': 'Station', 'Todas': 'All', 'Todos': 'All',
   'Pantalla completa': 'Full screen', 'Salir de pantalla completa': 'Exit full screen', 'Alza': 'High', 'Normal': 'Normal', 'Baja': 'Low', 'Sin movimiento': 'No movement',
   'Estimado': 'Estimated', 'Sin datos': 'No data', 'En línea': 'Online', 'Reparación y hold': 'Repair and hold', 'Lista': 'List',
   'Ver pieza por pieza': 'Unit by unit', 'Cargar WIP': 'Upload WIP',

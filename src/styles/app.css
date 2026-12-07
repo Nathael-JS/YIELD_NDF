@@ -988,3 +988,8 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-cuello-barra { display: block; block-size: 6px; max-inline-size: 420px; border-radius: 99px; background: var(--surface-200); overflow: hidden; }
 .app-cuello-barra i { display: block; block-size: 100%; background: var(--bad-fg); }
 @media (max-width: 600px) { .app-cuello { grid-template-columns: auto minmax(0, 1fr); } .app-cuello > .yc-btn { grid-column: 1 / -1; } }
+/* turno anterior en Producción por hora: una marca corta por hora (lo que hizo el turno anterior en esa hora) y la diferencia del total */
+.app-pr-ant { position: absolute; left: 18%; right: 18%; height: 0; border-top: 3px solid var(--ink); border-radius: 2px; z-index: 2; pointer-events: none; }
+.app-pr-leg i.app-pr-ant-leg { height: 0; border-radius: 0; width: 12px; vertical-align: middle; border-top: 3px solid var(--ink); }
+.app-pr li.is-sin .app-pr-ant { opacity: .6; }
+.app-pr-dif { margin-inline-start: 6px; } .app-pr-dif.is-up { color: var(--ok-fg); } .app-pr-dif.is-down { color: var(--bad-fg); }

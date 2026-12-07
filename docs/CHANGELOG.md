@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.102.0] — 2026-12-07
+### Agregado
+- **Pantallas** — **Producción por hora** (Dashboard y Hora por hora) se compara con el **turno anterior** (T1 contra el T2 de ayer, T2 contra el T1; en 8, 12 o 24 h, contra las horas justo antes): una marca blanca por hora con lo que hizo el turno anterior y el total de las mismas horas con su diferencia (▲/▼ y %). En Hora por hora usa los mismos filtros.
+- **Cálculo** — `colsAnterior()` en `src/lib/wip.ts`, con prueba.
+
 ## [0.101.0] — 2026-12-07
 ### Agregado
 - **Pantallas** — Aviso de **cuello de botella** arriba en Dashboard y WIP: la estación con más piezas, si junta más del 25 % del WIP y su promedio pasa de 8 h (con 10 piezas o más). Dice cuántas piezas, qué parte del WIP y su promedio contra el resto; «Ver piezas» abre la lista.

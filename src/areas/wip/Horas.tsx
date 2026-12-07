@@ -7,7 +7,7 @@ import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ampliable, Badge, Button, Segmented, Select, useCuenta, Esqueleto } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipHxh, type WipMov, type WipResumen } from '../../lib/db.ts';
-import { avance, desfasados, filtrar, flujoDe, lugarDe, porHora, turno, ventanaHoras, type Filtro, type VentanaHoras } from '../../lib/wip.ts';
+import { avance, colsAnterior, desfasados, filtrar, flujoDe, lugarDe, porHora, turno, ventanaHoras, type Filtro, type VentanaHoras } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { porTurno, useDatos, type P } from './Dashboard.tsx';
 import Produccion from './Produccion.tsx';
@@ -30,7 +30,7 @@ export default function Horas({ dueno, pantalla, etapa }: { dueno?: string; pant
   const [f, setF] = useState<Filtro>(etapa ? { ...FILTRO0, stage: [etapa] } : FILTRO0), [win, setWin] = useState<VentanaHoras>(), [ver, setVer] = useState<'avance' | 'reproducir' | 'llegadas'>(pantalla ? 'reproducir' : 'avance');
   const [panel, setPanel] = useState<'' | 'filtros' | 'corte'>('');
   const [cerrados, setCerrados] = useState<Set<string>>(new Set()), [abrir, setAbrir] = useState<{ titulo: string; ps: NonNullable<typeof d>['piezas'] }>();
-  const [res, setRes] = useState<Map<number, WipResumen>>(new Map()), [movs, setMovs] = useState<WipMov[]>([]);
+  const [res, setRes] = useState<Map<number, WipResumen>>(new Map()), [movs, setMovs] = useState<WipMov[]>([]), [movsAnt, setMovsAnt] = useState<WipMov[]>([]);
   const v = win ?? (d && turno(d.corte) === 'T2' ? 'T2' : 'T1'); // de entrada, el turno del último corte
   const { ini, horas } = d ? ventanaHoras(d.corte, v) : { ini: 0, horas: 8 };
   const { cols } = porHora([], ini, horas);
@@ -47,12 +47,16 @@ export default function Horas({ dueno, pantalla, etapa }: { dueno?: string; pant
     return () => { vivo = false; };
   }, [enVentana]);
   // de un turno pasado, solo los movimientos hasta su corte
-  useEffect(() => { let vivo = true; setMovs([]); if (d) loadWipHxh(cols[0], cols.at(-1)!, d.dueno, sel ? d.corte : undefined).then((m) => vivo && setMovs(m), () => {}); return () => { vivo = false; }; }, [d, cols.join()]);
+  useEffect(() => {
+    let vivo = true; setMovs([]); setMovsAnt([]);
+    if (d) { const ca = colsAnterior(cols, v); loadWipHxh(cols[0], cols.at(-1)!, d.dueno, sel ? d.corte : undefined).then((m) => vivo && setMovs(m), () => {}); loadWipHxh(ca[0], ca.at(-1)!, d.dueno, sel ? d.corte : undefined).then((m) => vivo && setMovsAnt(m), () => {}); }
+    return () => { vivo = false; };
+  }, [d, cols.join(), v]);
   // Producción por hora con los mismos filtros: un movimiento cuenta si llega a una estación que pasa el filtro (sin orden)
-  const movsF = useMemo(() => {
+  const [movsF, movsAntF] = useMemo(() => {
     const pasa = new Map<string, boolean>(), ok = (model: string, station: string) => pasa.get(model + '|' + station) ?? pasa.set(model + '|' + station, filtrar([{ model, mo: '', station }], pasos, { ...f, mo: [] }).ps.length > 0).get(model + '|' + station)!;
-    return movs.filter((m) => m.hacia && ok(m.modelo, m.hacia));
-  }, [movs, pasos, f]);
+    return [movs, movsAnt].map((xs) => xs.filter((m) => m.hacia && ok(m.modelo, m.hacia)));
+  }, [movs, movsAnt, pasos, f]);
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   // HxH: por etapa · board · estación y hora, cuántas piezas entraron y salieron (con los mismos filtros, sin orden)
   const mov = useMemo(() => {
@@ -158,8 +162,8 @@ export default function Horas({ dueno, pantalla, etapa }: { dueno?: string; pant
       )}
       {esAvance && f.mo.length > 0 && <p className="app-muted" role="status"><Badge tone="info">Orden</Badge> El avance entre cortes no se separa por orden (cada corte guarda estación × modelo): se muestra sin ese filtro.</p>}
 
-      {d.fuente === 'base' && <Produccion corte={d.corte} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} movs={movsF} paso={ver === 'reproducir' ? paso : undefined}
-        ventana={{ cols, nombre: VENTANAS.find((x) => x.value === v)!.label }} />}
+      {d.fuente === 'base' && <Produccion corte={d.corte} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} movs={movsF} antes={movsAntF} paso={ver === 'reproducir' ? paso : undefined}
+        ventana={{ cols, nombre: VENTANAS.find((x) => x.value === v)!.label, v }} />}
       <section className="yc-card yc-pad app-hh-sec">
         {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : ver === 'reproducir' ? (
           <Ampliable label="la reproducción"><Suspense fallback={<Esqueleto />}><Reproducir grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} auto={pantalla} /></Suspense></Ampliable>

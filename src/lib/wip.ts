@@ -321,6 +321,9 @@ export function ventanaHoras(corte: string, v: VentanaHoras) {
   return { ini: Math.ceil(ms(corte) / 36e5) * 36e5 - horas * 36e5, horas };
 }
 
+/** Las mismas horas del turno anterior: T1 → T2 del día antes, T2 → T1 del mismo día; 8, 12 o 24 h → las horas justo antes. */
+export const colsAnterior = (cols: string[], v: VentanaHoras) => porHora([], ms(`${cols[0]}:00:00`) - (v === 'T1' ? 16 : v === 'T2' ? 8 : cols.length) * 36e5, cols.length).cols;
+
 /** Avance entre cortes: por cada hora, el último corte guardado en ella; por clave (etapa · board · estación), las piezas de ese corte
  * y el cambio contra el corte anterior de la ventana. `filas` ya viene filtrado y con su clave. */
 export function avance(cortes: { corte: string; filas: { k: string; piezas: number }[] }[], cols: string[]) {
