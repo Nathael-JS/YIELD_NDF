@@ -6,7 +6,7 @@ import { cruce, desde, filtrar, lugarDe, nivel, ordenes, stations, urgente, type
 import { useApp } from '../../store.ts';
 import { loadWipCortes } from '../../lib/db.ts';
 import { PageHead } from '../../pages/Layout.tsx';
-import { Apartado, deLista, FILTRO0, Filtros, FlowTable, type Lista, type St, Kpis, Legend, n, OrderTable, QuitarFiltros, Seriales, UnitTable, useFlujo, useWip } from './wipParts.tsx';
+import { Apartado, Cuello, deLista, FILTRO0, Filtros, FlowTable, type Lista, type St, Kpis, Legend, n, OrderTable, QuitarFiltros, Seriales, UnitTable, useFlujo, useWip } from './wipParts.tsx';
 
 const WipTimeline = lazy(() => import('./WipTimeline.tsx'));
 const VENTANAS: { value: Ventana; label: string }[] = [
@@ -103,6 +103,7 @@ function WipView() {
         <QuitarFiltros n={filtros} onClick={() => { setF(FILTRO0); setQ(''); setWin('todo'); setLista('linea'); }} />
       </section>}
 
+      <Cuello ps={ps} onVer={(titulo, xs) => setVer({ titulo, ps: xs })} />
       <div className="app-kpi-franja"><Kpis ps={ps} terminadas={term2} onPick={(titulo, xs) => setVer({ titulo, ps: xs })} /></div>
 
       <section className="yc-card app-wip" aria-labelledby="wip-flow">

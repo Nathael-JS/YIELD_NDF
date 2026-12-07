@@ -417,3 +417,13 @@ export const gruposDe = (f: Record<CampoPiso, string[]>) => {
   return gs.length ? gs : [undefined];
 };
 export const segLista = (filas: number) => Math.min(90, Math.max(20, filas * 2));
+
+/** Cuello de botella: la estación que más piezas junta, si tiene más del 25 % del WIP y su promedio pasa de 8 h (con 10 piezas o más). */
+export function cuello<T extends { station: string; hours: number }>(ps: T[]) {
+  if (ps.length < 10) return undefined;
+  const g = new Map<string, T[]>();
+  for (const p of ps) (g.get(p.station) ?? g.set(p.station, []).get(p.station)!).push(p);
+  const [station, xs] = [...g].sort((a, b) => b[1].length - a[1].length)[0];
+  const suma = (zs: T[]) => zs.reduce((t, p) => t + p.hours, 0), prom = suma(xs) / xs.length, pct = xs.length / ps.length;
+  return pct > 0.25 && prom > 8 ? { station, ps: xs, pct, prom, resto: ps.length > xs.length ? (suma(ps) - suma(xs)) / (ps.length - xs.length) : 0 } : undefined;
+}

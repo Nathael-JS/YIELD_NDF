@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.101.0] — 2026-12-07
+### Agregado
+- **Pantallas** — Aviso de **cuello de botella** arriba en Dashboard y WIP: la estación con más piezas, si junta más del 25 % del WIP y su promedio pasa de 8 h (con 10 piezas o más). Dice cuántas piezas, qué parte del WIP y su promedio contra el resto; «Ver piezas» abre la lista.
+- **Cálculo** — `cuello()` en `src/lib/wip.ts`, con prueba.
+
 ## [0.100.2] — 2026-12-07
 ### Corregido
 - **Piso · lista** — el serial nunca se parte: si no cabe, se recorta el inicio y los últimos 5 dígitos siempre se ven; en celular el tiempo va junto al serial; la etiqueta HOLD y las estaciones largas ya no se rompen (nombre completo al pasar el mouse); la lista se acomoda por su propio ancho (en 1024 con el panel lateral usa dos renglones).
