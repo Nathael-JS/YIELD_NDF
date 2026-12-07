@@ -241,3 +241,12 @@ test('Piso: grupos que se turnan y tiempo de la lista', () => {
   assert.deepEqual(gruposDe({ model: ['M'], mo: ['A', 'B'], station: ['X', 'Y'] }).map((g) => g && `${g.k}:${g.v}`), ['mo:A', 'mo:B', 'station:X', 'station:Y']);
   assert.equal(segLista(3), 20); assert.equal(segLista(25), 50); assert.equal(segLista(200), 90);
 });
+
+test('cuello: la estación que junta más del 25 % del WIP y pasa de 8 h en promedio', async () => {
+  const { cuello } = await import('./wip.ts');
+  const p = (station: string, hours: number) => ({ station, hours });
+  const ps = [...Array(4).fill(p('FT', 20)), ...Array(8).fill(p('ICT', 2))];
+  assert.equal(cuello(ps), undefined); // ICT junta más (8 de 12) pero va rápida: sin aviso
+  assert.equal(cuello([...ps, ...Array(6).fill(p('FT', 20))])?.station, 'FT'); // 10 de 18 piezas, 20 h
+  assert.equal(cuello(Array(9).fill(p('FT', 20))), undefined); // menos de 10 piezas: no avisa
+});

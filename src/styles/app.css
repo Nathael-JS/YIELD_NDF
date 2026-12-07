@@ -980,3 +980,11 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-piso-lista .app-piso-est u.is-hold { background: var(--bad-bg); color: var(--bad-fg); }
 .app-piso-lista .app-piso-est u.is-kanban { background: var(--info-bg); color: var(--info-fg); }
 .app-piso-lista .app-piso-est em { font-style: normal; font-weight: 700; font-size: .75em; letter-spacing: .08em; }
+/* aviso de cuello de botella (Dashboard y WIP): solo aparece cuando una estación junta el WIP y va lenta */
+.app-cuello { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; padding: var(--space-4) var(--space-5, 20px); border-color: var(--bad-fg); background: linear-gradient(90deg, var(--bad-bg), transparent 70%), var(--surface-000); }
+.app-cuello > svg { inline-size: 28px; block-size: 28px; fill: none; stroke: var(--bad-fg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app-cuello > div { display: grid; gap: 6px; min-inline-size: 0; }
+.app-cuello b { font-size: 18px; } .app-cuello em { font-style: normal; color: var(--bad-fg); }
+.app-cuello-barra { display: block; block-size: 6px; max-inline-size: 420px; border-radius: 99px; background: var(--surface-200); overflow: hidden; }
+.app-cuello-barra i { display: block; block-size: 100%; background: var(--bad-fg); }
+@media (max-width: 600px) { .app-cuello { grid-template-columns: auto minmax(0, 1fr); } .app-cuello > .yc-btn { grid-column: 1 / -1; } }

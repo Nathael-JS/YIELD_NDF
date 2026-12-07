@@ -11,7 +11,7 @@ import { mapaDe } from '../../lib/ruta.ts';
 import { desfasados, detalleWip, filtrar, flujoDe, local, lugarDe, nivel, readWip, semana, turno, urgente, type Filtro, type Paso } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
-import { Apartado, deLista, dur, FILTRO0, Filtros, n, QuitarFiltros, Seriales, type Lista } from './wipParts.tsx';
+import { Apartado, Cuello, deLista, dur, FILTRO0, Filtros, n, QuitarFiltros, Seriales, type Lista } from './wipParts.tsx';
 
 export type P = WipDetalle[number];
 interface Datos { fuente: 'base' | 'archivo'; dueno?: string; corte: string; archivo: string; piezas: P[]; terminadas: number; fin: P[]; antes?: { corte: string; resumen: WipResumen }; aviso?: string }
@@ -140,6 +140,7 @@ export default function Dashboard({ dueno, etapa }: { dueno?: string; etapa?: st
         </p>
       )}
 
+      <Cuello ps={ps} onVer={(titulo, xs) => setVer({ titulo, ps: xs })} />
       <div className="app-db-tres">
         <KpiTile label={tr('En proceso')} value={n(ps.length)} onClick={ps.length ? () => setVer({ titulo: 'En proceso', ps }) : undefined} delta={antes !== undefined ? ps.length - antes : undefined} deltaLabel={d.antes && `desde el corte ${d.antes.corte.slice(0, 10) === d.corte.slice(0, 10) ? `de las ${d.antes.corte.slice(11, 16)}` : d.antes.corte.slice(0, 16)}`} good={false} />
         {prod && prod.total > 0

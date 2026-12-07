@@ -4,11 +4,11 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } f
 import { Badge, Button, KpiTile, MultiSelect, Segmented } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipCortes, loadWipFlujo, type WipDetalle } from '../../lib/db.ts';
 import { modelKey, pctText } from '../../lib/tcqs.ts';
-import { CAMPOS, estadoOf, FILTRO0, nivel, readWip, urgente, type Estado, type Filtro, type ordenes, type Paso, type Pieza, type stations } from '../../lib/wip.ts';
+import { CAMPOS, cuello, estadoOf, FILTRO0, nivel, readWip, urgente, type Estado, type Filtro, type ordenes, type Paso, type Pieza, type stations } from '../../lib/wip.ts';
 import { UnitIcon } from '../../components/flow.tsx';
 import { useT } from '../../lib/i18n.ts';
 import { useApp, useData } from '../../store.ts';
-import { Ventana } from '../../pages/Layout.tsx';
+import { Icon, Ventana } from '../../pages/Layout.tsx';
 
 import { num as n } from '../../lib/chart.ts';
 export { n };
@@ -216,3 +216,20 @@ export function Apartado({ v, set, ps }: { v: Lista; set: (v: Lista) => void; ps
 }
 export function QuitarFiltros({ n: k, onClick }: { n: number; onClick: () => void }) { const t = useT(); return k > 0 ? <Button variant="quiet" className="app-wip-clear" onClick={onClick}>{t('Quitar filtros')} ({k})</Button> : null; }
 export { FILTRO0 };
+
+/** Aviso arriba (Dashboard y WIP) cuando una estación junta el WIP y va lenta; no se muestra si no hay cuello. */
+export function Cuello<T extends { station: string; hours: number }>({ ps, onVer }: { ps: T[]; onVer: (titulo: string, ps: T[]) => void }) {
+  const t = useT(), c = useMemo(() => cuello(deLista(ps, 'linea')), [ps]); // hold y reparación no son estaciones de la línea
+  if (!c) return null;
+  return (
+    <section className="yc-card app-cuello" role="status" aria-label={t('Cuello de botella')}>
+      <Icon d="M6 3h12M6 21h12M7 3v3l5 6-5 6v3M17 3v3l-5 6 5 6v3" />
+      <div>
+        <b>{t('Cuello de botella en')} <em>{c.station}</em></b>
+        <span className="app-muted">{n(c.ps.length)} {t('piezas esperando')} · {Math.round(c.pct * 100)} % {t('del WIP')} · {dur(c.prom)} {t('en promedio')} ({t('el resto')} {dur(c.resto)})</span>
+        <span className="app-cuello-barra" aria-hidden><i style={{ inlineSize: `${c.pct * 100}%` }} /></span>
+      </div>
+      <Button onClick={() => onVer(`${t('Cuello de botella')} · ${c.station}`, c.ps)}>{t('Ver piezas')}</Button>
+    </section>
+  );
+}
