@@ -10,6 +10,10 @@ import { PageHead } from './Layout.tsx';
 const VISTAS: { value: VistaPantalla; label: string }[] = [{ value: 'piso', label: 'Piso de producción' }, { value: 'dashboard', label: 'Dashboard' }, { value: 'horas', label: 'Hora por hora' },
   { value: 'reproducir', label: 'Hora por hora · reproducir en bucle' }, { value: 'graficos', label: 'Gráficos (carrusel)' }, { value: 'comparativas', label: 'Comparativas' }];
 
+// una sola descarga por WIP aunque varias pantallas tengan el mismo dueño (un corte guardado no cambia)
+const detalles = new Map<number, ReturnType<typeof loadWipCorte>>();
+const detalleDe = (id: number) => detalles.get(id) ?? detalles.set(id, loadWipCorte(id, true).catch((e) => { detalles.delete(id); throw e; })).get(id)!;
+
 function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { value: string; label: string }[]; etapas: string[]; cortes: WipCorte[]; listo: (msg: string) => void }) {
   const admin = useApp((s) => s.admin), yo = useApp((s) => s.cuenta?.usuario);
   const [vista, setVista] = useState(p.vista), [dueno, setDueno] = useState(p.dueno ?? ''), [etapa, setEtapa] = useState(p.etapa ?? ''), [mensaje, setMensaje] = useState(p.mensaje), [link, setLink] = useState<string>(), [filtros, setFiltros] = useState<FiltrosPiso>(p.filtros ?? { model: [], mo: [], station: [] });
@@ -19,7 +23,7 @@ function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { val
   useEffect(() => {
     let vivo = true;
     if (!id) { setOpc({ model: [], mo: [], station: [] }); return; }
-    loadWipCorte(id, true).then((c) => {
+    detalleDe(id).then((c) => {
       if (!vivo) return;
       const de = (k: 'model' | 'mo' | 'station') => [...new Set((c.detalle ?? []).map((x) => x[k]))].sort();
       setOpc({ model: de('model'), mo: de('mo'), station: de('station') });
