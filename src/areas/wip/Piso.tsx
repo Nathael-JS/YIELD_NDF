@@ -60,10 +60,14 @@ function Cuerpo({ dueno, etapa, filtros, meta, actualizar }: { dueno?: string; e
     const en = (xs: string[], v?: string) => !xs.length || (v !== undefined && xs.includes(v));
     const ok = (movs ?? []).filter((m) => en(fg.model, m.modelo) && en(fg.station, m.hacia) && en(fg.mo, m.orden)), hasta = d.corte.slice(0, 13);
     const total = (r: ReturnType<typeof produccion>) => r.horas.filter((h) => h.estado !== 'sin').reduce((t, h) => t + h.avance, 0);
-    const hxh = produccion(ok, cols, hasta, new Set(cortes.map((c) => c.corte.slice(0, 13))), meta);
-    if (total(hxh)) return { ...hxh, total: total(hxh), deWip: false };
-    const lle = produccion(llegadas(ps, cols), cols, hasta, undefined, meta);
-    return { ...lle, total: total(lle), deWip: true };
+    // la fuente se decide con todo el turno (sin filtros): así todos los grupos que se turnan usan la misma regla
+    const conHxh = produccion((movs ?? []).map((m) => ({ ...m, n: 1 })), cols, hasta).horas.some((h) => h.avance);
+    if (conHxh) { const hxh = produccion(ok, cols, hasta, new Set(cortes.map((c) => c.corte.slice(0, 13))), meta); return { ...hxh, total: total(hxh), deWip: false }; }
+    // las terminadas del turno también llegaron (a STOCKIN/SHIP); con filtro de estación no cuentan
+    const fin = fg.station.length ? [] : d.fin.filter((p) => en(fg.model, p.model) && en(fg.mo, p.mo));
+    const lle = produccion(llegadas([...ps, ...fin], cols), cols, hasta);
+    // de un solo WIP una hora vacía no es tiempo muerto (esas piezas pudieron seguir de largo): no se califica
+    return { ...lle, horas: lle.horas.map((h) => (h.estado === 'sin' ? h : { ...h, estado: 'normal' as const })), total: total(lle), deWip: true };
   }, [d, movs, cols, cortes, clave, ps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const actualizarBtn = <Button variant="primary" onClick={actualizar}>Actualizar</Button>;
@@ -85,7 +89,7 @@ function Cuerpo({ dueno, etapa, filtros, meta, actualizar }: { dueno?: string; e
         <div className="app-piso-tres">
           <div className={bloq ? 'is-warn' : undefined}><b>{n(bloq)}</b><span>Bloqueadas</span></div>
           <div className={urg ? 'is-bad' : undefined}><b>{n(urg)}</b><span>Urgentes · más de 100 h</span></div>
-          <div><b>{n(prod?.total ?? 0)}</b><span>{prod?.deWip ? 'Llegaron' : 'Avanzaron'} en el turno · {n(ps.length)} en proceso</span></div>
+          <div><b>{prod ? n(prod.total) : '…'}</b><span>{prod?.deWip ? 'Llegaron' : 'Avanzaron'} en el turno · {n(ps.length)} en proceso</span></div>
         </div>
         <div className="yc-card app-piso-filtros" aria-label="Filtros">
           {CAMPOS.map(([k, label, todos]) => <MultiSelect key={k} label={label} todos={todos} value={f[k]} options={opciones[k]} onChange={(v) => filtro(k, v)} />)}
@@ -101,21 +105,21 @@ function Cuerpo({ dueno, etapa, filtros, meta, actualizar }: { dueno?: string; e
         <i key={`p${ciclo}`} className="app-piso-prog" style={{ animationDuration: `${dura}s` }} aria-hidden />
         <header className="app-piso-top">
           {/* shortcut: la frase lleva cifras y se queda en español con el idioma en inglés */}
-          <p className="app-piso-frase">{prod?.total ? <>{prod.deWip ? 'Llegaron' : 'Avanzaron'} <em>{n(prod.total)} piezas</em> · <em>{n(Math.round(prod.prom))} por hora</em>{meta ? <> de <em>{n(meta)}</em> meta</> : null}{etapa && !prod.deWip && ' (toda la línea)'}</> : <>Ninguna pieza avanzó en este turno</>}</p>
+          <p className="app-piso-frase">{prod?.total ? <>{prod.deWip ? 'Llegaron' : 'Avanzaron'} <em>{n(prod.total)} piezas</em> · <em>{n(Math.round(prod.prom))} por hora</em>{meta ? <> de <em>{n(meta)}</em> meta</> : null}{etapa && !prod.deWip && ' (toda la línea)'}</> : prod ? <>Ninguna pieza avanzó en este turno</> : <>Cargando el turno…</>}</p>
           <p className="app-muted app-piso-cuando">{TURNO[turno(d.corte)]} · WIP de las <span className="app-mono">{d.corte.slice(11, 16)}</span> · <span className={viejo ? 'is-warn' : undefined}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</span>{i >= 0 && <> · {i === cols.length - 1 ? 'última hora del turno' : `quedan ${cols.length - i - 1} h del turno`}</>}</p>
         </header>
         {viejo && <p className="app-piso-viejo" role="alert"><b>Los datos tienen {dur(edad)}.</b> Carga un WIP nuevo para ver el turno real.</p>}
         <div className="app-piso-tabs" role="group" aria-label="Vista">
           {['Piezas por hora', 'Bloqueadas y urgentes'].map((label, i) => <button key={label} type="button" aria-pressed={i === vista} onClick={() => ir(paso - vista + i)}>{label}{i === 1 && <b className="app-db-n">{n(lista.length)}</b>}</button>)}
         </div>
-        {vista ? <Lista key={ciclo} ps={lista} seg={dura} onBaja={setBaja} /> : <Horas key={ciclo} horas={prod?.horas} prom={meta || (prod?.prom ?? 0)} meta={!!meta} ahora={ahora} />}
+        {vista ? <Lista key={ciclo} ps={lista} seg={dura} onBaja={setBaja} /> : <Horas key={ciclo} horas={prod?.horas} prom={prod?.deWip ? prod.prom : meta || (prod?.prom ?? 0)} meta={!prod?.deWip && !!meta} deWip={prod?.deWip} ahora={ahora} />}
       </section>
     </section>
   );
 }
 
 /** Barras verticales por hora; crecen una tras otra (ola) cada vez que se muestran. */
-function Horas({ horas, prom, meta, ahora }: { horas?: ReturnType<typeof produccion>['horas']; prom: number; meta: boolean; ahora: string }) {
+function Horas({ horas, prom, meta, deWip, ahora }: { horas?: ReturnType<typeof produccion>['horas']; prom: number; meta: boolean; deWip?: boolean; ahora: string }) {
   if (!horas) return <p className="app-muted">Sin movimientos guardados de este turno.</p>;
   const tope = Math.max(1, prom, ...horas.map((h) => h.avance));
   return (
@@ -129,7 +133,8 @@ function Horas({ horas, prom, meta, ahora }: { horas?: ReturnType<typeof producc
           </li>
         ))}
       </ol>
-      <p className="app-piso-ley app-muted">{meta ? <><i className="is-alza" /> llegó a la meta <i className="is-baja" /> abajo de la meta</> : <><i className="is-alza" /> alza <i className="is-normal" /> normal <i className="is-baja" /> baja</>} <i className="is-est" /> estimado (sin WIP en esa hora) <i className="is-pm" /> {meta ? 'meta' : 'promedio'}</p>
+      <p className="app-piso-ley app-muted">{deWip ? <><i className="is-normal" /> piezas que llegaron a su estación (un solo WIP: sin calificar) <i className="is-pm" /> promedio</>
+        : <>{meta ? <><i className="is-alza" /> llegó a la meta <i className="is-baja" /> abajo de la meta</> : <><i className="is-alza" /> alza <i className="is-normal" /> normal <i className="is-baja" /> baja</>} <i className="is-est" /> estimado (sin WIP en esa hora) <i className="is-pm" /> {meta ? 'meta' : 'promedio'}</>}</p>
     </div>
   );
 }
