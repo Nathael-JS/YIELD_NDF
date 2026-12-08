@@ -31,7 +31,8 @@ export default function Login() {
   const [ticket, setTicket] = useState<string>(); // segundo paso: código de la app autenticadora
   const [cargando, setCargando] = useState(false), [ver, setVer] = useState(false), [mayus, setMayus] = useState(false);
   const salud = useSalud();
-  if (user) return <Navigate to="/" replace />;
+  const next = new URLSearchParams(location.search).get('next');
+  if (user) return <Navigate to={next?.startsWith('/') && !next.startsWith('//') ? next : '/'} replace />; // solo rutas propias
 
   const entrar = async (u: string, p: string, code?: string) => {
     setError(undefined); setCargando(true);

@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.105.0] — 2026-12-08
+### Agregado
+- **Pantallas de piso** — **QR en la TV** para verla en el celular: tarjeta en la esquina con botón **Ver QR / Ocultar QR** (se recuerda en esa TV; en el celular no aparece). Por pantalla, en **QR en la TV**: *Sin QR*, *Sin cuenta (12 h)* o *Con cuenta*.
+- **Sin cuenta** — Clave propia del QR, aparte de la de la TV: sesión de solo lectura de 12 h y un celular no marca la TV como en línea. **Nuevo QR** la cambia y desconecta los celulares sin tocar la TV.
+- **Con cuenta** — El QR lleva a la misma vista dentro de la app; sin sesión pide iniciarla y regresa ahí (`/login?next=`, solo rutas propias).
+
 ## [0.104.0] — 2026-12-08
 ### Agregado
 - **Pantallas · Dashboard WIP** — Franja **Contra el turno anterior**: el WIP del último corte del turno anterior contra el de ahora (por ejemplo 120 → 140 ▲ +20) y las estaciones que más subieron y bajaron. Usa los mismos filtros (sin orden); subir va en ámbar porque es más acumulado.

@@ -22,12 +22,12 @@ export function qrModules(text: string) {
 }
 
 /** QR real con margen blanco de 4 módulos. */
-export function Qr({ text }: { text: string }) {
+export function Qr({ text, label = 'Código QR con los datos de la tarima' }: { text: string; label?: string }) {
   const m = qrModules(text);
   if (!m) return <p className="yc-label-k">QR: demasiados datos</p>;
   const n = m.length, rects = [];
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) rects.push(<rect key={`${x}.${y}`} x={x} y={y} width={1.02} height={1.02} />);
-  return <svg className="yc-label-qr" viewBox={`-4 -4 ${n + 8} ${n + 8}`} role="img" aria-label="Código QR con los datos de la tarima">{rects}</svg>;
+  return <svg className="yc-label-qr" viewBox={`-4 -4 ${n + 8} ${n + 8}`} role="img" aria-label={label}>{rects}</svg>;
 }
 
 /** Code128 real con margen blanco de 10 módulos; si el texto trae algo que Code128 B no admite, no dibuja barras. */

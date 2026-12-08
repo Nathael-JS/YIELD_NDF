@@ -2,7 +2,7 @@
 // La TV abre el enlace de la pantalla (sin inicio de sesión: sesión de solo lectura, 30 días) y cambia en menos de 15 s.
 import { useEffect, useState } from 'react';
 import { Badge, Button, MultiSelect, Select } from '../components/ui.tsx';
-import { enlacePantalla, loadPantallas, loadWipCorte, loadWipCortes, loadWipFlujo, pantallaAccion, type FiltrosPiso, type Pantalla, type WipCorte, type VistaPantalla } from '../lib/db.ts';
+import { enlacePantalla, qrPantalla, type QrPantalla, loadPantallas, loadWipCorte, loadWipCortes, loadWipFlujo, pantallaAccion, type FiltrosPiso, type Pantalla, type WipCorte, type VistaPantalla } from '../lib/db.ts';
 import { CAMPOS_PISO } from '../lib/wip.ts';
 import { useApp } from '../store.ts';
 import { PageHead } from './Layout.tsx';
@@ -13,6 +13,8 @@ const VISTAS: { value: VistaPantalla; label: string }[] = [{ value: 'piso', labe
 // una sola descarga por WIP aunque varias pantallas tengan el mismo dueño (un corte guardado no cambia)
 const detalles = new Map<number, ReturnType<typeof loadWipCorte>>();
 const detalleDe = (id: number) => detalles.get(id) ?? detalles.set(id, loadWipCorte(id, true).catch((e) => { detalles.delete(id); throw e; })).get(id)!;
+
+const QR = [{ value: '', label: 'Sin QR' }, { value: 'enlace', label: 'Sin cuenta (12 h)' }, { value: 'cuenta', label: 'Con cuenta' }];
 
 function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { value: string; label: string }[]; etapas: string[]; cortes: WipCorte[]; listo: (msg: string) => void }) {
   const admin = useApp((s) => s.admin), yo = useApp((s) => s.cuenta?.usuario);
@@ -35,6 +37,10 @@ function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { val
     if (p.enlace && !confirm(`¿Crear un enlace nuevo para «${p.nombre}»? El anterior deja de servir y la TV que lo usa se desconecta.`)) return;
     enlacePantalla(p.nombre).then((r) => { const u = `${location.origin}/pantalla/${p.nombre}?k=${r.k}`; setLink(u); navigator.clipboard?.writeText(u).catch(() => {}); }, (e) => listo(e.message));
   };
+  const qr = (modo: string, nuevo?: boolean) => {
+    if (nuevo && !confirm(`¿Cambiar el QR de «${p.nombre}»? Los celulares que lo escanearon se desconectan.`)) return;
+    hecho(qrPantalla(p.nombre, (modo || null) as QrPantalla | null, nuevo), modo ? `«${p.nombre}» muestra el QR en menos de 15 s.` : `«${p.nombre}» ya no muestra el QR.`);
+  };
   return (
     <li className="yc-card yc-pad app-pnt">
       <header className="yc-row">
@@ -49,12 +55,14 @@ function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { val
         {/* Piso: con varios valores en un filtro, la TV los turna uno por uno */}
         {vista === 'piso' && CAMPOS_PISO.map(([k, label, todos]) => <MultiSelect key={k} label={label} todos={todos} value={filtros[k]} options={opc[k]} onChange={(v) => setFiltros({ ...filtros, [k]: v })} />)}
         {vista === 'piso' && <label className="yc-field">Meta por hora<input className="yc-input" type="number" min={1} inputMode="numeric" value={meta} onChange={(e) => setMeta(e.target.value)} placeholder="Opcional" /></label>}
+        <Select label="QR en la TV" value={p.qr ?? ''} onChange={(v) => qr(v)} options={QR} />
         <label className="yc-field app-grow">Mensaje en la pantalla<input className="yc-input" value={mensaje} maxLength={300} onChange={(e) => setMensaje(e.target.value)} placeholder="Opcional: «Junta de turno 15:00»" /></label>
       </div>
       <div className="yc-row">
         <Button variant="primary" onClick={() => hecho(pantallaAccion({ nombre: p.nombre, vista, dueno, etapa, mensaje, ...(vista === 'piso' ? { filtros, ...(+meta > 0 ? { meta: Math.round(+meta) } : {}) } : {}) }), `«${p.nombre}» cambia en menos de 15 s.`)}>Enviar a la pantalla</Button>
         <Button onClick={() => hecho(pantallaAccion({ accion: 'actualizar', nombre: p.nombre }), `«${p.nombre}» vuelve a cargar sus datos en menos de 15 s.`)}>Actualizar</Button>
         <Button onClick={enlace}>{p.enlace ? 'Nuevo enlace' : 'Crear enlace'}</Button>
+        {p.qr === 'enlace' && <Button onClick={() => qr('enlace', true)}>Nuevo QR</Button>}
         <Button variant="quiet" onClick={() => confirm(`¿Eliminar «${p.nombre}»? La TV se desconecta.`) && hecho(pantallaAccion({ accion: 'quitar', nombre: p.nombre }), 'Pantalla eliminada.')}>Eliminar</Button>
       </div>
       {link && (

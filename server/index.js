@@ -136,6 +136,11 @@ alter table pantallas add column if not exists filtros jsonb;
 alter table pantallas add column if not exists meta integer;
 alter table pantallas add column if not exists clave text;
 alter table sesiones add column if not exists pantalla text;
+-- 0.105: QR en la TV para verla en el celular: 'enlace' (clave propia de solo lectura, sesión de 12 h) o 'cuenta' (pide iniciar sesión).
+-- qr_k va en claro: la TV la muestra en su QR y quien vea la TV ya puede escanearla; se regenera sin tocar la clave de la TV
+alter table pantallas add column if not exists qr text;
+alter table pantallas add column if not exists qr_k text;
+alter table sesiones add column if not exists qr boolean;
 -- 0.71: ML (experimental): ejemplos confirmados (tipo y rasgos: palabras de encabezados y formas, nunca valores) y quién puede usarlo
 create table if not exists ml_ejemplos (id serial primary key, tipo text not null, rasgos text[] not null, usuario text not null, creado timestamptz not null default now());
 alter table usuarios add column if not exists ml boolean not null default false;
@@ -218,12 +223,12 @@ async function current(req) {
   const tv = !!req.headers['x-yc-pantalla'], s = verify((tv && cookieOf(req, 'yc_pantalla')) || cookieOf(req, 'yc_sesion'), SECRET);
   if (!s) return null;
   // la sesión tiene que seguir en la base: cerrar sesión o restablecer la contraseña la borra
-  const { rows: [u] } = await db.query(`select u.usuario, u.activo, u.admin, u.debe_cambiar, u.mfa, u.ml, u.areas, u.depto, x.pantalla from usuarios u join sesiones x on x.uid = u.id
+  const { rows: [u] } = await db.query(`select u.usuario, u.activo, u.admin, u.debe_cambiar, u.mfa, u.ml, u.areas, u.depto, x.pantalla, x.qr from usuarios u join sesiones x on x.uid = u.id
     where u.id = $1 and x.sid = $2 and x.vence > now()`, [s.uid, s.sid]);
   if (!u?.activo) return null;
   if (tv && !u.pantalla) return null; // la página de la TV nunca usa la sesión de una cuenta (sin su enlace, lo pide)
   // sesión de pantalla (enlace sin inicio de sesión): solo lectura del WIP de su dueño, nunca administrador (lo filtra api())
-  if (u.pantalla) return { ...s, usuario: u.usuario, admin: false, principal: false, mfa: false, limitado: false, pantalla: u.pantalla };
+  if (u.pantalla) return { ...s, usuario: u.usuario, admin: false, principal: false, mfa: false, limitado: false, pantalla: u.pantalla, qr: !!u.qr };
   // última actividad, como mucho una escritura por minuto por sesión (no se espera: no frena la petición)
   db.query(`update sesiones set ultimo = now() where sid = $1 and ultimo < now() - interval '1 minute'`, [s.sid]).catch(() => {});
   // mientras falte cambiar la contraseña temporal o (si administra) configurar el MFA, solo puede usar /api/seguridad
@@ -872,13 +877,14 @@ async function entrarPantalla(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
   const b = await body(req), ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
   if (await limited(ip)) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
-  const nombre = typeof b.nombre === 'string' ? b.nombre.toLowerCase() : '', k = typeof b.k === 'string' ? b.k : '';
-  const { rows: [p] } = /^[a-z0-9-]{1,60}$/.test(nombre) && k.length >= 30 ? await db.query(`select p.nombre, p.clave, u.id uid from pantallas p join usuarios u on u.usuario = coalesce(p.dueno, p.creador) and u.activo and (u.admin or 'wip' = any(u.areas)) where p.nombre = $1`, [nombre]) : { rows: [] };
-  const ok = p?.clave && timingSafeEqual(Buffer.from(p.clave, 'hex'), huella(k));
-  if (!ok) { await failed(ip); return json(res, 401, { error: 'Enlace inválido o regenerado: pide uno nuevo' }); }
-  const sid = randomUUID(), dias = 30;
-  await db.query(`insert into sesiones (sid, uid, vence, ip, agente, pantalla) values ($1, $2, now() + make_interval(days => $3), $4, $5, $6)`, [sid, p.uid, dias, ip, String(req.headers['user-agent'] ?? '').slice(0, 300), p.nombre]);
-  res.setHeader('set-cookie', cookie(sign({ uid: p.uid, nombre: `Pantalla ${p.nombre}`, sid }, SECRET, Date.now(), dias * 864e5), dias * 86400, 'yc_pantalla'));
+  // k: la llave de la TV; q: la del QR (celular, 12 h)
+  const nombre = typeof b.nombre === 'string' ? b.nombre.toLowerCase() : '', q = typeof b.q === 'string' ? b.q : '', k = q || (typeof b.k === 'string' ? b.k : '');
+  const { rows: [p] } = /^[a-z0-9-]{1,60}$/.test(nombre) && k.length >= 30 ? await db.query(`select p.nombre, p.clave, p.qr, p.qr_k, u.id uid from pantallas p join usuarios u on u.usuario = coalesce(p.dueno, p.creador) and u.activo and (u.admin or 'wip' = any(u.areas)) where p.nombre = $1`, [nombre]) : { rows: [] };
+  const ok = q ? p?.qr === 'enlace' && p.qr_k && timingSafeEqual(huella(p.qr_k), huella(k)) : p?.clave && timingSafeEqual(Buffer.from(p.clave, 'hex'), huella(k));
+  if (!ok) { await failed(ip); return json(res, 401, { error: q ? 'QR inválido o regenerado: escanea el de la pantalla otra vez' : 'Enlace inválido o regenerado: pide uno nuevo' }); }
+  const sid = randomUUID(), horas = q ? 12 : 30 * 24;
+  await db.query(`insert into sesiones (sid, uid, vence, ip, agente, pantalla, qr) values ($1, $2, now() + make_interval(hours => $3), $4, $5, $6, $7)`, [sid, p.uid, horas, ip, String(req.headers['user-agent'] ?? '').slice(0, 300), p.nombre, !!q]);
+  res.setHeader('set-cookie', cookie(sign({ uid: p.uid, nombre: `Pantalla ${p.nombre}`, sid }, SECRET, Date.now(), horas * 36e5), horas * 3600, 'yc_pantalla'));
   return json(res, 200, { nombre: p.nombre });
 }
 /** Pantallas de piso (en pruebas): la pantalla abre /pantalla/<nombre> con una cuenta y pregunta cada 15 s qué mostrar (y avisa que
@@ -892,10 +898,12 @@ async function pantallas(req, res, me, url) {
     if (nombre) {
       // la pantalla misma (o quien la maneja) pregunta qué mostrar; avisa que sigue en línea
       if (!me.pantalla && !(await db.query(`select 1 from pantallas where nombre = $3 and ${mias()}`, [me.admin, me.usuario, nombre])).rowCount) return json(res, 404, { error: 'Pantalla no encontrada' });
-      const { rows: [p] } = await db.query(`update pantallas set visto = now() where nombre = $1 returning nombre, vista, dueno, etapa, filtros, meta, mensaje, actualizada`, [nombre]);
+      // un celular (QR) no marca la TV como en línea
+      const { rows: [p] } = await db.query(`update pantallas set visto = case when $2 then visto else now() end where nombre = $1
+        returning nombre, vista, dueno, etapa, filtros, meta, mensaje, actualizada, qr, case when qr = 'enlace' then qr_k end qr_k`, [nombre, !!me.qr]);
       return p ? json(res, 200, p) : json(res, 404, { error: 'Pantalla no encontrada' });
     }
-    const { rows } = await db.query(`select nombre, vista, dueno, etapa, filtros, meta, mensaje, por, creador, actualizada, visto, visto > now() - interval '1 minute' en_linea, clave is not null enlace
+    const { rows } = await db.query(`select nombre, vista, dueno, etapa, filtros, meta, mensaje, por, creador, actualizada, visto, visto > now() - interval '1 minute' en_linea, clave is not null enlace, qr
       from pantallas where ${mias()} order by nombre`, [me.admin, me.usuario]);
     return json(res, 200, { pantallas: rows, maximo: MAX_PANTALLAS });
   }
@@ -923,6 +931,13 @@ async function pantallas(req, res, me, url) {
     await db.query('update pantallas set clave = $2 where nombre = $1', [nombre, huella(k).toString('hex')]);
     await db.query('delete from sesiones where pantalla = $1', [nombre]);
     return json(res, 200, { k });
+  }
+  if (b.accion === 'qr') {
+    // QR en la TV: sin QR, enlace (clave propia; «nuevo» la cambia) o cuenta. Cambiar o quitar la clave desconecta los celulares
+    const modo = ['enlace', 'cuenta'].includes(b.modo) ? b.modo : null, nueva = modo === 'enlace' && (b.nuevo || !(await db.query('select qr_k from pantallas where nombre = $1', [nombre])).rows[0]?.qr_k);
+    if (modo !== 'enlace' || nueva) await db.query('delete from sesiones where pantalla = $1 and qr', [nombre]);
+    await db.query(`update pantallas set qr = $2, qr_k = case when $3 then $4 when $2 = 'enlace' then qr_k end, actualizada = now() where nombre = $1`, [nombre, modo, !!nueva, randomBytes(24).toString('base64url')]);
+    return json(res, 200, {});
   }
   if (!VISTAS_PANTALLA.includes(b.vista)) return json(res, 400, { error: 'Vista inválida' });
   // los datos: los propios; el administrador puede elegir los de cualquier cuenta
