@@ -258,3 +258,17 @@ test('colsAnterior: T1 contra el T2 de ayer, T2 contra el T1, 8 h contra las 8 d
   assert.deepEqual([colsAnterior(cols('T2'), 'T2')[0], colsAnterior(cols('T2'), 'T2').at(-1)], ['2026-12-07 07', '2026-12-07 14']);
   assert.equal(colsAnterior(cols('8'), '8')[0], '2026-12-07 01');
 });
+
+test('contra: WIP contra el turno anterior', async () => {
+  const { contra } = await import('./wip.ts');
+  const r = contra([...Array(5).fill({ station: 'FT' }), { station: 'ICT' }], [{ station: 'FT', piezas: 2 }, { station: 'ICT', piezas: 4 }, { station: 'AOI', piezas: 1 }]);
+  assert.equal(r.antes, 7); assert.equal(r.cambio, -1);
+  assert.deepEqual(r.sube, [['FT', 3]]); assert.deepEqual(r.baja, [['ICT', -3], ['AOI', -1]]);
+});
+
+test('claveTurno: la noche cruza la medianoche', async () => {
+  const { claveTurno } = await import('./wip.ts');
+  assert.equal(claveTurno('2026-12-08 02:00'), claveTurno('2026-12-07 23:30'));
+  assert.notEqual(claveTurno('2026-12-08 07:10'), claveTurno('2026-12-08 02:00'));
+  assert.notEqual(claveTurno('2026-12-07 14:50'), claveTurno('2026-12-07 15:10'));
+});
