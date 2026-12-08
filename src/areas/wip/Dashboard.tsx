@@ -8,13 +8,13 @@ import { useT } from '../../lib/i18n.ts';
 import { FlowMap, RouteMap, UnitIcon } from '../../components/flow.tsx';
 import { loadWipCorte, loadWipCortes, loadWipFlujo, loadWipRutas, type WipCorte, type WipDetalle, type WipResumen, type WipRuta } from '../../lib/db.ts';
 import { mapaDe } from '../../lib/ruta.ts';
-import { desfasados, detalleWip, filtrar, flujoDe, local, lugarDe, nivel, readWip, semana, turno, urgente, type Filtro, type Paso } from '../../lib/wip.ts';
+import { contra, desfasados, detalleWip, filtrar, flujoDe, local, lugarDe, nivel, readWip, semana, turno, urgente, type Filtro, type Paso } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
 import { Apartado, Cuello, deLista, dur, FILTRO0, Filtros, n, QuitarFiltros, Seriales, type Lista } from './wipParts.tsx';
 
 export type P = WipDetalle[number];
-interface Datos { fuente: 'base' | 'archivo'; dueno?: string; corte: string; archivo: string; piezas: P[]; terminadas: number; fin: P[]; antes?: { corte: string; resumen: WipResumen }; aviso?: string }
+interface Datos { fuente: 'base' | 'archivo'; dueno?: string; corte: string; archivo: string; piezas: P[]; terminadas: number; fin: P[]; antes?: { corte: string; resumen: WipResumen }; turnoAnt?: { corte: string; resumen: WipResumen }; aviso?: string }
 export const ms = (s: string) => Date.parse(`${s.replace(' ', 'T')}Z`); // horas de planta, como local()
 const TURNO = { T1: 'Turno 1 · 07:00–15:00', T2: 'Turno 2 · 15:00–22:30', pendiente: 'Turno pendiente · 22:30–07:00' };
 const SEM = [['ok', 'Menos de 2 h'], ['warn', '2 a 20 h'], ['bad', '20 a 100 h'], ['urg', 'Más de 100 h · urgente']] as const;
@@ -55,9 +55,12 @@ export function useDatos(sel = 0, dueno?: string) {
       // el anterior para el cambio: sin los desfasados (cargados fuera de orden)
       const k = Math.max(0, cs.findIndex((x) => x.id === sel)), c0 = cs[k];
       const desf = desfasados(cs), prev = cs.slice(k + 1).find((x) => !desf.has(x.id));
-      const [c, a] = await Promise.all([loadWipCorte(c0.id, true), prev ? loadWipCorte(prev.id).catch(() => undefined) : undefined]);
-      const antes = a && prev && { corte: prev.corte, resumen: a.resumen };
-      setD(c.detalle?.length ? { fuente: 'base', dueno: c0.dueno, corte: c0.corte, archivo: c0.archivo, piezas: c.detalle!, terminadas: c0.terminadas, fin: c.fin ?? [], antes }
+      // el último corte del turno anterior (otra fecha o turno que el de este corte)
+      const clave = (x: { corte: string }) => x.corte.slice(0, 10) + turno(x.corte), ta = cs.slice(k + 1).find((x) => !desf.has(x.id) && clave(x) !== clave(c0));
+      const [c, a, b] = await Promise.all([loadWipCorte(c0.id, true), prev ? loadWipCorte(prev.id).catch(() => undefined) : undefined,
+        ta && ta.id !== prev?.id ? loadWipCorte(ta.id).catch(() => undefined) : undefined]);
+      const antes = a && prev && { corte: prev.corte, resumen: a.resumen }, rt = ta && (ta.id === prev?.id ? a : b), turnoAnt = rt && ta && { corte: ta.corte, resumen: rt.resumen };
+      setD(c.detalle?.length ? { fuente: 'base', dueno: c0.dueno, corte: c0.corte, archivo: c0.archivo, piezas: c.detalle!, terminadas: c0.terminadas, fin: c.fin ?? [], antes, turnoAnt }
         : k === 0 && delArchivo('El último corte de la base es de antes de 0.45 y no trae sus piezas.') || { fuente: 'base', dueno: c0.dueno, corte: c0.corte, archivo: c0.archivo, piezas: [], terminadas: c0.terminadas, fin: [],
           aviso: k ? 'Este corte es de antes de 0.64: solo guardó su resumen, sin piezas. Desde 0.64 se guarda el último de cada turno.' : 'El último corte de la base no trae sus piezas: vuelve a cargar el WIP.' });
     }).catch(sinBase); // también si falla leer el corte (dentro del then)
@@ -81,12 +84,13 @@ export default function Dashboard({ dueno, etapa }: { dueno?: string; etapa?: st
   // por orden no se puede: el resumen guardado es por estación × modelo
   // las rutas son generales: siempre completas (todas sus estaciones), con las piezas que dejan los filtros
   const mapas = useMemo(() => rutas.map((r) => ({ r, mapa: mapaDe(r, filtrado.ps, (s) => lugarDe(pasos, '', s)) })), [rutas, filtrado, pasos]);
-  const antes = useMemo(() => {
-    if (!d?.antes || f.mo.length) return undefined;
-    const modelos = new Set(d.piezas.map((p) => p.model));
-    const filas = d.antes.resumen.filter((r) => modelos.has(r.modelo)).map((r) => ({ model: r.modelo, mo: '', station: r.estacion, piezas: r.piezas }));
-    return filtrar(filas, pasos, f).ps.reduce((t, r) => t + r.piezas, 0);
-  }, [d, pasos, f]);
+  const filasDe = (r: WipResumen) => {
+    const modelos = new Set(d!.piezas.map((p) => p.model));
+    return filtrar(r.filter((x) => modelos.has(x.modelo)).map((x) => ({ model: x.modelo, mo: '', station: x.estacion, piezas: x.piezas })), pasos, f).ps;
+  };
+  const antes = useMemo(() => (!d?.antes || f.mo.length ? undefined : filasDe(d.antes.resumen).reduce((t, r) => t + r.piezas, 0)), [d, pasos, f]); // eslint-disable-line react-hooks/exhaustive-deps
+  // contra el turno anterior: el mismo filtro (sin orden) sobre el resumen de su último corte
+  const vsTurno = useMemo(() => (!d?.turnoAnt || f.mo.length ? undefined : contra(filtrado.ps, filasDe(d.turnoAnt.resumen))), [d, pasos, f, filtrado]); // eslint-disable-line react-hooks/exhaustive-deps
   if (d === undefined) return <><PageHead title="Dashboard · WIP" /><p className="app-muted">Cargando el último corte…</p></>;
   if (!d) return (
     <>
@@ -148,6 +152,20 @@ export default function Dashboard({ dueno, etapa }: { dueno?: string; etapa?: st
           : <KpiTile label={tr('Bloqueadas')} value={n(bloq.length)} onClick={bloq.length ? () => setVer({ titulo: 'Bloqueadas', ps: bloq }) : undefined} />}
         <KpiTile label={tr('Tiempo promedio')} value={dur(prom)} sub="Desde que la pieza llegó a su estación" />
       </div>
+      {vsTurno && d.turnoAnt && (
+        <section className="yc-card app-db-vs" aria-labelledby="vs-t">
+          <div>
+            <h2 id="vs-t" className="app-h3">{tr('Contra el turno anterior')}</h2>
+            <p className="app-muted">{TURNO[turno(d.turnoAnt.corte)]} · corte <span className="app-mono">{d.turnoAnt.corte.slice(0, 16)}</span></p>
+          </div>
+          <p className="app-db-vs-n"><span className="app-mono">{n(vsTurno.antes)}</span> → <span className="app-mono">{n(ps.length)}</span>
+            {vsTurno.cambio ? <b className={vsTurno.cambio > 0 ? 'is-up' : 'is-down'}>{vsTurno.cambio > 0 ? '▲ +' : '▼ −'}{n(Math.abs(vsTurno.cambio))}</b> : <b>{tr('igual')}</b>}</p>
+          <ul className="app-db-vs-st" aria-label="Estaciones que más cambiaron">
+            {vsTurno.sube.map(([st, x]) => <li key={st} className="is-up"><span className="app-mono">{st}</span> +{n(x)}</li>)}
+            {vsTurno.baja.map(([st, x]) => <li key={st} className="is-down"><span className="app-mono">{st}</span> −{n(-x)}</li>)}
+          </ul>
+        </section>
+      )}
 
       {(urg.length > 0 || bloq.length > 0 || (prod?.estimadas ?? 0) > 0 || (prod?.muertas ?? 0) > 0) && (
         <section className="yc-card app-db-aten" aria-labelledby="aten-t">

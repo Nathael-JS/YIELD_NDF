@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.104.0] — 2026-12-08
+### Agregado
+- **Pantallas · Dashboard WIP** — Franja **Contra el turno anterior**: el WIP del último corte del turno anterior contra el de ahora (por ejemplo 120 → 140 ▲ +20) y las estaciones que más subieron y bajaron. Usa los mismos filtros (sin orden); subir va en ámbar porque es más acumulado.
+- **Cálculo** — `contra()` en `src/lib/wip.ts`, con prueba.
+
 ## [0.103.0] — 2026-12-08
 ### Cambiado
 - **Pantallas · ML** — Pasos a la vista (sube, revisa, confirma); el aviso «en prueba» es una franja en la página y ya no una ventana en cada visita; ejemplos aprendidos como chips por tipo; el resultado en grande con a dónde va y solo los 3 tipos más parecidos en un renglón; «Sí, es …» o «No, es otro…» (propone el siguiente más parecido); los rasgos quedan plegados en «Qué aprende».

@@ -430,3 +430,12 @@ export function cuello<T extends { station: string; hours: number }>(ps: T[]) {
   const suma = (zs: T[]) => zs.reduce((t, p) => t + p.hours, 0), prom = suma(xs) / xs.length, pct = xs.length / ps.length;
   return pct > 0.25 && prom > 8 ? { station, ps: xs, pct, prom, resto: ps.length > xs.length ? (suma(ps) - suma(xs)) / (ps.length - xs.length) : 0 } : undefined;
 }
+
+/** WIP contra otro corte (el último del turno anterior): total de antes, cambio y las estaciones que más subieron y bajaron. */
+export function contra(ahora: { station: string }[], antes: { station: string; piezas: number }[]) {
+  const m = new Map<string, number>();
+  for (const r of antes) m.set(r.station, (m.get(r.station) ?? 0) - r.piezas);
+  for (const p of ahora) m.set(p.station, (m.get(p.station) ?? 0) + 1);
+  const ds = [...m].filter(([, d]) => d).sort((a, b) => b[1] - a[1]), total = antes.reduce((t, r) => t + r.piezas, 0);
+  return { antes: total, cambio: ahora.length - total, sube: ds.filter(([, d]) => d > 0).slice(0, 3), baja: ds.filter(([, d]) => d < 0).reverse().slice(0, 3) };
+}

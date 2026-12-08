@@ -1014,3 +1014,11 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-pr-leg i.app-pr-ant-leg { height: 0; border-radius: 0; width: 12px; vertical-align: middle; border-top: 3px solid var(--ink); }
 .app-pr li.is-sin .app-pr-ant { opacity: .6; }
 .app-pr-dif { margin-inline-start: 6px; } .app-pr-dif.is-up { color: var(--ok-fg); } .app-pr-dif.is-down { color: var(--bad-fg); }
+/* Dashboard: WIP contra el último corte del turno anterior (total, cambio y las estaciones que más subieron o bajaron) */
+.app-db-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.4fr); align-items: center; gap: var(--space-3) var(--space-5, 20px); padding: var(--space-4) var(--space-5, 20px); }
+.app-db-vs h2, .app-db-vs p { margin: 0; }
+.app-db-vs-n { font-size: 24px; font-weight: 600; white-space: nowrap; } .app-db-vs-n .app-mono { font-size: inherit; } .app-db-vs-n b { margin-inline-start: 10px; font-size: 16px; }
+.app-db-vs-st { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.app-db-vs-st li { padding: 2px 10px; border-radius: 99px; background: var(--surface-200); }
+.app-db-vs .is-up { color: var(--warn-fg); } .app-db-vs .is-down { color: var(--ok-fg); } /* más WIP es más acumulado: sube en ámbar, baja en verde */
+@media (max-width: 700px) { .app-db-vs { grid-template-columns: 1fr; } }
