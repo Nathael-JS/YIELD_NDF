@@ -78,6 +78,8 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
   const bloq = ps.filter((p) => p.blocked).length, urg = ps.filter((p) => urgente(p.hours)).length, edad = (ms(local()) - ms(d.corte)) / 36e5;
   const activos = CAMPOS.filter(([k]) => f[k].length), ahora = local().slice(0, 13), i = cols.indexOf(ahora);
   const viejo = edad > VIEJO;
+  // el promedio para el rango, sin la hora en curso (apenas empieza y lo bajaría)
+  const cerradas = prod?.horas.filter((h) => h.estado !== 'sin' && h.hora < ahora) ?? [], promCerradas = cerradas.length ? cerradas.reduce((t, h) => t + h.avance, 0) / cerradas.length : prod?.prom ?? 0;
   return (
     <section className={`app-piso${pausa ? ' is-pausa' : ''}`} aria-label="Piso de producción">
       <aside className="app-piso-lado">
@@ -113,7 +115,7 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
         <div className="app-piso-tabs" role="group" aria-label="Vista">
           {['Piezas por hora', 'Bloqueadas y urgentes'].map((label, i) => <button key={label} type="button" aria-pressed={i === vista} onClick={() => ir(paso - vista + i)}>{label}{i === 1 && <b className="app-db-n">{n(lista.length)}</b>}</button>)}
         </div>
-        {vista ? <Lista key={ciclo} ps={lista} seg={dura} onBaja={setBaja} /> : <Horas key={ciclo} horas={prod?.horas} centro={meta || (prod?.prom ?? 0)} meta={!!meta} rango={rangoPiso(meta, prod?.prom ?? 0, rango)} propio={!!rango} deWip={prod?.deWip} ahora={ahora} />}
+        {vista ? <Lista key={ciclo} ps={lista} seg={dura} onBaja={setBaja} /> : <Horas key={ciclo} horas={prod?.horas} centro={meta || promCerradas} meta={!!meta} rango={rangoPiso(meta, promCerradas, rango)} propio={!!rango} deWip={prod?.deWip} ahora={ahora} />}
       </section>
     </section>
   );
@@ -142,22 +144,22 @@ function Horas({ horas, centro, meta, rango, propio, deWip, ahora }: { horas?: R
       <ol className="app-piso-horas">
         {horas.map((h, i) => {
           // la hora en curso no se califica: apenas va empezando
-          const curso = h.hora === ahora, r = curso || h.estado === 'sin' || h.estado === 'est' ? undefined : enRango(h.avance, rango);
+          const curso = h.hora === ahora, r = curso || !hi || ['sin', 'est', 'muerto'].includes(h.estado) ? undefined : enRango(h.avance, rango);
           return (
             <li key={h.hora} className={`is-${r ?? (curso ? 'normal' : h.estado)}${curso ? ' is-ahora' : ''}`} aria-current={h.hora === ahora ? 'time' : undefined}>
               <b className="app-mono" style={{ animationDelay: `${i * 140 + 500}ms` }}>{h.estado === 'sin' ? '·' : n(h.avance)}</b>
               <span className="app-piso-barra">
-                <s className="app-piso-rango" style={{ insetBlockEnd: pc(lo), blockSize: pc(hi - lo) }} aria-hidden />
+                {hi > 0 && <s className="app-piso-rango" style={{ insetBlockEnd: pc(lo), blockSize: pc(hi - lo) }} aria-hidden />}
                 <i style={{ blockSize: pc(h.avance), animationDelay: `${i * 140}ms` }} />
                 <b style={{ insetBlockEnd: pc(centro) }} aria-hidden />
               </span>
-              <em className="app-piso-chip" style={{ animationDelay: `${i * 140 + 700}ms` }}>{curso ? 'en curso' : r ? NOMBRE[r] : h.estado === 'est' ? 'estimado' : ''}</em>
+              <em className="app-piso-chip" style={{ animationDelay: `${i * 140 + 700}ms` }}>{curso ? 'en curso' : r ? NOMBRE[r] : h.estado === 'est' ? 'estimado' : h.estado === 'muerto' ? 'sin movimiento' : ''}</em>
               <span className="app-mono">{h.hora.slice(11, 13)}:00</span>
             </li>
           );
         })}
       </ol>
-      <p className="app-piso-ley app-muted"><i className="is-ok" /> en rango <i className="is-bajo" /> abajo <i className="is-alto" /> arriba <i className="is-rango" /> rango {lo}–{hi}{propio ? '' : ` (${meta ? 'meta' : 'promedio'} ±15 %)`} <i className="is-pm" /> {meta ? 'meta' : 'promedio'}{deWip ? ' · un solo WIP: piezas que llegaron a su estación' : <> <i className="is-est" /> estimado (sin WIP en esa hora)</>}</p>
+      <p className="app-piso-ley app-muted"><i className="is-ok" /> en rango <i className="is-bajo" /> abajo <i className="is-alto" /> arriba {hi > 0 && <><i className="is-rango" /> rango {lo}–{hi}{propio ? '' : ` (${meta ? 'meta' : 'promedio'} ±15 %)`}</>} <i className="is-pm" /> {meta ? 'meta' : 'promedio'}{deWip ? ' · un solo WIP: piezas que llegaron a su estación' : <> <i className="is-est" /> estimado (sin WIP en esa hora)</>}</p>
     </div>
   );
 }

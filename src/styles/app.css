@@ -945,7 +945,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-piso-barra { position: relative; inline-size: min(84%, 150px); block-size: 100%; border-radius: 8px 8px 3px 3px; background: var(--surface-200); }
 .app-piso-barra i { position: absolute; inset: auto 0 0; border-radius: inherit; background: var(--pr-normal); transform-origin: bottom; animation: app-piso-ola .9s cubic-bezier(.2, 1.25, .4, 1) both; }
 /* 0.107: franja del rango aceptable (encima de la barra, translúcida) y etiqueta por hora */
-.app-piso-rango { position: absolute; inset-inline: -12px; z-index: 1; pointer-events: none; text-decoration: none; background: color-mix(in srgb, var(--brand) 16%, transparent); border-block: 1px dashed color-mix(in srgb, var(--brand) 60%, transparent); }
+.app-piso-rango { position: absolute; inset-inline: calc(-1 * min(12px, .6vw)); z-index: 1; pointer-events: none; text-decoration: none; background: color-mix(in srgb, var(--brand) 16%, transparent); border-block: 1px dashed color-mix(in srgb, var(--brand) 60%, transparent); }
 .app-piso-barra b { z-index: 2; }
 .app-piso-horas li > b, .app-piso-chip { animation: app-piso-ve .35s ease-out both; }
 .app-piso-chip { font-style: normal; font-weight: 600; font-size: clamp(11px, .85vw, 15px); padding: 1px 10px; border-radius: 999px; min-block-size: 1.4em; white-space: nowrap; }

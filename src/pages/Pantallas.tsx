@@ -62,7 +62,7 @@ function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { val
         <label className="yc-field app-grow">Mensaje en la pantalla<input className="yc-input" value={mensaje} maxLength={300} onChange={(e) => setMensaje(e.target.value)} placeholder="Opcional: «Junta de turno 15:00»" /></label>
       </div>
       <div className="yc-row">
-        <Button variant="primary" onClick={() => hecho(pantallaAccion({ nombre: p.nombre, vista, dueno, etapa, mensaje, ...(vista === 'piso' ? { filtros, ...(+meta > 0 ? { meta: Math.round(+meta) } : {}), ...(+rmin > 0 && +rmax > +rmin ? { min: Math.round(+rmin), max: Math.round(+rmax) } : {}) } : {}) }), `«${p.nombre}» cambia en menos de 15 s.`)}>Enviar a la pantalla</Button>
+        <Button variant="primary" onClick={() => hecho(pantallaAccion({ nombre: p.nombre, vista, dueno, etapa, mensaje, ...(vista === 'piso' ? { filtros, ...(+meta > 0 ? { meta: Math.round(+meta) } : {}), ...(+rmin > 0 && +rmax > +rmin ? { min: Math.round(+rmin), max: Math.round(+rmax) } : {}) } : {}) }), `«${p.nombre}» cambia en menos de 15 s.${vista === 'piso' && (rmin || rmax) && !(+rmin > 0 && +rmax > +rmin) ? ' El rango no se guardó: pon mínimo y máximo, con el mínimo menor.' : ''}`)}>Enviar a la pantalla</Button>
         <Button onClick={() => hecho(pantallaAccion({ accion: 'actualizar', nombre: p.nombre }), `«${p.nombre}» vuelve a cargar sus datos en menos de 15 s.`)}>Actualizar</Button>
         <Button onClick={enlace}>{p.enlace ? 'Nuevo enlace' : 'Crear enlace'}</Button>
         {p.qr === 'enlace' && <Button onClick={() => qr('enlace', true)}>Nuevo QR</Button>}
