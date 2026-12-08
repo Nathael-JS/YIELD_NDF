@@ -54,9 +54,9 @@ function Side({ area, done, abierto, cerrar }: { area: Area; done: boolean[]; ab
         {grupo('Flujo', area.flow, done)}
         {grupo('Consulta', area.views)}
         {area.files.length > 0 && (
-          <p className="app-side-estado" title={corto ? cargados.map((f) => `${f} · ${files[f]!.loadedAt}`).join('\n') || t('Sin archivos cargados') : undefined}>
+          <p className="app-side-estado" title={corto ? cargados.map((f) => `${f === 'WIPMO' ? 'WIP por orden' : f} · ${files[f]!.loadedAt}`).join('\n') || t('Sin archivos cargados') : undefined}>
             <i className={cargados.length ? 'is-ok' : ''} aria-hidden />
-            <span className="app-side-txt">{cargados.length ? cargados.map((f) => <span key={f}><b>{f}</b> · {files[f]!.loadedAt}</span>) : t('Sin archivos cargados')}</span>
+            <span className="app-side-txt">{cargados.length ? cargados.map((f) => <span key={f}><b>{f === 'WIPMO' ? 'WIP por orden' : f}</b> · {files[f]!.loadedAt}</span>) : t('Sin archivos cargados')}</span>
           </p>
         )}
         <button type="button" className="app-side-toggle" aria-pressed={corto} onClick={() => { setCorto(!corto); guardar('yc-side', corto ? 'largo' : 'corto'); }}

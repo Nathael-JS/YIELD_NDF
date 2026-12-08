@@ -101,7 +101,7 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
 
 export default function Carga() {
   const files = useApp((s) => s.files), modelos = useApp((s) => s.modelos);
-  const go = useNavigate(), area = useArea(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => files[s.type]);
+  const go = useNavigate(), area = useArea(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => s.type !== 'WIPMO' && files[s.type]); // el WIP por orden no se valida: se ve en WIP · piezas
   if (area.id === 'pallets') return <><PageHead title="Carga de datos · PALLETS" sub="Cada DN del export de SFC se vuelve un item en Pallets. Se guarda en este equipo hasta que cierres sesión (la base de Pallets está en pausa)." /><NuevoPallet /></>;
   return (
     <>

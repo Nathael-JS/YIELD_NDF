@@ -599,7 +599,7 @@ async function wip(req, res, me, url) {
     // 409 si esa base ya no tiene sus piezas o los conteos no cuadran: el equipo envía entonces el corte completo.
     if (b.base) {
       const q = b.quitar;
-      if (typeof b.base.archivo !== 'string' || typeof b.base.corte !== 'string' || !Array.isArray(q) || q.length > 50000 || !q.every((x) => typeof x === 'string' && x.length <= 60)
+      if (typeof b.base.archivo !== 'string' || b.base.archivo.length > 300 || typeof b.base.corte !== 'string' || b.base.corte.length > 20 || !Array.isArray(q) || q.length > 50000 || !q.every((x) => typeof x === 'string' && x.length <= 60)
         || !Array.isArray(b.total) || !b.total.every((x) => Number.isInteger(x) && x >= 0)) return json(res, 400, { error: 'Actualización inválida' });
       const { rows: [base] } = await db.query(`select corte, detalle, fin from wip_cortes where dueno = $1 and archivo = $2 and left(corte, 16) = $3 and jsonb_array_length(detalle) > 0`, [me.usuario, b.base.archivo, b.base.corte.slice(0, 16)]);
       if (!base) return json(res, 409, { error: 'Sin base para actualizar' });
