@@ -25,7 +25,14 @@ export default function Cuentas() {
     act({ accion: 'crear', usuario, nombre: String(f.get('nombre')), clave, admin: f.get('admin') === 'on' },
       `Cuenta ${usuario} creada. Contraseña temporal (cópiala, no se vuelve a mostrar): ${clave}`).then(() => form.reset());
   };
-  const reset = (c: Cuenta) => { const clave = temporal(); act({ accion: 'clave', id: c.id, clave }, `${c.usuario}: nueva contraseña temporal (cópiala, no se vuelve a mostrar): ${clave}`); };
+  const reset = (c: Cuenta) => { const clave = temporal(); act({ accion: 'clave', id: c.id, clave }, `${c.usuario}: nueva contraseña temporal, vence en 1 día (cópiala, no se vuelve a mostrar): ${clave}`); };
+  // el administrador la escribe: queda fija (no vence ni pide cambiarla); cierra las sesiones abiertas de esa cuenta
+  const fijar = (c: Cuenta) => {
+    const clave = prompt(`Nueva contraseña para ${c.usuario} (al menos 12 caracteres). Cierra sus sesiones abiertas.`);
+    if (clave == null) return;
+    if (clave.length < 12) return setMsg(['bad', 'La contraseña debe tener al menos 12 caracteres']);
+    act({ accion: 'clave', id: c.id, clave, fija: true }, `${c.usuario}: contraseña cambiada.`);
+  };
   const rename = (c: Cuenta) => { const nombre = prompt(`Nombre para ${c.usuario}`, c.nombre); if (nombre?.trim()) act({ accion: 'editar', id: c.id, nombre }, `${c.usuario}: nombre actualizado.`); };
   const remove = (c: Cuenta) => { if (confirm(`¿Borrar la cuenta ${c.usuario}? No se puede deshacer.`)) act({ accion: 'borrar', id: c.id }, `${c.usuario}: cuenta borrada.`); };
 
@@ -38,7 +45,7 @@ export default function Cuentas() {
         <label className="yc-field">Usuario o correo<input className="yc-input" name="usuario" required minLength={3} maxLength={80} autoComplete="off" /></label>
         <label className="yc-field">Nombre<input className="yc-input" name="nombre" maxLength={80} autoComplete="off" /></label>
         {principal && <label className="app-check"><input type="checkbox" name="admin" /> Administrador</label>}
-        <Button variant="primary" type="submit">Crear con contraseña temporal</Button>
+        <Button variant="primary" type="submit">Crear con contraseña temporal (1 día)</Button>
       </form>
       {list && (
         <div className="yc-table-wrap">
@@ -64,7 +71,8 @@ export default function Cuentas() {
                     ))}</div>}</td>
                     <td><div className="app-actions">
                       <Badge tone={c.mfa ? 'ok' : 'neutral'}>{c.mfa ? 'MFA' : 'Sin MFA'}</Badge>
-                      {c.debe_cambiar && <Badge tone="warn">Clave temporal</Badge>}
+                      {c.debe_cambiar && (c.clave_vence && Date.parse(c.clave_vence) < Date.now() ? <Badge tone="bad">Temporal vencida</Badge>
+                        : <Badge tone="warn">{c.clave_vence ? `Temporal · vence ${shortDate(new Date(c.clave_vence))}` : 'Clave temporal'}</Badge>)}
                       {(c.ml || c.admin) && <Badge tone="info">ML</Badge>}
                     </div></td>
                     <td><div className="app-actions">
@@ -72,7 +80,8 @@ export default function Cuentas() {
                         <>
                           <Button variant="quiet" onClick={() => act({ accion: 'editar', id: c.id, activo: !c.activo }, `${c.usuario}: ${c.activo ? 'desactivada' : 'activada'}.`)}>{c.activo ? 'Desactivar' : 'Activar'}</Button>
                           <Button variant="quiet" onClick={() => rename(c)}>Editar nombre</Button>
-                          <Button variant="quiet" onClick={() => reset(c)}>Restablecer contraseña</Button>
+                          <Button variant="quiet" onClick={() => reset(c)}>Contraseña temporal</Button>
+                          <Button variant="quiet" onClick={() => fijar(c)}>Cambiar contraseña</Button>
                           {!c.admin && <Button variant="quiet" onClick={() => act({ accion: 'editar', id: c.id, ml: !c.ml }, `${c.usuario}: ${c.ml ? 'sin acceso a ML' : 'con acceso a ML'}.`)}>{c.ml ? 'Quitar ML' : 'Dar ML'}</Button>}
                           {c.mfa && <Button variant="quiet" onClick={() => act({ accion: 'mfa', id: c.id }, `${c.usuario}: MFA quitado; lo configura de nuevo al entrar.`)}>Quitar MFA</Button>}
                           {principal && <Button variant="quiet" onClick={() => act({ accion: 'editar', id: c.id, admin: !c.admin }, `${c.usuario}: ${c.admin ? 'ya no es administrador' : 'ahora es administrador'}.`)}>{c.admin ? 'Quitar admin' : 'Hacer admin'}</Button>}

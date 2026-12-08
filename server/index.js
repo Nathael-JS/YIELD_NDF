@@ -150,6 +150,8 @@ alter table usuarios add column if not exists ml boolean not null default false;
 -- 0.74: áreas que usa cada cuenta (las de antes, las tres) y su departamento
 alter table usuarios add column if not exists areas text[] not null default '{wip,yield,pallets}';
 alter table usuarios add column if not exists depto text;
+-- 0.111: la contraseña temporal que da un administrador vence en 1 día (null: no vence)
+alter table usuarios add column if not exists clave_vence timestamptz;
 -- 0.66: HxH por día (para ver y comparar días y semanas): por dueño y hora, cuántas piezas avanzaron, terminaron y se movieron,
 -- y las piezas en proceso del último corte de esa hora. Se suma con cada corte nuevo; el vaciado no la toca
 create table if not exists wip_hxh_dias (dueno text not null, hora text not null, avance int not null default 0, terminadas int not null default 0,
@@ -227,7 +229,7 @@ async function current(req) {
   if (!s) return null;
   // la sesión tiene que seguir en la base: cerrar sesión o restablecer la contraseña la borra
   const { rows: [u] } = await db.query(`select u.usuario, u.activo, u.admin, u.debe_cambiar, u.mfa, u.ml, u.areas, u.depto, x.pantalla, x.qr from usuarios u join sesiones x on x.uid = u.id
-    where u.id = $1 and x.sid = $2 and x.vence > now()`, [s.uid, s.sid]);
+    where u.id = $1 and x.sid = $2 and x.vence > now() and (u.clave_vence is null or u.clave_vence > now())`, [s.uid, s.sid]);
   if (!u?.activo) return null;
   if (tv && !u.pantalla) return null; // la página de la TV nunca usa la sesión de una cuenta (sin su enlace, lo pide)
   // sesión de pantalla (enlace sin inicio de sesión): solo lectura del WIP de su dueño, nunca administrador (lo filtra api())
@@ -283,7 +285,7 @@ async function security(req, res, s, path) {
     if (!(await checkPassword(String(b.actual ?? ''), u.clave))) return json(res, 400, { error: 'La contraseña actual no es correcta' });
     if (!strong(b.nueva)) return json(res, 400, { error: WEAK });
     if (b.nueva === b.actual) return json(res, 400, { error: 'La nueva contraseña debe ser distinta' });
-    await db.query('update usuarios set clave = $2, debe_cambiar = false where id = $1', [s.uid, await hashPassword(b.nueva)]);
+    await db.query('update usuarios set clave = $2, debe_cambiar = false, clave_vence = null where id = $1', [s.uid, await hashPassword(b.nueva)]);
     await db.query('delete from sesiones where uid = $1 and sid <> $2', [s.uid, s.sid]); // las demás sesiones (otro equipo) se cierran
     return json(res, 200, {});
   }
@@ -306,7 +308,7 @@ async function security(req, res, s, path) {
 async function accounts(req, res, me) {
   if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
   if (req.method === 'GET') {
-    const { rows } = await db.query(`select id, usuario, nombre, activo, admin, ml, areas, depto, debe_cambiar, mfa is not null as mfa, creado, usuario = $1 as principal
+    const { rows } = await db.query(`select id, usuario, nombre, activo, admin, ml, areas, depto, debe_cambiar, clave_vence, mfa is not null as mfa, creado, usuario = $1 as principal
       from usuarios order by usuario = $1 desc, activo, creado desc`, [PRINCIPAL]);
     return json(res, 200, { usuarios: rows });
   }
@@ -316,7 +318,7 @@ async function accounts(req, res, me) {
     if (!/^[a-z0-9._@-]{3,80}$/.test(usuario)) return json(res, 400, { error: 'Usuario de 3 a 80 caracteres: letras, números, punto, guion o @' });
     if (!strong(b.clave)) return json(res, 400, { error: WEAK });
     if (b.admin && !me.principal) return json(res, 403, { error: 'Solo el super administrador crea administradores' });
-    const r = await db.query(`insert into usuarios (usuario, nombre, clave, activo, admin, debe_cambiar) values ($1, $2, $3, true, $4, true) on conflict (usuario) do nothing`,
+    const r = await db.query(`insert into usuarios (usuario, nombre, clave, activo, admin, debe_cambiar, clave_vence) values ($1, $2, $3, true, $4, true, now() + interval '1 day') on conflict (usuario) do nothing`,
       [usuario, nombre, await hashPassword(b.clave), !!b.admin]);
     return r.rowCount ? json(res, 201, {}) : json(res, 400, { error: 'Ese usuario ya existe' });
   }
@@ -338,7 +340,9 @@ async function accounts(req, res, me) {
         b.areas === undefined ? null : [...new Set(b.areas)], b.depto !== undefined, b.depto ?? null]);
   } else if (b.accion === 'clave') {
     if (!strong(b.clave)) return json(res, 400, { error: WEAK });
-    await db.query('update usuarios set clave = $2, debe_cambiar = true where id = $1', [id, await hashPassword(b.clave)]);
+    // temporal (generada): pide cambiarla y vence en 1 día; fija (la escribe el administrador): ni lo uno ni lo otro
+    const fija = b.fija === true;
+    await db.query(`update usuarios set clave = $2, debe_cambiar = $3, clave_vence = case when $3 then now() + interval '1 day' end where id = $1`, [id, await hashPassword(b.clave), !fija]);
     await db.query('delete from sesiones where uid = $1', [id]); // la contraseña vieja ya no deja ninguna sesión abierta
   } else if (b.accion === 'mfa') {
     await db.query('update usuarios set mfa = null, mfa_nuevo = null where id = $1', [id]);
@@ -726,9 +730,10 @@ async function account(req, res, path) {
     if (!u?.activo || !u.mfa) return json(res, 401, { error: 'Vuelve a iniciar sesión' });
     if (!checkTotp(u.mfa, b.codigo)) { await failed(ip); return json(res, 401, { error: 'Código incorrecto' }); }
   } else {
-    ({ rows: [u] } = await db.query('select id, nombre, clave, activo, mfa from usuarios where usuario = $1', [String(b.usuario ?? '').trim().toLowerCase()]));
+    ({ rows: [u] } = await db.query('select id, nombre, clave, activo, mfa, clave_vence < now() vencida from usuarios where usuario = $1', [String(b.usuario ?? '').trim().toLowerCase()]));
     if (!u || !(await checkPassword(String(b.clave ?? ''), u.clave))) { await failed(ip); return json(res, 401, { error: NOPE }); }
     if (!u.activo) return json(res, 403, { error: 'Tu cuenta está desactivada. Habla con el administrador.' });
+    if (u.vencida) return json(res, 403, { error: 'Tu contraseña temporal venció (dura 1 día). Pide una nueva al administrador.' });
     if (u.mfa) return json(res, 200, { paso: 'codigo', ticket: sign({ uid: u.id, paso: 'mfa' }, SECRET, Date.now(), 5 * 60e3) });
   }
   const sid = randomUUID(), token = sign({ uid: u.id, nombre: u.nombre, sid }, SECRET);
