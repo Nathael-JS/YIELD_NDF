@@ -360,6 +360,15 @@ export function produccion(movs: { desde: string; hacia: string; hora: string; n
   return { horas: por.map((p) => ({ ...p, estado: estado(p) })), prom };
 }
 
+/** Rango aceptable por hora en el Piso: el de la pantalla (mínimo y máximo) o, si no hay, la meta ±15 % (sin meta, el promedio ±15 %). */
+export function rangoPiso(meta: number | undefined, prom: number, rango?: [number, number]): [number, number] {
+  if (rango) return rango;
+  const c = meta || prom;
+  return [Math.round(c * 0.85), Math.round(c * 1.15)];
+}
+/** Dónde cae una hora contra el rango. */
+export const enRango = (v: number, [lo, hi]: [number, number]) => (v < lo ? 'bajo' : v > hi ? 'alto' : 'ok') as 'bajo' | 'ok' | 'alto';
+
 /** Llegadas del turno desde un solo WIP (sin HxH): cada pieza cuenta una vez en la hora en que llegó a su estación actual,
  * con la forma de un movimiento para `produccion()`. Las que llegaron antes o después de `cols` no cuentan (no se movieron en el turno).
  * shortcut: una pieza que avanzó varias veces en el turno cuenta una sola vez (su última llegada); con dos WIP, el HxH las cuenta todas. */

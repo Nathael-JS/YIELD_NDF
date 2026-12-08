@@ -938,12 +938,23 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 /* barras verticales */
 .app-piso-graf { display: grid; grid-template-rows: 1fr auto; gap: var(--space-2); min-block-size: 0; }
 .app-piso-horas { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(6px, 1vw, 18px); min-block-size: 220px; }
-.app-piso-horas li { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 6px; min-inline-size: 0; }
-.app-piso-horas li > b { font-size: clamp(16px, 1.6vw, 30px); }
+.app-piso-horas li { display: grid; grid-template-rows: auto 1fr auto auto; justify-items: center; gap: 6px; min-inline-size: 0; }
+.app-piso-horas li > b { font-size: clamp(18px, 2.1vw, 40px); }
 .app-piso-horas li > span:last-child { font-size: clamp(12px, 1vw, 18px); color: var(--ink-faint); }
 .app-piso-horas .app-mono { font-size: inherit; }
-.app-piso-barra { position: relative; inline-size: min(72%, 96px); block-size: 100%; border-radius: 8px 8px 3px 3px; background: var(--surface-200); }
-.app-piso-barra i { position: absolute; inset: auto 0 0; border-radius: inherit; background: var(--pr-normal); transform-origin: bottom; animation: app-piso-ola .9s cubic-bezier(.2, .8, .2, 1) both; }
+.app-piso-barra { position: relative; inline-size: min(84%, 150px); block-size: 100%; border-radius: 8px 8px 3px 3px; background: var(--surface-200); }
+.app-piso-barra i { position: absolute; inset: auto 0 0; border-radius: inherit; background: var(--pr-normal); transform-origin: bottom; animation: app-piso-ola .9s cubic-bezier(.2, 1.25, .4, 1) both; }
+/* 0.107: franja del rango aceptable (encima de la barra, translúcida) y etiqueta por hora */
+.app-piso-rango { position: absolute; inset-inline: calc(-1 * min(12px, .6vw)); z-index: 1; pointer-events: none; text-decoration: none; background: color-mix(in srgb, var(--brand) 16%, transparent); border-block: 1px dashed color-mix(in srgb, var(--brand) 60%, transparent); }
+.app-piso-barra b { z-index: 2; }
+.app-piso-horas li > b, .app-piso-chip { animation: app-piso-ve .35s ease-out both; }
+.app-piso-chip { font-style: normal; font-weight: 600; font-size: clamp(11px, .85vw, 15px); padding: 1px 10px; border-radius: 999px; min-block-size: 1.4em; white-space: nowrap; }
+.app-piso-horas .is-ok i, .app-piso-ley i.is-ok { background: var(--ok-fg); } .app-piso-horas .is-ok .app-piso-chip { color: var(--ok-fg); background: color-mix(in srgb, var(--ok-fg) 15%, transparent); }
+.app-piso-horas .is-bajo i, .app-piso-ley i.is-bajo { background: var(--warn-fg); } .app-piso-horas .is-bajo .app-piso-chip { color: var(--warn-fg); background: color-mix(in srgb, var(--warn-fg) 15%, transparent); }
+.app-piso-horas .is-alto i, .app-piso-ley i.is-alto { background: var(--info-fg); } .app-piso-horas .is-alto .app-piso-chip { color: var(--info-fg); background: color-mix(in srgb, var(--info-fg) 15%, transparent); }
+.app-piso-horas .is-est .app-piso-chip { color: var(--warn-fg); } .app-piso-horas .is-ahora .app-piso-chip { color: var(--brand); background: color-mix(in srgb, var(--brand) 15%, transparent); }
+.app-piso-ley i.is-rango { background: color-mix(in srgb, var(--brand) 16%, transparent); border: 1px dashed var(--brand); }
+@keyframes app-piso-ve { from { opacity: 0; transform: translateY(6px); } }
 .app-piso-barra b { position: absolute; inset-inline: -6px; block-size: 0; border-block-start: 2px dashed var(--ink-muted); }
 .app-piso-horas .is-alza i { background: var(--pr-alza); } .app-piso-horas .is-baja i { background: var(--pr-baja); }
 .app-piso-horas .is-est i, .app-piso-ley i.is-est { background: repeating-linear-gradient(135deg, var(--warn-fg) 0 5px, color-mix(in srgb, var(--warn-fg) 45%, transparent) 5px 10px); }
@@ -966,7 +977,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-piso-lista small { font-size: .6em; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--warn-bg); color: var(--warn-fg); margin-inline-start: 6px; }
 .app-piso-lista small.is-bad { background: var(--bad-bg); color: var(--bad-fg); }
 /* con reducir movimiento la lista igual avanza (a saltos) para que se vean todas las piezas */
-@media (prefers-reduced-motion: reduce) { .app-piso-barra i, .app-piso-prog { animation: none; } .app-piso-lista ul.is-mueve { animation-timing-function: steps(6, end); } }
+@media (prefers-reduced-motion: reduce) { .app-piso-barra i, .app-piso-prog, .app-piso-horas li > b, .app-piso-chip { animation: none; } .app-piso-lista ul.is-mueve { animation-timing-function: steps(6, end); } }
 @media (max-width: 900px) {
   .app-piso, .app-pantalla .app-piso { grid-template-columns: 1fr; block-size: auto; }
   .app-piso-vista { min-block-size: 420px; }

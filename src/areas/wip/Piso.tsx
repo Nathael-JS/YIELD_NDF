@@ -9,22 +9,23 @@ import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-sans/700.css';
 import '@fontsource/ibm-plex-mono/500.css'; // seriales y MO en la lista
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { animate } from 'motion';
 import { Link } from 'react-router-dom';
 import { Button, MultiSelect } from '../../components/ui.tsx';
 import { loadWipCortes, loadWipHxh, type FiltrosPiso, type WipMov } from '../../lib/db.ts';
-import { CAMPOS_PISO as CAMPOS, filtrar, gruposDe, llegadas, local, porHora, produccion, segLista, turno, urgente, ventanaHoras, vigentes, type CampoPiso as Campo, type Filtro } from '../../lib/wip.ts';
+import { CAMPOS_PISO as CAMPOS, enRango, filtrar, gruposDe, llegadas, local, rangoPiso, porHora, produccion, segLista, turno, urgente, ventanaHoras, vigentes, type CampoPiso as Campo, type Filtro } from '../../lib/wip.ts';
 import { ms, useDatos, type P } from './Dashboard.tsx';
 import { dur, FILTRO0, n } from './wipParts.tsx';
 
 const GRAFICA = 20, VIEJO = 2; // segundos de la gráfica; VIEJO: horas sin un WIP nuevo para avisar en grande
 const TURNO = { T1: 'Turno 1', T2: 'Turno 2', pendiente: 'Fuera de turno' };
 
-export default function Piso(props: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; meta?: number }) {
+export default function Piso(props: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; meta?: number; rango?: [number, number] }) {
   const [vuelta, setVuelta] = useState(0);
   return <Cuerpo key={vuelta} {...props} actualizar={() => { loadWipCortes.olvidar(); setVuelta((v) => v + 1); }} />;
 }
 
-function Cuerpo({ dueno, etapa, filtros, meta, actualizar }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; meta?: number; actualizar: () => void }) {
+function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; meta?: number; rango?: [number, number]; actualizar: () => void }) {
   const { d, pasos, fallo, cortes } = useDatos(0, dueno);
   const [elegidos, setF] = useState<Record<Campo, string[]>>(filtros ?? { model: [], mo: [], station: [] }) /* los de la pantalla (Pantallas) */, [movs, setMovs] = useState<WipMov[]>();
   const f = useMemo(() => vigentes(elegidos, d?.piezas ?? []), [elegidos, d]);
@@ -77,6 +78,8 @@ function Cuerpo({ dueno, etapa, filtros, meta, actualizar }: { dueno?: string; e
   const bloq = ps.filter((p) => p.blocked).length, urg = ps.filter((p) => urgente(p.hours)).length, edad = (ms(local()) - ms(d.corte)) / 36e5;
   const activos = CAMPOS.filter(([k]) => f[k].length), ahora = local().slice(0, 13), i = cols.indexOf(ahora);
   const viejo = edad > VIEJO;
+  // el promedio para el rango, sin la hora en curso (apenas empieza y lo bajaría)
+  const cerradas = prod?.horas.filter((h) => h.estado !== 'sin' && h.hora < ahora) ?? [], promCerradas = cerradas.length ? cerradas.reduce((t, h) => t + h.avance, 0) / cerradas.length : prod?.prom ?? 0;
   return (
     <section className={`app-piso${pausa ? ' is-pausa' : ''}`} aria-label="Piso de producción">
       <aside className="app-piso-lado">
@@ -105,36 +108,58 @@ function Cuerpo({ dueno, etapa, filtros, meta, actualizar }: { dueno?: string; e
         <i key={`p${ciclo}`} className="app-piso-prog" style={{ animationDuration: `${dura}s` }} aria-hidden />
         <header className="app-piso-top">
           {/* shortcut: la frase lleva cifras y se queda en español con el idioma en inglés */}
-          <p className="app-piso-frase">{prod?.total ? <>{prod.deWip ? 'Llegaron' : 'Avanzaron'} <em>{n(prod.total)} piezas</em> · <em>{n(Math.round(prod.prom))} por hora</em>{meta ? <> de <em>{n(meta)}</em> meta</> : null}{etapa && !prod.deWip && ' (toda la línea)'}</> : prod ? <>Ninguna pieza avanzó en este turno</> : <>Cargando el turno…</>}</p>
+          <p className="app-piso-frase">{prod?.total ? <>{prod.deWip ? 'Llegaron' : 'Avanzaron'} <em><Cuenta v={prod.total} /> piezas</em> · <em>{n(Math.round(prod.prom))} por hora</em>{meta ? <> de <em>{n(meta)}</em> meta</> : null}{etapa && !prod.deWip && ' (toda la línea)'}</> : prod ? <>Ninguna pieza avanzó en este turno</> : <>Cargando el turno…</>}</p>
           <p className="app-muted app-piso-cuando">{TURNO[turno(d.corte)]} · WIP de las <span className="app-mono">{d.corte.slice(11, 16)}</span> · <span className={viejo ? 'is-warn' : undefined}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</span>{i >= 0 && <> · {i === cols.length - 1 ? 'última hora del turno' : `quedan ${cols.length - i - 1} h del turno`}</>}</p>
         </header>
         {viejo && <p className="app-piso-viejo" role="alert"><b>Los datos tienen {dur(edad)}.</b> Carga un WIP nuevo para ver el turno real.</p>}
         <div className="app-piso-tabs" role="group" aria-label="Vista">
           {['Piezas por hora', 'Bloqueadas y urgentes'].map((label, i) => <button key={label} type="button" aria-pressed={i === vista} onClick={() => ir(paso - vista + i)}>{label}{i === 1 && <b className="app-db-n">{n(lista.length)}</b>}</button>)}
         </div>
-        {vista ? <Lista key={ciclo} ps={lista} seg={dura} onBaja={setBaja} /> : <Horas key={ciclo} horas={prod?.horas} prom={prod?.deWip ? prod.prom : meta || (prod?.prom ?? 0)} meta={!prod?.deWip && !!meta} deWip={prod?.deWip} ahora={ahora} />}
+        {vista ? <Lista key={ciclo} ps={lista} seg={dura} onBaja={setBaja} /> : <Horas key={ciclo} horas={prod?.horas} centro={meta || promCerradas} meta={!!meta} rango={rangoPiso(meta, promCerradas, rango)} propio={!!rango} deWip={prod?.deWip} ahora={ahora} />}
       </section>
     </section>
   );
 }
 
 /** Barras verticales por hora; crecen una tras otra (ola) cada vez que se muestran. */
-function Horas({ horas, prom, meta, deWip, ahora }: { horas?: ReturnType<typeof produccion>['horas']; prom: number; meta: boolean; deWip?: boolean; ahora: string }) {
+const NOMBRE = { ok: 'en rango', bajo: 'abajo', alto: 'arriba' };
+/** Número que sube de 0 a su valor (respeta «reducir movimiento»). */
+function Cuenta({ v }: { v: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = animate(0, v, { duration: 1.1, ease: [0.2, 0.8, 0.2, 1], onUpdate: (x) => { if (ref.current) ref.current.textContent = n(Math.round(x)); } });
+    return () => c.stop();
+  }, [v]);
+  return <span ref={ref}>{n(v)}</span>;
+}
+
+/** Barras por hora con la franja del rango aceptable detrás: número grande arriba y etiqueta (en rango, abajo, arriba) abajo.
+ * Crecen una tras otra con rebote cada vez que se muestran. */
+function Horas({ horas, centro, meta, rango, propio, deWip, ahora }: { horas?: ReturnType<typeof produccion>['horas']; centro: number; meta: boolean; rango: [number, number]; propio: boolean; deWip?: boolean; ahora: string }) {
   if (!horas) return <p className="app-muted">Sin movimientos guardados de este turno.</p>;
-  const tope = Math.max(1, prom, ...horas.map((h) => h.avance));
+  const [lo, hi] = rango, tope = Math.max(1, hi * 1.15, ...horas.map((h) => h.avance)), pc = (x: number) => `${(x / tope) * 100}%`;
   return (
     <div className="app-piso-graf">
       <ol className="app-piso-horas">
-        {horas.map((h, i) => (
-          <li key={h.hora} className={`is-${h.estado}${h.hora === ahora ? ' is-ahora' : ''}`} aria-current={h.hora === ahora ? 'time' : undefined}>
-            <b className="app-mono">{h.estado === 'sin' ? '·' : n(h.avance)}</b>
-            <span className="app-piso-barra"><i style={{ blockSize: `${(h.avance / tope) * 100}%`, animationDelay: `${i * 90}ms` }} /><b style={{ insetBlockEnd: `${(prom / tope) * 100}%` }} aria-hidden /></span>
-            <span className="app-mono">{h.hora.slice(11, 13)}:00</span>
-          </li>
-        ))}
+        {horas.map((h, i) => {
+          // la hora en curso no se califica: apenas va empezando
+          const curso = h.hora === ahora, r = curso || !hi || ['sin', 'est', 'muerto'].includes(h.estado) ? undefined : enRango(h.avance, rango);
+          return (
+            <li key={h.hora} className={`is-${r ?? (curso ? 'normal' : h.estado)}${curso ? ' is-ahora' : ''}`} aria-current={h.hora === ahora ? 'time' : undefined}>
+              <b className="app-mono" style={{ animationDelay: `${i * 140 + 500}ms` }}>{h.estado === 'sin' ? '·' : n(h.avance)}</b>
+              <span className="app-piso-barra">
+                {hi > 0 && <s className="app-piso-rango" style={{ insetBlockEnd: pc(lo), blockSize: pc(hi - lo) }} aria-hidden />}
+                <i style={{ blockSize: pc(h.avance), animationDelay: `${i * 140}ms` }} />
+                <b style={{ insetBlockEnd: pc(centro) }} aria-hidden />
+              </span>
+              <em className="app-piso-chip" style={{ animationDelay: `${i * 140 + 700}ms` }}>{curso ? 'en curso' : r ? NOMBRE[r] : h.estado === 'est' ? 'estimado' : h.estado === 'muerto' ? 'sin movimiento' : ''}</em>
+              <span className="app-mono">{h.hora.slice(11, 13)}:00</span>
+            </li>
+          );
+        })}
       </ol>
-      <p className="app-piso-ley app-muted">{deWip ? <><i className="is-normal" /> piezas que llegaron a su estación (un solo WIP: sin calificar) <i className="is-pm" /> promedio</>
-        : <>{meta ? <><i className="is-alza" /> llegó a la meta <i className="is-baja" /> abajo de la meta</> : <><i className="is-alza" /> alza <i className="is-normal" /> normal <i className="is-baja" /> baja</>} <i className="is-est" /> estimado (sin WIP en esa hora) <i className="is-pm" /> {meta ? 'meta' : 'promedio'}</>}</p>
+      <p className="app-piso-ley app-muted"><i className="is-ok" /> en rango <i className="is-bajo" /> abajo <i className="is-alto" /> arriba {hi > 0 && <><i className="is-rango" /> rango {lo}–{hi}{propio ? '' : ` (${meta ? 'meta' : 'promedio'} ±15 %)`}</>} <i className="is-pm" /> {meta ? 'meta' : 'promedio'}{deWip ? ' · un solo WIP: piezas que llegaron a su estación' : <> <i className="is-est" /> estimado (sin WIP en esa hora)</>}</p>
     </div>
   );
 }
