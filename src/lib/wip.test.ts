@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, stations, urgente, detalleWip, flujoDe, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe, gruposDe, segLista, llegadas, produccion } from './wip.ts';
+import { agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, stations, urgente, detalleWip, flujoDe, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe, gruposDe, segLista, llegadas, produccion, rangoPiso, enRango } from './wip.ts';
 import type { Rec } from './tcqs.ts';
 
 const H = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'TARGET_QTY', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'HOUR', 'ERROR_FLAG'];
@@ -278,4 +278,11 @@ test('llegadas: solo las del turno, una por pieza', () => {
   const r = llegadas([{ prev: 'SMT', station: 'ICT', at: '2026-12-08 07:10:00' }, { prev: '', station: 'INPUT', at: '2026-12-08 08:59:00' }, { prev: 'A', station: 'B', at: '2026-12-07 22:00:00' }], cols);
   assert.deepEqual(r.map((m) => m.hora), ['2026-12-08 07', '2026-12-08 08']);
   assert.deepEqual(produccion(r, cols, '2026-12-08 08').horas.map((h) => h.avance), [1, 1]);
+});
+
+test('rangoPiso: el de la pantalla, o la meta (o el promedio) ±15 %', () => {
+  assert.deepEqual(rangoPiso(35, 20), [30, 40]);
+  assert.deepEqual(rangoPiso(undefined, 20), [17, 23]);
+  assert.deepEqual(rangoPiso(35, 20, [28, 45]), [28, 45]);
+  assert.deepEqual([29, 30, 40, 41].map((v) => enRango(v, [30, 40])), ['bajo', 'ok', 'ok', 'alto']);
 });

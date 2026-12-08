@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.107.0] — 2026-12-08
+### Cambiado
+- **Piso de producción** — Gráfica nueva (propuesta A): barras más anchas con el número grande arriba, la **franja del rango aceptable** detrás de cada hora y una etiqueta *en rango / abajo / arriba* (verde, ámbar, azul). La hora en curso dice *en curso* y no se califica. Las barras suben con un rebote, una tras otra, y el total de arriba cuenta desde 0 (`motion`); con «reducir movimiento», sin animación.
+- **Rango** — Por defecto, la meta ±15 % (sin meta, el promedio ±15 %). En **Pantallas**, con la vista Piso, se pueden poner **Rango mínimo** y **Rango máximo** para cambiarlo.
+- **Cálculo** — `rangoPiso()` y `enRango()` en `src/lib/wip.ts`, con prueba.
+
 ## [0.106.0] — 2026-12-08
 ### Cambiado
 - **Piso de producción** — La gráfica y la frase de arriba ya no muestran el WIP completo cargado. Con dos o más WIP del turno usan el HxH (piezas que avanzaron); con uno solo, las piezas que **llegaron** a su estación en cada hora del turno (IN_STATION_TIME). El recuadro dice «Llegaron/Avanzaron en el turno · N en proceso».

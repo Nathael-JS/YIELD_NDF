@@ -141,6 +141,9 @@ alter table sesiones add column if not exists pantalla text;
 alter table pantallas add column if not exists qr text;
 alter table pantallas add column if not exists qr_k text;
 alter table sesiones add column if not exists qr boolean;
+-- 0.107: rango aceptable por hora en el Piso (opcional; sin él, la meta ±15 %)
+alter table pantallas add column if not exists rango_min integer;
+alter table pantallas add column if not exists rango_max integer;
 -- 0.71: ML (experimental): ejemplos confirmados (tipo y rasgos: palabras de encabezados y formas, nunca valores) y quién puede usarlo
 create table if not exists ml_ejemplos (id serial primary key, tipo text not null, rasgos text[] not null, usuario text not null, creado timestamptz not null default now());
 alter table usuarios add column if not exists ml boolean not null default false;
@@ -900,10 +903,10 @@ async function pantallas(req, res, me, url) {
       if (!me.pantalla && !(await db.query(`select 1 from pantallas where nombre = $3 and ${mias()}`, [me.admin, me.usuario, nombre])).rowCount) return json(res, 404, { error: 'Pantalla no encontrada' });
       // un celular (QR) no marca la TV como en línea
       const { rows: [p] } = await db.query(`update pantallas set visto = case when $2 then visto else now() end where nombre = $1
-        returning nombre, vista, dueno, etapa, filtros, meta, mensaje, actualizada, qr, case when qr = 'enlace' then qr_k end qr_k`, [nombre, !!me.qr]);
+        returning nombre, vista, dueno, etapa, filtros, meta, rango_min, rango_max, mensaje, actualizada, qr, case when qr = 'enlace' then qr_k end qr_k`, [nombre, !!me.qr]);
       return p ? json(res, 200, p) : json(res, 404, { error: 'Pantalla no encontrada' });
     }
-    const { rows } = await db.query(`select nombre, vista, dueno, etapa, filtros, meta, mensaje, por, creador, actualizada, visto, visto > now() - interval '1 minute' en_linea, clave is not null enlace, qr
+    const { rows } = await db.query(`select nombre, vista, dueno, etapa, filtros, meta, rango_min, rango_max, mensaje, por, creador, actualizada, visto, visto > now() - interval '1 minute' en_linea, clave is not null enlace, qr
       from pantallas where ${mias()} order by nombre`, [me.admin, me.usuario]);
     return json(res, 200, { pantallas: rows, maximo: MAX_PANTALLAS });
   }
@@ -945,8 +948,10 @@ async function pantallas(req, res, me, url) {
   // filtros de Piso: solo listas de textos cortos (máx. 50 por campo); lo demás se ignora
   const lista = (x) => (Array.isArray(x) ? x.filter((v) => typeof v === 'string' && v).slice(0, 50).map((v) => v.slice(0, 120)) : []);
   const f = b.filtros && typeof b.filtros === 'object' ? { model: lista(b.filtros.model), mo: lista(b.filtros.mo), station: lista(b.filtros.station) } : null;
-  await db.query(`update pantallas set vista = $2, dueno = $3, mensaje = $4, etapa = $5, por = $6, filtros = $7, meta = $8, actualizada = now() where nombre = $1`,
-    [nombre, b.vista, dueno, typeof b.mensaje === 'string' ? b.mensaje.trim().slice(0, 300) : '', typeof b.etapa === 'string' && b.etapa ? b.etapa.slice(0, 120) : null, me.nombre, f && (f.model.length || f.mo.length || f.station.length) ? JSON.stringify(f) : null, Number.isInteger(b.meta) && b.meta > 0 && b.meta <= 1e5 ? b.meta : null]);
+  // rango: los dos o ninguno, y el mínimo abajo del máximo
+  const num = (x) => (Number.isInteger(x) && x > 0 && x <= 1e5 ? x : null), rmin = num(b.min), rmax = num(b.max), rango = rmin !== null && rmax !== null && rmin < rmax;
+  await db.query(`update pantallas set vista = $2, dueno = $3, mensaje = $4, etapa = $5, por = $6, filtros = $7, meta = $8, rango_min = $9, rango_max = $10, actualizada = now() where nombre = $1`,
+    [nombre, b.vista, dueno, typeof b.mensaje === 'string' ? b.mensaje.trim().slice(0, 300) : '', typeof b.etapa === 'string' && b.etapa ? b.etapa.slice(0, 120) : null, me.nombre, f && (f.model.length || f.mo.length || f.station.length) ? JSON.stringify(f) : null, Number.isInteger(b.meta) && b.meta > 0 && b.meta <= 1e5 ? b.meta : null, rango ? rmin : null, rango ? rmax : null]);
   return json(res, 200, {});
 }
 

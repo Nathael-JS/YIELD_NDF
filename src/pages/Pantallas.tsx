@@ -19,7 +19,7 @@ const QR = [{ value: '', label: 'Sin QR' }, { value: 'enlace', label: 'Sin cuent
 function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { value: string; label: string }[]; etapas: string[]; cortes: WipCorte[]; listo: (msg: string) => void }) {
   const admin = useApp((s) => s.admin), yo = useApp((s) => s.cuenta?.usuario);
   const [vista, setVista] = useState(p.vista), [dueno, setDueno] = useState(p.dueno ?? ''), [etapa, setEtapa] = useState(p.etapa ?? ''), [mensaje, setMensaje] = useState(p.mensaje), [link, setLink] = useState<string>(), [filtros, setFiltros] = useState<FiltrosPiso>(p.filtros ?? { model: [], mo: [], station: [] });
-  const [meta, setMeta] = useState(p.meta ? String(p.meta) : ''), [opc, setOpc] = useState<FiltrosPiso>({ model: [], mo: [], station: [] });
+  const [meta, setMeta] = useState(p.meta ? String(p.meta) : ''), [rmin, setRmin] = useState(p.rango_min ? String(p.rango_min) : ''), [rmax, setRmax] = useState(p.rango_max ? String(p.rango_max) : ''), [opc, setOpc] = useState<FiltrosPiso>({ model: [], mo: [], station: [] });
   // opciones de los filtros de Piso: del último WIP de quien da los datos a esta pantalla
   const id = vista === 'piso' ? cortes.find((c) => c.dueno === (dueno || yo))?.id /* '' = quien envía, como lo guarda el servidor */ : undefined;
   useEffect(() => {
@@ -55,11 +55,14 @@ function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { val
         {/* Piso: con varios valores en un filtro, la TV los turna uno por uno */}
         {vista === 'piso' && CAMPOS_PISO.map(([k, label, todos]) => <MultiSelect key={k} label={label} todos={todos} value={filtros[k]} options={opc[k]} onChange={(v) => setFiltros({ ...filtros, [k]: v })} />)}
         {vista === 'piso' && <label className="yc-field">Meta por hora<input className="yc-input" type="number" min={1} inputMode="numeric" value={meta} onChange={(e) => setMeta(e.target.value)} placeholder="Opcional" /></label>}
+        {/* rango aceptable por hora: sin él, la meta ±15 % */}
+        {vista === 'piso' && <label className="yc-field">Rango mínimo<input className="yc-input" type="number" min={1} inputMode="numeric" value={rmin} onChange={(e) => setRmin(e.target.value)} placeholder={+meta > 0 ? String(Math.round(+meta * 0.85)) : 'Opcional'} /></label>}
+        {vista === 'piso' && <label className="yc-field">Rango máximo<input className="yc-input" type="number" min={1} inputMode="numeric" value={rmax} onChange={(e) => setRmax(e.target.value)} placeholder={+meta > 0 ? String(Math.round(+meta * 1.15)) : 'Opcional'} /></label>}
         <Select label="QR en la TV" value={p.qr ?? ''} onChange={(v) => qr(v)} options={QR} />
         <label className="yc-field app-grow">Mensaje en la pantalla<input className="yc-input" value={mensaje} maxLength={300} onChange={(e) => setMensaje(e.target.value)} placeholder="Opcional: «Junta de turno 15:00»" /></label>
       </div>
       <div className="yc-row">
-        <Button variant="primary" onClick={() => hecho(pantallaAccion({ nombre: p.nombre, vista, dueno, etapa, mensaje, ...(vista === 'piso' ? { filtros, ...(+meta > 0 ? { meta: Math.round(+meta) } : {}) } : {}) }), `«${p.nombre}» cambia en menos de 15 s.`)}>Enviar a la pantalla</Button>
+        <Button variant="primary" onClick={() => hecho(pantallaAccion({ nombre: p.nombre, vista, dueno, etapa, mensaje, ...(vista === 'piso' ? { filtros, ...(+meta > 0 ? { meta: Math.round(+meta) } : {}), ...(+rmin > 0 && +rmax > +rmin ? { min: Math.round(+rmin), max: Math.round(+rmax) } : {}) } : {}) }), `«${p.nombre}» cambia en menos de 15 s.`)}>Enviar a la pantalla</Button>
         <Button onClick={() => hecho(pantallaAccion({ accion: 'actualizar', nombre: p.nombre }), `«${p.nombre}» vuelve a cargar sus datos en menos de 15 s.`)}>Actualizar</Button>
         <Button onClick={enlace}>{p.enlace ? 'Nuevo enlace' : 'Crear enlace'}</Button>
         {p.qr === 'enlace' && <Button onClick={() => qr('enlace', true)}>Nuevo QR</Button>}
