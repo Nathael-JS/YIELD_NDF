@@ -360,6 +360,14 @@ export function produccion(movs: { desde: string; hacia: string; hora: string; n
   return { horas: por.map((p) => ({ ...p, estado: estado(p) })), prom };
 }
 
+/** Llegadas del turno desde un solo WIP (sin HxH): cada pieza cuenta una vez en la hora en que llegó a su estación actual,
+ * con la forma de un movimiento para `produccion()`. Las que llegaron antes o después de `cols` no cuentan (no se movieron en el turno).
+ * shortcut: una pieza que avanzó varias veces en el turno cuenta una sola vez (su última llegada); con dos WIP, el HxH las cuenta todas. */
+export function llegadas(ps: Pick<Pieza, 'prev' | 'station' | 'at'>[], cols: string[]) {
+  const en = new Set(cols);
+  return ps.filter((p) => en.has(p.at.slice(0, 13))).map((p) => ({ desde: p.prev && p.prev !== p.station ? p.prev : 'ENTRADA', hacia: p.station, hora: p.at.slice(0, 13), n: 1 }));
+}
+
 /** Comparativas: piezas que avanzaron por hora en dos grupos de días (un día contra otro, o una semana contra otra). Con varios
  * días, el promedio de los días que tienen datos. `horas`: «07», «08»… */
 export function comparar(dias: { hora: string; avance: number }[], a: string[], b: string[], horas: string[]) {

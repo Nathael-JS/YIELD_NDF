@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.106.0 | **Piso: solo lo que se movió en el turno** | Sin HxH, cada pieza cuenta en la hora en que llegó a su estación (si cae en el turno); con HxH, los movimientos | `llegadas()`, `produccion()` |
 | 0.105.0 | **QR en la TV para el celular** | Clave del QR aparte (en claro: la TV la muestra) con sesiones de 12 h marcadas `qr`; con cuenta, `?next=` en el login | `Qr`, `entrarPantalla`, `pantallas.qr`/`qr_k`, `sesiones.qr` |
 | 0.104.0 | **WIP contra el turno anterior** | Se toma el último corte de otra fecha o turno (sin desfasados), se filtra igual y se compara por estación | `contra()`, `turno()`, `desfasados()`, resumen del corte |
 | 0.103.0 | **ML más claro y sin ejemplos repetidos** | Pasos numerados, resultado en grande, 3 tipos más parecidos, botones Sí / No; matriz con color; el servidor no guarda un ejemplo igual a uno que ya está | `Badge`, `FileChip`, `<details>`, `color-mix`, arreglos de Postgres (`@>`, `<@`) |

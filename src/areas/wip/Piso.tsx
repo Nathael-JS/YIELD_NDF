@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, MultiSelect } from '../../components/ui.tsx';
 import { loadWipCortes, loadWipHxh, type FiltrosPiso, type WipMov } from '../../lib/db.ts';
-import { CAMPOS_PISO as CAMPOS, filtrar, gruposDe, local, porHora, produccion, segLista, turno, urgente, ventanaHoras, vigentes, type CampoPiso as Campo, type Filtro } from '../../lib/wip.ts';
+import { CAMPOS_PISO as CAMPOS, filtrar, gruposDe, llegadas, local, porHora, produccion, segLista, turno, urgente, ventanaHoras, vigentes, type CampoPiso as Campo, type Filtro } from '../../lib/wip.ts';
 import { ms, useDatos, type P } from './Dashboard.tsx';
 import { dur, FILTRO0, n } from './wipParts.tsx';
 
@@ -53,13 +53,18 @@ function Cuerpo({ dueno, etapa, filtros, meta, actualizar }: { dueno?: string; e
   const filtro = (k: Campo, v: string[]) => { const i = CAMPOS.findIndex((c) => c[0] === k); setF({ ...f, [k]: v, ...Object.fromEntries(CAMPOS.slice(i + 1).map((c) => [c[0], []])) }); ir(0); };
 
   // shortcut: la etapa de una pantalla no filtra las barras (el movimiento no trae etapa)
+  // con HxH (dos o más WIP del turno), los movimientos; si no hay, las piezas que llegaron a su estación en el turno (un solo WIP):
+  // nunca el total cargado
   const prod = useMemo(() => {
-    if (!d || !movs) return undefined;
+    if (!d || (d.fuente === 'base' && !movs)) return undefined;
     const en = (xs: string[], v?: string) => !xs.length || (v !== undefined && xs.includes(v));
-    const ok = movs.filter((m) => en(fg.model, m.modelo) && en(fg.station, m.hacia) && en(fg.mo, m.orden));
-    const r = produccion(ok, cols, d.corte.slice(0, 13), new Set(cortes.map((c) => c.corte.slice(0, 13))), meta);
-    return { ...r, total: r.horas.filter((h) => h.estado !== 'sin').reduce((t, h) => t + h.avance, 0) };
-  }, [d, movs, cols, cortes, clave]); // eslint-disable-line react-hooks/exhaustive-deps
+    const ok = (movs ?? []).filter((m) => en(fg.model, m.modelo) && en(fg.station, m.hacia) && en(fg.mo, m.orden)), hasta = d.corte.slice(0, 13);
+    const total = (r: ReturnType<typeof produccion>) => r.horas.filter((h) => h.estado !== 'sin').reduce((t, h) => t + h.avance, 0);
+    const hxh = produccion(ok, cols, hasta, new Set(cortes.map((c) => c.corte.slice(0, 13))), meta);
+    if (total(hxh)) return { ...hxh, total: total(hxh), deWip: false };
+    const lle = produccion(llegadas(ps, cols), cols, hasta, undefined, meta);
+    return { ...lle, total: total(lle), deWip: true };
+  }, [d, movs, cols, cortes, clave, ps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const actualizarBtn = <Button variant="primary" onClick={actualizar}>Actualizar</Button>;
   if (d === undefined) return <p className="app-muted">Cargando el último WIP…</p>;
@@ -80,7 +85,7 @@ function Cuerpo({ dueno, etapa, filtros, meta, actualizar }: { dueno?: string; e
         <div className="app-piso-tres">
           <div className={bloq ? 'is-warn' : undefined}><b>{n(bloq)}</b><span>Bloqueadas</span></div>
           <div className={urg ? 'is-bad' : undefined}><b>{n(urg)}</b><span>Urgentes · más de 100 h</span></div>
-          <div><b>{n(ps.length)}</b><span>En proceso</span></div>
+          <div><b>{n(prod?.total ?? 0)}</b><span>{prod?.deWip ? 'Llegaron' : 'Avanzaron'} en el turno · {n(ps.length)} en proceso</span></div>
         </div>
         <div className="yc-card app-piso-filtros" aria-label="Filtros">
           {CAMPOS.map(([k, label, todos]) => <MultiSelect key={k} label={label} todos={todos} value={f[k]} options={opciones[k]} onChange={(v) => filtro(k, v)} />)}
@@ -96,7 +101,7 @@ function Cuerpo({ dueno, etapa, filtros, meta, actualizar }: { dueno?: string; e
         <i key={`p${ciclo}`} className="app-piso-prog" style={{ animationDuration: `${dura}s` }} aria-hidden />
         <header className="app-piso-top">
           {/* shortcut: la frase lleva cifras y se queda en español con el idioma en inglés */}
-          <p className="app-piso-frase">{prod?.total ? <>Avanzaron <em>{n(prod.total)} piezas</em> · <em>{n(Math.round(prod.prom))} por hora</em>{meta ? <> de <em>{n(meta)}</em> meta</> : null}{etapa && ' (toda la línea)'}</> : <>Hay <em>{n(ps.length)} piezas</em> en proceso</>}</p>
+          <p className="app-piso-frase">{prod?.total ? <>{prod.deWip ? 'Llegaron' : 'Avanzaron'} <em>{n(prod.total)} piezas</em> · <em>{n(Math.round(prod.prom))} por hora</em>{meta ? <> de <em>{n(meta)}</em> meta</> : null}{etapa && !prod.deWip && ' (toda la línea)'}</> : <>Ninguna pieza avanzó en este turno</>}</p>
           <p className="app-muted app-piso-cuando">{TURNO[turno(d.corte)]} · WIP de las <span className="app-mono">{d.corte.slice(11, 16)}</span> · <span className={viejo ? 'is-warn' : undefined}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</span>{i >= 0 && <> · {i === cols.length - 1 ? 'última hora del turno' : `quedan ${cols.length - i - 1} h del turno`}</>}</p>
         </header>
         {viejo && <p className="app-piso-viejo" role="alert"><b>Los datos tienen {dur(edad)}.</b> Carga un WIP nuevo para ver el turno real.</p>}
