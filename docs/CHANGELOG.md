@@ -8,6 +8,14 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.103.0] — 2026-12-08
+### Cambiado
+- **Pantallas · ML** — Pasos a la vista (sube, revisa, confirma); el aviso «en prueba» es una franja en la página y ya no una ventana en cada visita; ejemplos aprendidos como chips por tipo; el resultado en grande con a dónde va y solo los 3 tipos más parecidos en un renglón; «Sí, es …» o «No, es otro…» (propone el siguiente más parecido); los rasgos quedan plegados en «Qué aprende».
+- **Pantallas · Calidad del ML** — La matriz de confusión es un mapa de calor: aciertos en verde y errores en rojo, más intenso con más ejemplos.
+### Corregido
+- **ML** — En celular la página ya no se sale de la pantalla (la tabla ensanchaba todo).
+- **Servidor** — El mismo archivo confirmado otra vez (mismo tipo y mismos rasgos) ya no se guarda de nuevo: avisa «Ya lo sabía».
+
 ## [0.102.0] — 2026-12-07
 ### Agregado
 - **Pantallas** — **Producción por hora** (Dashboard y Hora por hora) se compara con el **turno anterior** (T1 contra el T2 de ayer, T2 contra el T1; en 8, 12 o 24 h, contra las horas justo antes): una marca por hora con lo que hizo el turno anterior y el total de las mismas horas con su diferencia (▲/▼ y %). En Hora por hora usa los mismos filtros.
