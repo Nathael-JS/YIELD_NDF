@@ -18,6 +18,9 @@ const VISTAS = {
   graficos: lazy(() => import('../areas/wip/Graficos.tsx')), comparativas: lazy(() => import('../areas/wip/Comparativas.tsx')),
 };
 
+// el celular que entró con el QR (q) lo recuerda en la pestaña: al vencer sus 12 h se le pide escanear de nuevo
+const movil = (() => { try { if (new URLSearchParams(location.search).has('q')) sessionStorage.setItem('yc-qr', '1'); return sessionStorage.getItem('yc-qr') === '1'; } catch { return false; } })();
+
 export default function Pantalla() {
   const { nombre = '' } = useParams();
   const [p, setP] = useState<P>(), [fallo, setFallo] = useState<string>(), [vuelta, setVuelta] = useState(0), [hora, setHora] = useState(new Date()), [verQr, setVerQr] = useState(guardado);
@@ -25,7 +28,7 @@ export default function Pantalla() {
   useEffect(() => {
     let t = 0, r = 0, vivo = true;
     // si cambió (edición, «Actualizar» o un WIP nuevo), el listado de cortes se vuelve a pedir: no sirve el guardado de 1 min
-    const f = () => loadPantalla(nombre).then((x) => { setFallo(undefined); setP((y) => { if (y && y.actualizada === x.actualizada) return y; loadWipCortes.olvidar(); return x; }); }, (e) => setFallo(e.status === 401 ? 'Esta pantalla necesita su enlace: pídelo a quien la maneja (Pantallas → Crear enlace).' : e.message));
+    const f = () => loadPantalla(nombre).then((x) => { setFallo(undefined); setP((y) => { if (y && y.actualizada === x.actualizada) return y; loadWipCortes.olvidar(); return x; }); }, (e) => setFallo(e.status === 401 ? movil ? 'Tu acceso de 12 h terminó: escanea el QR de la pantalla otra vez.' : 'Esta pantalla necesita su enlace: pídelo a quien la maneja (Pantallas → Crear enlace).' : e.message));
     const sp = new URLSearchParams(location.search), q = sp.get('q'), k = q ?? sp.get('k'); // q: entra un celular con el QR
     // con llave: entrar una vez y quitarla de la barra (no queda a la vista ni en el historial)
     const metas = () => apiMe().then((s) => setMetas(s.metas), () => {}); // meta FPY y mínimo de entradas (las cambia un administrador)

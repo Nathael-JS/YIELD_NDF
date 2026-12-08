@@ -929,7 +929,7 @@ async function pantallas(req, res, me, url) {
     // llave nueva: la anterior deja de servir y la TV conectada con ella se desconecta; solo se guarda su huella
     const k = randomBytes(24).toString('base64url');
     await db.query('update pantallas set clave = $2 where nombre = $1', [nombre, huella(k).toString('hex')]);
-    await db.query('delete from sesiones where pantalla = $1', [nombre]);
+    await db.query('delete from sesiones where pantalla = $1 and not coalesce(qr, false)', [nombre]); // los celulares del QR siguen
     return json(res, 200, { k });
   }
   if (b.accion === 'qr') {

@@ -32,7 +32,7 @@ export default function Login() {
   const [cargando, setCargando] = useState(false), [ver, setVer] = useState(false), [mayus, setMayus] = useState(false);
   const salud = useSalud();
   const next = new URLSearchParams(location.search).get('next');
-  if (user) return <Navigate to={next?.startsWith('/') && !next.startsWith('//') ? next : '/'} replace />; // solo rutas propias
+  if (user) return <Navigate to={next && /^\/(?![/\\])/.test(next) ? next : '/'} replace />; // solo rutas propias
 
   const entrar = async (u: string, p: string, code?: string) => {
     setError(undefined); setCargando(true);
