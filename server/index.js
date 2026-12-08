@@ -726,7 +726,7 @@ async function account(req, res, path) {
   if (path === '/api/login/codigo') {
     // segundo paso: el ticket prueba que la contraseña ya fue correcta hace menos de 5 min
     const t = verify(b.ticket, SECRET);
-    ({ rows: [u] } = t?.paso === 'mfa' ? await db.query('select id, nombre, activo, mfa from usuarios where id = $1', [t.uid]) : { rows: [] });
+    ({ rows: [u] } = t?.paso === 'mfa' ? await db.query('select id, nombre, activo, mfa, clave_vence < now() vencida from usuarios where id = $1', [t.uid]) : { rows: [] });
     if (!u?.activo || !u.mfa) return json(res, 401, { error: 'Vuelve a iniciar sesión' });
     if (!checkTotp(u.mfa, b.codigo)) { await failed(ip); return json(res, 401, { error: 'Código incorrecto' }); }
   } else {
@@ -736,6 +736,8 @@ async function account(req, res, path) {
     if (u.vencida) return json(res, 403, { error: 'Tu contraseña temporal venció (dura 1 día). Pide una nueva al administrador.' });
     if (u.mfa) return json(res, 200, { paso: 'codigo', ticket: sign({ uid: u.id, paso: 'mfa' }, SECRET, Date.now(), 5 * 60e3) });
   }
+  // pudo vencer entre la contraseña y el código
+  if (u.vencida) return json(res, 403, { error: 'Tu contraseña temporal venció (dura 1 día). Pide una nueva al administrador.' });
   const sid = randomUUID(), token = sign({ uid: u.id, nombre: u.nombre, sid }, SECRET);
   await db.query(`delete from sesiones where vence < now()`);
   await db.query(`insert into sesiones (sid, uid, vence, ip, agente) values ($1, $2, now() + make_interval(hours => $3), $4, $5)`, [sid, u.id, HOURS, ip, String(req.headers['user-agent'] ?? '').slice(0, 300)]);
