@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.108.0 | **Pastel de WIP con filtro** | Dona más grande y animada; el clic abre «Ver piezas / Filtrar»; diapositiva nueva «Reparto al 100 %» con tarjetas | `PieChart`, `ShareChart` nuevo, CSS |
 | 0.107.0 | **Gráfica del Piso con rango** | Franja del rango en cada barra, color y etiqueta según el rango; rango de la pantalla o meta ±15 %; conteo animado | `motion` (`animate`), CSS, `pantallas.rango_min`/`rango_max` |
 | 0.106.0 | **Piso: solo lo que se movió en el turno** | Sin HxH, cada pieza cuenta en la hora en que llegó a su estación (si cae en el turno); con HxH, los movimientos | `llegadas()`, `produccion()` |
 | 0.105.0 | **QR en la TV para el celular** | Clave del QR aparte (en claro: la TV la muestra) con sesiones de 12 h marcadas `qr`; con cuenta, `?next=` en el login | `Qr`, `entrarPantalla`, `pantallas.qr`/`qr_k`, `sesiones.qr` |

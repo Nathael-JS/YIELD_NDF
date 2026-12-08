@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { binCounts, fmt, niceRange, sturges } from '../lib/chart.ts';
-import { useCuenta } from './ui.tsx';
+import { Button, useCuenta } from './ui.tsx';
 
 export type DataTone = 'pass' | 'second' | 'fail' | 'ndf';
 export interface Series { name: string; values: number[]; tone?: DataTone }
@@ -384,37 +384,106 @@ export interface PieDatum { label: string; value: number }
 const PIE = ['c1', 'c2', 'c3', 'c4', 'c5']; // yc.css: naranja, azul, verde y sus tonos suaves; «Otros» va tenue
 /** Pastel (dona) con el total al centro: las `max` partes más grandes y el resto en «Otros». `onPick`: clic en una rebanada
  * (la página debe ofrecer lo mismo con teclado, p. ej. con una tabla). */
-export function PieChart({ data, title, subtitle, onPick, max = 5 }: Frame & { data: PieDatum[]; onPick?: (label: string) => void; max?: number }) {
+/** Dona: las `max` con más y «Otros». Con `onFilter`, un clic en una rebanada o fila abre un menú «Ver piezas / Filtrar por esta»; sin él, el clic llama a `onPick`. */
+export function PieChart({ data, title, subtitle, onPick, onFilter, max = 5 }: Frame & { data: PieDatum[]; onPick?: (label: string) => void; onFilter?: (label: string) => void; max?: number }) {
   const sorted = data.filter((d) => d.value > 0).sort((a, b) => b.value - a.value), resto = sorted.slice(max).reduce((t, d) => t + d.value, 0);
   const xs = [...sorted.slice(0, max).map((d, i) => ({ ...d, tone: PIE[i % PIE.length], otros: false })), ...(resto ? [{ label: `Otros (${sorted.length - max})`, value: resto, tone: 'otros', otros: true }] : [])];
   const [sel, setSel] = useState<number | null>(null), en = (i: number) => ({ onPointerEnter: () => setSel(i), onPointerLeave: () => setSel(null) });
+  const [menu, setMenu] = useState<{ i: number; x: number; y: number } | null>(null), fig = useRef<HTMLElement>(null);
   const total = xs.reduce((t, d) => t + d.value, 0), cuenta = useCuenta(total), R = 80, C = 2 * Math.PI * R, pct = (v: number) => `${Math.round((v / (total || 1)) * 100)} %`;
+  const tope = xs[0]?.value || 1;
+  // el menú se cierra con Esc o con un clic fuera de él
+  useEffect(() => {
+    if (!menu) return;
+    const fuera = (e: Event) => { if (!(e.target as Element).closest?.('.yc-pie-menu, .is-pickable')) setMenu(null); }, esc = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(null);
+    document.addEventListener('pointerdown', fuera); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', fuera); document.removeEventListener('keydown', esc); };
+  }, [menu]);
+  const tocar = (i: number, e: { clientX: number; clientY: number; currentTarget: Element }) => {
+    const d = xs[i];
+    if (d.otros || !onPick) return;
+    if (!onFilter) return onPick(d.label);
+    const f = fig.current!.getBoundingClientRect(), t = e.currentTarget.getBoundingClientRect();
+    // sin coordenadas (teclado): junto al elemento
+    const x = e.clientX || t.left + t.width / 2, y = e.clientY || t.top + t.height / 2;
+    setMenu({ i, x: Math.max(0, Math.min(x - f.left + 8, f.width - 240)), y: y - f.top + 8 });
+  };
+  const teclas = (i: number) => (e: React.KeyboardEvent<Element>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocar(i, { clientX: 0, clientY: 0, currentTarget: e.currentTarget }); } };
+  const m = menu && xs[menu.i];
   let acc = 0;
   return (
-    <figure className="yc-chart yc-pie">
+    <figure ref={fig} className="yc-chart yc-pie">
       <figcaption className="yc-chart-title">{title}{subtitle && <span className="yc-chart-sub">{subtitle}</span>}</figcaption>
-      <div className={`yc-pie-body${sel === null ? '' : ' is-sel'}`}>
+      <div className={`yc-pie-body${sel === null && !m ? '' : ' is-sel'}`}>
         <svg viewBox="0 0 200 200" role="img" aria-label={`${title}: ${xs.map((d) => `${d.label} ${d.value} (${pct(d.value)})`).join(', ')}`}>
           <g transform="rotate(-90 100 100)">
             {xs.map((d, i) => {
               const len = (d.value / (total || 1)) * C, off = acc, pick = onPick && !d.otros;
               acc += len;
               return (
-                <circle key={d.label} className={`yc-pie-s is-${d.tone}${pick ? ' is-pickable' : ''}${sel === i ? ' is-on' : ''}`} cx={100} cy={100} r={R}
-                  style={{ strokeDasharray: `${len} ${C - len}`, strokeDashoffset: -off, animationDelay: `${i * 70}ms` }} onClick={pick ? () => onPick(d.label) : undefined} {...en(i)}>
-                  {pick && <title>Clic para ver las unidades</title>}
+                <circle key={d.label} className={`yc-pie-s is-${d.tone}${pick ? ' is-pickable' : ''}${sel === i || menu?.i === i ? ' is-on' : ''}`} cx={100} cy={100} r={R}
+                  style={{ strokeDasharray: `${len} ${C - len}`, strokeDashoffset: -off, animationDelay: `${i * 110}ms` }} onClick={pick ? (e) => tocar(i, e) : undefined} {...en(i)}>
+                  {pick && <title>{onFilter ? 'Clic para ver las piezas o filtrar' : 'Clic para ver las unidades'}</title>}
                 </circle>
               );
             })}
           </g>
-          {/* el centro muestra la rebanada o la fila de la leyenda bajo el cursor */}
-          <text className="yc-pie-n" x={100} y={102} textAnchor="middle">{sel === null ? fmt(cuenta) : fmt(xs[sel].value)}</text>
-          <text className="yc-pie-k" x={100} y={122} textAnchor="middle">{sel === null ? 'total' : `${cut(xs[sel].label).slice(0, 16)} · ${pct(xs[sel].value)}`}</text>
+          {/* el centro muestra la rebanada o la fila de la leyenda bajo el cursor (o la del menú) */}
+          {(() => { const k = sel ?? menu?.i ?? null; return <>
+            <text className="yc-pie-n" x={100} y={102} textAnchor="middle">{k === null ? fmt(cuenta) : fmt(xs[k].value)}</text>
+            <text className="yc-pie-k" x={100} y={122} textAnchor="middle">{k === null ? 'total' : `${cut(xs[k].label).slice(0, 16)} · ${pct(xs[k].value)}`}</text>
+          </>; })()}
         </svg>
-        <ul className={`yc-legend yc-pie-leg${sel === null ? '' : ' is-sel'}`}>
-          {xs.map((d, i) => <li key={d.label} className={sel === i ? 'is-on' : undefined} {...en(i)}><span><i className={`is-${d.tone}`} />{d.label}</span><span>{fmt(d.value)} · {pct(d.value)}</span></li>)}
+        <ul className={`yc-legend yc-pie-leg${sel === null && !m ? '' : ' is-sel'}`}>
+          {xs.map((d, i) => {
+            const pick = onPick && !d.otros;
+            return (
+              <li key={d.label} className={`${sel === i || menu?.i === i ? 'is-on' : ''}${pick ? ' is-pickable' : ''}`} {...en(i)}
+                {...(pick && onFilter ? { role: 'button', tabIndex: 0, 'aria-haspopup': 'menu' as const, onClick: (e: React.MouseEvent<Element>) => tocar(i, e), onKeyDown: teclas(i) } : {})}>
+                <span><i className={`is-${d.tone}`} />{d.label}</span><span>{fmt(d.value)} · {pct(d.value)}</span>
+                <b className={`yc-pie-tr is-${d.tone}`} style={{ '--w': `${(d.value / tope) * 100}%`, animationDelay: `${200 + i * 90}ms` } as CSSProperties} />
+              </li>
+            );
+          })}
         </ul>
       </div>
+      {m && menu && (
+        <div className="yc-pie-menu" role="menu" aria-label={m.label} style={{ left: menu.x, top: menu.y }}>
+          <p><b>{m.label}</b> · {fmt(m.value)} ({pct(m.value)})</p>
+          <Button variant="primary" role="menuitem" autoFocus onClick={() => { setMenu(null); onPick!(m.label); }}>Ver {fmt(m.value)} piezas</Button>
+          <Button role="menuitem" onClick={() => { setMenu(null); onFilter!(m.label); }}>Filtrar por {cut(m.label)}</Button>
+        </div>
+      )}
+    </figure>
+  );
+}
+
+/** Reparto al 100 %: una barra apilada de lado a lado y una tarjeta por grupo con «Ver» y, con `onFilter`, «Filtrar». */
+export function ShareChart({ data, title, subtitle, onPick, onFilter, max = 5 }: Frame & { data: PieDatum[]; onPick?: (label: string) => void; onFilter?: (label: string) => void; max?: number }) {
+  const sorted = data.filter((d) => d.value > 0).sort((a, b) => b.value - a.value), resto = sorted.slice(max).reduce((t, d) => t + d.value, 0);
+  const xs = [...sorted.slice(0, max).map((d, i) => ({ ...d, tone: PIE[i % PIE.length], otros: false })), ...(resto ? [{ label: `Otros (${sorted.length - max})`, value: resto, tone: 'otros', otros: true }] : [])];
+  const [sel, setSel] = useState<number | null>(null), en = (i: number) => ({ onPointerEnter: () => setSel(i), onPointerLeave: () => setSel(null) });
+  const total = xs.reduce((t, d) => t + d.value, 0) || 1, pct = (v: number) => Math.round((v / total) * 100);
+  return (
+    <figure className="yc-chart yc-share">
+      <figcaption className="yc-chart-title">{title}{subtitle && <span className="yc-chart-sub">{subtitle}</span>}</figcaption>
+      <div className={`yc-share-bar${sel === null ? '' : ' is-sel'}`} role="img" aria-label={`${title}: ${xs.map((d) => `${d.label} ${d.value} (${pct(d.value)} %)`).join(', ')}`}>
+        {xs.map((d, i) => <span key={d.label} className={`is-${d.tone}${sel === i ? ' is-on' : ''}`} style={{ flexGrow: d.value, animationDelay: `${i * 90}ms` }} {...en(i)}>{d.value / total >= 0.07 ? `${pct(d.value)} %` : ''}</span>)}
+      </div>
+      <ul className="yc-share-cards">
+        {xs.map((d, i) => (
+          <li key={d.label} className={sel === i ? 'is-on' : undefined} style={{ animationDelay: `${350 + i * 70}ms` }} {...en(i)}>
+            <span className="yc-share-n"><i className={`is-${d.tone}`} />{d.label}</span>
+            <span className="yc-share-v">{fmt(d.value)}<small>{pct(d.value)} %</small></span>
+            {!d.otros && (onPick || onFilter) && (
+              <span className="yc-row">
+                {onPick && <Button onClick={() => onPick(d.label)} aria-label={`Ver las piezas de ${d.label}`}>Ver</Button>}
+                {onFilter && <Button onClick={() => onFilter(d.label)} aria-label={`Filtrar por ${d.label}`}>Filtrar</Button>}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
     </figure>
   );
 }
