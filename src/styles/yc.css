@@ -551,3 +551,4 @@ button.yc-unit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 @keyframes yc-crece { from { transform: scaleX(0); } }
 @keyframes yc-sube { from { opacity: 0; transform: translateY(12px); } }
 @keyframes yc-pop { from { opacity: 0; transform: scale(.94); } }
+.yc-share-bar span.is-otros { -webkit-text-fill-color: var(--ink); }

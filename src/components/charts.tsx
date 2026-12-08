@@ -381,21 +381,25 @@ export function ScatterPlot({ series, ...p }: Frame & { series: ScatterSeries[] 
 }
 
 export interface PieDatum { label: string; value: number }
+const SIN_DATO = '(sin dato)'; // la etiqueta de agrupar() para el valor vacío: no se puede filtrar por ella
 const PIE = ['c1', 'c2', 'c3', 'c4', 'c5']; // yc.css: naranja, azul, verde y sus tonos suaves; «Otros» va tenue
-/** Pastel (dona) con el total al centro: las `max` partes más grandes y el resto en «Otros». `onPick`: clic en una rebanada
- * (la página debe ofrecer lo mismo con teclado, p. ej. con una tabla). */
-/** Dona: las `max` con más y «Otros». Con `onFilter`, un clic en una rebanada o fila abre un menú «Ver piezas / Filtrar por esta»; sin él, el clic llama a `onPick`. */
+/** Pastel (dona) con el total al centro: las `max` partes más grandes y el resto en «Otros». Sin `onFilter`, un clic en una rebanada llama
+ * a `onPick` (la página debe ofrecer lo mismo con teclado, p. ej. con una tabla); con `onFilter`, el clic en una rebanada o fila abre un menú
+ * «Ver piezas / Filtrar por esta» (las filas también con teclado). */
 export function PieChart({ data, title, subtitle, onPick, onFilter, max = 5 }: Frame & { data: PieDatum[]; onPick?: (label: string) => void; onFilter?: (label: string) => void; max?: number }) {
   const sorted = data.filter((d) => d.value > 0).sort((a, b) => b.value - a.value), resto = sorted.slice(max).reduce((t, d) => t + d.value, 0);
   const xs = [...sorted.slice(0, max).map((d, i) => ({ ...d, tone: PIE[i % PIE.length], otros: false })), ...(resto ? [{ label: `Otros (${sorted.length - max})`, value: resto, tone: 'otros', otros: true }] : [])];
   const [sel, setSel] = useState<number | null>(null), en = (i: number) => ({ onPointerEnter: () => setSel(i), onPointerLeave: () => setSel(null) });
-  const [menu, setMenu] = useState<{ i: number; x: number; y: number } | null>(null), fig = useRef<HTMLElement>(null);
+  const [menu, setMenu] = useState<{ i: number; x: number; y: number } | null>(null), fig = useRef<HTMLElement>(null), origen = useRef<HTMLElement | null>(null);
   const total = xs.reduce((t, d) => t + d.value, 0), cuenta = useCuenta(total), R = 80, C = 2 * Math.PI * R, pct = (v: number) => `${Math.round((v / (total || 1)) * 100)} %`;
   const tope = xs[0]?.value || 1;
+  // datos nuevos: el índice del menú ya no apunta a la misma rebanada
+  useEffect(() => setMenu(null), [data]);
+  const cerrar = () => { setMenu(null); origen.current?.focus(); };
   // el menú se cierra con Esc o con un clic fuera de él
   useEffect(() => {
     if (!menu) return;
-    const fuera = (e: Event) => { if (!(e.target as Element).closest?.('.yc-pie-menu, .is-pickable')) setMenu(null); }, esc = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(null);
+    const fuera = (e: Event) => { if (!(e.target as Element).closest?.('.yc-pie-menu, .is-pickable')) setMenu(null); }, esc = (e: KeyboardEvent) => e.key === 'Escape' && cerrar();
     document.addEventListener('pointerdown', fuera); document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('pointerdown', fuera); document.removeEventListener('keydown', esc); };
   }, [menu]);
@@ -403,6 +407,7 @@ export function PieChart({ data, title, subtitle, onPick, onFilter, max = 5 }: F
     const d = xs[i];
     if (d.otros || !onPick) return;
     if (!onFilter) return onPick(d.label);
+    origen.current = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
     const f = fig.current!.getBoundingClientRect(), t = e.currentTarget.getBoundingClientRect();
     // sin coordenadas (teclado): junto al elemento
     const x = e.clientX || t.left + t.width / 2, y = e.clientY || t.top + t.height / 2;
@@ -429,7 +434,7 @@ export function PieChart({ data, title, subtitle, onPick, onFilter, max = 5 }: F
             })}
           </g>
           {/* el centro muestra la rebanada o la fila de la leyenda bajo el cursor (o la del menú) */}
-          {(() => { const k = sel ?? menu?.i ?? null; return <>
+          {(() => { const k0 = sel ?? menu?.i ?? null, k = k0 !== null && k0 < xs.length ? k0 : null; return <>
             <text className="yc-pie-n" x={100} y={102} textAnchor="middle">{k === null ? fmt(cuenta) : fmt(xs[k].value)}</text>
             <text className="yc-pie-k" x={100} y={122} textAnchor="middle">{k === null ? 'total' : `${cut(xs[k].label).slice(0, 16)} · ${pct(xs[k].value)}`}</text>
           </>; })()}
@@ -450,8 +455,8 @@ export function PieChart({ data, title, subtitle, onPick, onFilter, max = 5 }: F
       {m && menu && (
         <div className="yc-pie-menu" role="menu" aria-label={m.label} style={{ left: menu.x, top: menu.y }}>
           <p><b>{m.label}</b> · {fmt(m.value)} ({pct(m.value)})</p>
-          <Button variant="primary" role="menuitem" autoFocus onClick={() => { setMenu(null); onPick!(m.label); }}>Ver {fmt(m.value)} piezas</Button>
-          <Button role="menuitem" onClick={() => { setMenu(null); onFilter!(m.label); }}>Filtrar por {cut(m.label)}</Button>
+          <Button variant="primary" role="menuitem" autoFocus onClick={() => { cerrar(); onPick!(m.label); }}>Ver {fmt(m.value)} piezas</Button>
+          {m.label !== SIN_DATO && <Button role="menuitem" onClick={() => { cerrar(); onFilter!(m.label); }}>Filtrar por {cut(m.label)}</Button>}
         </div>
       )}
     </figure>
@@ -478,7 +483,7 @@ export function ShareChart({ data, title, subtitle, onPick, onFilter, max = 5 }:
             {!d.otros && (onPick || onFilter) && (
               <span className="yc-row">
                 {onPick && <Button onClick={() => onPick(d.label)} aria-label={`Ver las piezas de ${d.label}`}>Ver</Button>}
-                {onFilter && <Button onClick={() => onFilter(d.label)} aria-label={`Filtrar por ${d.label}`}>Filtrar</Button>}
+                {onFilter && d.label !== SIN_DATO && <Button onClick={() => onFilter(d.label)} aria-label={`Filtrar por ${d.label}`}>Filtrar</Button>}
               </span>
             )}
           </li>

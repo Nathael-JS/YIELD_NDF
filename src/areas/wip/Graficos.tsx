@@ -31,7 +31,8 @@ export default function GraficosWip({ dueno, etapa }: { dueno?: string; etapa?: 
   const abrir = (titulo: string, xs: P[]) => xs.length && setVer({ titulo, ps: xs });
   const pick = (label: string) => { const g = gs.find((x) => x.label === label); if (g) abrir(`${nombre}: ${label}`, g.ps); };
   // filtrar desde el pastel o el reparto: solo las dimensiones que tienen filtro arriba
-  const filtrar1 = dim === 'station' || dim === 'model' || dim === 'mo' ? (label: string) => setF({ ...f, [dim]: [label] }) : undefined;
+  // «(sin dato)» es la etiqueta de agrupar, no un valor: filtrar por ella dejaría todo vacío
+  const filtrar1 = dim === 'station' || dim === 'model' || dim === 'mo' ? (label: string) => label !== '(sin dato)' && setF({ ...f, [dim]: [label] }) : undefined;
   const sinPrev = dim === 'prev' && ps.length > 0 && ps.every((p) => !p.prev);
   const anim = (c: React.ReactNode) => <div className="app-anim app-gr-slide">{c}</div>;
   const slides: CarouselSlide[] = sinPrev || !ps.length ? [] : [
