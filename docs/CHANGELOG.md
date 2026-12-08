@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.108.0] — 2026-12-08
+### Cambiado
+- **WIP · Gráficos · Pastel** — Dona más grande, con una barra por fila en la leyenda que crece al entrar. Las rebanadas se dibujan una tras otra. Al tocar una rebanada o una fila se abre un menú con **Ver N piezas** y **Filtrar por …**. «Filtrar» usa los mismos Filtros de arriba (Estación, Modelo u Orden), aparece ahí y se quita con «Quitar filtros». El menú se cierra con Esc o con un clic fuera.
+- **Reparto al 100 %** (diapositiva nueva del carrusel) — Una barra apilada de lado a lado y una tarjeta por grupo, cada una con **Ver** y **Filtrar**.
+
 ## [0.107.0] — 2026-12-08
 ### Cambiado
 - **Piso de producción** — Gráfica nueva (propuesta A): barras más anchas con el número grande arriba, la **franja del rango aceptable** detrás de cada hora y una etiqueta *en rango / abajo / arriba* (verde, ámbar, azul). La hora en curso dice *en curso* y no se califica. Las barras suben con un rebote, una tras otra, y el total de arriba cuenta desde 0 (`motion`); con «reducir movimiento», sin animación.

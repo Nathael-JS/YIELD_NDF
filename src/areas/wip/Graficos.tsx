@@ -1,9 +1,9 @@
 // Gráficos del WIP (módulo propio, antes en el Dashboard): con el último corte y los mismos filtros, por estación, modelo, orden,
 // última estación, tiempo en la estación o serial. Un carrusel que cambia solo (con su contador y pausa) entre las barras (Pareto),
-// el pastel y los datos; un clic en una barra, una rebanada o «Ver» abre los seriales.
+// el pastel, el reparto al 100 % y los datos; un clic en una barra, una rebanada o «Ver» abre los seriales.
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BarChart, ParetoChart, PieChart } from '../../components/charts.tsx';
+import { BarChart, ParetoChart, PieChart, ShareChart } from '../../components/charts.tsx';
 import { Ampliable, Badge, Button, ChartCarousel, Segmented, type CarouselSlide } from '../../components/ui.tsx';
 import { agrupar, filtrar, type Dim, type Filtro } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
@@ -30,6 +30,9 @@ export default function GraficosWip({ dueno, etapa }: { dueno?: string; etapa?: 
   const gs = agrupar(ps, dim), top = dim === 'tiempo' ? gs : gs.slice(0, 20);
   const abrir = (titulo: string, xs: P[]) => xs.length && setVer({ titulo, ps: xs });
   const pick = (label: string) => { const g = gs.find((x) => x.label === label); if (g) abrir(`${nombre}: ${label}`, g.ps); };
+  // filtrar desde el pastel o el reparto: solo las dimensiones que tienen filtro arriba
+  // «(sin dato)» es la etiqueta de agrupar, no un valor: filtrar por ella dejaría todo vacío
+  const filtrar1 = dim === 'station' || dim === 'model' || dim === 'mo' ? (label: string) => label !== '(sin dato)' && setF({ ...f, [dim]: [label] }) : undefined;
   const sinPrev = dim === 'prev' && ps.length > 0 && ps.every((p) => !p.prev);
   const anim = (c: React.ReactNode) => <div className="app-anim app-gr-slide">{c}</div>;
   const slides: CarouselSlide[] = sinPrev || !ps.length ? [] : [
@@ -38,7 +41,8 @@ export default function GraficosWip({ dueno, etapa }: { dueno?: string; etapa?: 
         : dim === 'serial' ? <BarChart horizontal title="Los 20 seriales con más tiempo en su estación" categories={top.map((g) => g.label)} series={[{ name: 'Horas', values: top.map((g) => g.value), tone: 'fail' }]} xLabel="Horas" />
         : <ParetoChart title={`Piezas en proceso por ${nombre.toLowerCase()}`} subtitle={gs.length > 20 ? `Las 20 con más piezas de ${gs.length}` : `${gs.length} en total`} data={gs.map((g) => ({ label: g.label, value: g.value }))} limit={20} onPick={pick} />) },
     // el pastel reparte piezas: por serial (horas) no aplica
-    ...(dim === 'serial' ? [] : [{ kind: 'Pastel', title: `Reparto por ${nombre.toLowerCase()}`, content: anim(<PieChart title={`Piezas en proceso por ${nombre.toLowerCase()}`} subtitle="Las 5 con más piezas y el resto" data={gs.map((g) => ({ label: g.label, value: g.value }))} onPick={pick} />) }]),
+    ...(dim === 'serial' ? [] : [{ kind: 'Pastel', title: `Reparto por ${nombre.toLowerCase()}`, content: anim(<PieChart title={`Piezas en proceso por ${nombre.toLowerCase()}`} subtitle="Las 5 con más piezas y el resto" data={gs.map((g) => ({ label: g.label, value: g.value }))} onPick={pick} onFilter={filtrar1} />) },
+      { kind: 'Reparto', title: `Reparto al 100 % por ${nombre.toLowerCase()}`, content: anim(<ShareChart title={`Piezas en proceso por ${nombre.toLowerCase()}`} subtitle="Las 5 con más piezas y el resto" data={gs.map((g) => ({ label: g.label, value: g.value }))} onPick={pick} onFilter={filtrar1} />) }]),
     { kind: 'Datos', title: `${nombre}: ${n(gs.length)} ${dim === 'serial' ? 'seriales' : 'grupos'}`, content: (
       <div className="yc-table-wrap app-db-chart-t">
         <table className="yc-table">
@@ -56,7 +60,7 @@ export default function GraficosWip({ dueno, etapa }: { dueno?: string; etapa?: 
 
   return (
     <>
-      <PageHead title="Gráficos · WIP" sub="El último corte en barras, pastel y datos: cambian solos cada pocos segundos (pausa con el botón del contador). Toca una barra o rebanada para ver sus seriales." />
+      <PageHead title="Gráficos · WIP" sub="El último corte en barras, pastel y datos: cambian solos cada pocos segundos (pausa con el botón del contador). Toca una barra o rebanada para ver sus seriales o filtrar por ella." />
       <section className="yc-card app-wip-filters" aria-label="Filtros">
         <Filtros f={f} set={setF} opciones={filtrado.opciones} conFlujo={pasos.length > 0} />
         <QuitarFiltros n={filtrado.activos + (dim === 'station' ? 0 : 1)} onClick={() => { setF(FILTRO0); setDim('station'); }} />
