@@ -14,6 +14,8 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.110.0 | **Aviso del administrador (14 días)** | Ventana al entrar una vez por sesión con «Ocultar» y chip para volver a verla; deja de aparecer el 22 dic 2026 | `<dialog>`, `sessionStorage`, fecha fija |
+| 0.109.0 | **Actualizar WIP, WIP por orden y Consumo SQL** | Al historial solo lo que cambió contra el WIP anterior (el servidor arma el corte); el WIP por orden del MES se carga y se ve en WIP · piezas | `cambiosWip()`, `aplicarCambios()`, `readWipMo()`, tipo `WIPMO` |
 | 0.108.0 | **Pastel de WIP con filtro** | Dona más grande y animada; el clic abre «Ver piezas / Filtrar»; diapositiva nueva «Reparto al 100 %» con tarjetas | `PieChart`, `ShareChart` nuevo, CSS |
 | 0.107.0 | **Gráfica del Piso con rango** | Franja del rango en cada barra, color y etiqueta según el rango; rango de la pantalla o meta ±15 %; conteo animado | `motion` (`animate`), CSS, `pantallas.rango_min`/`rango_max` |
 | 0.106.0 | **Piso: solo lo que se movió en el turno** | Sin HxH, cada pieza cuenta en la hora en que llegó a su estación (si cae en el turno); con HxH, los movimientos | `llegadas()`, `produccion()` |

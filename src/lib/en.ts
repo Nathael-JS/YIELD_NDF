@@ -255,7 +255,7 @@ export const MAS: Record<string, string> = {
   'Estado en línea': 'Line status', 'en línea': 'on the line', 'en sistema: {}': 'in system: {}', 
   // base de datos y mantenimiento
   'Espacio, contenido y limpieza de la base (PostgreSQL) y de lo guardado en este equipo.': 'Space, content and cleanup of the database (PostgreSQL) and of what is stored on this device.',
-  'Del plan gratis de Neon (512 MB)': 'Of the Neon free plan (512 MB)', 'Qué guarda': 'What it stores', 'Quién ve': 'Who sees', 'Quién los verá': 'Who will see them',   'Una fila por carga (historial)': 'One row per upload (history)', 'WIP: un corte por carga (historial)': 'WIP: one snapshot per upload (history)', 'Adjuntos de comentarios': 'Comment attachments',
+  'Consumo SQL (de 512 MB)': 'SQL usage (of 512 MB)', 'Qué guarda': 'What it stores', 'Quién ve': 'Who sees', 'Quién los verá': 'Who will see them',   'Una fila por carga (historial)': 'One row per upload (history)', 'WIP: un corte por carga (historial)': 'WIP: one snapshot per upload (history)', 'Adjuntos de comentarios': 'Comment attachments',
   'Caja de comentarios (con adjuntos)': 'Comment box (with attachments)', 'Limpieza por tabla': 'Cleanup by table', 'Compactar la base': 'Compact the database', 'Vaciar ahora': 'Clean up now',
   'Vaciado de archivos': 'File cleanup', 'Vaciado de archivos del sistema: respalda lo que necesites.': 'System file cleanup: back up what you need.', 'Vaciar lo hace el super administrador.': 'Cleanup is done by the super administrator.',
   'Respaldo general del sistema': 'Full system backup', 'Borrar todos los datos': 'Delete all data', 'Escribe BORRAR para confirmar': 'Type BORRAR to confirm',

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { movimientos } from './hxh.js';
+import { aplicarCambios, movimientos } from './hxh.js';
+import { cambiosWip } from '../src/lib/wip.ts';
 
 test('movimientos: solo lo que cambió entre dos cortes', () => {
   const p = (serial, station, at) => ({ serial, model: 'M', mo: 'O', station, at });
@@ -9,4 +10,22 @@ test('movimientos: solo lo que cambió entre dos cortes', () => {
   assert.deepEqual(movimientos(antes, ahora).map((m) => [m.serial, m.desde, m.hacia, m.llego]), [
     ['B', 'FT', 'FATP_VI', '08:30'], ['C', 'VI', 'VI', '09:00'], ['E', '', 'SMT', '09:30'], ['D', 'ICT', '', ''],
   ]);
+});
+
+test('Actualizar: solo lo que cambió y el servidor arma el corte completo', () => {
+  const p = (serial, station, at, hours, extra = {}) => ({ serial, model: 'M', mo: 'O1', station, prev: '', at, hours, blocked: false, ...extra });
+  const antes = { corte: '2026-01-01 08:00', detalle: [p('DEMO1', 'A', '2026-01-01 07:00', 1), p('DEMO2', 'A', '2026-01-01 06:00', 2), p('DEMO3', 'B', '2026-01-01 07:30', 0.5)], fin: [] };
+  const ahora = { corte: '2026-01-01 10:00', detalle: [p('DEMO1', 'A', '2026-01-01 07:00', 3), p('DEMO2', 'B', '2026-01-01 09:00', 1), p('DEMO4', 'A', '2026-01-01 09:30', 0.5)], fin: [p('DEMO3', 'PACK', '2026-01-01 09:45', 0.3)] };
+  const c = cambiosWip(antes, ahora);
+  assert.deepEqual(c.detalle.map((x) => x.serial), ['DEMO2', 'DEMO4']); // DEMO1 solo cambió su tiempo
+  assert.deepEqual(c.fin.map((x) => x.serial), ['DEMO3']);
+  assert.deepEqual(c.quitar, []);
+  const r = aplicarCambios(antes, { corte: ahora.corte, ...c }, c.quitar);
+  const orden = (xs) => [...xs].sort((a, b) => a.serial.localeCompare(b.serial));
+  assert.deepEqual(orden(r.detalle), orden(ahora.detalle));
+  assert.deepEqual(r.fin, ahora.fin);
+  // el que salió del reporte se quita
+  const sin = cambiosWip(ahora, { detalle: ahora.detalle.slice(1), fin: ahora.fin });
+  assert.deepEqual(sin.quitar, ['DEMO1']);
+  assert.equal(aplicarCambios({ ...ahora }, { corte: ahora.corte, detalle: [], fin: [] }, sin.quitar).detalle.length, 2);
 });

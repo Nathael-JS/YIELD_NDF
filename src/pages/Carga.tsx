@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Badge, Button, FileChip, type Tone } from '../components/ui.tsx';
 import { loadWipCortes, MAX_PIEZAS_CORTE, saveWipCorte } from '../lib/db.ts';
 import { mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
-import { detalleWip, local, readWip, resumenWip, WIP_COLUMNAS } from '../lib/wip.ts';
+import { cambiosWip, detalleWip, local, readWip, resumenWip, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
 import { shortDate, useApp, type FileType } from '../store.ts';
 import { PageHead } from './Layout.tsx';
 import { useArea } from '../areas.ts';
@@ -17,23 +17,29 @@ const SLOTS: { type: FileType; label: string; accept: string; hint: string; mult
   { type: 'QM', label: 'QM', accept: '.csv,.xlsx,.xls', hint: 'Yield por día, línea, orden y estación (.csv, .xlsx o .xls): se valida contra el TCQS' },
   { type: 'DFAN', label: 'DATA ANALYSIS', accept: '.csv,.xlsx,.xls', hint: 'Unidades analizadas con su código y location (.csv, .xlsx o .xls): cruce con las primeras fallas y Pareto de 2do nivel' },
   { type: 'WIP', label: 'WIP', accept: '.xlsx,.csv,.xls', hint: 'Reporte WIP del MES por pieza, general o de una o varias órdenes (.xlsx): dónde está cada una y desde hace cuánto', multiple: true },
+  { type: 'WIPMO', label: 'WIP POR ORDEN', accept: '.xls,.xlsx,.csv', hint: 'Resumen del MES por orden (.xls): piezas de cada MO en cada estación. Se ve en WIP · piezas' },
 ];
 
 function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
   const f = useApp((s) => s.files[type]), err = useApp((s) => s.errors[type]);
   const usuario = useApp((s) => s.cuenta.usuario), setFile = useApp((s) => s.setFile), setError = useApp((s) => s.setError), removeFile = useApp((s) => s.removeFile);
-  const pick = useRef<HTMLInputElement>(null);
+  const pick = useRef<HTMLInputElement>(null), actualizar = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false), [db, setDb] = useState<[Tone, string]>();
   useEffect(() => { const x = tomarParaCargar(type); if (x) load(x.donde, x.file); }, []); // viene de ML: «Cargar en…»
 
   // varios archivos del mismo reporte se unen en uno (los repetidos se quitan al leerlo: una pieza por serial, una entrega por DN)
-  async function load(...args: (File | Donde)[]) {
+  // `antes`: «Actualizar» (WIP): el archivo anterior, para enviar al historial solo lo que cambió
+  async function load(...args: (File | Donde | { antes: NonNullable<typeof f> })[]) {
+    const antes = (args.find((x) => x && 'antes' in x) as { antes: NonNullable<typeof f> } | undefined)?.antes;
+    args = args.filter((x) => !(x && 'antes' in x));
     const donde = args[0] instanceof File ? undefined : (args[0] as Donde), fs = args.filter((x): x is File => x instanceof File);
     setBusy(true);
     const name = fs.length > 1 ? `${fs.length} archivos: ${fs.map((x) => x.name).join(', ')}` : fs[0].name;
     try {
       const parts = await Promise.all(fs.map((x) => parseFile(x, donde).catch((e) => { throw new Error(`${x.name}: ${e instanceof Error ? e.message : 'no se pudo leer'}`); })));
       const todo = parts.length > 1 ? mergeParsed(parts) : parts[0];
+      const falta = type === 'WIPMO' ? WIPMO_REQUIRED.filter((h) => !todo.headers.includes(h)) : [];
+      if (falta.length) throw new Error(`${name}: no es el WIP por orden (faltan ${falta.join(', ')})`);
       // del WIP solo se guardan en el equipo las columnas que se usan (10 de 19): menos memoria y menos espacio
       const f = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };
       setFile(type, f);
@@ -48,7 +54,16 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
           // si este archivo con este corte ya está guardado, no se vuelve a enviar
           const ya = await loadWipCortes().then((cs) => cs.some((c) => c.archivo === name.slice(0, 300) && c.corte.slice(0, 16) === corte && !!usuario && c.dueno === usuario), () => false); // sin saber la cuenta (sesión vieja), se envía y el servidor decide
           if (ya) { setDb(['neutral', `Este corte (${corte}) ya estaba en el historial: no se volvió a enviar.`]); return; }
-          saveWipCorte({ archivo: name.slice(0, 300), corte, piezas: r.piezas.length, terminadas: r.terminadas.length, resumen: resumenWip(r), detalle: detalleWip(r.piezas), fin })
+          const c = { archivo: name.slice(0, 300), corte, piezas: r.piezas.length, terminadas: r.terminadas.length, resumen: resumenWip(r), detalle: detalleWip(r.piezas), fin };
+          // «Actualizar»: contra el corte del archivo anterior (armado igual que aquí); si el servidor ya no lo tiene, va completo
+          const a = antes && readWip(antes, antes.cargado), ca = a && (a.corte || a.ultimo || antes!.cargado || '').slice(0, 16);
+          const parcial = a && ca && ca < corte && !a.missing.length ? (() => {
+            const afin = a.piezas.length + a.terminadas.length <= MAX_PIEZAS_CORTE ? detalleWip(a.terminadas) : [];
+            const x = cambiosWip({ detalle: detalleWip(a.piezas), fin: afin }, c);
+            return { ...c, ...x, base: { archivo: antes!.name.slice(0, 300), corte: ca }, total: [c.detalle.length, c.fin.length] as [number, number] };
+          })() : undefined;
+          if (parcial) setDb(['info', `Actualizando: se envían ${(parcial.detalle.length + parcial.fin.length).toLocaleString('es-MX')} piezas que cambiaron y ${parcial.quitar.length.toLocaleString('es-MX')} que salieron, de ${(c.detalle.length + c.fin.length).toLocaleString('es-MX')}…`]);
+          (parcial ? saveWipCorte(parcial).catch((e) => (e.status === 409 ? saveWipCorte(c) : Promise.reject(e))) : saveWipCorte(c))
             .then((x) => setDb(x.repetido ? ['neutral', `Este corte (${corte}) ya estaba en el historial.`]
               : x.antiguo ? ['warn', `Datos antiguos: este corte (${corte}) es anterior al último guardado (${x.antiguo}). Se ve en WIP y en el Dashboard como datos antiguos; en Hora por hora queda como desfasado (sin HxH).`] : ['ok', `Guardado en el historial: corte ${corte}, ${r.piezas.length} piezas en proceso.${x.movimientos != null ? ` HxH: ${x.movimientos} piezas cambiaron desde el corte anterior.` : ''}`]),
               (e) => setDb(['warn', `No se guardó en el historial: ${e.message}`]));
@@ -71,6 +86,11 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
         <div className="yc-row">
           <input ref={pick} type="file" hidden accept={accept} multiple={multiple} onChange={(e) => { const xs = [...(e.target.files ?? [])]; e.target.value = ''; if (xs.length) load(...xs); }} />
           <Button variant="quiet" onClick={() => pick.current?.click()}>Cambiar archivo</Button>
+          {/* WIP: el nuevo WIP madre contra el anterior; al historial solo va lo que cambió */}
+          {type === 'WIP' && f && <>
+            <input ref={actualizar} type="file" hidden accept={accept} multiple={multiple} onChange={(e) => { const xs = [...(e.target.files ?? [])]; e.target.value = ''; if (xs.length) load(...xs, { antes: f }); }} />
+            <Button variant="quiet" onClick={() => actualizar.current?.click()} title="Carga el WIP nuevo y envía al historial solo las piezas que cambiaron contra el anterior">Actualizar</Button>
+          </>}
           {/* quita el archivo de la app; lo ya guardado en el historial se borra desde Historial */}
           <Button variant="quiet" onClick={() => confirm(`¿Quitar ${f?.name ?? 'el archivo'} de la carga? Lo guardado en el historial no se borra.`) && removeFile(type)}>Borrar archivo</Button>
         </div>
@@ -81,7 +101,7 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
 
 export default function Carga() {
   const files = useApp((s) => s.files), modelos = useApp((s) => s.modelos);
-  const go = useNavigate(), area = useArea(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => files[s.type]);
+  const go = useNavigate(), area = useArea(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => s.type !== 'WIPMO' && files[s.type]); // el WIP por orden no se valida: se ve en WIP · piezas
   if (area.id === 'pallets') return <><PageHead title="Carga de datos · PALLETS" sub="Cada DN del export de SFC se vuelve un item en Pallets. Se guarda en este equipo hasta que cierres sesión (la base de Pallets está en pausa)." /><NuevoPallet /></>;
   return (
     <>

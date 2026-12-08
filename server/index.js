@@ -8,7 +8,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import pg from 'pg';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
-import { movimientos } from './hxh.js';
+import { aplicarCambios, movimientos } from './hxh.js';
 import { validate, validateEntregas, validateTarima, validateItems, validateCorte, validateRuta, validateFeedback } from './validate.js';
 
 const DIST = resolve('dist');
@@ -593,8 +593,19 @@ async function wip(req, res, me, url) {
     return json(res, 200, { cortes: rows });
   }
   if (req.method === 'POST') {
-    const v = validateCorte(await body(req, 12 * 1024 * 1024)); // un WIP total trae ~25 mil piezas (~4 MB)
+    const b = await body(req, 12 * 1024 * 1024), v = validateCorte(b); // un WIP total trae ~25 mil piezas (~4 MB)
     if (v.error) return json(res, 400, { error: v.error });
+    // «Actualizar»: llegan solo las piezas que cambiaron contra el corte guardado del WIP anterior (`base`); aquí se arma completo.
+    // 409 si esa base ya no tiene sus piezas o los conteos no cuadran: el equipo envía entonces el corte completo.
+    if (b.base) {
+      const q = b.quitar;
+      if (typeof b.base.archivo !== 'string' || b.base.archivo.length > 300 || typeof b.base.corte !== 'string' || b.base.corte.length > 20 || !Array.isArray(q) || q.length > 50000 || !q.every((x) => typeof x === 'string' && x.length <= 60)
+        || !Array.isArray(b.total) || !b.total.every((x) => Number.isInteger(x) && x >= 0)) return json(res, 400, { error: 'Actualización inválida' });
+      const { rows: [base] } = await db.query(`select corte, detalle, fin from wip_cortes where dueno = $1 and archivo = $2 and left(corte, 16) = $3 and jsonb_array_length(detalle) > 0`, [me.usuario, b.base.archivo, b.base.corte.slice(0, 16)]);
+      if (!base) return json(res, 409, { error: 'Sin base para actualizar' });
+      Object.assign(v, aplicarCambios(base, v, q));
+      if (v.detalle.length !== b.total[0] || v.fin.length !== b.total[1] || v.detalle.length + v.fin.length > 50000) return json(res, 409, { error: 'La base no cuadra' });
+    }
     const { rows: [c] } = await db.query(`insert into wip_cortes (archivo, usuario, corte, piezas, terminadas, resumen, detalle, fin, dueno) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       on conflict (dueno, archivo, corte) do nothing returning id`, [v.archivo, me.nombre, v.corte, v.piezas, v.terminadas, JSON.stringify(v.resumen), JSON.stringify(v.detalle), JSON.stringify(v.fin), me.usuario]);
     if (!c) return json(res, 200, { id: null, repetido: true });

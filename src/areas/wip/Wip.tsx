@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, Segmented } from '../../components/ui.tsx';
-import { cruce, desde, filtrar, lugarDe, nivel, ordenes, stations, urgente, type Filtro, type Paso, type Pieza, type Ventana } from '../../lib/wip.ts';
+import { cruce, desde, filtrar, lugarDe, nivel, ordenes, readWipMo, stations, urgente, type Filtro, type Paso, type Pieza, type Ventana } from '../../lib/wip.ts';
 import { useApp } from '../../store.ts';
 import { loadWipCortes } from '../../lib/db.ts';
 import { PageHead } from '../../pages/Layout.tsx';
@@ -35,7 +35,29 @@ function porEtapa(st: St[], pasos: Paso[], records: Parameters<typeof stations>[
 /** Con otro archivo los filtros vuelven a empezar (la orden o el modelo elegidos pueden no existir en él). */
 export default function Wip() {
   const file = useApp((s) => s.files.WIP);
-  return <WipView key={file ? `${file.name}|${file.loadedAt}` : ''} />;
+  return <><WipView key={file ? `${file.name}|${file.loadedAt}` : ''} /><PorOrdenMes /></>;
+}
+
+/** WIP por orden del MES (Carga → WIP POR ORDEN o ML): piezas de cada orden por estación, aunque no haya WIP por pieza. */
+function PorOrdenMes() {
+  const f = useApp((s) => s.files.WIPMO), os = useMemo(() => (f ? readWipMo(f) : []), [f]);
+  if (!f) return null;
+  return (
+    <section className="yc-card yc-pad app-sec" aria-labelledby="wipmo-t">
+      <h2 id="wipmo-t" className="app-h3">WIP por orden (MES) <span className="app-muted">· {f.name} · {f.loadedAt}</span></h2>
+      {!os.length ? <p className="app-muted">El archivo no trae órdenes.</p> : (
+        <div className="yc-table-wrap">
+          <table className="yc-table">
+            <thead><tr><th>Orden</th><th>Modelo</th><th className="num">Cantidad</th><th className="num">Buenas</th><th className="num">Hold</th><th className="num">Sin iniciar</th><th>Piezas por estación</th></tr></thead>
+            <tbody>{os.map((o) => (
+              <tr key={o.mo}><td className="code">{o.mo}</td><td className="code">{o.model}</td><td className="num">{n(o.qty)}</td><td className="num">{n(o.buenas)}</td><td className="num">{n(o.hold)}</td><td className="num">{n(o.sinIniciar)}</td>
+                <td className="code">{o.estaciones.map((e) => `${e.estacion} ${n(e.n)}`).join(' · ') || '—'}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
 }
 
 function WipView() {

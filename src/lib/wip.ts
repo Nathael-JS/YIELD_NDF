@@ -459,3 +459,27 @@ export function contra(ahora: { station: string }[], antes: { station: string; p
   const ds = [...m].filter(([, d]) => d).sort((a, b) => b[1] - a[1]), total = antes.reduce((t, r) => t + r.piezas, 0);
   return { antes: total, cambio: ahora.length - total, sube: ds.filter(([, d]) => d > 0).slice(0, 3), baja: ds.filter(([, d]) => d < 0).reverse().slice(0, 3) };
 }
+
+/** «Actualizar» en Carga: contra el WIP anterior, solo las piezas nuevas o que cambiaron (estación, modelo, orden, anterior, llegada,
+ * retenida, o pasaron de en proceso a terminadas) y los seriales que ya no están. El tiempo en la estación no cuenta: el servidor lo suma. */
+type Fila = ReturnType<typeof detalleWip>[number];
+export function cambiosWip(antes: { detalle: Fila[]; fin: Fila[] }, ahora: { detalle: Fila[]; fin: Fila[] }) {
+  const k = (p: Fila, l: string) => [l, p.model, p.mo, p.station, p.prev, p.at, p.blocked].join('\u0000'), m = new Map<string, string>();
+  antes.detalle.forEach((p) => m.set(p.serial, k(p, 'd'))); antes.fin.forEach((p) => m.set(p.serial, k(p, 'f')));
+  const hay = new Set([...ahora.detalle, ...ahora.fin].map((p) => p.serial));
+  return { detalle: ahora.detalle.filter((p) => m.get(p.serial) !== k(p, 'd')), fin: ahora.fin.filter((p) => m.get(p.serial) !== k(p, 'f')), quitar: [...m.keys()].filter((s) => !hay.has(s)) };
+}
+
+/** WIP por orden del MES (.xls): una fila por MO con sus piezas en cada estación. Lo que no es estación son estas columnas. */
+export const WIPMO_REQUIRED: readonly string[] = ['MO', 'MODEL', 'SAP_MODEL_NAME', 'PLAN_CODE', 'MO QTY', 'ON_LINE'];
+const NO_ESTACION = new Set([...WIPMO_REQUIRED, 'JOB_QTY', 'VERSION', 'NOTE', 'TOTAL_GOOD_QTY', 'TOTAL_HOLD_QTY', 'Total', 'SubTotal', 'Not input QTY']);
+export function readWipMo(f: { headers: string[]; rows: unknown[][] }) {
+  const col = (h: string) => f.headers.indexOf(h), txt = (r: unknown[], h: string) => String(r[col(h)] ?? '').trim();
+  const num = (r: unknown[], j: number) => Number(String(r[j] ?? '').replace(/,/g, '')) || 0, nh = (r: unknown[], h: string) => (col(h) < 0 ? 0 : num(r, col(h)));
+  const est = f.headers.map((h, j) => [h, j] as const).filter(([h]) => h && !NO_ESTACION.has(h));
+  // la fila de totales del final no trae modelo
+  return f.rows.filter((r) => txt(r, 'MO') && txt(r, 'MODEL')).map((r) => ({
+    mo: txt(r, 'MO'), model: txt(r, 'MODEL'), qty: nh(r, 'MO QTY'), buenas: nh(r, 'TOTAL_GOOD_QTY'), hold: nh(r, 'TOTAL_HOLD_QTY'), sinIniciar: nh(r, 'Not input QTY'),
+    estaciones: est.map(([estacion, j]) => ({ estacion, n: num(r, j) })).filter((x) => x.n > 0),
+  }));
+}
