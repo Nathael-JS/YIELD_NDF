@@ -8,6 +8,10 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.111.0] — 2026-12-08
+### Agregado
+- **Contraseñas desde Cuentas** — El administrador puede dar una **contraseña temporal** (generada, pide cambiarla al entrar y **vence en 1 día**) o **cambiar la contraseña** escribiéndola él (queda fija: no vence ni pide cambiarla). Las dos cierran las sesiones abiertas de esa cuenta. Una temporal vencida ya no deja entrar ni mantiene la sesión; la tabla muestra cuándo vence o «Temporal vencida». Las cuentas nuevas también nacen con temporal de 1 día. Columna nueva `usuarios.clave_vence`; las temporales de antes no vencen.
+
 ## [0.110.1] — 2026-12-08
 ### Corregido
 - **Vidrio y desenfoque de vuelta** — Los cuadros se veían planos, sin el desenfoque del fondo. El minificador de CSS de Vite 8 (Lightning CSS) dejaba solo `-webkit-backdrop-filter` cuando el CSS traía las dos formas, y el Chrome actual ignora la forma con prefijo. Se quitó el prefijo escrito a mano: ahora el minificador genera las dos.

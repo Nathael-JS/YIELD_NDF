@@ -39,12 +39,12 @@ export const mfaConfirm = (codigo: string) => post('/api/seguridad/mfa/confirmar
 export const apiLogout = () => post('/api/logout', {});
 export const apiMe = () => call<Sesion>('/api/me');
 
-export interface Cuenta { id: number; usuario: string; nombre: string; activo: boolean; admin: boolean; debe_cambiar: boolean; mfa: boolean; creado: string; principal: boolean; ml: boolean; areas: AreaId[]; depto: string | null }
+export interface Cuenta { id: number; usuario: string; nombre: string; activo: boolean; admin: boolean; debe_cambiar: boolean; clave_vence: string | null; mfa: boolean; creado: string; principal: boolean; ml: boolean; areas: AreaId[]; depto: string | null }
 export const loadCuentas = () => call<{ usuarios: Cuenta[] }>('/api/usuarios').then((b) => b.usuarios);
 export type AccionCuenta =
   | { accion: 'crear'; usuario: string; nombre: string; clave: string; admin: boolean }
   | { accion: 'editar'; id: number; nombre?: string; activo?: boolean; admin?: boolean; ml?: boolean; areas?: AreaId[]; depto?: string | null }
-  | { accion: 'clave'; id: number; clave: string }
+  | { accion: 'clave'; id: number; clave: string; fija?: boolean }
   | { accion: 'mfa' | 'borrar'; id: number };
 export const cuentaAccion = (a: AccionCuenta) => post('/api/usuarios', a);
 
