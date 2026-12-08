@@ -166,7 +166,7 @@ export const compactar = () => post<{ antes: number; despues: number }>('/api/ba
 /** ML (experimental): ejemplos confirmados (solo rasgos). */
 export interface EjemploMl { id: number; tipo: 'TCQS' | 'FALLAS' | 'WIP' | 'QM' | 'DFAN' | 'WIPMO' | 'BOM'; rasgos: string[]; usuario?: string; creado: string }
 export const loadEjemplosMl = () => call<{ ejemplos: EjemploMl[] }>('/api/ml/ejemplos').then((b) => b.ejemplos);
-export const saveEjemploMl = (tipo: EjemploMl['tipo'], rasgos: string[]) => post('/api/ml/ejemplos', { tipo, rasgos });
+export const saveEjemploMl = (tipo: EjemploMl['tipo'], rasgos: string[]) => post<{ repetido?: boolean }>('/api/ml/ejemplos', { tipo, rasgos }); // repetido: ya estaba aprendido
 export const borrarEjemploMl = (id: number) => post('/api/ml/ejemplos', { accion: 'borrar', id });
 /** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */
 export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['yield_resumen', 'Resumen de Yield'],

@@ -24,12 +24,12 @@ export default function CalidadMl() {
         <KpiTile label="Aciertos" value={ev.filas.length ? Math.round((ev.aciertos / ev.filas.length) * 100) : 0} unit="%" />
         <KpiTile label="Dudosos" value={(ev.filas.length - ev.aciertos).toLocaleString('es-MX')} />
       </div>
-      <div className="yc-table-wrap"><table className="yc-table">
+      <div className="yc-table-wrap"><table className="yc-table app-ml-mat">
         <caption className="app-muted">Matriz de confusión: renglón = tipo confirmado, columna = lo que dijo el modelo</caption>
         <thead><tr><th>Confirmado</th><th className="num">Ejemplos</th>{cols.map((c) => <th key={c} className="num">{c === 'desconocido' ? 'Desconocido' : c}</th>)}</tr></thead>
         <tbody>{LISTA.map((t) => {
           const fs = ev.filas.filter((f) => f.tipo === t);
-          return <tr key={t}><td>{TIPOS[t].nombre}</td><td className="num">{fs.length + ev.sinComparar.filter((e) => e.tipo === t).length}</td>{cols.map((c) => <td key={c} className="num">{fs.filter((f) => f.pred === c).length || ''}</td>)}</tr>;
+          return <tr key={t}><td>{TIPOS[t].nombre}</td><td className="num">{fs.length + ev.sinComparar.filter((e) => e.tipo === t).length}</td>{cols.map((c) => { const k = fs.filter((f) => f.pred === c).length; return <td key={c} className={`num${k ? (c === t ? ' is-ok' : ' is-mal') : ''}`} style={{ '--x': fs.length ? k / fs.length : 0 } as React.CSSProperties}>{k || ''}</td>; })}</tr>;
         })}</tbody>
       </table></div>
       {!!ev.sinComparar.length && <p className="app-muted">Sin comparar (único ejemplo de su tipo): {ev.sinComparar.map((e) => e.tipo).join(', ')}.</p>}
