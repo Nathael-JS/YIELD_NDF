@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.106.0] — 2026-12-08
+### Cambiado
+- **Piso de producción** — La gráfica y la frase de arriba ya no muestran el WIP completo cargado. Con dos o más WIP del turno usan el HxH (piezas que avanzaron); con uno solo, las piezas que **llegaron** a su estación en cada hora del turno (IN_STATION_TIME). El recuadro dice «Llegaron/Avanzaron en el turno · N en proceso».
+- **Cálculo** — `llegadas()` en `src/lib/wip.ts`, con prueba.
+
 ## [0.105.0] — 2026-12-08
 ### Agregado
 - **Pantallas de piso** — **QR en la TV** para verla en el celular: tarjeta en la esquina con botón **Ver QR / Ocultar QR** (se recuerda en esa TV; en el celular no aparece). Por pantalla, en **QR en la TV**: *Sin QR*, *Sin cuenta (12 h)* o *Con cuenta*.
