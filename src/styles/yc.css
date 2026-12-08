@@ -3,7 +3,7 @@ body { margin: 0; min-height: 100vh; background: radial-gradient(900px 520px at 
 /* rejilla tenue del lienzo, que se desvanece desde arriba a la izquierda */
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-image: linear-gradient(var(--bg-grid) 1px, transparent 1px), linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px); background-size: 48px 48px; mask-image: radial-gradient(ellipse at 25% 0%, #000, transparent 70%); }
 /* paneles de vidrio (0.79): tarjetas, KPIs y gráficas */
-:where(.yc-card, .yc-kpi, .yc-pareto, .yc-chart, .yc-carousel) { backdrop-filter: blur(var(--blur)) saturate(1.4); -webkit-backdrop-filter: blur(var(--blur)) saturate(1.4); }
+:where(.yc-card, .yc-kpi, .yc-pareto, .yc-chart, .yc-carousel) { backdrop-filter: blur(var(--blur)) saturate(1.4); }
 *, *::before, *::after { box-sizing: border-box; }
 :where([class^="yc-"], [class*=" yc-"]) { font-family: var(--font-sans); }
 :where(.yc-btn, .yc-period-opt, .yc-icon-btn, .yc-dot, .yc-link, .yc-login-toggle, .yc-input) { font-family: inherit; font-size: inherit; color: inherit; }
@@ -243,7 +243,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .yc-pareto-bar.is-tail { fill: color-mix(in srgb, var(--data-fail) 40%, transparent); }
 .yc-pareto-bar.is-tail.is-picked { fill: var(--brand); }
 .yc-tip { position: fixed; z-index: 100; display: grid; gap: 2px; min-width: 150px; max-width: 240px; padding: 10px 12px; transform: translateY(calc(-100% - 12px)); pointer-events: none;
-  background: color-mix(in srgb, var(--surface-000) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-panel); font-size: 12.5px; line-height: 18px; color: var(--ink); }
+  background: color-mix(in srgb, var(--surface-000) 88%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-panel); font-size: 12.5px; line-height: 18px; color: var(--ink); }
 .yc-tip.is-below { transform: translateY(16px); }
 .yc-tip strong { margin-bottom: 2px; font-weight: 600; overflow-wrap: anywhere; }
 .yc-tip span { display: flex; align-items: center; gap: 8px; color: var(--ink-muted); }

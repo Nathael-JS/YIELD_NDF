@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.110.1 | **Vidrio de vuelta** | Sin `-webkit-backdrop-filter` escrito a mano: Lightning CSS lo dejaba solo y borraba el estándar | Lightning CSS (Vite 8) |
 | 0.110.0 | **Aviso del administrador (14 días)** | Ventana al entrar una vez por sesión con «Ocultar» y chip para volver a verla; deja de aparecer el 22 dic 2026 | `<dialog>`, `sessionStorage`, fecha fija |
 | 0.109.0 | **Actualizar WIP, WIP por orden y Consumo SQL** | Al historial solo lo que cambió contra el WIP anterior (el servidor arma el corte); el WIP por orden del MES se carga y se ve en WIP · piezas | `cambiosWip()`, `aplicarCambios()`, `readWipMo()`, tipo `WIPMO` |
 | 0.108.0 | **Pastel de WIP con filtro** | Dona más grande y animada; el clic abre «Ver piezas / Filtrar»; diapositiva nueva «Reparto al 100 %» con tarjetas | `PieChart`, `ShareChart` nuevo, CSS |
