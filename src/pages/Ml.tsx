@@ -33,7 +33,7 @@ export default function Ml() {
   const permitido = useApp((s) => s.admin || !!s.cuenta.ml), modelos = useApp((s) => s.modelos), navigate = useNavigate();
   const [ejemplos, setEjemplos] = useState<EjemploMl[]>([]);
   const [file, setFile] = useState<File>(), [res, setRes] = useState<Resultado>(), [ev, setEv] = useState<string[]>();
-  const [msg, setMsg] = useState<string>(), [otro, setOtro] = useState<Tipo>('TCQS'), [listo, setListo] = useState<Tipo>(), [corregir, setCorregir] = useState(false), cargados = useRef<Promise<EjemploMl[]>>(undefined); // leer espera a los ejemplos
+  const [msg, setMsg] = useState<string>(), [otro, setOtro] = useState<Tipo>('TCQS'), [listo, setListo] = useState<Tipo>(), [corregir, setCorregir] = useState(false), [guardando, setGuardando] = useState(false), cargados = useRef<Promise<EjemploMl[]>>(undefined); // leer espera a los ejemplos
   useEffect(() => { if (permitido) { cargados.current = loadEjemplosMl().catch((e) => { setMsg(e.message); return []; }); cargados.current.then(setEjemplos); } }, [permitido]);
   if (!permitido) return <Navigate to="/" replace />;
 
@@ -47,13 +47,15 @@ export default function Ml() {
   }
   // confirmar o corregir: se guarda el ejemplo (tipo + rasgos) y el modelo lo cuenta desde la siguiente lectura; uno igual no se repite
   async function ensenar(tipo: Tipo) {
+    if (guardando) return; // un doble clic no guarda dos veces
+    setGuardando(true);
     try {
       const r = await saveEjemploMl(tipo, res!.lectura.rasgos);
       cargados.current = loadEjemplosMl(); setEjemplos(await cargados.current); setListo(tipo);
       setMsg(r?.repetido ? `Ya lo sabía: este archivo ya estaba aprendido como ${TIPOS[tipo].nombre}.` : `Gracias: aprendido como ${TIPOS[tipo].nombre}.`);
-    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); } finally { setGuardando(false); }
   }
-  const t = res && res.tipo !== 'desconocido' ? TIPOS[res.tipo] : undefined, L = res?.lectura, paso = !res ? 1 : !listo ? 2 : 3;
+  const t = res && res.tipo !== 'desconocido' ? TIPOS[res.tipo] : undefined, L = res?.lectura, paso = !res ? 1 : !listo ? 2 : 4; // 4: los tres pasos hechos
   const parecidos = res?.puntajes.filter((p) => p.total > 0).slice(0, 3) ?? [];
 
   return (
@@ -90,10 +92,10 @@ export default function Ml() {
               </>}
               {!!ev?.length && <><h3 className="app-h3">Dónde encaja</h3><ul className="app-ml-ev">{ev.map((x) => <li key={x}>{x}</li>)}</ul></>}
               <div className="yc-row app-ml-acciones">
-                {!listo && t && !corregir && <><Button variant="primary" onClick={() => ensenar(res.tipo as Tipo)}>Sí, es {t.nombre}</Button><Button onClick={() => { setOtro(res.puntajes.find((p) => p.tipo !== res.tipo)?.tipo ?? otro); setCorregir(true); }}>No, es otro…</Button></>}
+                {!listo && t && !corregir && <><Button variant="primary" disabled={guardando} onClick={() => ensenar(res.tipo as Tipo)}>Sí, es {t.nombre}</Button><Button onClick={() => { setOtro(res.puntajes.find((p) => p.tipo !== res.tipo)?.tipo ?? otro); setCorregir(true); }}>No, es otro…</Button></>}
                 {!listo && (!t || corregir) && <>
                   <Select label="¿Qué es?" value={otro} onChange={(v) => setOtro(v as Tipo)} options={LISTA.map((x) => ({ value: x, label: TIPOS[x].nombre }))} />
-                  <Button variant="primary" onClick={() => ensenar(otro)}>Enseñar: es {TIPOS[otro].nombre}</Button>
+                  <Button variant="primary" disabled={guardando} onClick={() => ensenar(otro)}>Enseñar: es {TIPOS[otro].nombre}</Button>
                   {corregir && <Button variant="quiet" onClick={() => setCorregir(false)}>Cancelar</Button>}
                 </>}
                 {listo && file && (!TIPOS[listo].ruta ? null : listo === 'BOM'
@@ -109,7 +111,7 @@ export default function Ml() {
               </table></div>
               <details className="app-ml-rasgos"><summary>Qué aprende de este archivo ({L.rasgos.length} rasgos)</summary>
                 <p className="app-muted">Nombres de columna (h:) y forma de los datos (f:), sin valores.</p>
-                <ul translate="no">{L.rasgos.map((r) => <li key={r} className="app-mono">{r}</li>)}</ul></details>
+                <ul translate="no">{L.rasgos.map((r, i) => <li key={i} className="app-mono">{r}</li>)}</ul></details>
             </section>
           </>
         )}

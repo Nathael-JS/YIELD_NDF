@@ -360,11 +360,11 @@ async function mlEjemplos(req, res, me) {
   const rs = Array.isArray(b.rasgos) ? b.rasgos : [];
   if (!ML_TIPOS.includes(b.tipo) || !rs.length || rs.length > 300 || !rs.every((x) => typeof x === 'string' && /^[hf]:[^\s]{1,40}$/.test(x)))
     return json(res, 400, { error: 'Ejemplo inválido' });
-  const { rows: [{ n }] } = await db.query('select count(*)::int n from ml_ejemplos');
-  if (n >= 5000) return json(res, 400, { error: 'Ya hay 5000 ejemplos: un administrador debe borrar algunos' });
   // el mismo archivo confirmado otra vez (mismo tipo, mismos rasgos en cualquier orden) no se guarda: pesaría de más en el modelo
   const { rows: igual } = await db.query('select 1 from ml_ejemplos where tipo = $1 and rasgos @> $2::text[] and rasgos <@ $2::text[] limit 1', [b.tipo, rs]);
   if (igual.length) return json(res, 200, { repetido: true });
+  const { rows: [{ n }] } = await db.query('select count(*)::int n from ml_ejemplos');
+  if (n >= 5000) return json(res, 400, { error: 'Ya hay 5000 ejemplos: un administrador debe borrar algunos' });
   await db.query('insert into ml_ejemplos (tipo, rasgos, usuario) values ($1, $2, $3)', [b.tipo, rs, me.usuario]);
   return json(res, 201, {});
 }
