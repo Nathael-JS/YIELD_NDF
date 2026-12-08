@@ -265,3 +265,10 @@ test('contra: WIP contra el turno anterior', async () => {
   assert.equal(r.antes, 7); assert.equal(r.cambio, -1);
   assert.deepEqual(r.sube, [['FT', 3]]); assert.deepEqual(r.baja, [['ICT', -3], ['AOI', -1]]);
 });
+
+test('claveTurno: la noche cruza la medianoche', async () => {
+  const { claveTurno } = await import('./wip.ts');
+  assert.equal(claveTurno('2026-12-08 02:00'), claveTurno('2026-12-07 23:30'));
+  assert.notEqual(claveTurno('2026-12-08 07:10'), claveTurno('2026-12-08 02:00'));
+  assert.notEqual(claveTurno('2026-12-07 14:50'), claveTurno('2026-12-07 15:10'));
+});

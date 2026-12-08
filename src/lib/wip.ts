@@ -431,6 +431,9 @@ export function cuello<T extends { station: string; hours: number }>(ps: T[]) {
   return pct > 0.25 && prom > 8 ? { station, ps: xs, pct, prom, resto: ps.length > xs.length ? (suma(ps) - suma(xs)) / (ps.length - xs.length) : 0 } : undefined;
 }
 
+/** Qué turno es un corte (fecha + turno); el de noche cruza la medianoche: antes de las 07:00 cuenta con la fecha del día anterior. */
+export const claveTurno = (corte: string) => { const t = turno(corte); return (t === 'pendiente' && corte.slice(11, 13) < '07' ? stamp(new Date(ms(corte) - 864e5)) : corte).slice(0, 10) + t; };
+
 /** WIP contra otro corte (el último del turno anterior): total de antes, cambio y las estaciones que más subieron y bajaron. */
 export function contra(ahora: { station: string }[], antes: { station: string; piezas: number }[]) {
   const m = new Map<string, number>();

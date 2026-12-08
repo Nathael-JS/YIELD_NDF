@@ -8,7 +8,7 @@ import { useT } from '../../lib/i18n.ts';
 import { FlowMap, RouteMap, UnitIcon } from '../../components/flow.tsx';
 import { loadWipCorte, loadWipCortes, loadWipFlujo, loadWipRutas, type WipCorte, type WipDetalle, type WipResumen, type WipRuta } from '../../lib/db.ts';
 import { mapaDe } from '../../lib/ruta.ts';
-import { contra, desfasados, detalleWip, filtrar, flujoDe, local, lugarDe, nivel, readWip, semana, turno, urgente, type Filtro, type Paso } from '../../lib/wip.ts';
+import { claveTurno, contra, desfasados, detalleWip, filtrar, flujoDe, local, lugarDe, nivel, readWip, semana, turno, urgente, type Filtro, type Paso } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
 import { Apartado, Cuello, deLista, dur, FILTRO0, Filtros, n, QuitarFiltros, Seriales, type Lista } from './wipParts.tsx';
@@ -56,7 +56,7 @@ export function useDatos(sel = 0, dueno?: string) {
       const k = Math.max(0, cs.findIndex((x) => x.id === sel)), c0 = cs[k];
       const desf = desfasados(cs), prev = cs.slice(k + 1).find((x) => !desf.has(x.id));
       // el último corte del turno anterior (otra fecha o turno que el de este corte)
-      const clave = (x: { corte: string }) => x.corte.slice(0, 10) + turno(x.corte), ta = cs.slice(k + 1).find((x) => !desf.has(x.id) && clave(x) !== clave(c0));
+      const ta = cs.slice(k + 1).find((x) => !desf.has(x.id) && claveTurno(x.corte) !== claveTurno(c0.corte));
       const [c, a, b] = await Promise.all([loadWipCorte(c0.id, true), prev ? loadWipCorte(prev.id).catch(() => undefined) : undefined,
         ta && ta.id !== prev?.id ? loadWipCorte(ta.id).catch(() => undefined) : undefined]);
       const antes = a && prev && { corte: prev.corte, resumen: a.resumen }, rt = ta && (ta.id === prev?.id ? a : b), turnoAnt = rt && ta && { corte: ta.corte, resumen: rt.resumen };
