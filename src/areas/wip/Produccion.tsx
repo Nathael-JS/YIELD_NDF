@@ -21,7 +21,7 @@ export default function Produccion({ corte, dueno, conCorte, movs: dados, antes:
   corte: string; dueno?: string; conCorte: Set<string>; movs?: WipMov[]; antes?: WipMov[]; ventana?: { cols: string[]; nombre: string; v: VentanaHoras }; paso?: number; onResumen?: (r: ResumenProd) => void;
 }) {
   const tr = useT(), t = turno(corte), v = ventana?.v ?? (t === 'pendiente' ? '12' : t), propia = ventanaHoras(corte, v), cols = ventana?.cols ?? porHora([], propia.ini, propia.horas).cols;
-  const colsAnt = colsAnterior(cols, v), nombreAnt = v === 'T1' || v === 'T2' ? 'turno anterior' : `${cols.length} h anteriores`;
+  const colsAnt = colsAnterior(cols, v), nombreAnt = v === 'T1' || v === 'T2' ? tr('turno anterior') : `${cols.length} ${tr('h anteriores')}`;
   const [pedidos, setMovs] = useState<WipMov[]>(), [pedidosAnt, setAnt] = useState<WipMov[]>(), movs = dados ?? pedidos, movsAnt = dados ? dadosAnt : pedidosAnt;
   useEffect(() => {
     if (dados) return;
@@ -48,7 +48,7 @@ export default function Produccion({ corte, dueno, conCorte, movs: dados, antes:
           <p className="app-muted">Piezas que avanzaron de estación en cada hora ({ventana?.nombre ?? (t === 'pendiente' ? 'últimas 12 h' : t === 'T1' ? 'Turno 1 · 7–15' : 'Turno 2 · 15–22:30')}), según el HxH{paso !== undefined ? ` · hasta las ${hora(cols[paso])}` : ''}.</p>
         </div>
         <ul className="app-pr-leg" aria-label="Colores">{(['alza', 'normal', 'baja', 'muerto', 'est', 'sin'] as const).map((e) => <li key={e}><i className={`is-${e}`} />{tr(e === 'est' ? 'Estimado' : ESTADO[e])}</li>)}
-          {ant && <li><i className="app-pr-ant-leg" />{tr(nombreAnt === 'turno anterior' ? 'Turno anterior' : 'Horas anteriores')}</li>}</ul>
+          {ant && <li><i className="app-pr-ant-leg" />{tr(v === 'T1' || v === 'T2' ? 'Turno anterior' : 'Horas anteriores')}</li>}</ul>
       </header>
       {movs === undefined ? <Esqueleto /> : !total ? (
         <p className="app-empty">Sin movimientos guardados en este turno. Se ven cuando hay al menos dos WIP total del turno: <Link to="/wip/carga">carga el siguiente</Link>.</p>
@@ -57,7 +57,7 @@ export default function Produccion({ corte, dueno, conCorte, movs: dados, antes:
           <p className="app-pr-res" role="status">
             <span><b className="app-mono">{n(total)}</b> piezas avanzaron</span>
             <span><i className="app-pr-pm-leg" aria-hidden /> promedio <b className="app-mono">{n(Math.round(prom))}</b>/h</span>
-            {totalAnt !== undefined && totalAnt > 0 && <span>{nombreAnt} <b className="app-mono">{n(totalAnt)}</b> en las mismas horas{dif ? <b className={`app-pr-dif ${dif > 0 ? 'is-up' : 'is-down'}`}>{dif > 0 ? '▲ +' : '▼ −'}{n(Math.abs(dif))} ({Math.round(Math.abs(dif) / totalAnt * 100)} %)</b> : <b className="app-pr-dif"> igual</b>}</span>}
+            {totalAnt !== undefined && totalAnt > 0 && <span>{nombreAnt} <b className="app-mono">{n(totalAnt)}</b> {tr('en las mismas horas')}{dif ? <b className={`app-pr-dif ${dif > 0 ? 'is-up' : 'is-down'}`}>{dif > 0 ? '▲ +' : '▼ −'}{n(Math.abs(dif))} ({Math.round(Math.abs(dif) / totalAnt * 100)} %)</b> : <b className="app-pr-dif"> {tr('igual')}</b>}</span>}
             {mejor && <span>mejor hora <b className="app-mono">{hora(mejor.hora)}</b> ({n(mejor.avance)})</span>}
             {muertas > 0 && <span className="is-muerto">{muertas} {muertas === 1 ? 'hora' : 'horas'} sin movimiento</span>}
             {bajas > 0 && <span className="is-baja">{bajas} {bajas === 1 ? 'hora baja' : 'horas bajas'}</span>}
