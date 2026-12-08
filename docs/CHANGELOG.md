@@ -8,6 +8,10 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.110.1] — 2026-12-08
+### Corregido
+- **Vidrio y desenfoque de vuelta** — Los cuadros se veían planos, sin el desenfoque del fondo. El minificador de CSS de Vite 8 (Lightning CSS) dejaba solo `-webkit-backdrop-filter` cuando el CSS traía las dos formas, y el Chrome actual ignora la forma con prefijo. Se quitó el prefijo escrito a mano: ahora el minificador genera las dos.
+
 ## [0.110.0] — 2026-12-08
 ### Agregado
 - **Aviso del administrador (14 días)** — Ventana azul al entrar (una vez por sesión, con «Ocultar») y un chip abajo a la derecha para volver a abrirla; la × oculta el chip en esa sesión. Avisa que la página de Render pasa a ser un entorno de pruebas y da el enlace del sistema local. Desde el 22 de diciembre de 2026 (00:00, hora de México) ya no aparece. Está en el código (`AvisoAdmin` en `Layout.tsx` y `.app-aviso` en `app.css`), no en la base: se borra quitando ese bloque.
