@@ -11,3 +11,12 @@ export function movimientos(antes, ahora) {
   for (const x of a.values()) out.push({ serial: x.serial, modelo: x.model, orden: x.mo, desde: x.station, hacia: '', llego: '' });
   return out;
 }
+
+// «Actualizar» en Carga: el equipo envía solo las piezas que cambiaron contra el WIP anterior (`detalle`/`fin`) y los seriales que salieron
+// (`quitar`); aquí se arma el corte completo sobre el guardado de ese WIP. A las que no cambiaron se les suma el tiempo entre los dos cortes.
+export function aplicarCambios(base, v, quitar) {
+  const fuera = new Set([...quitar, ...v.detalle.map((p) => p.serial), ...v.fin.map((p) => p.serial)]);
+  const dh = (Date.parse(`${v.corte.slice(0, 16).replace(' ', 'T')}Z`) - Date.parse(`${base.corte.slice(0, 16).replace(' ', 'T')}Z`)) / 36e5;
+  const sigue = (xs) => xs.filter((p) => !fuera.has(p.serial)).map((p) => ({ ...p, hours: Math.round((p.hours + dh) * 10) / 10 }));
+  return { detalle: [...sigue(base.detalle), ...v.detalle], fin: [...sigue(base.fin), ...v.fin] };
+}

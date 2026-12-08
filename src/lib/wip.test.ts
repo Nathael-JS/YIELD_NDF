@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, stations, urgente, detalleWip, flujoDe, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe, gruposDe, segLista, llegadas, produccion, rangoPiso, enRango } from './wip.ts';
+import { agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, stations, urgente, detalleWip, flujoDe, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe, gruposDe, segLista, llegadas, produccion, rangoPiso, enRango, readWipMo } from './wip.ts';
 import type { Rec } from './tcqs.ts';
 
 const H = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'TARGET_QTY', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'HOUR', 'ERROR_FLAG'];
@@ -285,4 +285,10 @@ test('rangoPiso: el de la pantalla, o la meta (o el promedio) ±15 %', () => {
   assert.deepEqual(rangoPiso(undefined, 20), [17, 23]);
   assert.deepEqual(rangoPiso(35, 20, [28, 45]), [28, 45]);
   assert.deepEqual([29, 30, 40, 41].map((v) => enRango(v, [30, 40])), ['bajo', 'ok', 'ok', 'alto']);
+});
+
+test('readWipMo: una fila por orden con sus piezas por estación, sin la fila de totales', () => {
+  const headers = ['MO', 'MODEL', 'SAP_MODEL_NAME', 'PLAN_CODE', 'MO QTY', 'ON_LINE', 'FT', 'R_FT', 'TOTAL_GOOD_QTY', 'Total', 'Not input QTY'];
+  const os = readWipMo({ headers, rows: [['DEMO1', 'M-1', 'M-1', 'PLAN', '20', '', '12', '1', '30', '33', '7'], ['Total', '', '', '', '', '', '12', '1', '30', '33', '']] });
+  assert.deepEqual(os, [{ mo: 'DEMO1', model: 'M-1', qty: 20, buenas: 30, hold: 0, sinIniciar: 7, estaciones: [{ estacion: 'FT', n: 12 }, { estacion: 'R_FT', n: 1 }] }]);
 });

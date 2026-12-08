@@ -8,6 +8,13 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.109.0] — 2026-12-08
+### Agregado
+- **WIP · Carga · Actualizar** — Carga el WIP madre nuevo y lo compara con el anterior de este equipo. Al historial solo van las piezas nuevas o que cambiaron (estación, modelo, orden, estación anterior, llegada o retenida) y los seriales que salieron. El servidor arma el corte completo sobre el corte guardado del WIP anterior y suma el tiempo entre los dos cortes a las piezas que no cambiaron. Si ese corte ya no tiene sus piezas o los conteos no cuadran (409), se envía completo. En la prueba: 641 bytes contra 2,443.
+- **WIP por orden (MES)** — El .xls del MES por orden (una fila por MO con piezas por estación) se carga en WIP → Carga de datos (WIP POR ORDEN) o desde ML con «Cargar en…». Se ve en WIP · piezas: orden, modelo, cantidad, buenas, hold, sin iniciar y piezas por estación. Se queda en el equipo, como los demás archivos.
+### Cambiado
+- **Base de datos** — El mosaico «Del plan gratis de Neon» ahora dice **Consumo SQL (de 512 MB)**.
+
 ## [0.108.0] — 2026-12-08
 ### Cambiado
 - **WIP · Gráficos · Pastel** — Dona más grande, con una barra por fila en la leyenda que crece al entrar. Las rebanadas se dibujan una tras otra. Al tocar una rebanada o una fila se abre un menú con **Ver N piezas** y **Filtrar por …**. «Filtrar» usa los mismos Filtros de arriba (Estación, Modelo u Orden), aparece ahí y se quita con «Quitar filtros». El menú se cierra con Esc o con un clic fuera.

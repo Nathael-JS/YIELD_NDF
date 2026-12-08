@@ -13,7 +13,7 @@ import Mantenimiento from './Mantenimiento.tsx';
 import CalidadMl from './CalidadMl.tsx';
 
 const size = (b: number) => (b < 1024 ** 2 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1024 ** 2).toFixed(1)} MB`);
-const NEON_FREE = 512 * 1024 ** 2; // espacio del plan gratis de Neon
+const NEON_FREE = 512 * 1024 ** 2; // límite de espacio de la base (Consumo SQL)
 type Row = HistoryItem & { carga: Carga };
 
 /** Estado y limpieza de la base de datos y de los archivos guardados en este equipo. Borrar: solo super administrador. */
@@ -63,7 +63,7 @@ export default function Base() {
       {st && (
         <div className="yc-grid-kpi">
           <KpiTile label="Espacio usado" value={size(st.bytes)} />
-          <KpiTile label="Del plan gratis de Neon (512 MB)" value={((st.bytes / NEON_FREE) * 100).toFixed(1)} unit="%" />
+          <KpiTile label="Consumo SQL (de 512 MB)" value={((st.bytes / NEON_FREE) * 100).toFixed(1)} unit="%" />
           <KpiTile label="Resumen día × modelo × estación" value={st.resumen.filas.toLocaleString('es-MX')} />
           <KpiTile label="Cargas registradas" value={(t('yield_cargas')?.filas ?? 0).toLocaleString('es-MX')} />
         </div>

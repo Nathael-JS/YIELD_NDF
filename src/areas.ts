@@ -29,7 +29,7 @@ const base = (a: AreaId) => [{ label: 'Carga de datos', to: `/${a}/carga`, icon:
 const consulta = (a: AreaId) => [{ label: 'Historial', to: `/${a}/historial`, icon: I.hist }, { label: 'Descargas', to: `/${a}/descargas`, icon: I.dl }];
 
 export const AREAS: Area[] = [
-  { id: 'wip', name: 'WIP', hint: 'Dónde está cada pieza y desde hace cuánto: flujo por estación y línea de tiempo.', icon: I.wip, files: ['WIP'],
+  { id: 'wip', name: 'WIP', hint: 'Dónde está cada pieza y desde hace cuánto: flujo por estación y línea de tiempo.', icon: I.wip, files: ['WIP', 'WIPMO'],
     flow: [...base('wip'), { label: 'WIP · piezas', to: '/wip/piezas', icon: I.wip }], views: [{ label: 'Dashboard', to: '/wip', icon: I.dash }, { label: 'Piso', to: '/wip/piso', icon: I.tv }, { label: 'Hora por hora', to: '/wip/horas', icon: I.tabla }, { label: 'Gráficos', to: '/wip/graficos', icon: I.yield }, { label: 'Comparativas', to: '/wip/comparativas', icon: I.comp }, { label: 'Histórico', to: '/wip/historico', icon: I.tend }, ...consulta('wip')] },
   { id: 'yield', name: 'YIELD', hint: 'FPY, Final Yield y NDF por estación, con gráficas y comparativas.', icon: I.yield, files: ['TCQS', 'FALLAS', 'QM', 'DFAN'],
     flow: [...base('yield'), { label: 'Yield por estación', to: '/yield/estaciones', icon: I.yield }],
