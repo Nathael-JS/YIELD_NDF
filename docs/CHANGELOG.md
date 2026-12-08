@@ -8,6 +8,10 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.110.0] — 2026-12-08
+### Agregado
+- **Aviso del administrador (14 días)** — Ventana azul al entrar (una vez por sesión, con «Ocultar») y un chip abajo a la derecha para volver a abrirla; la × oculta el chip en esa sesión. Avisa que la página de Render pasa a ser un entorno de pruebas y da el enlace del sistema local. Desde el 22 de diciembre de 2026 (00:00, hora de México) ya no aparece. Está en el código (`AvisoAdmin` en `Layout.tsx` y `.app-aviso` en `app.css`), no en la base: se borra quitando ese bloque.
+
 ## [0.109.0] — 2026-12-08
 ### Agregado
 - **WIP · Carga · Actualizar** — Carga el WIP madre nuevo y lo compara con el anterior de este equipo. Al historial solo van las piezas nuevas o que cambiaron (estación, modelo, orden, estación anterior, llegada o retenida) y los seriales que salieron. El servidor arma el corte completo sobre el corte guardado del WIP anterior y suma el tiempo entre los dos cortes a las piezas que no cambiaron. Si ese corte ya no tiene sus piezas o los conteos no cuadran (409), se envía completo. En la prueba: 641 bytes contra 2,443.
