@@ -663,6 +663,13 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-pantalla-hora { margin-left: auto; font-size: 22px; font-weight: 600; }
 .app-pantalla-msg { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--brand-tint); color: var(--brand); font-size: 20px; font-weight: 600; text-align: center; }
 .app-pantalla .app-main { max-width: none; width: 100%; padding: 0; } /* grid + margin auto lo encogía al contenido */
+/* 0.105: QR para verla en el celular, en la esquina; se oculta y queda solo el botón. En el celular no hace falta */
+.app-pantalla-qr { position: fixed; inset-inline-end: var(--space-4); inset-block-end: var(--space-4); z-index: 5; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-200); box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+.app-pantalla-qr .yc-label-qr { inline-size: 150px; block-size: 150px; padding: 6px; border-radius: var(--radius-md); background: #fff; fill: #000; }
+.app-pantalla-qr div { display: grid; gap: 2px; font-size: 14px; color: var(--ink-muted); } .app-pantalla-qr div b { font-size: 18px; color: var(--ink); }
+.app-pantalla-qr > button { align-self: flex-end; }
+.app-pantalla-qr.is-oculto { padding: var(--space-1); }
+@media (max-width: 700px), (pointer: coarse) { .app-pantalla-qr { display: none; } }
 .app-pnt-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .app-pnt { display: grid; gap: var(--space-3); }
 .app-pnt header { align-items: center; }

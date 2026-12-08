@@ -6,6 +6,11 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { apiMe, entrarPantalla, loadPantalla, modoPantalla, loadWipCortes, type Pantalla as P } from '../lib/db.ts';
 import { setMetas } from '../lib/tcqs.ts';
+import { Qr } from '../components/label.tsx';
+
+// con «cuenta», el QR lleva a la misma vista dentro de la app (pide iniciar sesión)
+const RUTA = { piso: '/wip/piso', dashboard: '/wip', horas: '/wip/horas', reproducir: '/wip/horas', graficos: '/wip/graficos', comparativas: '/wip/comparativas' };
+const guardado = () => { try { return localStorage.getItem('yc-pantalla-qr') !== 'no'; } catch { return true; } };
 
 const VISTAS = {
   piso: lazy(() => import('../areas/wip/Piso.tsx')),
@@ -13,18 +18,21 @@ const VISTAS = {
   graficos: lazy(() => import('../areas/wip/Graficos.tsx')), comparativas: lazy(() => import('../areas/wip/Comparativas.tsx')),
 };
 
+// el celular que entró con el QR (q) lo recuerda en la pestaña: al vencer sus 12 h se le pide escanear de nuevo
+const movil = (() => { try { if (new URLSearchParams(location.search).has('q')) sessionStorage.setItem('yc-qr', '1'); return sessionStorage.getItem('yc-qr') === '1'; } catch { return false; } })();
+
 export default function Pantalla() {
   const { nombre = '' } = useParams();
-  const [p, setP] = useState<P>(), [fallo, setFallo] = useState<string>(), [vuelta, setVuelta] = useState(0), [hora, setHora] = useState(new Date());
+  const [p, setP] = useState<P>(), [fallo, setFallo] = useState<string>(), [vuelta, setVuelta] = useState(0), [hora, setHora] = useState(new Date()), [verQr, setVerQr] = useState(guardado);
   useEffect(() => { modoPantalla(true); return () => modoPantalla(false); }, []); // antes que el de abajo: ya entra con la cookie de la pantalla
   useEffect(() => {
     let t = 0, r = 0, vivo = true;
     // si cambió (edición, «Actualizar» o un WIP nuevo), el listado de cortes se vuelve a pedir: no sirve el guardado de 1 min
-    const f = () => loadPantalla(nombre).then((x) => { setFallo(undefined); setP((y) => { if (y && y.actualizada === x.actualizada) return y; loadWipCortes.olvidar(); return x; }); }, (e) => setFallo(e.status === 401 ? 'Esta pantalla necesita su enlace: pídelo a quien la maneja (Pantallas → Crear enlace).' : e.message));
-    const k = new URLSearchParams(location.search).get('k');
+    const f = () => loadPantalla(nombre).then((x) => { setFallo(undefined); setP((y) => { if (y && y.actualizada === x.actualizada) return y; loadWipCortes.olvidar(); return x; }); }, (e) => setFallo(e.status === 401 ? movil ? 'Tu acceso de 12 h terminó: escanea el QR de la pantalla otra vez.' : 'Esta pantalla necesita su enlace: pídelo a quien la maneja (Pantallas → Crear enlace).' : e.message));
+    const sp = new URLSearchParams(location.search), q = sp.get('q'), k = q ?? sp.get('k'); // q: entra un celular con el QR
     // con llave: entrar una vez y quitarla de la barra (no queda a la vista ni en el historial)
     const metas = () => apiMe().then((s) => setMetas(s.metas), () => {}); // meta FPY y mínimo de entradas (las cambia un administrador)
-    (k ? entrarPantalla(nombre, k).then(() => history.replaceState(null, '', `/pantalla/${nombre}`)) : Promise.resolve()).then(metas).then(() => {
+    (k ? entrarPantalla(nombre, k, !!q).then(() => history.replaceState(null, '', `/pantalla/${nombre}`)) : Promise.resolve()).then(metas).then(() => {
       if (!vivo) return;
       f(); t = window.setInterval(f, 15e3); r = window.setInterval(() => { loadWipCortes.olvidar(); metas().then(() => setVuelta((v) => v + 1)); }, 5 * 60e3);
     }, (e) => setFallo(e.message));
@@ -32,6 +40,8 @@ export default function Pantalla() {
     return () => { vivo = false; clearInterval(t); clearInterval(r); clearInterval(h); };
   }, [nombre]);
   const Vista = p && VISTAS[p.vista];
+  const urlQr = p?.qr === 'enlace' && p.qr_k ? `${location.origin}/pantalla/${nombre}?q=${p.qr_k}` : p?.qr === 'cuenta' ? `${location.origin}${RUTA[p.vista]}` : undefined;
+  const alternar = () => { setVerQr(!verQr); try { localStorage.setItem('yc-pantalla-qr', verQr ? 'no' : 'si'); } catch { /* sin almacenamiento: solo en esta visita */ } };
   return (
     <div className="app-pantalla">
       <header className="app-pantalla-top">
@@ -45,6 +55,13 @@ export default function Pantalla() {
         {Vista ? <Suspense fallback={<Esqueleto />}><Vista key={`${p.actualizada}|${vuelta}`} {...(p.vista === 'reproducir' ? { pantalla: true } : {})} {...(p.dueno ? { dueno: p.dueno } : {})} {...(p.etapa ? { etapa: p.etapa } : {})} {...(p.vista === 'piso' && p.filtros ? { filtros: p.filtros } : {})} {...(p.vista === 'piso' && p.meta ? { meta: p.meta } : {})} /></Suspense>
           : !fallo && <p className="app-muted">Conectando…</p>}
       </main>
+      {urlQr && (
+        <aside className={`app-pantalla-qr${verQr ? '' : ' is-oculto'}`} aria-label="Ver en el celular">
+          {verQr && <><Qr text={urlQr} label="Código QR para ver esta pantalla en el celular" />
+            <div><b>Míralo en tu celular</b><span>Escanea con la cámara</span><span>{p?.qr === 'cuenta' ? 'Inicia sesión con tu cuenta' : 'Solo lectura · 12 h'}</span></div></>}
+          <button type="button" className="yc-btn yc-btn-quiet" aria-expanded={verQr} onClick={alternar}>{verQr ? 'Ocultar QR' : 'Ver QR'}</button>
+        </aside>
+      )}
     </div>
   );
 }

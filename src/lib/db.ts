@@ -179,11 +179,14 @@ export const loadSesiones = () => call<{ sesiones: SesionActiva[] }>('/api/sesio
 export const sesionAccion = (a: { accion: 'cerrar'; sid: string } | { accion: 'cerrarOtras' }) => post('/api/sesiones', a);
 export type VistaPantalla = 'piso' | 'dashboard' | 'horas' | 'reproducir' | 'graficos' | 'comparativas';
 export type FiltrosPiso = { model: string[]; mo: string[]; station: string[] };
-export interface Pantalla { nombre: string; vista: VistaPantalla; dueno: string | null; etapa: string | null; filtros?: FiltrosPiso | null; meta?: number | null; mensaje: string; por?: string; creador?: string; actualizada: string; visto?: string | null; en_linea?: boolean; enlace?: boolean }
+export interface Pantalla { nombre: string; vista: VistaPantalla; dueno: string | null; etapa: string | null; filtros?: FiltrosPiso | null; meta?: number | null; mensaje: string; por?: string; creador?: string; actualizada: string; visto?: string | null; en_linea?: boolean; enlace?: boolean; qr?: QrPantalla | null; qr_k?: string | null }
+/** QR en la TV (0.105): «enlace», clave propia de solo lectura (12 h en el celular); «cuenta», pide iniciar sesión. */
+export type QrPantalla = 'enlace' | 'cuenta';
 export const loadPantallas = () => call<{ pantallas: Pantalla[]; maximo: number }>('/api/pantallas');
 export const loadPantalla = (nombre: string) => call<Pantalla>(`/api/pantallas?nombre=${encodeURIComponent(nombre)}`);
 export const pantallaAccion = (a: { nombre: string; vista: VistaPantalla; dueno?: string; etapa?: string; filtros?: FiltrosPiso; meta?: number; mensaje: string } | { accion: 'crear' | 'quitar' | 'actualizar'; nombre: string }) => post('/api/pantallas', a);
 /** Llave nueva del enlace sin inicio de sesión (la anterior deja de servir). */
 export const enlacePantalla = (nombre: string) => post<{ k: string }>('/api/pantallas', { accion: 'enlace', nombre });
 /** La TV entra con el enlace: queda una sesión de solo lectura para esa pantalla. */
-export const entrarPantalla = (nombre: string, k: string) => post<{ nombre: string }>('/api/pantallas/entrar', { nombre, k });
+export const entrarPantalla = (nombre: string, k: string, q?: boolean) => post<{ nombre: string }>('/api/pantallas/entrar', q ? { nombre, q: k } : { nombre, k });
+export const qrPantalla = (nombre: string, modo: QrPantalla | null, nuevo?: boolean) => post('/api/pantallas', { accion: 'qr', nombre, modo, nuevo });

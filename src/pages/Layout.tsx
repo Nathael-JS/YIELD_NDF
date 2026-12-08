@@ -136,7 +136,7 @@ export default function Layout() {
     return () => document.removeEventListener('keydown', f);
   }, [disponibles, go]);
   const menuArea = useMenu(), menuUser = useMenu();
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to={path === '/' ? '/login' : `/login?next=${encodeURIComponent(path)}`} replace />; // el QR de la TV (con cuenta) vuelve a su vista
   const opciones = (q: string): Opcion[] => {
     const paginas: Opcion[] = [
       ...disponibles.flatMap((a) => [...a.flow, ...a.views].map((it) => ({ grupo: t('Páginas'), label: `${a.name} › ${t(it.label)}`, run: () => go(it.to) }))),
