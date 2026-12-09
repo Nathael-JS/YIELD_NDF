@@ -163,11 +163,12 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros }: { duen
             {verDesf ? 'Ocultar datos desfasados' : 'Mostrar datos desfasados'}</Button>
         </p>
       )}
+      </>}
+      {/* también en la TV: el avance no se filtra por orden */}
       {esAvance && f.mo.length > 0 && <p className="app-muted" role="status"><Badge tone="info">Orden</Badge> El avance entre cortes no se separa por orden (cada corte guarda estación × modelo): se muestra sin ese filtro.</p>}
 
-      {d.fuente === 'base' && <Produccion corte={d.corte} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} movs={movsF} antes={movsAntF} paso={ver === 'reproducir' ? paso : undefined}
+      {!tabla && d.fuente === 'base' && <Produccion corte={d.corte} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} movs={movsF} antes={movsAntF} paso={ver === 'reproducir' ? paso : undefined}
         ventana={{ cols, nombre: VENTANAS.find((x) => x.value === v)!.label, v }} />}
-      </>}
       <section className="yc-card yc-pad app-hh-sec">
         {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : ver === 'reproducir' ? (
           <Ampliable label="la reproducción"><Suspense fallback={<Esqueleto />}><Reproducir grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} auto={pantalla} /></Suspense></Ampliable>

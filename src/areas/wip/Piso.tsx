@@ -50,7 +50,7 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
   useEffect(() => { if (pausa) return; const t = setTimeout(() => { setPaso((p) => (p + 1) % (grupos.length * 2)); setCiclo((c) => c + 1); }, dura * 1e3); return () => clearTimeout(t); }, [ciclo, pausa, dura, grupos.length]);
   // modo TV (0.112): sin menús ni barra de arriba y en pantalla completa; al salir de pantalla completa (Esc) también sale
   useEffect(() => { document.documentElement.toggleAttribute('data-tv', tv); }, [tv]);
-  useEffect(() => { const h = () => { if (!document.fullscreenElement) setTv(false); }; document.addEventListener('fullscreenchange', h); return () => { document.removeEventListener('fullscreenchange', h); document.documentElement.removeAttribute('data-tv'); }; }, []);
+  useEffect(() => { const h = () => { if (!document.fullscreenElement) setTv(false); }; document.addEventListener('fullscreenchange', h); return () => { document.removeEventListener('fullscreenchange', h); document.documentElement.removeAttribute('data-tv'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }; }, []);
   const modoTv = () => { const v = !tv; setTv(v); if (document.fullscreenEnabled) (v ? document.documentElement.requestFullscreen() : document.fullscreenElement ? document.exitFullscreen() : Promise.resolve()).catch(() => {}); };
   // controles en una barra que aparece al mover el mouse o tocar y se oculta a los 4 s (no mientras el puntero o el foco están en ella)
   useEffect(() => {
