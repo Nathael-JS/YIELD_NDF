@@ -8,6 +8,13 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.112.0] — 2026-12-09
+### Cambiado
+- **Piso: modo TV y controles que se ocultan** — Los filtros, Pausa, Modo TV y Actualizar pasan a una barra flotante abajo que aparece al mover el mouse o tocar y se oculta a los 4 s (no mientras el puntero o el foco están en ella); la columna izquierda queda solo con las cifras. «Modo TV» (antes «Pantalla completa») quita la barra de arriba, el menú lateral y el chip de aviso y pone pantalla completa; Esc lo quita.
+- **Pantallas: HxH solo con la tabla** — En la TV, «Hora por hora» y «Hora por hora · reproducir» muestran solo la tabla (o la reproducción), con letra más grande.
+### Agregado
+- **Pantallas: filtros en todas las vistas** — Modelo, MO y estación ya se eligen también para Dashboard, Hora por hora y Gráficos (no Comparativas). En Piso varios valores se turnan; en las demás se muestran juntos.
+
 ## [0.111.0] — 2026-12-08
 ### Agregado
 - **Contraseñas desde Cuentas** — El administrador puede dar una **contraseña temporal** (generada, pide cambiarla al entrar y **vence en 1 día**) o **cambiar la contraseña** escribiéndola él (queda fija: no vence ni pide cambiarla). Las dos cierran las sesiones abiertas de esa cuenta. Una temporal vencida ya no deja entrar ni mantiene la sesión; la tabla muestra cuándo vence o «Temporal vencida». Las cuentas nuevas también nacen con temporal de 1 día. Columna nueva `usuarios.clave_vence`; las temporales de antes no vencen.

@@ -921,8 +921,18 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-piso-tres b { font-size: clamp(32px, 3.4vw, 64px); line-height: 1; font-variant-numeric: tabular-nums; }
 .app-piso-tres span { font-size: clamp(14px, 1.1vw, 18px); color: var(--ink-faint); }
 .app-piso-tres .is-warn b { color: var(--warn-fg); } .app-piso-tres .is-bad b { color: var(--bad-fg); }
-.app-piso-filtros { display: grid; gap: var(--space-2); padding: var(--space-3); }
-.app-piso-btns { display: grid; gap: var(--space-2); }
+.app-piso-ctl { position: fixed; z-index: 30; inset-block-end: 24px; inset-inline-start: 50%; translate: -50% 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); max-inline-size: calc(100vw - 32px);
+  padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-glass); backdrop-filter: blur(var(--blur)) saturate(1.6); box-shadow: var(--shadow-panel);
+  opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .25s, transform .25s, visibility 0s .25s; }
+.app-piso-ctl .yc-multi-pop { top: auto; bottom: calc(100% + 6px); } /* la barra está abajo: la lista se abre hacia arriba */
+.app-piso-ctl.is-ver { opacity: 1; visibility: visible; transform: none; transition: opacity .2s, transform .2s; }
+/* modo TV (0.112): sin barra de arriba, menú lateral ni chip de aviso */
+:root[data-tv] :is(.app-top, .app-side, .app-side-velo, .app-aviso-chip) { display: none; }
+:root[data-tv] .app-side ~ .app-body { padding-left: 0; }
+:root[data-tv] .app-main { padding: var(--space-4); }
+:root[data-tv] .app-piso { min-block-size: calc(100dvh - 2 * var(--space-4)); }
+/* HxH en la TV (solo la tabla): letra para verse de lejos */
+.app-pantalla .app-hh { font-size: clamp(14px, 1.25vw, 24px); } .app-pantalla .app-hh :is(th, td, .app-hh-grupo, .app-hh-st) { font-size: inherit; }
 .app-piso-vista { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4) var(--space-5, 20px); min-block-size: 0; }
 .app-piso-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--space-4); }
 .app-piso-top > p { margin: 0; }

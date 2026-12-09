@@ -52,7 +52,7 @@ export default function Pantalla() {
       {p?.mensaje && <p className="app-pantalla-msg" role="status">{p.mensaje}</p>}
       {fallo && <p className="yc-card app-empty">{fallo}</p>}
       <main className="app-main">
-        {Vista ? <Suspense fallback={<Esqueleto />}><Vista key={`${p.actualizada}|${vuelta}`} {...(p.vista === 'reproducir' ? { pantalla: true } : {})} {...(p.dueno ? { dueno: p.dueno } : {})} {...(p.etapa ? { etapa: p.etapa } : {})} {...(p.vista === 'piso' && p.filtros ? { filtros: p.filtros } : {})} {...(p.vista === 'piso' && p.meta ? { meta: p.meta } : {})} {...(p.vista === 'piso' && p.rango_min && p.rango_max ? { rango: [p.rango_min, p.rango_max] as [number, number] } : {})} /></Suspense>
+        {Vista ? <Suspense fallback={<Esqueleto />}><Vista key={`${p.actualizada}|${vuelta}`} {...(p.vista === 'reproducir' ? { pantalla: true } : {})} {...(p.vista === 'horas' || p.vista === 'reproducir' ? { tabla: true } : {})} {...(p.dueno ? { dueno: p.dueno } : {})} {...(p.etapa ? { etapa: p.etapa } : {})} {...(p.vista !== 'comparativas' && p.filtros ? { filtros: p.filtros } : {})} {...(p.vista === 'piso' && p.meta ? { meta: p.meta } : {})} {...(p.vista === 'piso' && p.rango_min && p.rango_max ? { rango: [p.rango_min, p.rango_max] as [number, number] } : {})} /></Suspense>
           : !fallo && <p className="app-muted">Conectando…</p>}
       </main>
       {urlQr && (
