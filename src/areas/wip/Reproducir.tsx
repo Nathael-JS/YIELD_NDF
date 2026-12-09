@@ -18,13 +18,15 @@ const Num = ({ v }: { v: number }) => <>{n(useCuenta(v, 500))}</>;
 /** `auto`: reproduce solo, sin controles, y vuelve a empezar al llegar al final (pantallas de piso); `hasta`: después de esa hora
  * (ms) ya no vuelve a empezar y se queda en la última hora. */
 export default function Reproducir({ grupos, cols, mov, onPaso, auto, hasta }: { grupos: { titulo: string; filas: FilaRepro[] }[]; cols: string[]; mov: (k: string, hora: string) => Mov; onPaso?: (i: number) => void; auto?: boolean; hasta?: number }) {
-  const [paso, setPaso] = useState(0), [play, setPlay] = useState(!!auto), [vel, setVel] = useState('1');
+  // vencido el tiempo de repetir, cada recarga de la TV se queda en la última hora (sin otra vuelta)
+  const fin = !!auto && Date.now() >= (hasta ?? Infinity);
+  const [paso, setPaso] = useState(fin ? Infinity : 0), [play, setPlay] = useState(!!auto && !fin), [vel, setVel] = useState('1');
   const datos = grupos.map((g) => ({ ...g, filas: g.filas.map((x) => ({ ...x, r: reproducir(x.serie, cols.map((c) => mov(x.k, c))) })) }));
   const filas = datos.flatMap((g) => g.filas), tope = Math.max(1, ...filas.flatMap((x) => x.r.map((y) => y.v ?? 0)));
   // empieza en la primera hora con datos
   const primera = Math.max(0, cols.findIndex((_, i) => filas.some((x) => x.r[i].v !== undefined)));
   const ultima = Math.max(primera, cols.map((_, j) => filas.some((x) => x.r[j].v !== undefined)).lastIndexOf(true));
-  const i = Math.max(paso, primera), c = cols[i], hora = `${c.slice(11, 13)}:00`;
+  const i = Math.max(paso === Infinity ? ultima : paso, primera), c = cols[i], hora = `${c.slice(11, 13)}:00`;
   useEffect(() => {
     if (!play) return;
     if (i >= ultima) { if (auto && Date.now() < (hasta ?? Infinity)) { const t = setTimeout(() => setPaso(0), 4000); return () => clearTimeout(t); } setPlay(false); return; }
@@ -38,7 +40,7 @@ export default function Reproducir({ grupos, cols, mov, onPaso, auto, hasta }: {
     <div className={`app-rp${auto ? ' is-tv' : ''}`}>
       {/* TV: sin botones; la hora en grande, el resumen y la línea de horas que avanza */}
       {auto ? (
-        <header className="app-rp-tv" role="status">
+        <header className="app-rp-tv">
           <b className="app-mono app-rp-tv-h">{hora}</b>
           <p>{filas.some((x) => x.r[i].v !== undefined) ? <><b className="app-mono"><Num v={total} /></b> en proceso · <b className="app-mono">{n(movs)}</b> movimientos</> : 'Sin WIP cargado en esta hora'}{estimadas.length > 0 && <> <Badge tone="warn">Estimado</Badge></>}</p>
           <ol className="app-rp-tv-l" aria-label="Horas">

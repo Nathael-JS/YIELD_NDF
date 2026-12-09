@@ -2,7 +2,7 @@
 // lectura para esta pantalla y la llave se quita de la barra de direcciones. Cada 15 s pregunta qué mostrar; si cambió (edición,
 // «Actualizar» o un WIP nuevo del dueño), vuelve a cargar la vista. Sin menús.
 import { Esqueleto } from '../components/ui.tsx';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { apiMe, entrarPantalla, loadPantalla, modoPantalla, loadWipCortes, type Pantalla as P } from '../lib/db.ts';
 import { setMetas } from '../lib/tcqs.ts';
@@ -35,14 +35,14 @@ export default function Pantalla() {
     const metas = () => apiMe().then((s) => setMetas(s.metas), () => {}); // meta FPY y mínimo de entradas (las cambia un administrador)
     (k ? entrarPantalla(nombre, k, !!q).then(() => history.replaceState(null, '', `/pantalla/${nombre}`)) : Promise.resolve()).then(metas).then(() => {
       if (!vivo) return;
-      f(); t = window.setInterval(f, 15e3); document.addEventListener('visibilitychange', f); r = window.setInterval(() => { loadWipCortes.olvidar(); metas().then(() => setVuelta((v) => v + 1)); }, 5 * 60e3);
+      f(); t = window.setInterval(f, 15e3); document.addEventListener('visibilitychange', f); r = window.setInterval(() => { if (document.hidden) return; loadWipCortes.olvidar(); metas().then(() => setVuelta((v) => v + 1)); }, 5 * 60e3);
     }, (e) => setFallo(e.message));
     const h = setInterval(() => setHora(new Date()), 30e3);
     return () => { vivo = false; document.removeEventListener('visibilitychange', f); clearInterval(t); clearInterval(r); clearInterval(h); };
   }, [nombre]);
   const Vista = p && VISTAS[p.vista];
   // desde cuándo corre la vista actual: «Repetir la animación» cuenta desde que se envió (no desde cada recarga de 5 min)
-  const inicio = useMemo(() => Date.now(), [p?.actualizada]); // eslint-disable-line react-hooks/exhaustive-deps
+  const inicio = p ? Date.parse(p.actualizada) : 0;
   const urlQr = p?.qr === 'enlace' && p.qr_k ? `${location.origin}/pantalla/${nombre}?q=${p.qr_k}` : p?.qr === 'cuenta' ? `${location.origin}${RUTA[p.vista]}` : undefined;
   const alternar = () => { setVerQr(!verQr); try { localStorage.setItem('yc-pantalla-qr', verQr ? 'no' : 'si'); } catch { /* sin almacenamiento: solo en esta visita */ } };
   return (
