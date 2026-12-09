@@ -8,6 +8,13 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.113.0] — 2026-12-09
+### Cambiado
+- **Pantallas** — Dashboard en la TV: solo «Por etapa y board».
+- **Pantallas** — HxH reproducible en la TV: hora grande, total y movimientos, línea de horas con avance; la animación corre sola y el admin elige cuánto tiempo se repite («Repetir la animación»: siempre, 5 min … 2 h; columna `pantallas.repetir`).
+- **Pantallas** — Gráficos en la TV: sin encabezado ni filtros y más grandes (`zoom` 1.25, 1.8 en pantallas ≥ 1600×900).
+- **Pantallas** — Optimización: la pantalla no consulta el servidor mientras la pestaña está oculta y se pone al día al volver.
+
 ## [0.112.0] — 2026-12-09
 ### Cambiado
 - **Piso: modo TV y controles que se ocultan** — Los filtros, Pausa, Modo TV y Actualizar pasan a una barra flotante abajo que aparece al mover el mouse o tocar y se oculta a los 4 s (no mientras el puntero o el foco están en ella); la columna izquierda queda solo con las cifras. «Modo TV» (antes «Pantalla completa») quita la barra de arriba, el menú lateral y el chip de aviso y pone pantalla completa; Esc lo quita.

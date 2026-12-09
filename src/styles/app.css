@@ -618,6 +618,24 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 }
 @keyframes app-rp-in { 0% { opacity: 0; transform: translateX(-20px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateX(min(40vw, 260px)); } }
 @keyframes app-rp-out { 0% { opacity: 0; transform: translateX(-120px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateX(20px); } }
+/* 0.113: Reproducir en la TV (sin controles): hora en grande, resumen y línea de horas; barras gruesas con el color de la marca */
+.app-rp-tv { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-2) var(--space-6); }
+.app-rp.is-tv b.app-rp-tv-h { grid-row: span 2; font-size: clamp(48px, 6vw, 112px); line-height: 1; color: var(--brand); font-variant-numeric: tabular-nums; }
+.app-rp-tv p { margin: 0; font-size: clamp(18px, 1.8vw, 32px); color: var(--ink-muted); } .app-rp-tv p b { color: var(--ink); }
+.app-rp-tv-l { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.app-rp-tv-l li { position: relative; flex: 1; overflow: hidden; padding: 4px 0; border-radius: var(--radius-pill); background: var(--surface-200); color: var(--ink-faint); font: 600 clamp(12px, 1vw, 18px)/1.2 var(--font-mono); text-align: center; }
+.app-rp-tv-l li.is-paso { background: color-mix(in srgb, var(--brand) 28%, var(--surface-200)); color: var(--ink); }
+.app-rp-tv-l li.is-ahora { color: #04201b; background: var(--brand); }
+.app-rp-tv-l li.is-ahora::before { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, .25); transform-origin: left; animation: app-piso-prog var(--rp, 0s) linear both; }
+.app-rp.is-tv .app-rp-g { font-size: clamp(14px, 1.2vw, 22px); }
+.app-rp.is-tv .app-rp-grupo li { grid-template-columns: minmax(140px, 16%) minmax(0, 1fr) 110px 120px; font-size: clamp(15px, 1.3vw, 24px); }
+.app-rp.is-tv .app-rp-barra { height: clamp(18px, 1.8vw, 30px); }
+.app-rp.is-tv .app-rp-barra i { background: linear-gradient(90deg, color-mix(in srgb, var(--brand) 55%, transparent), var(--brand)); }
+.app-rp.is-tv .app-rp-barra em { top: calc(50% - 5px); width: 10px; height: 10px; }
+.app-rp.is-tv .app-hh-mv { font-size: inherit; }
+.app-rp.is-tv .app-mono { font-size: inherit; }
+/* Gráficos en la TV: todo más grande (zoom escala texto y SVG; la gráfica sigue midiendo su ancho) */
+.app-pantalla .app-db-charts { zoom: 1.25; } @media (min-width: 1600px) and (min-height: 900px) { .app-pantalla .app-db-charts { zoom: 1.8; } }
 @media (max-width: 640px) { .app-rp-grupo li { grid-template-columns: minmax(0, 1fr) 70px; } .app-rp-barra { grid-column: 1 / -1; grid-row: 2; } .app-rp-grupo .app-hh-mv { display: none; } }
 
 /* Dashboard · Producción por hora: barras por hora contra el promedio del turno; el color dice el estado de la hora */

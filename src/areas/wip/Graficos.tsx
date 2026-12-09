@@ -16,7 +16,7 @@ const DIMS: { value: Dim; label: string }[] = [{ value: 'station', label: 'Estac
 const CICLO = 8000; // ms por gráfica
 
 /** `dueno` y `etapa`: de quién y qué etapa muestra (pantallas de piso), como el Dashboard. */
-export default function GraficosWip({ dueno, etapa, filtros }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso } = {}) {
+export default function GraficosWip({ dueno, etapa, filtros, tabla }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; tabla?: boolean } = {}) {
   const { d, pasos, fallo } = useDatos(0, dueno), [f, setF] = useState<Filtro>({ ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }), [dim, setDim] = useState<Dim>('station'), [ver, setVer] = useState<{ titulo: string; ps: P[] }>();
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   if (d === undefined) return <><PageHead title="Gráficos · WIP" /><p className="app-muted">Cargando el último corte…</p></>;
@@ -61,16 +61,19 @@ export default function GraficosWip({ dueno, etapa, filtros }: { dueno?: string;
 
   return (
     <>
+      {/* en la TV (`tabla`): solo las gráficas, más grandes */}
+      {!tabla && <>
       <PageHead title="Gráficos · WIP" sub="El último corte en barras, pastel y datos: cambian solos cada pocos segundos (pausa con el botón del contador). Toca una barra o rebanada para ver sus seriales o filtrar por ella." />
       <section className="yc-card app-wip-filters" aria-label="Filtros">
         <Filtros f={f} set={setF} opciones={filtrado.opciones} conFlujo={pasos.length > 0} />
         <QuitarFiltros n={filtrado.activos + (dim === 'station' ? 0 : 1)} onClick={() => { setF(FILTRO0); setDim('station'); }} />
       </section>
+      </>}
       {d.aviso && <p className="app-muted" role="status"><Badge tone="warn">Aviso</Badge> {d.aviso}</p>}
       <section className="yc-card yc-pad app-db-charts" aria-labelledby="gr-t">
         <div className="app-db-charts-head">
           <h2 id="gr-t" className="app-h3">Por {nombre.toLowerCase()} <span className="app-muted">· {n(ps.length)} piezas · corte {d.corte}</span></h2>
-          <Segmented label="Por" value={dim} onChange={setDim} options={DIMS} />
+          {!tabla && <Segmented label="Por" value={dim} onChange={setDim} options={DIMS} />}
         </div>
         {sinPrev ? <p className="app-empty">Este WIP no trae la estación anterior (columna GROUP_NAME): la trae el reporte WIP por orden. Carga uno para ver este gráfico.</p>
           : !ps.length ? <p className="app-muted">Ninguna pieza con estos filtros.</p>

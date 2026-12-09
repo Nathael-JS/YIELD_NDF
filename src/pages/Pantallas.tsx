@@ -14,11 +14,13 @@ const VISTAS: { value: VistaPantalla; label: string }[] = [{ value: 'piso', labe
 const detalles = new Map<number, ReturnType<typeof loadWipCorte>>();
 const detalleDe = (id: number) => detalles.get(id) ?? detalles.set(id, loadWipCorte(id, true).catch((e) => { detalles.delete(id); throw e; })).get(id)!;
 
+const REPETIR = [{ value: '', label: 'Siempre' }, { value: '5', label: '5 min' }, { value: '15', label: '15 min' }, { value: '30', label: '30 min' }, { value: '60', label: '1 h' }, { value: '120', label: '2 h' }];
 const QR = [{ value: '', label: 'Sin QR' }, { value: 'enlace', label: 'Sin cuenta (12 h)' }, { value: 'cuenta', label: 'Con cuenta' }];
 
 function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { value: string; label: string }[]; etapas: string[]; cortes: WipCorte[]; listo: (msg: string) => void }) {
   const admin = useApp((s) => s.admin), yo = useApp((s) => s.cuenta?.usuario);
   const [vista, setVista] = useState(p.vista), [dueno, setDueno] = useState(p.dueno ?? ''), [etapa, setEtapa] = useState(p.etapa ?? ''), [mensaje, setMensaje] = useState(p.mensaje), [link, setLink] = useState<string>(), [filtros, setFiltros] = useState<FiltrosPiso>(p.filtros ?? { model: [], mo: [], station: [] });
+  const [repetir, setRepetir] = useState(p.repetir ? String(p.repetir) : '');
   const [meta, setMeta] = useState(p.meta ? String(p.meta) : ''), [rmin, setRmin] = useState(p.rango_min ? String(p.rango_min) : ''), [rmax, setRmax] = useState(p.rango_max ? String(p.rango_max) : ''), [opc, setOpc] = useState<FiltrosPiso>({ model: [], mo: [], station: [] });
   // opciones de los filtros (modelo, MO, estación): del último WIP de quien da los datos a esta pantalla; Comparativas no los usa
   const conFiltros = vista !== 'comparativas';
@@ -59,11 +61,13 @@ function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { val
         {/* rango aceptable por hora: sin él, la meta ±15 % */}
         {vista === 'piso' && <label className="yc-field">Rango mínimo<input className="yc-input" type="number" min={1} inputMode="numeric" value={rmin} onChange={(e) => setRmin(e.target.value)} placeholder={+meta > 0 ? String(Math.round(+meta * 0.85)) : 'Opcional'} /></label>}
         {vista === 'piso' && <label className="yc-field">Rango máximo<input className="yc-input" type="number" min={1} inputMode="numeric" value={rmax} onChange={(e) => setRmax(e.target.value)} placeholder={+meta > 0 ? String(Math.round(+meta * 1.15)) : 'Opcional'} /></label>}
+        {/* la reproducción en la TV arranca sola; aquí se elige cuánto tiempo repite (después se queda en la última hora) */}
+        {vista === 'reproducir' && <Select label="Repetir la animación" value={repetir} onChange={setRepetir} options={REPETIR} />}
         <Select label="QR en la TV" value={p.qr ?? ''} onChange={(v) => qr(v)} options={QR} />
         <label className="yc-field app-grow">Mensaje en la pantalla<input className="yc-input" value={mensaje} maxLength={300} onChange={(e) => setMensaje(e.target.value)} placeholder="Opcional: «Junta de turno 15:00»" /></label>
       </div>
       <div className="yc-row">
-        <Button variant="primary" onClick={() => hecho(pantallaAccion({ nombre: p.nombre, vista, dueno, etapa, mensaje, ...(conFiltros ? { filtros } : {}), ...(vista === 'piso' ? { ...(+meta > 0 ? { meta: Math.round(+meta) } : {}), ...(+rmin > 0 && +rmax > +rmin ? { min: Math.round(+rmin), max: Math.round(+rmax) } : {}) } : {}) }), `«${p.nombre}» cambia en menos de 15 s.${vista === 'piso' && (rmin || rmax) && !(+rmin > 0 && +rmax > +rmin) ? ' El rango no se guardó: pon mínimo y máximo, con el mínimo menor.' : ''}`)}>Enviar a la pantalla</Button>
+        <Button variant="primary" onClick={() => hecho(pantallaAccion({ nombre: p.nombre, vista, dueno, etapa, mensaje, ...(conFiltros ? { filtros } : {}), ...(vista === 'reproducir' && +repetir > 0 ? { repetir: +repetir } : {}), ...(vista === 'piso' ? { ...(+meta > 0 ? { meta: Math.round(+meta) } : {}), ...(+rmin > 0 && +rmax > +rmin ? { min: Math.round(+rmin), max: Math.round(+rmax) } : {}) } : {}) }), `«${p.nombre}» cambia en menos de 15 s.${vista === 'piso' && (rmin || rmax) && !(+rmin > 0 && +rmax > +rmin) ? ' El rango no se guardó: pon mínimo y máximo, con el mínimo menor.' : ''}`)}>Enviar a la pantalla</Button>
         <Button onClick={() => hecho(pantallaAccion({ accion: 'actualizar', nombre: p.nombre }), `«${p.nombre}» vuelve a cargar sus datos en menos de 15 s.`)}>Actualizar</Button>
         <Button onClick={enlace}>{p.enlace ? 'Nuevo enlace' : 'Crear enlace'}</Button>
         {p.qr === 'enlace' && <Button onClick={() => qr('enlace', true)}>Nuevo QR</Button>}

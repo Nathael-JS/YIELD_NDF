@@ -68,8 +68,8 @@ export function useDatos(sel = 0, dueno?: string) {
   return { d, pasos, fallo, rutas, cortes, antiguo, duenos };
 }
 
-/** `dueno`, `etapa` y `filtros` (modelo, MO, estación): de quién y qué muestra (pantallas de piso). */
-export default function Dashboard({ dueno, etapa, filtros }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso } = {}) {
+/** `dueno`, `etapa` y `filtros` (modelo, MO, estación): de quién y qué muestra (pantallas de piso); `tabla`: solo «Por etapa y board» (TV). */
+export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; tabla?: boolean } = {}) {
   const tr = useT();
   const [quien, setQuien] = useState<string | undefined>(dueno), [sel, setSel] = useState(0), datos = useDatos(sel, quien), { pasos, fallo, rutas, antiguo, cortes, duenos } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useState<Filtro>({ ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useState<Lista>('linea');
   // simple (0.88): filtros y corte se abren a pedido; el detalle (producción por hora, terminadas) se recuerda abierto o cerrado en el equipo
@@ -105,6 +105,17 @@ export default function Dashboard({ dueno, etapa, filtros }: { dueno?: string; e
   const abrirDetalle = (v: boolean) => { setDetalle(v); if (dueno === undefined) try { localStorage.setItem('yc-db-detalle', v ? '1' : '0'); } catch { /* sin almacenamiento */ } };
   // el resumen es del corte que se ve (con datos locales no hay Produccion) y solo si hubo movimientos
   const prod = resumen?.corte === d.corte && resumen.total ? resumen : undefined;
+  const arbol = (
+    <Ampliable label="el flujo por etapa y board" className="app-db-tree">
+      <div className="app-db-tree-t">
+        <h3 className="app-h3">{lista === 'linea' ? 'Por etapa y board' : 'Reparación y hold, por etapa y board'} {!pasos.length && <span className="app-muted">(sin estructura de flujo en la base)</span>}</h3>
+        {!tabla && <Apartado v={lista} set={setLista} ps={ps} />}
+      </div>
+      <FlowMap stages={stages} onPick={(stage, board, station) => setVer({ titulo: `${station} · ${board || stage}`, ps: piezasDe(stage, board, station) })} />
+    </Ampliable>
+  );
+  // en la TV (`tabla`) solo el flujo por etapa y board
+  if (tabla) return <section className="yc-card yc-pad app-db-solo" aria-label="Por etapa y board">{arbol}</section>;
   return (
     <>
       <PageHead title="Dashboard · WIP" sub="Cuánto hay en proceso, desde hace cuánto y dónde está. Toca un ícono para ver sus seriales.">
@@ -220,13 +231,7 @@ export default function Dashboard({ dueno, etapa, filtros }: { dueno?: string; e
         ))}
         {mapas.length > 0 && <p className="app-muted app-db-route-leg"><span className="is-rail" /> línea principal <span className="is-back" /> regresa de reparación <span className="is-skip" /> salto de la línea · debajo, la reparación (R_) de cada estación · los filtros cambian los conteos, no la ruta</p>}
         {!rutas.length && <p className="app-muted">Sin rutas de flujo: agrégalas desde la imagen del MES en <Link to="/base">Base de datos</Link>.</p>}
-        <Ampliable label="el flujo por etapa y board" className="app-db-tree">
-        <div className="app-db-tree-t">
-          <h3 className="app-h3">{lista === 'linea' ? 'Por etapa y board' : 'Reparación y hold, por etapa y board'} {!pasos.length && <span className="app-muted">(sin estructura de flujo en la base)</span>}</h3>
-          <Apartado v={lista} set={setLista} ps={ps} />
-        </div>
-        <FlowMap stages={stages} onPick={(stage, board, station) => setVer({ titulo: `${station} · ${board || stage}`, ps: piezasDe(stage, board, station) })} />
-        </Ampliable>
+        {arbol}
       </section>
       {ver && <Seriales titulo={ver.titulo} ps={ver.ps} onClose={() => setVer(undefined)} />}
     </>
