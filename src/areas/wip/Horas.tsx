@@ -25,7 +25,7 @@ const Cambio = ({ d }: { d?: number }) => (d ? <small className={`app-hh-d ${d >
 
 /** `dueno` y `pantalla` (pantallas de piso): de quién es el HxH y si arranca reproduciendo en bucle; `tabla`: solo la tabla (TV);
  * `filtros`: modelo, MO y estación elegidos en Pantallas. */
-export default function Horas({ dueno, pantalla, etapa, tabla, filtros }: { dueno?: string; pantalla?: boolean; etapa?: string; tabla?: boolean; filtros?: FiltrosPiso } = {}) {
+export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }: { dueno?: string; pantalla?: boolean; etapa?: string; tabla?: boolean; filtros?: FiltrosPiso; hasta?: number } = {}) {
   const t = useT();
   const [quien, setQuien] = useState<string | undefined>(dueno), [sel, setSel] = useState(0), { d, pasos, fallo, cortes, duenos } = useDatos(sel, quien), [paso, setPaso] = useState<number>(); // un día o turno anterior: `sel`
   const [f, setF] = useState<Filtro>({ ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }), [win, setWin] = useState<VentanaHoras>(), [ver, setVer] = useState<'avance' | 'reproducir' | 'llegadas'>(pantalla ? 'reproducir' : 'avance');
@@ -171,7 +171,7 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros }: { duen
         ventana={{ cols, nombre: VENTANAS.find((x) => x.value === v)!.label, v }} />}
       <section className="yc-card yc-pad app-hh-sec">
         {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : ver === 'reproducir' ? (
-          <Ampliable label="la reproducción"><Suspense fallback={<Esqueleto />}><Reproducir grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} auto={pantalla} /></Suspense></Ampliable>
+          <Ampliable label="la reproducción"><Suspense fallback={<Esqueleto />}><Reproducir grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} auto={pantalla} hasta={hasta} /></Suspense></Ampliable>
         ) : (
         <Ampliable label="la tabla de estaciones">
         <div className="yc-table-wrap">

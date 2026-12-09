@@ -132,6 +132,8 @@ alter table pantallas add column if not exists creador text;
 alter table pantallas add column if not exists etapa text;
 -- 0.99: los filtros de Piso de cada pantalla (modelo, MO y estación; varios valores se turnan)
 alter table pantallas add column if not exists filtros jsonb;
+-- 0.113: HxH · reproducir en la TV: minutos que repite la animación (null: siempre)
+alter table pantallas add column if not exists repetir integer;
 -- 0.100: meta de piezas por hora de la TV (Piso)
 alter table pantallas add column if not exists meta integer;
 alter table pantallas add column if not exists clave text;
@@ -921,10 +923,10 @@ async function pantallas(req, res, me, url) {
       if (!me.pantalla && !(await db.query(`select 1 from pantallas where nombre = $3 and ${mias()}`, [me.admin, me.usuario, nombre])).rowCount) return json(res, 404, { error: 'Pantalla no encontrada' });
       // un celular (QR) no marca la TV como en línea
       const { rows: [p] } = await db.query(`update pantallas set visto = case when $2 then visto else now() end where nombre = $1
-        returning nombre, vista, dueno, etapa, filtros, meta, rango_min, rango_max, mensaje, actualizada, qr, case when qr = 'enlace' then qr_k end qr_k`, [nombre, !!me.qr]);
+        returning nombre, vista, dueno, etapa, filtros, meta, rango_min, rango_max, repetir, mensaje, actualizada, qr, case when qr = 'enlace' then qr_k end qr_k`, [nombre, !!me.qr]);
       return p ? json(res, 200, p) : json(res, 404, { error: 'Pantalla no encontrada' });
     }
-    const { rows } = await db.query(`select nombre, vista, dueno, etapa, filtros, meta, rango_min, rango_max, mensaje, por, creador, actualizada, visto, visto > now() - interval '1 minute' en_linea, clave is not null enlace, qr
+    const { rows } = await db.query(`select nombre, vista, dueno, etapa, filtros, meta, rango_min, rango_max, repetir, mensaje, por, creador, actualizada, visto, visto > now() - interval '1 minute' en_linea, clave is not null enlace, qr
       from pantallas where ${mias()} order by nombre`, [me.admin, me.usuario]);
     return json(res, 200, { pantallas: rows, maximo: MAX_PANTALLAS });
   }
@@ -968,8 +970,8 @@ async function pantallas(req, res, me, url) {
   const f = b.filtros && typeof b.filtros === 'object' ? { model: lista(b.filtros.model), mo: lista(b.filtros.mo), station: lista(b.filtros.station) } : null;
   // rango: los dos o ninguno, y el mínimo abajo del máximo
   const num = (x) => (Number.isInteger(x) && x > 0 && x <= 1e5 ? x : null), rmin = num(b.min), rmax = num(b.max), rango = rmin !== null && rmax !== null && rmin < rmax;
-  await db.query(`update pantallas set vista = $2, dueno = $3, mensaje = $4, etapa = $5, por = $6, filtros = $7, meta = $8, rango_min = $9, rango_max = $10, actualizada = now() where nombre = $1`,
-    [nombre, b.vista, dueno, typeof b.mensaje === 'string' ? b.mensaje.trim().slice(0, 300) : '', typeof b.etapa === 'string' && b.etapa ? b.etapa.slice(0, 120) : null, me.nombre, f && (f.model.length || f.mo.length || f.station.length) ? JSON.stringify(f) : null, Number.isInteger(b.meta) && b.meta > 0 && b.meta <= 1e5 ? b.meta : null, rango ? rmin : null, rango ? rmax : null]);
+  await db.query(`update pantallas set vista = $2, dueno = $3, mensaje = $4, etapa = $5, por = $6, filtros = $7, meta = $8, rango_min = $9, rango_max = $10, repetir = $11, actualizada = now() where nombre = $1`,
+    [nombre, b.vista, dueno, typeof b.mensaje === 'string' ? b.mensaje.trim().slice(0, 300) : '', typeof b.etapa === 'string' && b.etapa ? b.etapa.slice(0, 120) : null, me.nombre, f && (f.model.length || f.mo.length || f.station.length) ? JSON.stringify(f) : null, Number.isInteger(b.meta) && b.meta > 0 && b.meta <= 1e5 ? b.meta : null, rango ? rmin : null, rango ? rmax : null, b.vista === 'reproducir' && Number.isInteger(b.repetir) && b.repetir > 0 && b.repetir <= 1440 ? b.repetir : null]);
   return json(res, 200, {});
 }
 
