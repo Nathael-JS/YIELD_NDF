@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { BarChart, ParetoChart, PieChart, ShareChart } from '../../components/charts.tsx';
 import { Ampliable, Badge, Button, ChartCarousel, Segmented, type CarouselSlide } from '../../components/ui.tsx';
 import { agrupar, filtrar, type Dim, type Filtro } from '../../lib/wip.ts';
+import type { FiltrosPiso } from '../../lib/db.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useDatos, type P } from './Dashboard.tsx';
 import { FILTRO0, Filtros, Hours, n, QuitarFiltros, Seriales } from './wipParts.tsx';
@@ -15,8 +16,8 @@ const DIMS: { value: Dim; label: string }[] = [{ value: 'station', label: 'Estac
 const CICLO = 8000; // ms por gráfica
 
 /** `dueno` y `etapa`: de quién y qué etapa muestra (pantallas de piso), como el Dashboard. */
-export default function GraficosWip({ dueno, etapa }: { dueno?: string; etapa?: string } = {}) {
-  const { d, pasos, fallo } = useDatos(0, dueno), [f, setF] = useState<Filtro>(etapa ? { ...FILTRO0, stage: [etapa] } : FILTRO0), [dim, setDim] = useState<Dim>('station'), [ver, setVer] = useState<{ titulo: string; ps: P[] }>();
+export default function GraficosWip({ dueno, etapa, filtros }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso } = {}) {
+  const { d, pasos, fallo } = useDatos(0, dueno), [f, setF] = useState<Filtro>({ ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }), [dim, setDim] = useState<Dim>('station'), [ver, setVer] = useState<{ titulo: string; ps: P[] }>();
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   if (d === undefined) return <><PageHead title="Gráficos · WIP" /><p className="app-muted">Cargando el último corte…</p></>;
   if (!d) return (

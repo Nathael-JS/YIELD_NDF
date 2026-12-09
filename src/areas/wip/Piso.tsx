@@ -30,7 +30,8 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
   const [elegidos, setF] = useState<Record<Campo, string[]>>(filtros ?? { model: [], mo: [], station: [] }) /* los de la pantalla (Pantallas) */, [movs, setMovs] = useState<WipMov[]>();
   const f = useMemo(() => vigentes(elegidos, d?.piezas ?? []), [elegidos, d]);
   // paso: grupo × 2 + vista (0 gráfica, 1 lista); `ciclo` vuelve a lanzar la ola, el desplazamiento y la barra de tiempo
-  const [paso, setPaso] = useState(0), [ciclo, setCiclo] = useState(0), [baja, setBaja] = useState(true), [pausa, setPausa] = useState(false), [lleno, setLleno] = useState(false);
+  const [paso, setPaso] = useState(0), [ciclo, setCiclo] = useState(0), [baja, setBaja] = useState(true), [pausa, setPausa] = useState(false), [tv, setTv] = useState(false), [ctl, setCtl] = useState(false);
+  const barra = useRef<HTMLDivElement>(null);
   const base: Filtro = { ...FILTRO0, ...f, stage: etapa ? [etapa] : [] };
   const { opciones } = useMemo(() => filtrar(d?.piezas ?? [], pasos, base), [d, pasos, etapa, f]); // eslint-disable-line react-hooks/exhaustive-deps
   const grupos = useMemo(() => gruposDe(f), [f]), gi = Math.floor(paso / 2) % grupos.length, g = grupos[gi], vista = paso % 2;
@@ -47,7 +48,18 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
     return () => { vivo = false; };
   }, [d, cols]);
   useEffect(() => { if (pausa) return; const t = setTimeout(() => { setPaso((p) => (p + 1) % (grupos.length * 2)); setCiclo((c) => c + 1); }, dura * 1e3); return () => clearTimeout(t); }, [ciclo, pausa, dura, grupos.length]);
-  useEffect(() => { const h = () => setLleno(!!document.fullscreenElement); document.addEventListener('fullscreenchange', h); return () => document.removeEventListener('fullscreenchange', h); }, []);
+  // modo TV (0.112): sin menús ni barra de arriba y en pantalla completa; al salir de pantalla completa (Esc) también sale
+  useEffect(() => { document.documentElement.toggleAttribute('data-tv', tv); }, [tv]);
+  useEffect(() => { const h = () => { if (!document.fullscreenElement) setTv(false); }; document.addEventListener('fullscreenchange', h); return () => { document.removeEventListener('fullscreenchange', h); document.documentElement.removeAttribute('data-tv'); }; }, []);
+  const modoTv = () => { const v = !tv; setTv(v); if (document.fullscreenEnabled) (v ? document.documentElement.requestFullscreen() : document.fullscreenElement ? document.exitFullscreen() : Promise.resolve()).catch(() => {}); };
+  // controles en una barra que aparece al mover el mouse o tocar y se oculta a los 4 s (no mientras el puntero o el foco están en ella)
+  useEffect(() => {
+    let t = 0;
+    const ver = () => { setCtl(true); clearTimeout(t); t = window.setTimeout(function ocultar() { if (barra.current?.matches(':hover, :focus-within')) t = window.setTimeout(ocultar, 4e3); else setCtl(false); }, 4e3); };
+    const ev = ['pointermove', 'pointerdown', 'keydown'] as const;
+    ev.forEach((e) => window.addEventListener(e, ver));
+    return () => { clearTimeout(t); ev.forEach((e) => window.removeEventListener(e, ver)); };
+  }, []);
   useEffect(() => setBaja(true), [gi, clave]); // cada grupo mide su propia lista
   const ir = (p: number) => { setPaso(p); setCiclo((c) => c + 1); };
   // como en los filtros del Dashboard: cambiar uno limpia los que dependen de él
@@ -94,15 +106,13 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
           <div className={urg ? 'is-bad' : undefined}><b>{n(urg)}</b><span>Urgentes · más de 100 h</span></div>
           <div><b>{prod ? n(prod.total) : '…'}</b><span>{prod?.deWip ? 'Llegaron' : 'Avanzaron'} en el turno · {n(ps.length)} en proceso</span></div>
         </div>
-        <div className="yc-card app-piso-filtros" aria-label="Filtros">
-          {CAMPOS.map(([k, label, todos]) => <MultiSelect key={k} label={label} todos={todos} value={f[k]} options={opciones[k]} onChange={(v) => filtro(k, v)} />)}
-        </div>
-        <div className="app-piso-btns">
-          <Button aria-pressed={pausa} onClick={() => { if (pausa) ir(paso); setPausa(!pausa); }}>{/* al seguir, la vista vuelve a empezar: la barra y el tiempo van juntos */}{pausa ? '▶ Seguir' : '⏸ Pausa'}</Button>
-          {document.fullscreenEnabled && <Button aria-pressed={lleno} onClick={() => (lleno ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})}>{lleno ? 'Salir de pantalla completa' : '⛶ Pantalla completa'}</Button>}
-          {actualizarBtn}
-        </div>
       </aside>
+      <div ref={barra} className={`app-piso-ctl${ctl ? ' is-ver' : ''}`} role="toolbar" aria-label="Controles del piso" onFocus={() => setCtl(true)}>
+        {CAMPOS.map(([k, label, todos]) => <MultiSelect key={k} label={label} todos={todos} value={f[k]} options={opciones[k]} onChange={(v) => filtro(k, v)} />)}
+        <Button aria-pressed={pausa} onClick={() => { if (pausa) ir(paso); setPausa(!pausa); }}>{/* al seguir, la vista vuelve a empezar: la barra y el tiempo van juntos */}{pausa ? '▶ Seguir' : '⏸ Pausa'}</Button>
+        <Button aria-pressed={tv} onClick={modoTv}>{tv ? 'Salir del modo TV' : '⛶ Modo TV'}</Button>
+        {actualizarBtn}
+      </div>
 
       <section className="yc-card app-piso-vista" aria-label={vista ? 'Bloqueadas y urgentes' : 'Piezas por hora'}>
         <i key={`p${ciclo}`} className="app-piso-prog" style={{ animationDuration: `${dura}s` }} aria-hidden />

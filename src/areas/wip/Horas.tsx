@@ -6,7 +6,7 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ampliable, Badge, Button, Segmented, Select, useCuenta, Esqueleto } from '../../components/ui.tsx';
-import { loadWipCorte, loadWipHxh, type WipMov, type WipResumen } from '../../lib/db.ts';
+import { loadWipCorte, loadWipHxh, type FiltrosPiso, type WipMov, type WipResumen } from '../../lib/db.ts';
 import { avance, colsAnterior, desfasados, filtrar, flujoDe, lugarDe, porHora, turno, ventanaHoras, type Filtro, type VentanaHoras } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { porTurno, useDatos, type P } from './Dashboard.tsx';
@@ -23,11 +23,12 @@ const signo = (d: number) => (d > 0 ? `+${n(d)}` : d < 0 ? `−${n(-d)}` : '0');
 const Cuenta = ({ n: x, f }: { n: number; f: (v: number) => string }) => <>{f(useCuenta(x))}</>;
 const Cambio = ({ d }: { d?: number }) => (d ? <small className={`app-hh-d ${d > 0 ? 'is-up' : 'is-down'}`}>{signo(d)}</small> : null);
 
-/** `dueno` y `pantalla` (pantallas de piso): de quién es el HxH y si arranca reproduciendo en bucle. */
-export default function Horas({ dueno, pantalla, etapa }: { dueno?: string; pantalla?: boolean; etapa?: string } = {}) {
+/** `dueno` y `pantalla` (pantallas de piso): de quién es el HxH y si arranca reproduciendo en bucle; `tabla`: solo la tabla (TV);
+ * `filtros`: modelo, MO y estación elegidos en Pantallas. */
+export default function Horas({ dueno, pantalla, etapa, tabla, filtros }: { dueno?: string; pantalla?: boolean; etapa?: string; tabla?: boolean; filtros?: FiltrosPiso } = {}) {
   const t = useT();
   const [quien, setQuien] = useState<string | undefined>(dueno), [sel, setSel] = useState(0), { d, pasos, fallo, cortes, duenos } = useDatos(sel, quien), [paso, setPaso] = useState<number>(); // un día o turno anterior: `sel`
-  const [f, setF] = useState<Filtro>(etapa ? { ...FILTRO0, stage: [etapa] } : FILTRO0), [win, setWin] = useState<VentanaHoras>(), [ver, setVer] = useState<'avance' | 'reproducir' | 'llegadas'>(pantalla ? 'reproducir' : 'avance');
+  const [f, setF] = useState<Filtro>({ ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }), [win, setWin] = useState<VentanaHoras>(), [ver, setVer] = useState<'avance' | 'reproducir' | 'llegadas'>(pantalla ? 'reproducir' : 'avance');
   const [panel, setPanel] = useState<'' | 'filtros' | 'corte'>('');
   const [cerrados, setCerrados] = useState<Set<string>>(new Set()), [abrir, setAbrir] = useState<{ titulo: string; ps: NonNullable<typeof d>['piezas'] }>();
   const [res, setRes] = useState<Map<number, WipResumen>>(new Map()), [movs, setMovs] = useState<WipMov[]>([]), [movsAnt, setMovsAnt] = useState<WipMov[]>([]);
@@ -117,6 +118,8 @@ export default function Horas({ dueno, pantalla, etapa }: { dueno?: string; pant
 
   return (
     <>
+      {/* en la TV (`tabla`), solo la tabla o la reproducción */}
+      {!tabla && <>
       <PageHead title="Hora por hora · WIP" sub="Por etapa, board y estación: cómo avanzan las piezas de un corte a otro en cada hora del turno." />
       {/* simple (0.89): una frase con el avance; filtros y corte a pedido; las horas y la vista quedan a la vista */}
       {/* shortcut: la frase lleva cifras dentro y se queda en español con el idioma en inglés */}
@@ -164,6 +167,7 @@ export default function Horas({ dueno, pantalla, etapa }: { dueno?: string; pant
 
       {d.fuente === 'base' && <Produccion corte={d.corte} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} movs={movsF} antes={movsAntF} paso={ver === 'reproducir' ? paso : undefined}
         ventana={{ cols, nombre: VENTANAS.find((x) => x.value === v)!.label, v }} />}
+      </>}
       <section className="yc-card yc-pad app-hh-sec">
         {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : ver === 'reproducir' ? (
           <Ampliable label="la reproducción"><Suspense fallback={<Esqueleto />}><Reproducir grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} auto={pantalla} /></Suspense></Ampliable>
@@ -223,7 +227,7 @@ export default function Horas({ dueno, pantalla, etapa }: { dueno?: string; pant
         </div>
         </Ampliable>
         )}
-        {ver !== 'reproducir' && <p className="app-muted">{esAvance
+        {ver !== 'reproducir' && !tabla && <p className="app-muted">{esAvance
           ? 'Cada columna es el último corte guardado en esa hora («·»: sin corte). Debajo, las piezas que entraron (↘) y salieron (↗) de la estación en esa hora, según su hora de llegada (HxH); sin movimientos guardados, el cambio contra el corte anterior. Toca una estación para ver los seriales del último corte.'
           : 'Del último corte: cuántas piezas llegaron a cada estación en cada hora y siguen ahí. «Antes»: llegaron antes de estas horas.'}</p>}
       </section>
