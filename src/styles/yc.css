@@ -570,3 +570,4 @@ svg:has(.yc-col:hover, .yc-col.is-on) :is(.yc-col:hover, .yc-col.is-on) .yc-pare
 /* pulido 5.1: los botones discretos («Ver», «Pantalla completa», «Gráficos») en tinta, no en teal */
 .yc-btn-quiet { color: var(--ink); }
 .yc-btn-quiet:hover { background: var(--surface-200); }
+.yc-table .yc-btn-quiet { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; } /* sin teal, el subrayado dice que se puede pulsar */
