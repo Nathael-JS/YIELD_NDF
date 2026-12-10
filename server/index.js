@@ -978,8 +978,6 @@ async function pantallas(req, res, me, url) {
 }
 
 const RECORDATORIO = { activo: true, minutos: 60 };
-/** Campana y recordatorio: avisos abiertos que la cuenta no ha vaciado, el ajuste del recordatorio y su último WIP cargado.
- * Administrador: programa y cierra avisos y cambia el recordatorio. */
 /** Chat «Línea»: GET ?desde=<id> trae lo nuevo (los últimos 50 si desde=0); POST { texto } publica. La app pregunta cada 5 s. */
 async function chat(req, res, me, url) {
   if (req.method === 'GET') {
@@ -995,6 +993,8 @@ async function chat(req, res, me, url) {
   return json(res, 200, m);
 }
 
+/** Campana y recordatorio: avisos abiertos que la cuenta no ha vaciado, el ajuste del recordatorio y su último WIP cargado.
+ * Administrador: programa y cierra avisos y cambia el recordatorio. */
 async function avisos(req, res, me) {
   if (req.method === 'GET') {
     const [{ rows: av }, { rows: [aj] }, { rows: [u] }] = await Promise.all([

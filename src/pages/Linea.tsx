@@ -8,21 +8,25 @@ import { Icon } from './Layout.tsx';
 import { Button } from '../components/ui.tsx';
 
 const VISTO = 'yc-linea-visto'; // el último mensaje que este navegador ya vio
-const leer = () => { try { return Number(localStorage.getItem(VISTO) ?? 0); } catch { return 0; } };
+const leer = () => { try { const v = localStorage.getItem(VISTO); return v === null ? -1 : Number(v); } catch { return -1; } }; // -1: navegador nuevo
 const iniciales = (n: string) => n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
 const hora = (s: string) => new Date(s).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
 
 export default function Linea() {
   const yo = useApp((s) => s.cuenta.usuario);
   const [ms, setMs] = useState<MensajeChat[]>([]), [abierto, setAbierto] = useState(false), [visto, setVisto] = useState(leer);
-  const [texto, setTexto] = useState(''), [error, setError] = useState(''), [avisos, setAvisos] = useState<Aviso[]>([]);
+  const [texto, setTexto] = useState(''), [enviando, setEnviando] = useState(false), [error, setError] = useState(''), [avisos, setAvisos] = useState<Aviso[]>([]);
   const fin = useRef<HTMLDivElement>(null), ultimo = useRef(0);
-  const traer = () => loadChat(ultimo.current).then(({ mensajes }) => {
+  const traer = () => document.hidden ? Promise.resolve() : loadChat(ultimo.current).then(({ mensajes }) => {
     if (!mensajes.length) return;
     ultimo.current = mensajes[mensajes.length - 1].id;
+    setVisto((v) => (v < 0 ? ultimo.current : v)); // navegador nuevo: lo anterior no cuenta como nuevo
     setMs((xs) => [...xs, ...mensajes.filter((m) => !xs.some((x) => x.id === m.id))].slice(-200));
   }, () => {});
-  useEffect(() => { traer(); const t = setInterval(traer, abierto ? 5e3 : 30e3); return () => clearInterval(t); }, [abierto]);
+  useEffect(() => {
+    traer(); const t = setInterval(traer, abierto ? 5e3 : 30e3); // con la pestaña oculta no pregunta; al volver, trae lo nuevo
+    document.addEventListener('visibilitychange', traer); return () => { clearInterval(t); document.removeEventListener('visibilitychange', traer); };
+  }, [abierto]);
   useEffect(() => { if (abierto) loadAvisos().then((d) => setAvisos(d.avisos.filter((a) => a.tipo === 'vaciado')), () => {}); }, [abierto]);
   // abierto: lo nuevo queda visto y se baja al final
   useEffect(() => {
@@ -30,10 +34,11 @@ export default function Linea() {
     const id = ms[ms.length - 1].id; setVisto(id); try { localStorage.setItem(VISTO, String(id)); } catch { /* se vuelve a contar */ }
     fin.current?.scrollIntoView({ block: 'end' });
   }, [abierto, ms]);
-  const nuevos = ms.filter((m) => m.id > visto && m.usuario !== yo).length;
+  const nuevos = visto < 0 ? 0 : ms.filter((m) => m.id > visto && m.usuario !== yo).length;
   const enviar = (e: React.FormEvent) => {
-    e.preventDefault(); if (!texto.trim()) return;
-    enviarChat(texto).then(() => { setTexto(''); setError(''); traer(); }, (e) => setError(e.message));
+    e.preventDefault(); if (!texto.trim() || enviando) return;
+    setEnviando(true);
+    enviarChat(texto).then(() => { setTexto(''); setError(''); traer(); }, (e) => setError(e.message)).finally(() => setEnviando(false));
   };
   return (
     <>
@@ -42,7 +47,7 @@ export default function Linea() {
         <Icon d="M4 5h16v11H9l-5 4z" />{nuevos > 0 && <b className="app-linea-n" aria-hidden>{nuevos > 9 ? '9+' : nuevos}</b>}
       </button>
       {abierto && createPortal(
-        <aside id="app-linea" className="app-linea" aria-label="Línea">
+        <aside id="app-linea" className="app-linea" aria-label="Línea" onKeyDown={(e) => e.key === 'Escape' && setAbierto(false)}>
           <header><b>Línea</b><span className="app-muted">se borra a los 30 días</span><button type="button" className="yc-btn yc-btn-quiet" onClick={() => setAbierto(false)}>Cerrar</button></header>
           <div className="app-linea-lista" aria-live="polite">
             {avisos.map((a) => <div key={a.id} className="app-linea-aviso"><small>Aviso · {a.autor}</small>{a.texto}</div>)}
@@ -57,8 +62,8 @@ export default function Linea() {
           </div>
           <form onSubmit={enviar}>
             {error && <p className="app-muted" role="alert">{error}</p>}
-            <input className="yc-input" value={texto} maxLength={500} onChange={(e) => setTexto(e.target.value)} placeholder="Escribe a la línea" aria-label="Mensaje" />
-            <Button variant="primary" type="submit" disabled={!texto.trim()}>Enviar</Button>
+            <input className="yc-input" value={texto} maxLength={500} onChange={(e) => setTexto(e.target.value)} placeholder="Escribe a la línea" aria-label="Mensaje" autoFocus />
+            <Button variant="primary" type="submit" disabled={!texto.trim() || enviando}>Enviar</Button>
           </form>
         </aside>,
         document.body, // fuera del menú superior: su backdrop-filter encierra a los position: fixed
