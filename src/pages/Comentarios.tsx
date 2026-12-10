@@ -48,7 +48,7 @@ export default function Comentarios() {
         {msg && <p className="app-muted" role="status"><Badge tone={msg[0]}>Comentarios</Badge> {msg[1]}</p>}
       </form>
       <section className="app-sec" aria-labelledby="fb-t">
-        <div className="yc-row">
+        <div className="yc-row app-fb-filtro">
           <h2 id="fb-t" className="app-h3">{admin ? 'Todos los comentarios' : 'Tus comentarios'}</h2>
           {lista && <Segmented label="Filtrar" value={filtro} onChange={setFiltro} options={[{ value: 'todos', label: `Todos ${lista.length}` }, { value: 'abiertos', label: `Abiertos ${lista.filter((c) => c.estado !== 'resuelto').length}` }, { value: 'resueltos', label: `Resueltos ${lista.filter((c) => c.estado === 'resuelto').length}` }]} />}
         </div>

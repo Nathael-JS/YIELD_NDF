@@ -1151,3 +1151,4 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-fb-estado.is-resuelto::before { background: var(--sem-ok); }
 .app-fb-fallo { color: var(--sem-bad); }
 .app-fb-acc { white-space: nowrap; }
+.app-fb-filtro { align-items: flex-end; } .app-fb-filtro .app-h3 { margin: 0 0 var(--space-2); }

@@ -1,6 +1,6 @@
 // Buzón de la campana (fase 8): panel a la derecha con avisos del administrador, el nuevo enlace, respuestas a tus comentarios
 // y las versiones nuevas. El CHANGELOG se carga solo al abrirlo (pesa).
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import md from '../../docs/CHANGELOG.md?raw';
@@ -15,12 +15,18 @@ const fecha = (s: string) => new Date(s).toLocaleString('es-MX', { dateStyle: 'm
 /** «Vaciar» deja la campana limpia (los avisos de esta cuenta en la base; las versiones y respuestas ya quedaron vistas al abrir). */
 export default function Novedades({ visto, vistoResp, avisos, respuestas, onVaciar, onClose }:
   { visto: string; vistoResp: number; avisos: Aviso[]; respuestas: Respuesta[]; onVaciar: () => void; onClose: () => void }) {
+  const ref = useRef<HTMLElement>(null);
+  // como el diálogo de antes: un clic fuera del panel (que no sea la campana) lo cierra
+  useEffect(() => {
+    const f = (e: PointerEvent) => { const t = e.target as Element; if (!ref.current?.contains(t) && !t.closest?.('.app-nov-btn')) onClose(); };
+    document.addEventListener('pointerdown', f); return () => document.removeEventListener('pointerdown', f);
+  }, [onClose]);
   const lista = novedades(md, 8), [limpio, setLimpio] = useState(false), [tab, setTab] = useState<Tab>('todo');
   const nuevas = limpio ? [] : lista.filter((v) => !visto || mayor(v.version, visto));
   const ver = (t: Tab) => tab === 'todo' || tab === t, enlace = Date.now() < AVISO_HASTA;
   const vacio = (limpio || !avisos.length) && !enlace && !respuestas.length && !nuevas.length;
   return createPortal(
-    <aside className="app-linea app-buzon" aria-labelledby="nov-t" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+    <aside ref={ref} className="app-linea app-buzon" aria-labelledby="nov-t" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <header><b id="nov-t">Buzón</b><span className="app-muted">Versión {__VERSION__}</span><button type="button" className="yc-btn yc-btn-quiet" autoFocus onClick={onClose}>Cerrar</button></header>
       <div className="app-buzon-tabs">
         <Segmented label="Mostrar" value={tab} onChange={setTab} options={[{ value: 'todo', label: 'Todo' }, { value: 'avisos', label: 'Avisos' }, { value: 'respuestas', label: 'Respuestas' }, { value: 'versiones', label: 'Versiones' }]} />
