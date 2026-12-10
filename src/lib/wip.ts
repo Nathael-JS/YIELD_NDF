@@ -425,7 +425,7 @@ export function porHora<P extends { station: string; at: string }>(ps: P[], ini:
 }
 
 /** Piso (0.98): los filtros de la TV y los grupos que se turnan: cada valor de los filtros con más de uno (los demás filtran
- * a todos); sin eso, un solo grupo (`undefined`). La lista dura un renglón cada 2 s, de 20 a 90 s. */
+ * a todos); sin eso, un solo grupo (`undefined`). */
 export const CAMPOS_PISO = [['model', 'Modelo', 'Todos'], ['mo', 'MO', 'Todas'], ['station', 'Estación', 'Todas']] as const;
 export type CampoPiso = (typeof CAMPOS_PISO)[number][0];
 /** Filtros guardados de una TV: quita los valores que ya no vienen en el WIP (si no queda ninguno, los deja: la TV muestra 0). */
@@ -436,7 +436,6 @@ export const gruposDe = (f: Record<CampoPiso, string[]>) => {
   const gs = CAMPOS_PISO.flatMap(([k, label]) => (f[k].length > 1 ? f[k].map((v) => ({ k, label, v })) : []));
   return gs.length ? gs : [undefined];
 };
-export const segLista = (filas: number) => Math.min(90, Math.max(20, filas * 2));
 
 /** Cuello de botella: la estación que más piezas junta, si tiene más del 25 % del WIP y su promedio pasa de 8 h (con 10 piezas o más). */
 export function cuello<T extends { station: string; hours: number }>(ps: T[]) {
