@@ -8,6 +8,10 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.116.0] — 2026-12-10
+### Cambiado
+- **Diseño final, fase 1 (dirección A «Tablero andon», [FINAL.md](rediseno/FINAL.md))** — Fondo sólido sin manchas de color ni rejilla; la opción activa del menú es un paso de superficie (sin teal); el foco sin halo; logo del login plano; sin brillos que laten (campana, «Servidor en línea», aro de la meta, luz de las tarjetas de áreas).
+
 ## [0.115.0] — 2026-12-10
 ### Cambiado
 - **Dashboard WIP (unslop A + B)** — Una sola acción principal (Cargar WIP); Gráficos como enlace discreto y Pieza por pieza como secundario. El cuello de botella va en superficie neutra (el rojo queda en el ícono y la barra). Junto a «Desde hace cuánto», la lista «Dónde se acumula» con las 6 estaciones con más piezas, cada barra partida por antigüedad; al tocarla se ven sus seriales. Leyenda de las rutas al día (raya del tiempo, ↩, ↷).
