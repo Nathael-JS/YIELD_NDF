@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.124.0] — 2026-12-10
+
+### Cambiado
+
+- **Vidrio y animaciones (unslop):** las tarjetas, KPIs y gráficas dejan el desenfoque (el vidrio queda en la barra superior, la lateral, menús, ventanas y el login); al pasar el mouse KPIs, archivos y áreas solo marcan el borde, sin inclinarse ni levantarse; la unidad urgente pulsa 3 veces sin brillo rojo; los movimientos de HxH y las barras de piso y de reproducir entran sin rebote.
+
 ## [0.123.0] — 2026-12-10
 
 ### Cambiado
