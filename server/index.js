@@ -105,6 +105,8 @@ create table if not exists accesos (dueno text not null, lector text not null, e
 create table if not exists ajustes (clave text primary key, valor jsonb not null, usuario text not null, guardado timestamptz not null default now());
 create table if not exists avisos (id serial primary key, tipo text not null, texto text not null, para timestamptz, autor text not null, creado timestamptz not null default now(), cerrado timestamptz);
 alter table usuarios add column if not exists avisos_limpios timestamptz;
+-- chat «Línea» (0.122.0): un solo canal para todos; se borra solo a los 30 días
+create table if not exists chat (id serial primary key, usuario text not null, nombre text not null, texto text not null, creado timestamptz not null default now());
 -- caja de comentarios: feedback, recomendaciones y fallos, con imágenes y Excel (2 MB c/u, máx. 3)
 create table if not exists comentarios (id serial primary key, usuario text not null, nombre text not null, tipo text not null, texto text not null, estado text not null default 'nuevo', creado timestamptz not null default now());
 create table if not exists comentario_archivos (id serial primary key, comentario int not null references comentarios on delete cascade, nombre text not null, tipo text not null, bytes int not null, datos bytea not null, creado timestamptz not null default now());
@@ -978,6 +980,21 @@ async function pantallas(req, res, me, url) {
 const RECORDATORIO = { activo: true, minutos: 60 };
 /** Campana y recordatorio: avisos abiertos que la cuenta no ha vaciado, el ajuste del recordatorio y su último WIP cargado.
  * Administrador: programa y cierra avisos y cambia el recordatorio. */
+/** Chat «Línea»: GET ?desde=<id> trae lo nuevo (los últimos 50 si desde=0); POST { texto } publica. La app pregunta cada 5 s. */
+async function chat(req, res, me, url) {
+  if (req.method === 'GET') {
+    const desde = Math.max(0, Number(url.searchParams.get('desde')) || 0);
+    const { rows } = await db.query(`select * from (select id, usuario, nombre, texto, creado from chat where id > $1 and creado > now() - interval '30 days' order by id desc limit 50) x order by id`, [desde]);
+    return json(res, 200, { mensajes: rows });
+  }
+  if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
+  const b = await body(req), texto = typeof b.texto === 'string' ? b.texto.trim().slice(0, 500) : '';
+  if (!texto) return json(res, 400, { error: 'Escribe un mensaje' });
+  await db.query(`delete from chat where creado < now() - interval '30 days'`);
+  const { rows: [m] } = await db.query(`insert into chat (usuario, nombre, texto) select usuario, coalesce(nullif(nombre, ''), usuario), $2 from usuarios where usuario = $1 returning id, usuario, nombre, texto, creado`, [me.usuario, texto]);
+  return json(res, 200, m);
+}
+
 async function avisos(req, res, me) {
   if (req.method === 'GET') {
     const [{ rows: av }, { rows: [aj] }, { rows: [u] }] = await Promise.all([
@@ -1085,6 +1102,7 @@ async function api(req, res) {
   if (url.pathname === '/api/respaldos') return backups(req, res, s, url);
   if (url.pathname === '/api/accesos') return accesos(req, res, s);
   if (url.pathname === '/api/avisos') return avisos(req, res, s);
+  if (url.pathname === '/api/chat') return chat(req, res, s, url);
   if (url.pathname === '/api/sesiones') return sesionesApi(req, res, s);
   if (url.pathname === '/api/pantallas') return pantallas(req, res, s, url);
   if (url.pathname === '/api/ml/ejemplos') return mlEjemplos(req, res, s);

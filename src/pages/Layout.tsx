@@ -10,6 +10,7 @@ import { useT } from '../lib/i18n.ts';
 import Seguridad from './Seguridad.tsx';
 
 const Campana = lazy(() => import('./Campana.tsx'));
+const Linea = lazy(() => import('./Linea.tsx'));
 
 const ADMIN: Item[] = [{ label: 'Cuentas', to: '/cuentas', icon: I.cuentas }, { label: 'Base de datos', to: '/base', icon: I.base }];
 export const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden><path d={d} /></svg>;
@@ -204,7 +205,7 @@ export default function Layout() {
         <button type="button" className="app-buscar" onClick={() => setPaleta(true)} aria-keyshortcuts="Control+K">
           <Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5" /><span>{t('Buscar orden, serial o página')}</span><kbd>Ctrl K</kbd>
         </button>
-        <Suspense fallback={null}><Campana /></Suspense>
+        <Suspense fallback={null}><Linea /><Campana /></Suspense>
         <details ref={menuUser.ref} onKeyDown={menuUser.onKeyDown} onClick={menuUser.onClick} className="app-menu app-cuenta">
           <summary className="app-user" aria-label={`${t('Cuenta')}: ${user}`}><span className="app-avatar" aria-hidden>{iniciales}</span><span className="app-user-name">{user}</span><Icon d="M7 10l5 5 5-5" /></summary>
           <div className="app-menu-pop is-right">

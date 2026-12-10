@@ -1,0 +1,68 @@
+// Chat «Línea» (fase 7): un canal para toda la planta en un panel a la derecha, sin salir de la página. Sin websockets: la app
+// pregunta cada 5 s con el panel abierto y cada 30 s cerrado (para el contador). Los avisos del administrador van fijos arriba.
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { enviarChat, loadAvisos, loadChat, type Aviso, type MensajeChat } from '../lib/db.ts';
+import { useApp } from '../store.ts';
+import { Icon } from './Layout.tsx';
+import { Button } from '../components/ui.tsx';
+
+const VISTO = 'yc-linea-visto'; // el último mensaje que este navegador ya vio
+const leer = () => { try { return Number(localStorage.getItem(VISTO) ?? 0); } catch { return 0; } };
+const iniciales = (n: string) => n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
+const hora = (s: string) => new Date(s).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+export default function Linea() {
+  const yo = useApp((s) => s.cuenta.usuario);
+  const [ms, setMs] = useState<MensajeChat[]>([]), [abierto, setAbierto] = useState(false), [visto, setVisto] = useState(leer);
+  const [texto, setTexto] = useState(''), [error, setError] = useState(''), [avisos, setAvisos] = useState<Aviso[]>([]);
+  const fin = useRef<HTMLDivElement>(null), ultimo = useRef(0);
+  const traer = () => loadChat(ultimo.current).then(({ mensajes }) => {
+    if (!mensajes.length) return;
+    ultimo.current = mensajes[mensajes.length - 1].id;
+    setMs((xs) => [...xs, ...mensajes.filter((m) => !xs.some((x) => x.id === m.id))].slice(-200));
+  }, () => {});
+  useEffect(() => { traer(); const t = setInterval(traer, abierto ? 5e3 : 30e3); return () => clearInterval(t); }, [abierto]);
+  useEffect(() => { if (abierto) loadAvisos().then((d) => setAvisos(d.avisos.filter((a) => a.tipo === 'vaciado')), () => {}); }, [abierto]);
+  // abierto: lo nuevo queda visto y se baja al final
+  useEffect(() => {
+    if (!abierto || !ms.length) return;
+    const id = ms[ms.length - 1].id; setVisto(id); try { localStorage.setItem(VISTO, String(id)); } catch { /* se vuelve a contar */ }
+    fin.current?.scrollIntoView({ block: 'end' });
+  }, [abierto, ms]);
+  const nuevos = ms.filter((m) => m.id > visto && m.usuario !== yo).length;
+  const enviar = (e: React.FormEvent) => {
+    e.preventDefault(); if (!texto.trim()) return;
+    enviarChat(texto).then(() => { setTexto(''); setError(''); traer(); }, (e) => setError(e.message));
+  };
+  return (
+    <>
+      <button type="button" className="app-nov-btn" aria-expanded={abierto} aria-controls="app-linea" onClick={() => setAbierto(!abierto)}
+        aria-label={nuevos ? `Línea: ${nuevos} mensaje${nuevos === 1 ? '' : 's'} nuevo${nuevos === 1 ? '' : 's'}` : 'Línea'} title="Línea">
+        <Icon d="M4 5h16v11H9l-5 4z" />{nuevos > 0 && <b className="app-linea-n" aria-hidden>{nuevos > 9 ? '9+' : nuevos}</b>}
+      </button>
+      {abierto && createPortal(
+        <aside id="app-linea" className="app-linea" aria-label="Línea">
+          <header><b>Línea</b><span className="app-muted">se borra a los 30 días</span><button type="button" className="yc-btn yc-btn-quiet" onClick={() => setAbierto(false)}>Cerrar</button></header>
+          <div className="app-linea-lista" aria-live="polite">
+            {avisos.map((a) => <div key={a.id} className="app-linea-aviso"><small>Aviso · {a.autor}</small>{a.texto}</div>)}
+            {!ms.length && <p className="app-muted">Sin mensajes todavía.</p>}
+            {ms.map((m) => (
+              <div key={m.id} className="app-linea-msg">
+                <span className="app-avatar" aria-hidden>{iniciales(m.nombre)}</span>
+                <div><b>{m.nombre}</b><time className="app-mono">{hora(m.creado)}</time><p>{m.texto}</p></div>
+              </div>
+            ))}
+            <div ref={fin} />
+          </div>
+          <form onSubmit={enviar}>
+            {error && <p className="app-muted" role="alert">{error}</p>}
+            <input className="yc-input" value={texto} maxLength={500} onChange={(e) => setTexto(e.target.value)} placeholder="Escribe a la línea" aria-label="Mensaje" />
+            <Button variant="primary" type="submit" disabled={!texto.trim()}>Enviar</Button>
+          </form>
+        </aside>,
+        document.body, // fuera del menú superior: su backdrop-filter encierra a los position: fixed
+      )}
+    </>
+  );
+}

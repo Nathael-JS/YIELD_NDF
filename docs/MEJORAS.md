@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.122.0 | **Fase 7 · Chat «Línea»** | Panel lateral con un canal, avisos fijos arriba y contador de nuevos; pregunta cada 5 s, sin websockets | `Linea.tsx`, tabla `chat`, `/api/chat` |
 | 0.121.0 | **Fase 6 · Cuentas y base de datos** | Ajustes en renglones sin tarjetas, Guardar discreto, vaciado en rojo, sesiones agrupadas | `.app-ajustes`, `Sesiones.tsx` |
 | 0.120.1 | **Pulido 5.1** | Teal solo en la acción principal y la selección, sin degradados de color, campana que suena dos veces | `.yc-btn-quiet`, `.app-area-btn`, `.app-rail-done` |
 | 0.120.0 | **Piso con la hora grande** | Cifra de la hora en curso en grande con su ritmo contra la meta; barras en semáforo, sin teal | `.app-piso-hora`, `enRango`, `rangoPiso` |

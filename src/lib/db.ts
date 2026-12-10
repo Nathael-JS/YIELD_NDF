@@ -132,6 +132,9 @@ export const accesoAccion = (a: { accion: 'pedir'; dueno: string } | { accion: '
 // ── Campana, recordatorio de carga y vaciado (0.61) ──
 export interface Aviso { id: number; tipo: 'vaciado'; texto: string; para: string | null; autor: string; creado: string }
 export interface Recordatorio { activo: boolean; minutos: number }
+export interface MensajeChat { id: number; usuario: string; nombre: string; texto: string; creado: string }
+export const loadChat = (desde: number) => call<{ mensajes: MensajeChat[] }>(`/api/chat?desde=${desde}`);
+export const enviarChat = (texto: string) => post<MensajeChat>('/api/chat', { texto });
 export const loadAvisos = () => call<{ avisos: Aviso[]; recordatorio: Recordatorio; ultimo: string | null }>('/api/avisos');
 export const avisoAccion = (a: { accion: 'limpiar' } | ({ accion: 'recordatorio' } & Recordatorio) | { accion: 'metas'; fpy: number; min: number } | { accion: 'vaciado'; texto: string; para: string } | { accion: 'cerrar'; id: number }) => post('/api/avisos', a);
 export const vaciar = () => post<{ cortes: number; hxh: number; respaldos: number; adjuntos: number }>('/api/base', { accion: 'vaciar' }).finally(loadWipCortes.olvidar);

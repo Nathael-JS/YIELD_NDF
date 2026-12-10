@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.122.0] — 2026-12-10
+
+### Cambiado
+
+- **Diseño final · fase 7 (chat «Línea»):** botón de globo junto a la campana con el número de mensajes nuevos; abre un panel a la derecha sin salir de la página, con los avisos del administrador fijos arriba. Un solo canal para todos; la app pregunta cada 5 s con el panel abierto y cada 30 s cerrado. Tabla `chat` y `/api/chat` nuevos; los mensajes se borran solos a los 30 días.
+
 ## [0.121.0] — 2026-12-10
 
 ### Cambiado
