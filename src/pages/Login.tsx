@@ -1,17 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
-import { AREAS } from '../areas.ts';
-import { Badge, Button, Gauge } from '../components/ui.tsx';
-import { META_FPY } from '../lib/tcqs.ts';
+import { Badge, Button } from '../components/ui.tsx';
 import { apiCodigo, apiLogin } from '../lib/db.ts';
 import { useApp } from '../store.ts';
 import { Icon } from './Layout.tsx';
 
-// Login en bento (0.87, dirección C de docs/rediseno/login.html): formulario y mosaicos decorativos. Los mosaicos no muestran
-// datos de la planta (antes de entrar no hay sesión): solo la meta, las áreas y el estado real del servidor (/api/salud).
+// Login B del diseño final (0.117, docs/rediseno/FINAL.md): formulario y, a la derecha, una vista de EJEMPLO de la ruta en vidrio.
+// Antes de entrar no hay sesión: las cifras de la vista son de ejemplo y van marcadas así; lo único real es el estado del servidor.
 
 export const DEMO = { user: 'demo', password: 'yield2026', name: 'Usuario de prueba' };
-const FLUJO = [60, 85, 70, 95, 40, 75, 88, 66, 92, 80];
+// vista de ejemplo (no son datos de la planta): etapa, estaciones con piezas y su antigüedad
+const EJEMPLO: [string, [string, number, 'ok' | 'warn' | 'bad'][]][] = [
+  ['SMT · TOP', [['SMT_TOP', 18, 'ok'], ['AOI', 12, 'warn']]],
+  ['Ensamble', [['INPUT', 30, 'warn'], ['ASSY', 45, 'bad'], ['ICT', 19, 'bad'], ['FCT', 8, 'ok']]],
+];
 
 type Salud = 'cargando' | 'ok' | 'sin-base' | 'sin-servidor';
 function useSalud() {
@@ -59,60 +61,57 @@ export default function Login() {
 
   return (
     <main className="app-login">
-      <div className="app-login-bento">
-        <section className="yc-card app-login-card">
-          <span className="app-login-mark"><i><Icon d="M6 18V11M12 18V6M18 18v-4" /></i>Yield Control</span>
-          <form className="app-login-form" onSubmit={submit} key={ticket ? 'codigo' : 'login'}>
-            <div>
-              <h1>{ticket ? 'Código de verificación' : 'Iniciar sesión'}</h1>
-              <p>{ticket ? 'Escribe el código de 6 dígitos de tu app autenticadora.' : 'Con tu cuenta de la planta.'}</p>
-            </div>
-            {ticket ? (
-              <label>Código<input className="yc-input yc-code" name="code" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" autoFocus /></label>
-            ) : (
-              <>
-                <label>Usuario o correo<input className="yc-input" name="user" required autoComplete="username" autoFocus /></label>
-                <label>Contraseña
-                  <span className="app-login-pass">
-                    <input className="yc-input" name="password" type={ver ? 'text' : 'password'} required autoComplete="current-password" onKeyUp={caps} onKeyDown={caps} />
-                    <button type="button" aria-pressed={ver} aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setVer(!ver)}>{ver ? 'Ocultar' : 'Mostrar'}</button>
-                  </span>
-                </label>
-                {mayus && <p className="app-login-caps" role="status">⇪ Bloq Mayús está activado</p>}
-              </>
-            )}
-            {error && <p className="yc-login-note" role="alert"><Badge tone="bad">Error</Badge>{error}</p>}
-            <Button variant="primary" type="submit" loading={cargando}>{cargando ? 'Entrando…' : ticket ? 'Verificar' : 'Entrar'}</Button>
-            {ticket ? (
-              <button type="button" className="yc-link" onClick={() => { setTicket(undefined); setError(undefined); }}>Volver a usuario y contraseña</button>
-            ) : (
-              <>
-                <div className="app-login-or">o</div>
-                <Button type="button" disabled={cargando} onClick={() => entrar(DEMO.user, DEMO.password)}>Entrar con la cuenta de prueba</Button>
-              </>
-            )}
-          </form>
-          <div className="app-login-foot">
-            <span>v{__VERSION__}</span>
-            <button type="button" className="app-lang" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')} aria-label={idioma === 'en' ? 'Cambiar a español' : 'Switch to English'} translate="no">{idioma === 'en' ? 'ES' : 'EN'}</button>
+      <section className="app-login-card">
+        <span className="app-login-mark"><i><Icon d="M6 18V11M12 18V6M18 18v-4" /></i>Yield Control</span>
+        <form className="app-login-form" onSubmit={submit} key={ticket ? 'codigo' : 'login'}>
+          <div>
+            <h1>{ticket ? 'Código de verificación' : 'Iniciar sesión'}</h1>
+            <p>{ticket ? 'Escribe el código de 6 dígitos de tu app autenticadora.' : 'Con tu cuenta de la planta.'}</p>
           </div>
-        </section>
-        <div className="yc-card app-login-tile is-keep" aria-hidden><span className="app-login-k">Meta FPY</span><Gauge value={META_FPY} /></div>
-        <div className="yc-card app-login-tile is-keep">
-          <span className={`app-login-salud is-${salud}`}>{SALUD[salud]}</span>
-          <small>{salud === 'ok' ? 'Las cuentas con verificación en dos pasos piden después el código de su app.' : 'La cuenta de prueba entra sin servidor, con datos solo en este equipo.'}</small>
+          {ticket ? (
+            <label>Código<input className="yc-input yc-code" name="code" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" autoFocus /></label>
+          ) : (
+            <>
+              <label>Usuario o correo<input className="yc-input" name="user" required autoComplete="username" autoFocus /></label>
+              <label>Contraseña
+                <span className="app-login-pass">
+                  <input className="yc-input" name="password" type={ver ? 'text' : 'password'} required autoComplete="current-password" onKeyUp={caps} onKeyDown={caps} />
+                  <button type="button" aria-pressed={ver} aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setVer(!ver)}>{ver ? 'Ocultar' : 'Mostrar'}</button>
+                </span>
+              </label>
+              {mayus && <p className="app-login-caps" role="status">⇪ Bloq Mayús está activado</p>}
+            </>
+          )}
+          {error && <p className="yc-login-note" role="alert"><Badge tone="bad">Error</Badge>{error}</p>}
+          <Button variant="primary" type="submit" loading={cargando}>{cargando ? 'Entrando…' : ticket ? 'Verificar' : 'Entrar'}</Button>
+          {ticket ? (
+            <button type="button" className="yc-link" onClick={() => { setTicket(undefined); setError(undefined); }}>Volver a usuario y contraseña</button>
+          ) : (
+            <>
+              <div className="app-login-or">o</div>
+              <Button type="button" disabled={cargando} onClick={() => entrar(DEMO.user, DEMO.password)}>Entrar con la cuenta de prueba</Button>
+            </>
+          )}
+        </form>
+        <div className="app-login-foot">
+          <span className={`app-login-salud is-${salud}`} title={salud === 'ok' ? 'Las cuentas con verificación en dos pasos piden después el código de su app.' : 'La cuenta de prueba entra sin servidor, con datos solo en este equipo.'}>{SALUD[salud]}</span>
+          <span>v{__VERSION__}</span>
+          <button type="button" className="app-lang" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')} aria-label={idioma === 'en' ? 'Cambiar a español' : 'Switch to English'} translate="no">{idioma === 'en' ? 'ES' : 'EN'}</button>
         </div>
-        <div className="yc-card app-login-tile is-wide">
-          <span className="app-login-k">Qué hay dentro</span>
-          <ul className="app-login-areas">
-            {AREAS.map((a) => <li key={a.id}><i><Icon d={a.icon} /></i><span><strong>{a.name.length > 3 ? a.name[0] + a.name.slice(1).toLowerCase() : a.name}</strong><small>{a.hint}</small></span></li>)}
-          </ul>
+      </section>
+      <section className="app-login-vista" aria-label="Vista de ejemplo">
+        <p>Dónde está cada pieza y desde hace cuánto, por estación y en el orden de la ruta</p>
+        <div className="yc-card app-login-prev">
+          <header><h2>Ruta del modelo</h2><small>vista de ejemplo</small></header>
+          {(() => { let k = 0; return EJEMPLO.map(([etapa, ests]) => (
+            <section key={etapa} className="yc-route-group"><h4>{etapa}</h4>
+              <ol>{ests.map(([st, n, tono]) => <li key={st} className={`yc-route-card is-${tono}`}><span className="yc-route-i">{++k}</span><span className="yc-route-name">{st}</span><b>{n}</b></li>)}</ol>
+            </section>)); })()}
+          <div className="app-login-sem" aria-hidden><i className="is-ok" /><i className="is-warn" /><i className="is-bad" /><i className="is-urg" /></div>
+          <div className="app-login-ley"><span>&lt; 2 h</span><span>2–20 h</span><span>20–100 h</span><span>+100 h</span></div>
+          <div className="app-login-chip" aria-hidden><span>Cuello de botella en ASSY</span><small>45 piezas · 3 d 2 h</small></div>
         </div>
-        <div className="yc-card app-login-tile is-wide" aria-hidden>
-          <span className="app-login-k">Flujo WIP</span>
-          <div className="app-login-flujo">{FLUJO.map((h, i) => <i key={i} style={{ height: `${h}%`, animationDelay: `${i * -0.3}s` }} className={i === 4 ? 'is-fail' : i % 3 === 2 ? 'is-second' : undefined} />)}</div>
-        </div>
-      </div>
+      </section>
     </main>
   );
 }

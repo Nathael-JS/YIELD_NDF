@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.117.0 | **Login B con vidrio** | Formulario + vista de ejemplo de la ruta (tarjetas de `RouteMap`) en vidrio y un chip de vidrio encima | `.app-login-vista`, `.app-login-prev`, `.app-login-chip` |
 | 0.116.0 | **Diseño final · fase 1** | Unslop dirección A: fondo sólido, menú activo neutro, foco sin halo y sin brillos | `yc.css`, `.app-side-link`, `docs/rediseno/FINAL.md` |
 | 0.115.0 | **Dashboard WIP sin señales de IA** | Skill unslop (A + B): una acción principal, aviso neutro, etiquetas sin mayúsculas, sin sombra de color y «Dónde se acumula» por antigüedad | `.app-db-acum`, `.app-side-k`, `.yc-btn-primary` |
 | 0.114.0 | **Rutas en pasos y etapas ordenadas** | Opción A: tarjetas numeradas por estación agrupadas por etapa · board, reparación «↩» y saltos «↷» en la tarjeta; etapas de más a menos y vacías juntas | `RouteMap`, `FlowMap`, `.yc-route-card` |
