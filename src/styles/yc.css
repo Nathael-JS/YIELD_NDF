@@ -554,3 +554,16 @@ button.yc-unit:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-
 .yc-table td .yc-unit { padding: 2px 4px; background: none; font-family: var(--font-mono); }
 .yc-table td .yc-unit svg { width: 16px; height: 16px; }
 .yc-table td button.yc-unit:hover { transform: none; background: var(--surface-200); }
+/* fase 4 (B semáforo): el color es el estado. Barras de falla en un solo rojo, sin zona teal; WIP partido por antigüedad */
+.yc-pareto-zone { display: none; }
+.yc-pareto-bar.is-top { fill: var(--data-fail); }
+.yc-pareto:has(.yc-pareto-seg) .yc-pareto-bar { fill: transparent; }
+.yc-pareto-seg { pointer-events: none; fill-opacity: .85; }
+.yc-pareto-seg.is-ok { fill: var(--sem-ok); } .yc-pareto-seg.is-warn { fill: var(--sem-warn); } .yc-pareto-seg.is-bad { fill: var(--sem-bad); }
+.yc-pareto-v { fill: var(--ink); font: 500 11px var(--font-mono); pointer-events: none; }
+.yc-pareto-ley { display: flex; gap: var(--space-4); margin: var(--space-3) 0 0; color: var(--ink-muted); font: 12px var(--font-mono); }
+.yc-pareto-ley i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+.yc-pareto-ley i.is-ok { background: var(--sem-ok); } .yc-pareto-ley i.is-warn { background: var(--sem-warn); } .yc-pareto-ley i.is-bad { background: var(--sem-bad); }
+svg:has(.yc-col:hover, .yc-col.is-on) .yc-col .yc-pareto-seg { opacity: .4; }
+svg:has(.yc-col:hover, .yc-col.is-on) :is(.yc-col:hover, .yc-col.is-on) .yc-pareto-seg { opacity: 1; }
+.yc-pareto:has(.yc-pareto-seg) .yc-pareto-bar.is-picked { fill: transparent; stroke: var(--brand); stroke-width: 2; }
