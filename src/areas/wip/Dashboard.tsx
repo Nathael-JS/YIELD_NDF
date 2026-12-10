@@ -102,6 +102,8 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
   const { ps, opciones, activos } = filtrado, t = turno(d.corte), edad = (ms(local()) - ms(d.corte)) / 36e5;
   const { stages, piezasDe } = flujoDe(pasos, deLista(ps, lista), deLista(d.piezas, lista)), urg = ps.filter((p) => urgente(p.hours)), bloq = ps.filter((p) => p.blocked);
   const prom = ps.length ? ps.reduce((a, p) => a + p.hours, 0) / ps.length : 0;
+  const porEst = new Map<string, P[]>(); for (const p of ps) { const xs = porEst.get(p.station); if (xs) xs.push(p); else porEst.set(p.station, [p]); }
+  const acumula = [...porEst].sort((a, b) => b[1].length - a[1].length).slice(0, 6);
   const abrirDetalle = (v: boolean) => { setDetalle(v); if (dueno === undefined) try { localStorage.setItem('yc-db-detalle', v ? '1' : '0'); } catch { /* sin almacenamiento */ } };
   // el resumen es del corte que se ve (con datos locales no hay Produccion) y solo si hubo movimientos
   const prod = resumen?.corte === d.corte && resumen.total ? resumen : undefined;
@@ -119,9 +121,10 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
   return (
     <>
       <PageHead title="Dashboard · WIP" sub="Cuánto hay en proceso, desde hace cuánto y dónde está. Toca un ícono para ver sus seriales.">
+        {/* unslop: una sola acción principal */}
+        <Link className="yc-btn yc-btn-quiet" to="/wip/graficos">{tr('Gráficos')}</Link>
         <Link className="yc-btn yc-btn-secondary" to="/wip/piezas">{tr('Ver pieza por pieza')}</Link>
-        <Link className="yc-btn yc-btn-secondary" to="/wip/graficos">{tr('Gráficos')}</Link>
-        <Link className="yc-btn yc-btn-secondary" to="/wip/carga">{tr('Cargar WIP')}</Link>
+        <Link className="yc-btn yc-btn-primary" to="/wip/carga">{tr('Cargar WIP')}</Link>
       </PageHead>
       {/* shortcut: la frase lleva cifras dentro y se queda en español con el idioma en inglés; traducirla con un patrón si se pide */}
       <section className="app-db-hola" aria-label="Resumen">
@@ -204,6 +207,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
       </details>
 
       <section className="yc-card yc-pad app-db-sem" aria-labelledby="sem-t">
+        <div className="app-db-sem-main">
         <h2 id="sem-t" className="app-h3">{tr('Desde hace cuánto están en su estación')}</h2>
         {/* misma escala de color que los íconos (semáforo), no la de las gráficas */}
         <div className="app-db-bar" role="img" aria-label={SEM.map(([k, label]) => `${label}: ${ps.filter((p) => grupo(p.hours) === k).length}`).join(', ')}>
@@ -219,6 +223,20 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
             </li>
           );
         })}</ul>
+        </div>
+        {/* unslop B: dónde se acumula, cada barra partida por antigüedad (la misma escala de color) */}
+        {acumula.length > 0 && (
+          <div className="app-db-acum">
+            <h3 className="app-h3">{tr('Dónde se acumula')}</h3>
+            <ol>{acumula.map(([st, xs]) => (
+              <li key={st}><button type="button" onClick={() => setVer({ titulo: st, ps: xs })} aria-label={`${st}: ${xs.length} · ${tr('Ver seriales')}`}>
+                <span className="app-mono">{st}</span>
+                <span className="app-db-acum-bar" style={{ inlineSize: `${(xs.length / acumula[0][1].length) * 100}%` }}>{SEM.map(([k]) => <i key={k} className={`is-${k}`} style={{ flexGrow: xs.filter((p) => grupo(p.hours) === k).length }} />)}</span>
+                <b className="app-mono">{n(xs.length)}</b>
+              </button></li>
+            ))}</ol>
+          </div>
+        )}
       </section>
 
       <section className="yc-card yc-pad app-db-flow" aria-labelledby="flow-t">
@@ -229,7 +247,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
             <RouteMap title={`Ruta ${r.model}`} {...mapa} onPick={(st) => setVer({ titulo: `${st} · ruta ${r.model}`, ps: mapa.piezasDe(st) })} />
           </div>
         ))}
-        {mapas.length > 0 && <p className="app-muted app-db-route-leg"><span className="is-rail" /> línea principal <span className="is-back" /> regresa de reparación <span className="is-skip" /> salto de la línea · debajo, la reparación (R_) de cada estación · los filtros cambian los conteos, no la ruta</p>}
+        {mapas.length > 0 && <p className="app-muted app-db-route-leg">La raya de arriba es el tiempo en la estación · ↩ piezas en su reparación (R_) y → el paso al que vuelven · ↷ salto de la línea · los filtros cambian los conteos, no la ruta</p>}
         {!rutas.length && <p className="app-muted">Sin rutas de flujo: agrégalas desde la imagen del MES en <Link to="/base">Base de datos</Link>.</p>}
         {arbol}
       </section>

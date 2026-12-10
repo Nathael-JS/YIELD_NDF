@@ -178,7 +178,7 @@
 .app-side { position: fixed; top: 56px; bottom: 0; left: 0; z-index: 15; width: 232px; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) var(--space-3); overflow: hidden auto; background: var(--surface-glass); backdrop-filter: blur(var(--blur)) saturate(1.6); border-right: 1px solid var(--line); transition: width var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
 .app-side.is-corto { width: 64px; }
 .app-side-g { display: grid; gap: 2px; }
-.app-side-k { height: 20px; padding: 0 10px; overflow: hidden; color: var(--ink-faint); font: 600 11px/20px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.app-side-k { height: 20px; padding: 0 10px; overflow: hidden; color: var(--ink-faint); font: 500 12px/20px var(--font-sans); white-space: nowrap; } /* unslop: sin mayúsculas espaciadas */
 .is-corto .app-side-k { visibility: hidden; height: 8px; }
 .app-side-link { position: relative; display: flex; align-items: center; gap: var(--space-3); height: 38px; padding: 0 10px; border-radius: var(--radius-md); color: var(--ink-muted); text-decoration: none; white-space: nowrap; font-size: 14px; transition: background-color var(--dur-1), color var(--dur-1); }
 .app-side-link:hover { background: var(--surface-200); color: var(--ink); }
@@ -299,6 +299,7 @@
 .app-dl-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-3); align-items: end; }
 .app-dl-filters > * { min-width: 0; }
 a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
+.app-main a.yc-btn-primary { color: var(--on-brand); } .app-main a.yc-btn-secondary { color: var(--ink); } /* el color de los enlaces no tapa el del botón */
 .app-wip-win { display: grid; gap: var(--space-1); min-width: 0; }
 .app-wip-win > .app-muted { font-size: 12px; }
 
@@ -458,17 +459,27 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app-db-head strong { font: 600 22px var(--font-sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .app-db-head .yc-field { min-width: 220px; }
 .app-db-head[aria-label="Filtros"] { justify-content: start; }
-.app-db-sem { display: grid; gap: var(--space-3); }
+.app-db-sem { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: var(--space-6); align-items: start; }
+.app-db-sem-main { display: grid; gap: var(--space-3); min-inline-size: 0; }
+@media (max-width: 1100px) { .app-db-sem { grid-template-columns: minmax(0, 1fr); } }
+.app-db-acum { display: grid; gap: var(--space-2); }
+.app-db-acum ol { margin: 0; padding: 0; list-style: none; }
+.app-db-acum li + li { border-top: 1px solid var(--line); }
+.app-db-acum button { display: grid; grid-template-columns: 112px minmax(0, 1fr) 44px; gap: var(--space-3); align-items: center; inline-size: 100%; min-block-size: 36px; padding: 0 4px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); font-size: 12px; text-align: start; cursor: pointer; }
+.app-db-acum button:hover { background: var(--surface-100); } .app-db-acum button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.app-db-acum button > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-db-acum b { color: var(--ink); font-weight: 500; text-align: end; font-variant-numeric: tabular-nums; }
+.app-db-acum-bar { display: flex; gap: 1px; block-size: 6px; min-inline-size: 4px; border-radius: 3px; overflow: hidden; }
+.app-db-acum-bar .is-ok { background: var(--sem-ok); } .app-db-acum-bar .is-warn { background: var(--sem-warn); } .app-db-acum-bar .is-bad { background: var(--sem-bad); } .app-db-acum-bar .is-urg { background: repeating-linear-gradient(-45deg, var(--sem-bad) 0 4px, color-mix(in srgb, var(--sem-bad) 70%, #000) 4px 8px); }
 .app-db-sem .app-h3, .app-db-flow .app-h3 { margin: 0; }
 .app-db-bar { display: flex; gap: 2px; height: 16px; border-radius: var(--radius-pill); overflow: hidden; background: var(--surface-200); }
 .app-db-bar span { min-width: 0; transition: flex-grow .5s cubic-bezier(.2, .7, .2, 1); }
 .app-db-bar .is-ok { background: var(--sem-ok); } .app-db-bar .is-warn { background: var(--sem-warn); } .app-db-bar .is-bad { background: var(--sem-bad); }
 .app-db-bar .is-urg { background: repeating-linear-gradient(-45deg, var(--sem-bad) 0 6px, color-mix(in srgb, var(--sem-bad) 70%, #000) 6px 12px); }
-.app-db-units { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.app-db-units { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .app-db-units li { display: flex; align-items: center; gap: var(--space-2); }
 .app-db-units li > span { display: grid; font-size: 13px; } .app-db-units small { color: var(--ink-muted); font: 500 12px var(--font-mono); }
 .app-db-units .yc-unit { font-size: 16px; padding: 8px 14px 8px 10px; }
-@media (max-width: 900px) { .app-db-units { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .app-db-bar span { transition: none; } }
 .app-db-flow { display: grid; gap: var(--space-3); }
 .app-ser { width: min(1000px, calc(100vw - 32px)); }
@@ -509,9 +520,6 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 /* Dashboard · ruta del modelo debajo del flujo por etapa */
 .app-db-route { display: grid; gap: var(--space-2); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
 .app-db-route-leg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; }
-.app-db-route-leg span { display: inline-block; width: 22px; height: 0; border-top: 3px solid var(--line-strong); }
-.app-db-route-leg .is-back { border-top: 1.5px dashed var(--ink-muted); }
-.app-db-route-leg .is-skip { height: 8px; border: 1.5px solid var(--ink-muted); border-bottom: 0; border-radius: 10px 10px 0 0; }
 
 /* Base de datos · rutas por modelo */
 .app-rutas { display: grid; gap: var(--space-3); }
@@ -1048,10 +1056,10 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-piso-lista .app-piso-est u.is-kanban { background: var(--info-bg); color: var(--info-fg); }
 .app-piso-lista .app-piso-est em { font-style: normal; font-weight: 700; font-size: .75em; letter-spacing: .08em; }
 /* aviso de cuello de botella (Dashboard y WIP): solo aparece cuando una estación junta el WIP y va lenta */
-.app-cuello { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; padding: var(--space-4) var(--space-5, 20px); border-color: var(--bad-fg); background: linear-gradient(90deg, var(--bad-bg), transparent 70%), var(--surface-000); }
+.app-cuello { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; padding: var(--space-4) var(--space-5, 20px); background: var(--surface-000); } /* unslop: superficie neutra; el rojo solo en el ícono y la barra */
 .app-cuello > svg { inline-size: 28px; block-size: 28px; fill: none; stroke: var(--bad-fg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .app-cuello > div { display: grid; gap: 6px; min-inline-size: 0; }
-.app-cuello b { font-size: 18px; } .app-cuello em { font-style: normal; color: var(--bad-fg); }
+.app-cuello b { font-size: 18px; font-weight: 500; } .app-cuello em { font-style: normal; }
 .app-cuello-barra { display: block; block-size: 6px; max-inline-size: 420px; border-radius: 99px; background: var(--surface-200); overflow: hidden; }
 .app-cuello-barra i { display: block; block-size: 100%; background: var(--bad-fg); }
 @media (max-width: 600px) { .app-cuello { grid-template-columns: auto minmax(0, 1fr); } .app-cuello > .yc-btn { grid-column: 1 / -1; } }

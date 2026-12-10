@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.115.0] — 2026-12-10
+### Cambiado
+- **Dashboard WIP (unslop A + B)** — Una sola acción principal (Cargar WIP); Gráficos como enlace discreto y Pieza por pieza como secundario. El cuello de botella va en superficie neutra (el rojo queda en el ícono y la barra). Junto a «Desde hace cuánto», la lista «Dónde se acumula» con las 6 estaciones con más piezas, cada barra partida por antigüedad; al tocarla se ven sus seriales. Leyenda de las rutas al día (raya del tiempo, ↩, ↷).
+- **Componentes** — Sin mayúsculas espaciadas en el menú lateral, las bandas de ruta y los boards; el botón principal sin sombra de color; los botones-enlace toman su color (antes el del enlace).
+
 ## [0.114.0] — 2026-12-10
 ### Cambiado
 - **Componentes** — `RouteMap` (Dónde están) en pasos: una tarjeta por estación en el orden de la ruta, numerada y con la raya del color de la antigüedad, agrupadas por etapa · board y acomodadas a lo ancho (sin scroll ni líneas cruzadas). La reparación va como chip «↩ n → paso» y los saltos como «↷ paso».
