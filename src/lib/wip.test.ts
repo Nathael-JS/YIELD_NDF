@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, stations, urgente, detalleWip, flujoDe, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe, gruposDe, segLista, llegadas, produccion, rangoPiso, enRango, readWipMo } from './wip.ts';
+import { agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, stations, urgente, detalleWip, flujoDe, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe, gruposDe, llegadas, produccion, rangoPiso, enRango, readWipMo } from './wip.ts';
 import type { Rec } from './tcqs.ts';
 
 const H = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'TARGET_QTY', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'HOUR', 'ERROR_FLAG'];
@@ -236,10 +236,9 @@ test('comparar: día contra día y promedio de los días con datos de una semana
   assert.deepEqual(comparar(d, ['2026-11-28', '2026-11-29', '2026-11-27'], ['2026-11-30'], ['07']), [{ h: '07', a: 4, b: 10 }]); // 27 sin datos: no cuenta
 });
 
-test('Piso: grupos que se turnan y tiempo de la lista', () => {
+test('Piso: grupos que se turnan', () => {
   assert.deepEqual(gruposDe({ model: [], mo: ['A'], station: [] }), [undefined]); // un solo valor solo filtra
   assert.deepEqual(gruposDe({ model: ['M'], mo: ['A', 'B'], station: ['X', 'Y'] }).map((g) => g && `${g.k}:${g.v}`), ['mo:A', 'mo:B', 'station:X', 'station:Y']);
-  assert.equal(segLista(3), 20); assert.equal(segLista(25), 50); assert.equal(segLista(200), 90);
 });
 
 test('cuello: la estación que junta más del 25 % del WIP y pasa de 8 h en promedio', async () => {

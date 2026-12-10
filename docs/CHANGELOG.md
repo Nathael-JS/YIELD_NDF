@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.125.0] — 2026-12-10
+
+### Cambiado
+
+- **Piso solo con la gráfica:** se quita la vista «Bloqueadas y urgentes» (lista de seriales que bajaba) y sus pestañas; Piso muestra únicamente «Piezas por hora», que vuelve a crecer cada 20 s y se turna por grupo si hay varios. Las cifras de bloqueadas y urgentes siguen en el panel. Pausa, Seguir y Modo TV llevan iconos de línea en vez de caracteres, y el estado de la hora un punto de color.
+
 ## [0.124.0] — 2026-12-10
 
 ### Cambiado

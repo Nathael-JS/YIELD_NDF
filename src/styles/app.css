@@ -955,12 +955,9 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-piso-frase { font-size: clamp(22px, 2.4vw, 44px); font-weight: 650; line-height: 1.15; }
 .app-piso-frase em { font-style: normal; color: var(--brand); white-space: nowrap; }
 .app-piso-cuando { font-size: clamp(13px, 1vw, 18px); }
-.app-piso-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.app-piso-tabs button { font: inherit; font-size: clamp(15px, 1.3vw, 22px); font-weight: 600; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink-faint); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
-.app-piso-tabs button[aria-pressed='true'] { color: var(--brand); border-color: var(--brand); background: var(--brand-tint); }
 .app-piso-prog { position: absolute; inset: 0 0 auto; block-size: 4px; background: var(--brand); transform-origin: left; animation: app-piso-prog linear both; }
 @keyframes app-piso-prog { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.app-piso.is-pausa .app-piso-prog, .app-piso.is-pausa .app-piso-lista ul { animation-play-state: paused; }
+.app-piso.is-pausa .app-piso-prog { animation-play-state: paused; }
 /* barras verticales */
 .app-piso-graf { display: grid; grid-template-rows: 1fr auto; gap: var(--space-2); min-block-size: 0; }
 .app-piso-horas { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(6px, 1vw, 18px); min-block-size: 220px; }
@@ -992,23 +989,11 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-piso-ley i.is-alza { background: var(--pr-alza); } .app-piso-ley i.is-baja { background: var(--pr-baja); }
 .app-piso-ley i.is-pm { background: none; border-inline-start: 2px dashed var(--ink-muted); border-radius: 0; inline-size: 2px; }
 /* lista: quieta al inicio, baja despacio hasta el final y se queda; el ciclo siguiente vuelve a empezar */
-.app-piso-lista { overflow: hidden; min-block-size: 0; max-block-size: 100%; }
-.app-piso-lista ul { list-style: none; margin: 0; padding: 0; }
-.app-piso-lista ul.is-mueve { animation: app-piso-sube linear both; }
-@keyframes app-piso-sube { 0%, 8% { transform: translateY(0); } 94%, 100% { transform: translateY(var(--mover)); } }
-.app-piso-lista li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--space-3); align-items: center; padding: 6px 2px; border-block-end: 1px solid var(--line); font-size: clamp(15px, 1.4vw, 24px); }
-.app-piso-lista li > span { overflow-wrap: anywhere; } .app-piso-lista li > span:last-child { text-align: end; }
-.app-piso-lista .app-mono { font-size: 1em; }
-.app-piso-lista .is-warn b { color: var(--warn-fg); } .app-piso-lista .is-bad b { color: var(--bad-fg); }
-.app-piso-lista small { font-size: .6em; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--warn-bg); color: var(--warn-fg); margin-inline-start: 6px; }
-.app-piso-lista small.is-bad { background: var(--bad-bg); color: var(--bad-fg); }
 /* con reducir movimiento la lista igual avanza (a saltos) para que se vean todas las piezas */
-@media (prefers-reduced-motion: reduce) { .app-piso-barra i, .app-piso-prog, .app-piso-horas li > b, .app-piso-chip { animation: none; } .app-piso-lista ul.is-mueve { animation-timing-function: steps(6, end); } }
+@media (prefers-reduced-motion: reduce) { .app-piso-barra i, .app-piso-prog, .app-piso-horas li > b, .app-piso-chip { animation: none; } }
 @media (max-width: 900px) {
   .app-piso, .app-pantalla .app-piso { grid-template-columns: 1fr; block-size: auto; }
   .app-piso-vista { min-block-size: 420px; }
-  .app-piso-lista { max-block-size: 60vh; }
-  .app-piso-lista li { grid-template-columns: 1fr auto; } .app-piso-lista li > span:nth-child(3) { font-size: .8em; color: var(--ink-faint); }
 }
 .app-piso-vista > :last-child { flex: 1; min-block-size: 0; }
 .app-piso-viejo { margin: 0; padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--bad-bg); color: var(--bad-fg); font-size: clamp(16px, 1.5vw, 26px); }
@@ -1016,35 +1001,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-piso-horas .is-ahora > span:last-child { color: var(--brand); font-weight: 700; }
 /* Piso / TV: IBM Plex Sans en todo (también cifras y horas), se lee mejor de lejos */
 .app-pantalla:has(.app-piso), .app-piso { --font-sans: 'IBM Plex Sans', system-ui, sans-serif; --font-mono: var(--font-sans); font-family: var(--font-sans); }
-/* lista de Piso: serial y MO en mono (cifras alineadas, 0 distinto de O) para no confundirlos con texto; estación en segundo plano */
-.app-piso-lista .app-mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-weight: 500; font-variant-numeric: tabular-nums slashed-zero; letter-spacing: .02em; }
-/* la lista se acomoda según su propio ancho (con el panel lateral queda angosta en 1024): ancha 4 columnas, angosta 2 renglones */
-.app-piso-lista { container-type: inline-size; }
-@container (min-width: 701px) { .app-piso-lista li { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.1fr) minmax(0, .7fr) minmax(0, 1.3fr); } }
-.app-piso-lista .app-piso-sn, .app-piso-lista li > span:last-child { white-space: nowrap; }
-/* angosta (celular, o 1024 con el panel): serial y tiempo arriba, estación y MO abajo */
-@container (max-width: 700px) {
-  .app-piso-lista li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
-  .app-piso-lista li > .app-mono:not(.app-piso-sn) { font-size: .8em; color: var(--ink-faint); white-space: nowrap; }
-  .app-piso-lista li > span:last-child { order: 1; } .app-piso-lista .app-piso-est { order: 2; } .app-piso-lista li > .app-mono:not(.app-piso-sn) { order: 3; text-align: end; }
-  .app-piso-lista .app-piso-sn { font-size: .8em; }
-  .app-piso-lista .app-piso-est { color: var(--ink-faint); }
-}
-/* serial: sombreado, un poco más chico para caber en un renglón; los últimos 5 dígitos (los que se buscan en la unidad) resaltan */
-.app-piso-lista .app-piso-sn { justify-self: start; padding: 2px 10px; border-radius: 8px; background: var(--surface-200); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-size: .9em; }
-.app-piso-lista .app-piso-sn i { font-style: normal; color: var(--ink-faint); }
-/* si no cabe, el «…» recorta el inicio del serial: los últimos 5 dígitos siempre se ven */
-.app-piso-lista .app-piso-sn { display: inline-flex; max-inline-size: 100%; }
-.app-piso-lista .app-piso-sn i { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
-.app-piso-lista .app-piso-sn b { flex: none; font-weight: inherit; }
-.app-piso-lista li > .app-mono:not(.app-piso-sn) { color: var(--ink-muted); font-size: .8em; }
-.app-piso-lista .app-piso-est { min-inline-size: 0; }
-.app-piso-lista .app-piso-est u > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.app-piso-lista .app-piso-est em { flex: none; }
-.app-piso-lista .app-piso-est u { max-inline-size: 100%; display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px; border-radius: 999px; background: var(--surface-200); color: var(--ink-muted); font-size: .8em; text-decoration: none; }
-.app-piso-lista .app-piso-est u.is-hold { background: var(--bad-bg); color: var(--bad-fg); }
-.app-piso-lista .app-piso-est u.is-kanban { background: var(--info-bg); color: var(--info-fg); }
-.app-piso-lista .app-piso-est em { font-style: normal; font-weight: 700; font-size: .75em; letter-spacing: .08em; }
 /* aviso de cuello de botella (Dashboard y WIP): solo aparece cuando una estación junta el WIP y va lenta */
 .app-cuello { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; padding: var(--space-4) var(--space-5, 20px); background: var(--surface-000); } /* unslop: superficie neutra; el rojo solo en el ícono y la barra */
 .app-cuello > svg { inline-size: 28px; block-size: 28px; fill: none; stroke: var(--bad-fg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -1081,6 +1037,8 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-piso-hora b { font: 600 clamp(72px, 9vw, 180px)/.95 var(--font-mono); font-variant-numeric: tabular-nums; }
 .app-piso-hora small { font: 500 clamp(24px, 2.6vw, 52px) var(--font-mono); color: var(--ink-faint); }
 .app-piso-hora em { font-style: normal; font-size: clamp(18px, 1.8vw, 32px); }
+.app-piso-hora em::before { content: ''; display: inline-block; inline-size: .5em; block-size: .5em; margin-inline-end: .4em; border-radius: 50%; background: currentColor; }
+.app-piso-ctl .yc-btn svg { inline-size: 18px; block-size: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .app-piso-hora.is-ok :is(b, em) { color: var(--ok-fg); } .app-piso-hora.is-bajo :is(b, em) { color: var(--bad-fg); } .app-piso-hora.is-alto :is(b, em) { color: var(--ok-fg); }
 .app-piso-hora ~ .app-piso-frase { font-size: clamp(16px, 1.4vw, 26px); font-weight: 500; }
 .app-piso-frase em { color: var(--ink); }
@@ -1088,7 +1046,6 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-piso-dots i.is-on { background: var(--ink); }
 .app-piso-tres b { font-family: var(--font-mono); font-weight: 600; }
 .app-piso-prog { background: var(--ink-faint); }
-.app-piso-tabs button[aria-pressed='true'] { color: var(--ink); border-color: var(--line-strong); background: var(--surface-200); }
 /* barras: verde en rango o arriba, rojo abajo; la banda del rango y la hora en curso en neutro */
 .app-piso-horas .is-bajo i, .app-piso-ley i.is-bajo { background: var(--bad-fg); } .app-piso-horas .is-bajo .app-piso-chip { color: var(--bad-fg); background: color-mix(in srgb, var(--bad-fg) 15%, transparent); }
 .app-piso-horas .is-alto i, .app-piso-ley i.is-alto { background: var(--ok-fg); } .app-piso-horas .is-alto .app-piso-chip { color: var(--ok-fg); background: color-mix(in srgb, var(--ok-fg) 15%, transparent); }
