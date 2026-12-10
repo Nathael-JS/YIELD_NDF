@@ -150,7 +150,7 @@ export const MAS: Record<string, string> = {
   // WIP
   'WIP': 'WIP', 'Ver WIP': 'View WIP', 'Sin WIP': 'No WIP', 'WIP de': 'WIP of', 'WIP de este equipo': 'WIP on this device', 'WIP de Juliet · {}': 'Juliet WIP · {}', 'Cortes del WIP': 'WIP snapshots',
   'Cuánto hay en proceso, desde hace cuánto y dónde está.': 'How much is in process, for how long and where.', 'Cuánto hay en proceso, desde hace cuánto y dónde está. Toca un ícono para ver sus seriales.': 'How much is in process, for how long and where. Tap an icon to see its serials.',
-  'Dónde está cada pieza y desde hace cuánto.': 'Where every unit is and for how long.', 'Dónde están': 'Where they are', 'Dónde se acumula': 'Where it piles up', 'En estación': 'At station', 'En la estación': 'At the station',
+  'Dónde está cada pieza y desde hace cuánto.': 'Where every unit is and for how long.', 'Dónde están': 'Where they are', 'Dónde se acumula': 'Where it piles up', 'Ver seriales': 'See serials', 'En estación': 'At station', 'En la estación': 'At the station',
   'en proceso': 'in process', 'En proceso por {}': 'In process by {}', 'Piezas en proceso por {}': 'Units in process by {}', 'Reparto por {}': 'Split by {}', 'Gráficos por {}': 'Charts by {}',
   'En línea ({})': 'Online ({})', 'Reparación y hold': 'Repair and hold', 'Reparación y hold ({})': 'Repair and hold ({})', 'Reparación y hold, por etapa y board': 'Repair and hold, by stage and board',
   'Reparación y bonpile': 'Repair and bonepile', 'Rep. y bonpile': 'Rep. and bonepile', 'Hold': 'Hold', 'en reparación ni en hold': 'in repair or hold', 'regresa de reparación': 'returns from repair',

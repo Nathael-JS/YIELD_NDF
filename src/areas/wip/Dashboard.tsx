@@ -102,7 +102,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
   const { ps, opciones, activos } = filtrado, t = turno(d.corte), edad = (ms(local()) - ms(d.corte)) / 36e5;
   const { stages, piezasDe } = flujoDe(pasos, deLista(ps, lista), deLista(d.piezas, lista)), urg = ps.filter((p) => urgente(p.hours)), bloq = ps.filter((p) => p.blocked);
   const prom = ps.length ? ps.reduce((a, p) => a + p.hours, 0) / ps.length : 0;
-  const porEst = new Map<string, P[]>(); for (const p of ps) porEst.set(p.station, [...(porEst.get(p.station) ?? []), p]);
+  const porEst = new Map<string, P[]>(); for (const p of ps) { const xs = porEst.get(p.station); if (xs) xs.push(p); else porEst.set(p.station, [p]); }
   const acumula = [...porEst].sort((a, b) => b[1].length - a[1].length).slice(0, 6);
   const abrirDetalle = (v: boolean) => { setDetalle(v); if (dueno === undefined) try { localStorage.setItem('yc-db-detalle', v ? '1' : '0'); } catch { /* sin almacenamiento */ } };
   // el resumen es del corte que se ve (con datos locales no hay Produccion) y solo si hubo movimientos
@@ -229,7 +229,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
           <div className="app-db-acum">
             <h3 className="app-h3">{tr('Dónde se acumula')}</h3>
             <ol>{acumula.map(([st, xs]) => (
-              <li key={st}><button type="button" onClick={() => setVer({ titulo: st, ps: xs })} aria-label={`${st}: ${xs.length} piezas. Ver seriales`}>
+              <li key={st}><button type="button" onClick={() => setVer({ titulo: st, ps: xs })} aria-label={`${st}: ${xs.length} · ${tr('Ver seriales')}`}>
                 <span className="app-mono">{st}</span>
                 <span className="app-db-acum-bar" style={{ inlineSize: `${(xs.length / acumula[0][1].length) * 100}%` }}>{SEM.map(([k]) => <i key={k} className={`is-${k}`} style={{ flexGrow: xs.filter((p) => grupo(p.hours) === k).length }} />)}</span>
                 <b className="app-mono">{n(xs.length)}</b>
