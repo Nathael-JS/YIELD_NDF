@@ -71,7 +71,7 @@
    "id": "node",
    "type": "backend",
    "label": "Node · systemd",
-   "sublabel": "127.0.0.1:3000",
+   "sublabel": "127.0.0.1:3001",
    "pos": [
     470,
     400
@@ -447,7 +447,7 @@
    "title": "Nginx",
    "items": [
     "Certificado TLS y redirección de 80 a 443",
-    "Sirve dist/ y manda /api a 127.0.0.1:3000",
+    "Sirve dist/ y manda /api a 127.0.0.1:3001",
     "Fija X-Forwarded-For a $remote_addr: la app usa la primera IP para los intentos de login"
    ]
   },

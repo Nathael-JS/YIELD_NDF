@@ -78,7 +78,7 @@ sudo -u postgres psql -c "create role yield_app login password 'CAMBIAR'" -c "cr
 | `ADMIN_USER` | Usuario de la **cuenta principal** (super administrador). Ningún otro administrador puede desactivarla ni quitarle el rol | `nombre.apellido@empresa.com` |
 | `ADMIN_PASSWORD` | Contraseña **temporal** para crear la cuenta principal la primera vez. Después se borra | una clave larga |
 | `SESSION_SECRET` | Firma las sesiones. Sin ella, las sesiones se pierden al reiniciar. En Render se genera sola | 64 caracteres al azar |
-| `PORT` | Puerto (Render lo pone solo) | `3000` |
+| `PORT` | Puerto (Render lo pone solo) | `3001` |
 | `LISTEN_HOST` | Opcional (0.78.1): en qué dirección escucha Node. `127.0.0.1` detrás de Nginx; sin ella, en todas | `127.0.0.1` |
 | `NODE_ENV` | Con `production` (o en Render), las cookies van solo por HTTPS | `production` |
 
@@ -103,14 +103,14 @@ npm run build
 DATABASE_URL='postgres://yield_app:CAMBIAR@localhost:5432/yield' ADMIN_USER=admin ADMIN_PASSWORD='Clave-Temporal-Larga' SESSION_SECRET='…' npm start
 ```
 
-Abre `http://localhost:3000`. En el log debe salir:
+Abre `http://localhost:3001`. En el log debe salir:
 
 ```
-Yield Control en el puerto 3000 con base de datos
+Yield Control en el puerto 3001 con base de datos
 Cuenta principal: admin creada; pedirá cambiar la contraseña y configurar el MFA
 ```
 
-> Las variables escritas antes de `npm start` quedan en el historial de la terminal. En una máquina compartida, ponlas en un archivo con permisos `600` y arranca con `node --env-file=.env server/index.js`. El archivo `.env` no se sube al repositorio.
+> Las variables escritas antes de `npm start` quedan en el historial de la terminal. En una máquina compartida, ponlas en un archivo `.env` (permisos `600`) en la carpeta de la app: `npm start` y `npm run check` lo leen solos. El archivo `.env` no se sube al repositorio.
 
 ## 6. Cuenta principal y MFA
 
@@ -241,7 +241,7 @@ Al arrancar, la app vuelve a crear las tablas, la cuenta principal (paso 5), la 
 
 | Qué | Cómo | Resultado esperado |
 |---|---|---|
-| La app responde | `curl -s http://localhost:3000/api/salud` | `{"servidor":true,"base":true,…}` |
+| La app responde | `curl -s http://localhost:3001/api/salud` | `{"servidor":true,"base":true,…}` |
 | Tablas, columnas, índice y cuentas | `DATABASE_URL=… npm run check` | todo `OK` (es **solo lectura**; sale con código 1 si algo falla) |
 | La API pide sesión | `npm run check -- --api https://<servicio>.onrender.com` | `/api/salud` abierto, lo demás 401, y los rechazos 405 y 415 |
 | Tablas creadas | `psql "$DATABASE_URL" -c "\dt"` | las 23 tablas |
@@ -274,7 +274,7 @@ En Render: *Shell* del servicio → `npm run check` (ya tiene `DATABASE_URL`).
 Cómo correr la app sin Render ni Neon: Nginx al frente, Node como servicio y PostgreSQL en el mismo servidor. Diagrama: [servidor-propio.html](servidor-propio.html). Los endpoints y las tablas son los mismos: [endpoints.html](endpoints.html).
 
 ```
-Navegador / Pantalla TV ──HTTPS 443──▶ Nginx ──/api──▶ Node 127.0.0.1:3000 ──yc_app──▶ PostgreSQL 127.0.0.1:5432
+Navegador / Pantalla TV ──HTTPS 443──▶ Nginx ──/api──▶ Node 127.0.0.1:3001 ──yc_app──▶ PostgreSQL 127.0.0.1:5432
                                          └── dist/ (la app compilada)
 ```
 
@@ -290,7 +290,7 @@ Después, conectado a `yield` como `yield_owner`, corre los `grant` de [Dos usua
 
 ```bash
 NODE_ENV=production
-PORT=3000
+PORT=3001
 LISTEN_HOST=127.0.0.1   # Node solo escucha dentro del servidor; sin ella, en todas las interfaces
 DATABASE_URL=postgres://yc_app:CAMBIAR@localhost:5432/yield
 MIGRATION_URL=postgres://yield_owner:CAMBIAR@localhost:5432/yield
@@ -339,7 +339,7 @@ server {
   ssl_certificate_key /etc/letsencrypt/live/yield.ejemplo.com/privkey.pem;
   client_max_body_size 80m;   # el tope más alto de la app (Base de datos: restaurar)
   location / {
-    proxy_pass http://127.0.0.1:3000;
+    proxy_pass http://127.0.0.1:3001;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $remote_addr;   # fija la IP real: la app usa la primera para los intentos de login
     proxy_set_header X-Forwarded-Proto $scheme;
@@ -349,7 +349,7 @@ server {
 
 - Usa `$remote_addr`, no `$proxy_add_x_forwarded_for`: con este último, quien llame podría inventar su IP y saltarse el límite de intentos de login.
 
-**5. Firewall:** solo SSH, 80 y 443 abiertos; el 3000 y el 5432 cerrados hacia fuera. Permite SSH **antes** de activarlo, o pierdes el acceso al servidor:
+**5. Firewall:** solo SSH, 80 y 443 abiertos; el 3001 y el 5432 cerrados hacia fuera. Permite SSH **antes** de activarlo, o pierdes el acceso al servidor:
 
 ```bash
 sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable
@@ -368,7 +368,7 @@ sudo install -d -o postgres -m 700 /var/backups/yield
 **7. Comprobar:**
 - `ls /var/backups/yield` al día siguiente: debe haber un `.dump` (si no, el cron falló sin avisar).
 - `https://yield.ejemplo.com/api/salud` responde JSON con `"base": true`.
-- `curl http://IP-DEL-SERVIDOR:3000` desde otra máquina **no** responde.
+- `curl http://IP-DEL-SERVIDOR:3001` desde otra máquina **no** responde.
 - Inicias sesión, la cookie trae `Secure` y, al reiniciar el servicio, la sesión sigue abierta.
 
 ## Dueño de cada carga (0.61)

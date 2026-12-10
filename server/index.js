@@ -1160,5 +1160,5 @@ createServer(async (req, res) => {
     json(res, e.code === 413 ? 413 : e instanceof SyntaxError ? 400 : 500, { error: e.code === 413 || e instanceof SyntaxError ? e.message : 'Error del servidor' });
     if (e.code !== 413 && !(e instanceof SyntaxError)) console.error(e);
   }
-}).listen(process.env.PORT || 3000, process.env.LISTEN_HOST, () => // LISTEN_HOST=127.0.0.1 detrás de Nginx; sin ella, todas las interfaces (Render)
-  console.log(`Yield Control en el puerto ${process.env.PORT || 3000}${db ? ' con base de datos' : ' sin base de datos'}`));
+}).listen(process.env.PORT || 3001, process.env.LISTEN_HOST, () => // LISTEN_HOST=127.0.0.1 detrás de Nginx; sin ella, todas las interfaces (Render)
+  console.log(`Yield Control en el puerto ${process.env.PORT || 3001}${db ? ' con base de datos' : ' sin base de datos'}`));
