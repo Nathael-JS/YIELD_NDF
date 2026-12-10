@@ -3,13 +3,14 @@
   "private": true,
   "version": "0.113.1",
   "type": "module",
+  "engines": { "node": ">=22.9" },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --no-warnings --test src/lib/*.test.ts src/pages/*.test.ts server/*.test.js",
     "start": "node --env-file-if-exists=.env server/index.js",
-    "check": "node server/check.js"
+    "check": "node --env-file-if-exists=.env server/check.js"
   },
   "dependencies": {
     "@fontsource/geist-mono": "^5.3.0",

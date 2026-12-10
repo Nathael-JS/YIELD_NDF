@@ -110,7 +110,7 @@ Yield Control en el puerto 3001 con base de datos
 Cuenta principal: admin creada; pedirá cambiar la contraseña y configurar el MFA
 ```
 
-> Las variables escritas antes de `npm start` quedan en el historial de la terminal. En una máquina compartida, ponlas en un archivo con permisos `600` y arranca con `node --env-file=.env server/index.js`. El archivo `.env` no se sube al repositorio.
+> Las variables escritas antes de `npm start` quedan en el historial de la terminal. En una máquina compartida, ponlas en un archivo `.env` (permisos `600`) en la carpeta de la app: `npm start` y `npm run check` lo leen solos. El archivo `.env` no se sube al repositorio.
 
 ## 6. Cuenta principal y MFA
 
