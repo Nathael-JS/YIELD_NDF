@@ -1,6 +1,6 @@
 // Inicio: elegir área. Todas a la vista en bento; la última usada (se recuerda en este navegador) va a lo ancho y primero.
 import { Link } from 'react-router-dom';
-import type { CSSProperties, PointerEvent } from 'react';
+import type { CSSProperties } from 'react';
 import { areasDe } from '../areas.ts';
 import { useApp } from '../store.ts';
 import { PageHead } from './Layout.tsx';
@@ -8,8 +8,6 @@ import { useT } from '../lib/i18n.ts';
 
 const KEY = 'yc-area'; // Layout la guarda al entrar a un área
 const ultima = () => { try { return localStorage.getItem(KEY) ?? ''; } catch { return ''; } };
-// luz que sigue al cursor dentro de la tarjeta
-const luz = (e: PointerEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`); e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`); };
 
 export default function Areas() {
   const files = useApp((s) => s.files), user = useApp((s) => s.user), t = useT();
@@ -27,7 +25,7 @@ export default function Areas() {
           const cargados = a.files.filter((f) => files[f]);
           return (
             <li key={a.id} className={a.id === u ? 'is-ultima' : undefined} style={{ '--i': k } as CSSProperties}>
-              <Link to={`/${a.id}`} className="yc-card app-area-card" onPointerMove={luz} aria-keyshortcuts={String(k)}>
+              <Link to={`/${a.id}`} className="yc-card app-area-card" aria-keyshortcuts={String(k)}>
                 <span className="app-area-top">
                   <span className="app-area-ico"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden><path d={a.icon} /></svg></span>
                   {a.id === u && <span className="yc-badge yc-badge-info">{t('Última')}</span>}
