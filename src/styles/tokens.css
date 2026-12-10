@@ -39,9 +39,6 @@
   --panel-hover: rgba(255, 255, 255, 0.92);
   --surface-glass: rgba(255, 255, 255, 0.7);
   --edge-highlight: rgba(255, 255, 255, 0.9);
-  --bg-glow-1: rgba(13, 140, 125, 0.16);
-  --bg-glow-2: rgba(230, 120, 30, 0.10);
-  --bg-grid: rgba(16, 24, 20, 0.05);
   --shadow-card: inset 0 1px 0 var(--edge-highlight), 0 12px 32px -16px rgba(16, 24, 20, 0.18);
   --shadow-hover: inset 0 1px 0 var(--edge-highlight), 0 18px 40px -16px rgba(16, 24, 20, 0.26);
   --shadow-panel: 0 18px 48px -12px rgba(16, 24, 20, 0.28);
@@ -104,9 +101,6 @@
     --panel-hover: rgba(255, 255, 255, 0.06);
     --surface-glass: rgba(10, 13, 12, 0.72);
     --edge-highlight: rgba(255, 255, 255, 0.06);
-    --bg-glow-1: rgba(32, 178, 158, 0.20);
-    --bg-glow-2: rgba(240, 140, 50, 0.10);
-    --bg-grid: rgba(255, 255, 255, 0.04);
     --shadow-card: inset 0 1px 0 var(--edge-highlight), 0 20px 50px -20px rgba(0, 0, 0, 0.6);
     --shadow-hover: inset 0 1px 0 var(--edge-highlight), 0 24px 56px -18px rgba(0, 0, 0, 0.75);
     --shadow-panel: 0 20px 56px -12px rgba(0, 0, 0, 0.7);
@@ -149,9 +143,6 @@
   --panel-hover: rgba(255, 255, 255, 0.06);
   --surface-glass: rgba(10, 13, 12, 0.72);
   --edge-highlight: rgba(255, 255, 255, 0.06);
-  --bg-glow-1: rgba(32, 178, 158, 0.20);
-  --bg-glow-2: rgba(240, 140, 50, 0.10);
-  --bg-grid: rgba(255, 255, 255, 0.04);
   --shadow-card: inset 0 1px 0 var(--edge-highlight), 0 20px 50px -20px rgba(0, 0, 0, 0.6);
   --shadow-hover: inset 0 1px 0 var(--edge-highlight), 0 24px 56px -18px rgba(0, 0, 0, 0.75);
   --shadow-panel: 0 20px 56px -12px rgba(0, 0, 0, 0.7);

@@ -135,7 +135,7 @@ body { margin: 0; min-height: 100vh; background: var(--surface-100); color: var(
 /* avance automático: el anillo se llena en un ciclo; pausado, se queda donde iba */
 .yc-carousel-play { position: relative; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-muted); font-size: 9px; cursor: pointer; }
 .yc-carousel-play:hover { color: var(--ink); background: var(--surface-000); }
-.yc-carousel-play:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.yc-carousel-play:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
 .yc-carousel-play svg { position: absolute; inset: 2px; transform: rotate(-90deg); }
 .yc-carousel-play circle { fill: none; stroke-width: 2.5; }
 .yc-carousel-ring-bg { stroke: var(--line); }
@@ -393,7 +393,7 @@ svg:has(.yc-col:hover, .yc-col.is-on) :is(.yc-col:hover, .yc-col.is-on) :is(.yc-
 .yc-unit.is-idle svg { fill: none; opacity: .5; }
 button.yc-unit { cursor: pointer; transition: border-color .15s, transform .15s; }
 button.yc-unit:hover { border-color: var(--u); transform: translateY(-1px); }
-button.yc-unit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+button.yc-unit:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
 .yc-unit.is-urgent svg { animation: yc-unit-pulse 1.4s ease-in-out infinite; }
 @keyframes yc-unit-pulse { 50% { transform: scale(1.18); filter: drop-shadow(0 0 4px var(--sem-bad)); } }
 .yc-flow-step { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--brand-tint); color: var(--brand); font: 600 12px var(--font-mono); }
@@ -518,7 +518,7 @@ button.yc-unit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .yc-legend.yc-pie-leg { max-width: 560px; gap: var(--space-2); }
 .yc-pie-leg li { display: grid; grid-template-columns: 1fr auto; padding: 6px 10px; font-size: 15px; }
 .yc-pie-leg li.is-pickable { cursor: pointer; }
-.yc-pie-leg li:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.yc-pie-leg li:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
 .yc-pie-tr { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: currentColor; width: var(--w); transform-origin: left; }
 .yc-pie-tr.is-c1 { color: var(--c1); } .yc-pie-tr.is-c2 { color: var(--c2); } .yc-pie-tr.is-c3 { color: var(--c3); } .yc-pie-tr.is-c4 { color: var(--c4); } .yc-pie-tr.is-c5 { color: var(--c5); } .yc-pie-tr.is-otros { color: var(--c0); }
 .yc-pie-menu { position: absolute; z-index: 5; display: grid; gap: var(--space-2); min-width: 220px; padding: var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface-100); box-shadow: 0 18px 40px -12px rgb(0 0 0 / .55); }
