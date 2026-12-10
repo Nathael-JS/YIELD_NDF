@@ -94,7 +94,7 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
   const cerradas = prod?.horas.filter((h) => h.estado !== 'sin' && h.hora < ahora) ?? [], promCerradas = cerradas.length ? cerradas.reduce((t, h) => t + h.avance, 0) / cerradas.length : prod?.prom ?? 0;
   // fase 5 (A · hora grande): la hora en curso en grande; el color sale del ritmo (lo que va, llevado a 60 min), no de lo que va,
   // para que a las 17:05 no salga todo «abajo»
-  const rg = rangoPiso(meta, promCerradas, rango), hAhora = prod?.horas.find((h) => h.hora === ahora && h.estado !== 'sin'), mins = Number(local().slice(14, 16));
+  const rg = rangoPiso(meta, promCerradas, rango), hAhora = prod?.horas.find((h) => h.hora === ahora && h.estado !== 'sin'), mins = Number((d.corte.slice(0, 13) === ahora ? d.corte : local()).slice(14, 16)); // las piezas cuentan hasta el corte
   const est = hAhora && rg[1] ? enRango(Math.round((hAhora.avance * 60) / Math.max(mins, 10)), rg) : undefined, faltan = hAhora ? rg[0] - hAhora.avance : 0;
   return (
     <section className={`app-piso${pausa ? ' is-pausa' : ''}`} aria-label="Piso de producción">
@@ -126,7 +126,7 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
             <div className={`app-piso-hora is-${est ?? 'normal'}`}>
               <span>Esta hora · {ahora.slice(11, 13)}:00{rg[1] ? ` · ${meta ? 'meta' : 'rango'} ${rg[0]}–${rg[1]}` : ''}</span>
               <p><b><Cuenta v={hAhora.avance} /></b>{meta || promCerradas ? <small>/ {n(Math.round(meta || promCerradas))}</small> : null}
-                {est && <em>● {est === 'bajo' ? `a este ritmo, abajo${faltan > 0 ? ` · faltan ${n(faltan)} en ${60 - mins} min` : ''}` : est === 'alto' ? 'arriba del rango' : 'en rango'}</em>}</p>
+                {est && <em>● {est === 'bajo' ? `a este ritmo, abajo${faltan > 0 ? ` · faltan ${n(faltan)} en ${60 - Number(local().slice(14, 16))} min` : ''}` : est === 'alto' ? 'arriba del rango' : 'en rango'}</em>}</p>
             </div>
           )}
           {/* shortcut: la frase lleva cifras y se queda en español con el idioma en inglés */}
@@ -181,7 +181,7 @@ function Horas({ horas, centro, meta, rango, propio, deWip, ahora }: { horas?: R
           );
         })}
       </ol>
-      <p className="app-piso-ley app-muted"><i className="is-ok" /> en rango <i className="is-bajo" /> abajo <i className="is-alto" /> arriba {hi > 0 && <><i className="is-rango" /> rango {lo}–{hi}{propio ? '' : ` (${meta ? 'meta' : 'promedio'} ±15 %)`}</>} <i className="is-pm" /> {meta ? 'meta' : 'promedio'}{deWip ? ' · un solo WIP: piezas que llegaron a su estación' : <> <i className="is-est" /> estimado (sin WIP en esa hora)</>}</p>
+      <p className="app-piso-ley app-muted"><i className="is-ok" /> en rango o arriba <i className="is-bajo" /> abajo {hi > 0 && <><i className="is-rango" /> rango {lo}–{hi}{propio ? '' : ` (${meta ? 'meta' : 'promedio'} ±15 %)`}</>} <i className="is-pm" /> {meta ? 'meta' : 'promedio'}{deWip ? ' · un solo WIP: piezas que llegaron a su estación' : <> <i className="is-est" /> estimado (sin WIP en esa hora)</>}</p>
     </div>
   );
 }
