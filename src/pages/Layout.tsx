@@ -72,10 +72,10 @@ function Side({ area, done, abierto, cerrar }: { area: Area; done: boolean[]; ab
 
 // Aviso del administrador: 14 días (del 8 de diciembre de 2026 al 22, a las 00:00 de México), en una ventana al entrar (una vez por sesión) y un chip para volver a verlo.
 // shortcut: fecha fija en el código; desde el 22 ya no aparece. Borrar este bloque y su CSS (.app-aviso) cuando se quiera limpiar.
-const AVISO_HASTA = Date.parse('2026-12-22T00:00:00-06:00');
+export const AVISO_HASTA = Date.parse('2026-12-22T00:00:00-06:00'), ENLACE = 'https://172.29.102.99:8443';
 const sesion = (k: string, v?: string) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch { /* sin almacenamiento */ } return null; };
 function AvisoAdmin() {
-  const ref = useRef<HTMLDialogElement>(null), [chip, setChip] = useState(() => !sesion('yc-aviso-chip'));
+  const ref = useRef<HTMLDialogElement>(null); // el chip para volver a verlo pasó al buzón de la campana (0.123.0)
   const dias = Math.ceil((AVISO_HASTA - Date.now()) / 864e5);
   useEffect(() => { if (!sesion('yc-aviso-visto')) { sesion('yc-aviso-visto', '1'); ref.current?.showModal(); } }, []);
   return (
@@ -83,16 +83,10 @@ function AvisoAdmin() {
       <dialog ref={ref} className="yc-card app-aviso" aria-labelledby="aviso-t" onClick={(e) => e.target === ref.current && ref.current?.close()}>
         <h2 id="aviso-t">Aviso del administrador <span>Quedan {dias} {dias === 1 ? 'día' : 'días'}</span></h2>
         <p><b>Buenos días, les habla su Administrador, Michell Tovar.</b> El motivo es informarles que el sistema actual (página de Render) pasará a ser completamente un entorno de pruebas.</p>
-        <p>Favor de ingresar al nuevo enlace (<a href="https://172.29.102.99:8443" target="_blank" rel="noreferrer">https://172.29.102.99:8443</a>), que es el sistema local para Nvidia Switches E01. De no tener cuenta, favor de pedir acceso (de 7 a 2:30).</p>
+        <p>Favor de ingresar al nuevo enlace (<a href={ENLACE} target="_blank" rel="noreferrer">{ENLACE}</a>), que es el sistema local para Nvidia Switches E01. De no tener cuenta, favor de pedir acceso (de 7 a 2:30).</p>
         <p>Gracias por su atención.</p>
         <button type="button" className="yc-btn app-aviso-ok" autoFocus onClick={() => ref.current?.close()}>Ocultar</button>
       </dialog>
-      {chip && (
-        <div className="app-aviso-chip">
-          <button type="button" onClick={() => ref.current?.showModal()}>Aviso: nuevo enlace</button>
-          <button type="button" aria-label="Ocultar el aviso en esta sesión" title="Ocultar en esta sesión" onClick={() => { sesion('yc-aviso-chip', '1'); setChip(false); }}>×</button>
-        </div>
-      )}
     </>
   );
 }

@@ -105,6 +105,8 @@ create table if not exists accesos (dueno text not null, lector text not null, e
 create table if not exists ajustes (clave text primary key, valor jsonb not null, usuario text not null, guardado timestamptz not null default now());
 create table if not exists avisos (id serial primary key, tipo text not null, texto text not null, para timestamptz, autor text not null, creado timestamptz not null default now(), cerrado timestamptz);
 alter table usuarios add column if not exists avisos_limpios timestamptz;
+-- respuesta del administrador a un comentario (0.123.0): llega al buzón de quien lo escribió
+alter table comentarios add column if not exists respuesta text, add column if not exists respondido timestamptz;
 -- chat «Línea» (0.122.0): un solo canal para todos; se borra solo a los 30 días
 create table if not exists chat (id serial primary key, usuario text not null, nombre text not null, texto text not null, creado timestamptz not null default now());
 -- caja de comentarios: feedback, recomendaciones y fallos, con imágenes y Excel (2 MB c/u, máx. 3)
@@ -997,13 +999,15 @@ async function chat(req, res, me, url) {
  * Administrador: programa y cierra avisos y cambia el recordatorio. */
 async function avisos(req, res, me) {
   if (req.method === 'GET') {
-    const [{ rows: av }, { rows: [aj] }, { rows: [u] }] = await Promise.all([
+    const [{ rows: av }, { rows: [aj] }, { rows: [u] }, { rows: resp }] = await Promise.all([
       db.query(`select a.id, a.tipo, a.texto, a.para, a.autor, a.creado from avisos a, usuarios u where u.usuario = $1 and a.cerrado is null
         and a.creado > coalesce(u.avisos_limpios, '-infinity') order by a.creado desc limit 20`, [me.usuario]),
       db.query(`select valor from ajustes where clave = 'recordatorio'`),
       db.query('select max(subida) ultimo from wip_cortes where dueno = $1', [me.usuario]),
+      // buzón: respuestas a sus comentarios de los últimos 30 días
+      db.query(`select id, texto, respuesta, respondido, estado from comentarios where usuario = $1 and respondido > now() - interval '30 days' order by respondido desc limit 10`, [me.usuario]),
     ]);
-    return json(res, 200, { avisos: av, recordatorio: { ...RECORDATORIO, ...aj?.valor }, ultimo: u.ultimo });
+    return json(res, 200, { avisos: av, recordatorio: { ...RECORDATORIO, ...aj?.valor }, ultimo: u.ultimo, respuestas: resp });
   }
   const b = await body(req);
   if (b.accion === 'limpiar') { await db.query('update usuarios set avisos_limpios = now() where usuario = $1', [me.usuario]); return json(res, 200, {}); }
@@ -1043,16 +1047,20 @@ async function feedback(req, res, me, url) {
         'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" });
       return res.end(a.datos);
     }
-    const { rows } = await db.query(`select c.id, c.usuario, c.nombre, c.tipo, c.texto, c.estado, c.creado,
+    const { rows } = await db.query(`select c.id, c.usuario, c.nombre, c.tipo, c.texto, c.estado, c.creado, c.respuesta, c.respondido,
       coalesce((select json_agg(json_build_object('id', a.id, 'nombre', a.nombre, 'tipo', a.tipo, 'bytes', a.bytes) order by a.id) from comentario_archivos a where a.comentario = c.id), '[]') archivos
       from comentarios c where $1 or c.usuario = $2 order by c.creado desc limit 200`, [me.admin, me.usuario]);
     return json(res, 200, { comentarios: rows });
   }
   const b = await body(req, 9 * 1024 * 1024); // 3 archivos de 2 MB en base64
-  if (b.accion === 'estado' || b.accion === 'borrar') {
+  if (b.accion === 'estado' || b.accion === 'borrar' || b.accion === 'responder') {
     if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
     if (!Number.isInteger(b.id)) return json(res, 400, { error: 'Falta el comentario' });
-    if (b.accion === 'borrar') await db.query('delete from comentarios where id = $1', [b.id]);
+    if (b.accion === 'responder') {
+      const r = typeof b.respuesta === 'string' ? b.respuesta.trim().slice(0, 2000) : '';
+      if (!r) return json(res, 400, { error: 'Escribe la respuesta' });
+      await db.query(`update comentarios set respuesta = $2, respondido = now(), estado = case when estado = 'nuevo' then 'visto' else estado end where id = $1`, [b.id, r]);
+    } else if (b.accion === 'borrar') await db.query('delete from comentarios where id = $1', [b.id]);
     else if (['nuevo', 'visto', 'resuelto'].includes(b.estado)) await db.query('update comentarios set estado = $2 where id = $1', [b.id, b.estado]);
     else return json(res, 400, { error: 'Estado inválido' });
     return json(res, 200, {});
