@@ -835,8 +835,8 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-login-sem i { flex: 1; } .app-login-sem .is-ok { background: var(--sem-ok); } .app-login-sem .is-warn { background: var(--sem-warn); } .app-login-sem .is-bad { background: var(--sem-bad); }
 .app-login-sem .is-urg { background: repeating-linear-gradient(-45deg, var(--sem-bad) 0 4px, color-mix(in srgb, var(--sem-bad) 65%, #000) 4px 8px); }
 .app-login-ley { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin-top: calc(-1 * var(--space-2)); }
-/* chip de vidrio que flota sobre la esquina de la vista: desenfoca las tarjetas de abajo */
-.app-login-chip { position: absolute; right: 40px; bottom: 76px; display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: color-mix(in srgb, var(--surface-glass) 70%, transparent); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), var(--shadow-card); font-size: 13px; }
+/* chip de vidrio que flota sobre la esquina de arriba (fija aunque las tarjetas cambien de fila): desenfoca lo de abajo */
+.app-login-chip { position: absolute; right: -12px; top: 56px; display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-glass); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), var(--shadow-card); font-size: 13px; }
 .app-login-chip small { font: 12px var(--font-mono); color: var(--ink-muted); }
 .app-login-mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
 .app-login-mark i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--brand); }
@@ -857,6 +857,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-login-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; color: var(--ink-faint); font-size: 12.5px; }
 .app-login-salud { display: inline-flex; align-items: center; gap: 6px; font: 12px var(--font-mono); }
 .app-login-salud::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-faint); }
+.app-login-nota { margin: 0; color: var(--ink-muted); font-size: 12px; }
 .app-login-salud.is-ok::before { background: var(--sem-ok); }
 .app-login-salud.is-sin-base::before, .app-login-salud.is-sin-servidor::before { background: var(--sem-warn); }
 @media (max-width: 960px) { .app-login { grid-template-columns: minmax(0, 1fr); } .app-login-card { border-right: 0; padding: var(--space-8) var(--space-4); align-items: center; } .app-login-vista { display: none; } }

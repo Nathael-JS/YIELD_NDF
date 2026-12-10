@@ -93,8 +93,9 @@ export default function Login() {
             </>
           )}
         </form>
+        {(salud === 'sin-base' || salud === 'sin-servidor') && <p className="app-login-nota">La cuenta de prueba entra sin servidor, con datos solo en este equipo.</p>}
         <div className="app-login-foot">
-          <span className={`app-login-salud is-${salud}`} title={salud === 'ok' ? 'Las cuentas con verificación en dos pasos piden después el código de su app.' : 'La cuenta de prueba entra sin servidor, con datos solo en este equipo.'}>{SALUD[salud]}</span>
+          <span className={`app-login-salud is-${salud}`}>{SALUD[salud]}</span>
           <span>v{__VERSION__}</span>
           <button type="button" className="app-lang" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')} aria-label={idioma === 'en' ? 'Cambiar a español' : 'Switch to English'} translate="no">{idioma === 'en' ? 'ES' : 'EN'}</button>
         </div>
