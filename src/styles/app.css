@@ -820,10 +820,24 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 
 @keyframes app-draw { to { stroke-dashoffset: 0; } }
 @keyframes app-in { from { opacity: 0; transform: translateY(16px); } }
-/* 0.87: login en bento (dirección C, docs/rediseno/login.html) */
-.app-login { display: grid; place-items: center; min-height: 100vh; padding: var(--space-8) var(--space-4); }
-.app-login-bento { display: grid; grid-template-columns: 420px 220px 220px; gap: 14px; }
-.app-login-card { grid-row: span 3; display: flex; flex-direction: column; gap: 22px; padding: var(--space-8); animation: app-in .5s cubic-bezier(.2, .7, .2, 1) both; }
+/* 0.117: login B del diseño final (FINAL.md): formulario a la izquierda y una vista de ejemplo de la ruta en vidrio a la derecha */
+.app-login { display: grid; grid-template-columns: minmax(360px, 520px) minmax(0, 1fr); min-height: 100vh; }
+.app-login-card { display: flex; flex-direction: column; justify-content: center; gap: var(--space-8); padding: var(--space-12, 48px) var(--space-16, 64px); border-right: 1px solid var(--line); animation: app-in .5s cubic-bezier(.2, .7, .2, 1) both; }
+.app-login-card > * { max-width: 360px; width: 100%; } .app-login-card .app-login-foot { margin-top: 0; }
+.app-login-vista { position: relative; display: grid; align-content: center; gap: var(--space-6); padding: var(--space-12, 48px) var(--space-16, 64px); overflow: hidden; background: var(--surface-000); }
+.app-login-vista > p { margin: 0; max-width: 520px; color: var(--ink-muted); }
+.app-login-prev { position: relative; display: grid; gap: var(--space-4); max-width: 760px; padding: var(--space-6); background: var(--surface-glass); backdrop-filter: blur(var(--blur)) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), var(--shadow-card); }
+.app-login-prev header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.app-login-prev h2 { margin: 0; font: 500 14px var(--font-sans); }
+.app-login-prev header small, .app-login-ley { font: 12px var(--font-mono); color: var(--ink-faint); }
+.app-login-prev .yc-route-card b { font: 500 20px var(--font-mono); }
+.app-login-sem { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; }
+.app-login-sem i { flex: 1; } .app-login-sem .is-ok { background: var(--sem-ok); } .app-login-sem .is-warn { background: var(--sem-warn); } .app-login-sem .is-bad { background: var(--sem-bad); }
+.app-login-sem .is-urg { background: repeating-linear-gradient(-45deg, var(--sem-bad) 0 4px, color-mix(in srgb, var(--sem-bad) 65%, #000) 4px 8px); }
+.app-login-ley { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin-top: calc(-1 * var(--space-2)); }
+/* chip de vidrio que flota sobre la esquina de arriba (fija aunque las tarjetas cambien de fila): desenfoca lo de abajo */
+.app-login-chip { position: absolute; right: -12px; top: 56px; display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-glass); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), var(--shadow-card); font-size: 13px; }
+.app-login-chip small { font: 12px var(--font-mono); color: var(--ink-muted); }
 .app-login-mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
 .app-login-mark i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--brand); }
 .app-login-mark svg { width: 16px; height: 16px; fill: none; stroke: var(--on-brand); stroke-width: 2.4; stroke-linecap: round; }
@@ -841,31 +855,12 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-login-or { display: flex; align-items: center; gap: 10px; color: var(--ink-faint); font-size: 12px; }
 .app-login-or::before, .app-login-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .app-login-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; color: var(--ink-faint); font-size: 12.5px; }
-.app-login-tile { display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-3); min-height: 150px; padding: 18px; animation: app-in .5s .1s cubic-bezier(.2, .7, .2, 1) both; }
-.app-login-tile.is-wide { grid-column: span 2; }
-.app-login-tile small { color: var(--ink-muted); font-size: 12.5px; line-height: 18px; }
-.app-login-k { font-size: 13px; font-weight: 500; color: var(--ink-muted); }
-.app-login-tile .yc-gauge { width: min(100%, 150px); }
-.app-login-tile .yc-gauge-n { font-size: 30px; }
-.app-login-salud { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
-.app-login-salud::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-faint); }
-.app-login-salud.is-ok::before { background: var(--sem-ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sem-ok) 22%, transparent); }
+.app-login-salud { display: inline-flex; align-items: center; gap: 6px; font: 12px var(--font-mono); }
+.app-login-salud::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-faint); }
+.app-login-nota { margin: 0; color: var(--ink-muted); font-size: 12px; }
+.app-login-salud.is-ok::before { background: var(--sem-ok); }
 .app-login-salud.is-sin-base::before, .app-login-salud.is-sin-servidor::before { background: var(--sem-warn); }
-.app-login-areas { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.app-login-areas li { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: center; }
-.app-login-areas i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--brand-tint); }
-.app-login-areas svg { width: 17px; height: 17px; fill: none; stroke: var(--brand); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.app-login-areas strong { display: block; font-size: 13px; } .app-login-areas small { display: block; }
-.app-login-flujo { display: flex; align-items: flex-end; gap: 6px; height: 56px; }
-.app-login-flujo i { flex: 1; border-radius: 4px; background: var(--data-pass); transform-origin: bottom; animation: app-login-ola 2.4s ease-in-out infinite alternate; }
-.app-login-flujo i.is-second { background: var(--data-second); } .app-login-flujo i.is-fail { background: var(--data-fail); }
-@keyframes app-login-ola { from { transform: scaleY(.7); } }
-@media (max-width: 960px) {
-  .app-login-bento { width: min(100%, 520px); grid-template-columns: 1fr 1fr; }
-  .app-login-card { grid-column: span 2; grid-row: auto; padding: var(--space-6); }
-  .app-login-tile { min-height: 120px; }
-}
-@media (max-width: 520px) { .app-login-tile:not(.is-keep) { display: none; } .app-login-tile.is-keep { grid-column: span 2; } }
+@media (max-width: 960px) { .app-login { grid-template-columns: minmax(0, 1fr); } .app-login-card { border-right: 0; padding: var(--space-8) var(--space-4); align-items: center; } .app-login-vista { display: none; } }
 @media (prefers-reduced-motion: reduce) { .app-login * { animation: none !important; } }
 
 /* 0.88: Dashboard WIP simple (docs/rediseno/paneles-wip-simple.html): la frase, tres cifras, lo que pide atención y el detalle a pedido */

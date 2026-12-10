@@ -8,6 +8,10 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.117.0] — 2026-12-10
+### Cambiado
+- **Login (diseño final, fase 2, opción B)** — Formulario a la izquierda y, a la derecha, una vista de ejemplo de la ruta en vidrio con el semáforo y un chip de vidrio que flota encima. Se quitan los mosaicos (aro de la meta, barras de colores, «Qué hay dentro»); el estado del servidor, la versión y EN/ES van al pie. En celular solo el formulario. Antes de entrar no hay sesión: las cifras de la vista son de ejemplo y lo dice.
+
 ## [0.116.0] — 2026-12-10
 ### Cambiado
 - **Diseño final, fase 1 (dirección A «Tablero andon», [FINAL.md](rediseno/FINAL.md))** — Fondo sólido sin manchas de color ni rejilla; la opción activa del menú es un paso de superficie (sin teal); el foco sin halo; logo del login plano; sin brillos que laten (campana, «Servidor en línea», aro de la meta, luz de las tarjetas de áreas).
