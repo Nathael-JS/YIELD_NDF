@@ -343,7 +343,7 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 @media (max-width: 760px) { .app-items { grid-template-columns: repeat(2, minmax(0, 1fr)); } .app-items-bar { grid-template-columns: 1fr; } }
 @media (max-width: 440px) { .app-items { grid-template-columns: 1fr; } }
 
-.app-det { width: min(1080px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; color: var(--ink); overflow: auto; }
+.app-det { width: min(1080px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; color: var(--ink); background: var(--surface-000); overflow: auto; }
 .app-det[open] { animation: app-in .25s cubic-bezier(.2, .7, .2, 1); }
 .app-det::backdrop { background: var(--overlay); }
 .app-det-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); padding: var(--space-4) var(--space-6); background: var(--surface-000); border-bottom: 1px solid var(--line); }
@@ -903,7 +903,8 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-wip-serial { width: min(220px, 100%); }
 /* KPIs en una franja: una tarjeta con las cifras separadas por líneas (antes, una tarjeta alta por cifra) */
 .app-kpi-franja .yc-grid-kpi { gap: 0; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); overflow: hidden; }
-.app-kpi-franja .yc-kpi { padding: var(--space-3) var(--space-4); border: 0; border-left: 1px solid var(--line); border-radius: 0; box-shadow: none; background: none; backdrop-filter: none; animation: none; }
+.app-kpi-franja .yc-kpi { padding: var(--space-3) var(--space-4); border: 0; border-left: 1px solid var(--line); border-radius: 0; box-shadow: none; background: none; animation: none; }
+.app-kpi-franja .yc-kpi:hover { border-color: var(--line); }
 .app-kpi-franja .yc-kpi:first-child { border-left: 0; }
 .app-kpi-franja .yc-kpi.is-action:hover { background: var(--surface-200); }
 .app-kpi-franja .yc-kpi-value { font-size: 22px; line-height: 28px; }
