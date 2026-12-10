@@ -1102,3 +1102,11 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-piso-horas .is-ahora .app-piso-chip { color: var(--ink); background: var(--surface-200); }
 .app-piso-horas .is-ahora .app-piso-barra { outline: 2px dashed var(--line-strong); outline-offset: 3px; }
 .app-piso-horas .is-ahora > span:last-child { color: var(--ink); }
+/* pulido 5.1 (dirección A): el teal solo en la acción principal y la selección; sin degradados de color ni campana que no para */
+.app-area-btn:not(.is-home) { border-color: var(--line-strong); color: var(--ink); }
+.app-area-btn:hover { border-color: var(--line-strong); background: var(--surface-200); }
+.app-rail-done { background: var(--sem-ok); color: var(--surface-000); }
+.app-side-estado > i.is-ok { box-shadow: none; }
+.app-rp.is-tv .app-rp-barra i { background: var(--ink-muted); }
+.app-bars b { background: var(--data-fail); }
+.app-nov-btn.is-glow svg { animation-iteration-count: 2; } /* suena dos veces y se queda en ámbar */

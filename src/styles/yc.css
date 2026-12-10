@@ -567,3 +567,6 @@ button.yc-unit:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-
 svg:has(.yc-col:hover, .yc-col.is-on) .yc-col .yc-pareto-seg { opacity: .4; }
 svg:has(.yc-col:hover, .yc-col.is-on) :is(.yc-col:hover, .yc-col.is-on) .yc-pareto-seg { opacity: 1; }
 .yc-pareto:has(.yc-pareto-seg) .yc-pareto-bar.is-picked { fill: transparent; stroke: var(--brand); stroke-width: 2; }
+/* pulido 5.1: los botones discretos («Ver», «Pantalla completa», «Gráficos») en tinta, no en teal */
+.yc-btn-quiet { color: var(--ink); }
+.yc-btn-quiet:hover { background: var(--surface-200); }
