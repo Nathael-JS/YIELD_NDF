@@ -55,7 +55,7 @@ export default function Base() {
   const t = (name: string) => st?.tablas.find((x) => x.tabla === name);
   const local = Object.values(files).filter(Boolean);
   return (
-    <>
+    <div className="app-ajustes">
       <PageHead title="Base de datos" sub="Espacio, contenido y limpieza de la base (PostgreSQL) y de lo guardado en este equipo.">
         <Button onClick={exportCsv}>Exportar resumen (CSV)</Button>
       </PageHead>
@@ -83,7 +83,7 @@ export default function Base() {
       <section className="yc-card yc-pad app-sec">
         <h2 className="app-h3">Actualizar modelos</h2>
         <p className="app-muted">La lista filtra el TCQS de todos los usuarios. Sube el Excel del build con el BOM para actualizarla.</p>
-        <FileChip type="MODELOS · JULIET" accept=".xlsx,.csv" onFile={uploadBom} status={busy ? 'comparing' : modelos ? 'loaded' : 'empty'}
+        <FileChip type="Modelos · Juliet" accept=".xlsx,.csv" onFile={uploadBom} status={busy ? 'comparing' : modelos ? 'loaded' : 'empty'}
           meta={busy ? 'Leyendo…' : modelos ? `${modelos.modelos.length.toLocaleString('es-MX')} modelos · ${modelos.archivo} · ${modelos.usuario} · ${shortDate(new Date(modelos.guardado_en!))}` : 'Sin lista: se usan todos los modelos del TCQS'} />
       </section>
       <FlujoWip />
@@ -120,6 +120,6 @@ export default function Base() {
         <p className="app-muted">{local.length ? local.map((f) => `${f!.name} (${f!.rows.length.toLocaleString('es-MX')} filas)`).join(' · ') : 'No hay archivos guardados.'} Se borran solos al salir.</p>
         <Button disabled={!local.length} onClick={() => { dropAll().catch(() => {}); useApp.setState({ files: {}, savedKey: '' }); setMsg(['ok', 'Archivos de este equipo borrados.']); }}>Borrar archivos de este equipo</Button>
       </section>
-    </>
+    </div>
   );
 }

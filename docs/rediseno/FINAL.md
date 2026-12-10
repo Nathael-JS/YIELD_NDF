@@ -30,7 +30,7 @@ Las superficies son grafito. El teal solo va en la acción principal, la selecci
 | 3 | Tablas y listas | Filas de 40 px, grupos en minúscula, cifras en mono a la derecha, selección con raya teal, menos KPIs | 0.118.0 |
 | 4 | Gráficos | Opción B semáforo: el color es el estado; Pareto del WIP partido por antigüedad, cifra arriba de la barra, sin zona teal | 0.119.0 |
 | 5 | Pantallas para piso | Opción A hora grande: la hora en curso en grande con su ritmo, 4 contadores, barras en semáforo y sin teal | 0.120.0 |
-| 6 | Cuentas y base de datos | Formularios en una línea, acciones como botones discretos, tablas densas | pendiente |
+| 6 | Cuentas y base de datos | Formularios en una línea, acciones como botones discretos, tablas densas | 0.121.0 |
 | 7 | Chat en tiempo real | Panel «Línea» (chat y avisos); tabla y `/api/chat` nuevos, la app pregunta cada 5 s | pendiente |
 | 8 | Comentarios y buzón | Comentarios como lista con estado; la campana abre el buzón con avisos y respuestas | pendiente |
 

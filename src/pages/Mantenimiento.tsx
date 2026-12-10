@@ -40,18 +40,18 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
           <div className="yc-row app-acc-form">
             <label className="yc-field">Cada (minutos)<input className="yc-input" type="number" min={15} max={480} step={15} value={r.minutos} onChange={(e) => setR({ ...r, minutos: Number(e.target.value) })} /></label>
             <label className="app-check"><input type="checkbox" checked={r.activo} onChange={(e) => setR({ ...r, activo: e.target.checked })} /> Activo</label>
-            <Button variant="primary" onClick={() => hecho(avisoAccion({ accion: 'recordatorio', ...r }), r.activo ? `Recordatorio cada ${r.minutos} min.` : 'Recordatorio apagado.')}>Guardar</Button>
+            <Button onClick={() => hecho(avisoAccion({ accion: 'recordatorio', ...r }), r.activo ? `Recordatorio cada ${r.minutos} min.` : 'Recordatorio apagado.')}>Guardar</Button>
           </div>
         )}
       </section>
       <Metas />
-      <section className="yc-card yc-pad app-sec" aria-labelledby="vac-t">
+      <section className="yc-card yc-pad app-sec is-peligro" aria-labelledby="vac-t">
         <h2 id="vac-t" className="app-h3">Vaciado de archivos</h2>
         <p className="app-muted">Libera espacio para que el sistema no se vuelva lento, sin tocar lo vigente: deja el último corte WIP de cada usuario (con su HxH) y todo el resumen de Yield. Primero avisa: la campana de todos brilla con la fecha y les pide respaldar.</p>
         <div className="yc-row app-acc-form">
           <label className="yc-field app-grow">Aviso<input className="yc-input" value={texto} maxLength={500} onChange={(e) => setTexto(e.target.value)} /></label>
           <label className="yc-field">Fecha del vaciado<input className="yc-input" type="datetime-local" value={para} onChange={(e) => setPara(e.target.value)} /></label>
-          <Button disabled={!texto.trim() || !para} onClick={() => hecho(avisoAccion({ accion: 'vaciado', texto, para: new Date(para).toISOString() }), 'Aviso enviado: la campana de todos ya brilla.')}>Avisar a todos</Button>
+          <Button className="is-peligro" disabled={!texto.trim() || !para} onClick={() => hecho(avisoAccion({ accion: 'vaciado', texto, para: new Date(para).toISOString() }), 'Aviso enviado: la campana de todos ya brilla.')}>Avisar a todos</Button>
         </div>
         {vaciados.map((a) => (
           <p key={a.id} className="app-muted yc-row"><Badge tone="warn">Programado</Badge> {a.texto} · {a.para && new Date(a.para).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}
@@ -84,7 +84,7 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
             </table>
           </div>
           <div className="yc-row">
-            <Button variant="primary" disabled={!!ocupado || !elegidas.length} onClick={limpiar}>{ocupado === 'limpiar' ? 'Vaciando…' : `Vaciar seleccionadas (${elegidas.length})`}</Button>
+            <Button disabled={!!ocupado || !elegidas.length} onClick={limpiar}>{ocupado === 'limpiar' ? 'Vaciando…' : `Vaciar seleccionadas (${elegidas.length})`}</Button>
             <Button disabled={!!ocupado} onClick={compactarBase}>{ocupado === 'compactar' ? 'Compactando…' : 'Compactar la base'}</Button>
           </div>
         </section>
@@ -106,7 +106,7 @@ function Metas() {
       <div className="yc-row app-acc-form">
         <label className="yc-field">Meta FPY (%)<input className="yc-input" type="number" min={50} max={100} step={0.5} value={m.fpy} onChange={(e) => setM({ ...m, fpy: Number(e.target.value) })} /></label>
         <label className="yc-field">Mínimo de entradas<input className="yc-input" type="number" min={1} max={1000} step={1} value={m.min} onChange={(e) => setM({ ...m, min: Number(e.target.value) })} /></label>
-        <Button variant="primary" onClick={guardar}>Guardar</Button>
+        <Button onClick={guardar}>Guardar</Button>
       </div>
       {msg && <p className="app-muted" role={msg[0] === 'bad' ? 'alert' : 'status'}><Badge tone={msg[0]}>{msg[0] === 'ok' ? 'Listo' : 'Error'}</Badge> {msg[1]}</p>}
     </section>

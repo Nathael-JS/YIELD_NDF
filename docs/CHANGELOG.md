@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.121.0] — 2026-12-10
+
+### Cambiado
+
+- **Diseño final · fase 6 (Cuentas y base de datos):** los ajustes de Base de datos y Cuentas pasan de tarjetas a renglones: título y descripción a la izquierda, controles a la derecha, separados por una línea fina. Los «Guardar» ya no son botón principal; el vaciado lleva línea y botón «Avisar a todos» en rojo; Sesiones muestra 5 y «y N sesiones más · Ver todas»; la etiqueta «Modelos · Juliet» en minúsculas.
+
 ## [0.120.1] — 2026-12-10
 ### Cambiado
 - **Pulido 5.1 (diseño final)** — El teal queda solo en la acción principal y la selección: el botón de área de arriba, los botones discretos («Ver», «Pantalla completa», «Gráficos») y las palomitas del menú pasan a tinta y verde de estado. Sin degradados de color en las barras de fallas ni en la barra de la TV de Hora por hora; la campana suena dos veces y se queda en ámbar, ya no sin parar; el punto de estado del menú sin halo.

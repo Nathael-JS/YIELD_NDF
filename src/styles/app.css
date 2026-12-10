@@ -1110,3 +1110,18 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-rp.is-tv .app-rp-barra i { background: var(--ink-muted); }
 .app-bars b { background: var(--data-fail); }
 .app-nov-btn.is-glow svg { animation-iteration-count: 2; } /* suena dos veces y se queda en ámbar */
+
+/* Fase 6 · Ajustes en renglones (Base y Cuentas): sin tarjetas; título y descripción a la izquierda, controles a la derecha */
+.app-ajustes { display: contents; }
+.app-ajustes .app-sec { display: flow-root; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; padding: var(--space-5) 0; }
+.app-ajustes .app-sec > * + * { margin-top: var(--space-3); }
+.app-ajustes .app-sec > .app-h3 + .app-muted { margin-top: 0; }
+.app-ajustes .app-sec.is-peligro { border-top-color: var(--sem-bad); }
+.app-ajustes .yc-btn.is-peligro { color: var(--sem-bad); border-color: var(--sem-bad); }
+@media (min-width: 900px) {
+  .app-ajustes .app-sec > .app-h3:first-child, .app-ajustes .app-sec > .app-h3:first-child + .app-muted { float: left; clear: left; width: 260px; }
+  .app-ajustes .app-sec > :not(.app-h3:first-child, .app-h3:first-child + .app-muted) { margin-left: 284px; }
+  .app-ajustes .app-sec > .yc-btn { display: flex; width: fit-content; }
+  .app-ajustes .app-sec > .app-h3 + .app-muted + *, .app-ajustes .app-sec > .app-h3 + :not(.app-muted) { margin-top: 0; }
+}
+.app-ajustes > .app-form-row.yc-card { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; padding-inline: 0; }
