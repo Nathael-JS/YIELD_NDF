@@ -5,3 +5,4 @@ public/ocr
 *.tsbuildinfo
 .env
 .env.*
+!.env.example
