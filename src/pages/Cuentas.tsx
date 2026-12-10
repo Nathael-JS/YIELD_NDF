@@ -37,7 +37,7 @@ export default function Cuentas() {
   const remove = (c: Cuenta) => { if (confirm(`¿Borrar la cuenta ${c.usuario}? No se puede deshacer.`)) act({ accion: 'borrar', id: c.id }, `${c.usuario}: cuenta borrada.`); };
 
   return (
-    <>
+    <div className="app-ajustes">
       <PageHead title="Cuentas" sub={principal ? 'Super administrador: gestionas usuarios y administradores.' : 'Gestionas los usuarios. Los administradores los gestiona el super administrador.'} />
       {msg && <p className="app-muted app-msg" role={msg[0] === 'bad' ? 'alert' : 'status'}><Badge tone={msg[0]}>{msg[0] === 'ok' ? 'Listo' : 'Error'}</Badge> {msg[1]}</p>}
       <form className="yc-card yc-pad app-form app-form-row" onSubmit={create}>
@@ -98,6 +98,6 @@ export default function Cuentas() {
       )}
       <Sesiones />
       <Accesos />
-    </>
+    </div>
   );
 }

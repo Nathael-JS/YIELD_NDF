@@ -16,7 +16,7 @@ const hace = (s: string) => { const m = Math.round((Date.now() - Date.parse(s)) 
 
 export default function Sesiones() {
   const admin = useApp((s) => s.admin);
-  const [xs, setXs] = useState<SesionActiva[]>(), [msg, setMsg] = useState<['ok' | 'bad', string]>();
+  const [xs, setXs] = useState<SesionActiva[]>(), [todas, setTodas] = useState(false), [msg, setMsg] = useState<['ok' | 'bad', string]>();
   const recargar = () => loadSesiones().then(setXs, (e) => setMsg(['bad', e.message]));
   useEffect(() => { recargar(); const t = setInterval(recargar, 60e3); return () => clearInterval(t); }, []);
   const act = (a: Parameters<typeof sesionAccion>[0], ok: string) => sesionAccion(a).then(() => { setMsg(['ok', ok]); recargar(); }, (e) => setMsg(['bad', e.message]));
@@ -29,7 +29,7 @@ export default function Sesiones() {
         <div className="yc-table-wrap">
           <table className="yc-table">
             <thead><tr>{admin && <th>Cuenta</th>}<th>Navegador</th><th>IP</th><th>Última actividad</th><th>Entró</th><th /></tr></thead>
-            <tbody>{xs.map((x) => (
+            <tbody>{(todas ? xs : xs.slice(0, 5)).map((x) => (
               <tr key={x.sid}>
                 {admin && <td>{x.nombre} <span className="app-muted app-mono">{x.usuario}</span></td>}
                 <td>{navegador(x.agente)} {x.actual && <Badge tone="info">Esta</Badge>}{x.pantalla && <Badge tone="neutral">Pantalla {x.pantalla}</Badge>}</td>
@@ -42,6 +42,7 @@ export default function Sesiones() {
           </table>
         </div>
       )}
+      {!todas && xs && xs.length > 5 && <p className="app-muted">y {xs.length - 5} sesiones más · <Button variant="quiet" onClick={() => setTodas(true)}>Ver todas</Button></p>}
       {otras > 0 && <Button onClick={() => act({ accion: 'cerrarOtras' }, 'Se cerraron tus otras sesiones.')}>Cerrar mis otras sesiones ({otras})</Button>}
       {msg && <p className="app-muted" role="status"><Badge tone={msg[0]}>Sesiones</Badge> {msg[1]}</p>}
     </section>
