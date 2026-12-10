@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.115.0 | **Dashboard WIP sin señales de IA** | Skill unslop (A + B): una acción principal, aviso neutro, etiquetas sin mayúsculas, sin sombra de color y «Dónde se acumula» por antigüedad | `.app-db-acum`, `.app-side-k`, `.yc-btn-primary` |
 | 0.114.0 | **Rutas en pasos y etapas ordenadas** | Opción A: tarjetas numeradas por estación agrupadas por etapa · board, reparación «↩» y saltos «↷» en la tarjeta; etapas de más a menos y vacías juntas | `RouteMap`, `FlowMap`, `.yc-route-card` |
 | 0.113.1 | **Puerto 3001 y `.env`** | El servidor usa el 3001 por defecto y `npm start` carga `.env` si existe | `--env-file-if-exists`, `.gitignore` |
 | 0.113.0 | **Dashboard, HxH reproducible y gráficos para piso** | Dashboard solo el flujo por etapa y board; HxH con hora grande y repetición por tiempo; gráficos más grandes; sin consultas con la pestaña oculta | prop `tabla`, `hasta`, `pantallas.repetir`, `document.hidden` |
