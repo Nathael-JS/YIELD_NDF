@@ -8,6 +8,10 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.118.0] — 2026-12-10
+
+- Diseño final, fase 3 (tablas y listas, opción A densa): rayado suave en filas, encabezados de grupo en minúscula sin teal, selección con raya teal, ícono de unidad sin pastilla en tablas, 4 KPIs que piden atención y En línea, Hold y Terminadas en una línea discreta. Sin etiquetas en mayúsculas fuera de las etiquetas de pallet.
+
 ## [0.117.0] — 2026-12-10
 ### Cambiado
 - **Login (diseño final, fase 2, opción B)** — Formulario a la izquierda y, a la derecha, una vista de ejemplo de la ruta en vidrio con el semáforo y un chip de vidrio que flota encima. Se quitan los mosaicos (aro de la meta, barras de colores, «Qué hay dentro»); el estado del servidor, la versión y EN/ES van al pie. En celular solo el formulario. Antes de entrar no hay sesión: las cifras de la vista son de ejemplo y lo dice.

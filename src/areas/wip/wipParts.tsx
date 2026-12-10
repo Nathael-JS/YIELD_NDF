@@ -44,11 +44,20 @@ export const kpisOf = (ps: Pieza[], terminadas?: Pieza[]) => {
   ];
 };
 /** Con `onPick`, cada panel es un botón que abre sus unidades (en el HTML descargable son solo números). */
-export const Kpis = ({ ps, terminadas, onPick }: { ps: Pieza[]; terminadas?: Pieza[]; onPick?: (titulo: string, ps: Pieza[]) => void }) => (
-  <div className="yc-grid-kpi">{kpisOf(ps, terminadas).map((k) => (
-    <KpiTile key={k.label} label={k.label} value={n(k.ps.length)} onClick={onPick && k.ps.length ? () => onPick(k.label, k.ps) : undefined} />
-  ))}</div>
-);
+// fase 3 del diseño final: 4 paneles que piden atención; En línea, Hold y Terminadas en una línea discreta debajo
+const SECUNDARIOS = new Set(['En línea', 'Hold', 'Terminadas']);
+export const Kpis = ({ ps, terminadas, onPick }: { ps: Pieza[]; terminadas?: Pieza[]; onPick?: (titulo: string, ps: Pieza[]) => void }) => {
+  const ks = kpisOf(ps, terminadas), abre = (k: { label: string; ps: Pieza[] }) => onPick && k.ps.length ? () => onPick(k.label, k.ps) : undefined;
+  return (
+    <>
+      <div className="yc-grid-kpi">{ks.filter((k) => !SECUNDARIOS.has(k.label)).map((k) => <KpiTile key={k.label} label={k.label} value={n(k.ps.length)} onClick={abre(k)} />)}</div>
+      <p className="app-kpi-quiet">{ks.filter((k) => SECUNDARIOS.has(k.label)).map((k) => {
+        const f = abre(k);
+        return f ? <button key={k.label} type="button" onClick={f}>{k.label} <b>{n(k.ps.length)}</b></button> : <span key={k.label}>{k.label} <b>{n(k.ps.length)}</b></span>;
+      })}</p>
+    </>
+  );
+};
 
 /** Flujo por estación agrupado por sección. Con `units` la fila se abre con sus piezas (página); sin él es fija (HTML).
  * `onPick`: clic en el ícono de un nivel de tiempo (abre esos seriales). */

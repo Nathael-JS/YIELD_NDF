@@ -27,7 +27,7 @@ Las superficies son grafito. El teal solo va en la acción principal, la selecci
 | --- | --- | --- | --- |
 | 1 | Botones y menús (base) | Fondo sólido sin rejilla ni manchas; activo del menú como paso de superficie; foco sin halo; logo plano; sin brillos que laten | 0.116.0 |
 | 2 | Login | Opción B con vidrio simple: formulario + vista de ejemplo de la ruta en vidrio; se quitan los mosaicos de relleno | 0.117.0 |
-| 3 | Tablas y listas | Filas de 40 px, grupos en minúscula, cifras en mono a la derecha, selección con raya teal, menos KPIs | pendiente |
+| 3 | Tablas y listas | Filas de 40 px, grupos en minúscula, cifras en mono a la derecha, selección con raya teal, menos KPIs | 0.118.0 |
 | 4 | Gráficos | Rejilla tenue, un acento por gráfica, el resto en neutros; leyendas en mono | pendiente |
 | 5 | Pantallas para piso | Mismos tokens, cifras más grandes y semáforo como único color | pendiente |
 | 6 | Cuentas y base de datos | Formularios en una línea, acciones como botones discretos, tablas densas | pendiente |
