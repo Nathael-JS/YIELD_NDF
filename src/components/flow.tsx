@@ -100,14 +100,15 @@ export function RouteMap({ title, nodes, bands = [], retornos = [], saltos = [],
               {g.label && <h4 title={g.label}>{g.label}</h4>}
               <ol>
                 {g.is.map((i) => {
-                  const s = nodes[i], vuelve = retornos.find(([r]) => r === i)?.[1], salta = saltos.filter(([a]) => a === i).map(([, b]) => b + 1);
+                  const s = nodes[i], vuelve = retornos.filter(([r]) => r === i).map(([, j]) => j + 1), salta = saltos.filter(([a]) => a === i).map(([, b]) => b + 1);
                   return (
-                    <li key={s.station} className={`yc-route-card is-${s.n ? s.tone : 'idle'}`}>
+                    <li key={s.station} className={`yc-route-card is-${s.n ? s.tone : 'idle'}${s.n || s.rep?.n ? '' : ' is-empty'}`}>
                       <span className="yc-route-i">{i + 1}</span>
                       <UnitIcon tone={s.n ? s.tone : 'idle'} n={s.n} urgent={s.urgent > 0} label={desc(s, false)} onClick={s.n && onPick ? () => onPick(s.station) : undefined} />
                       <span className="yc-route-name" title={s.station}>{s.station}</span>
-                      {(s.rep?.n || salta.length > 0) && <span className="yc-route-extra">
-                        {s.rep && s.rep.n > 0 && <button type="button" className="yc-route-rep" disabled={!onPick} onClick={() => onPick?.(s.rep!.station)} aria-label={desc(s.rep, true)} title={`${s.rep.station}${vuelve !== undefined ? ` · vuelve al paso ${vuelve + 1}` : ''}`}>↩ {s.rep.n.toLocaleString('es-MX')}{vuelve !== undefined && <small>→{vuelve + 1}</small>}</button>}
+                      {(s.rep || salta.length > 0) && <span className="yc-route-extra">
+                        {/* la R_ se ve aunque esté vacía (vista previa de Rutas); con urgentes, en rojo lleno */}
+                        {s.rep && <button type="button" className={`yc-route-rep${s.rep.n ? '' : ' is-empty'}${s.rep.urgent ? ' is-urgent' : ''}`} disabled={!onPick || !s.rep.n} onClick={() => onPick?.(s.rep!.station)} aria-label={desc(s.rep, true)} title={`${s.rep.station}${s.rep.urgent ? ` · ${s.rep.urgent} urgentes` : ''}${vuelve.length ? ` · vuelve al paso ${vuelve.join(', ')}` : ''}`}>↩ {s.rep.n.toLocaleString('es-MX')}{vuelve.length > 0 && <small>→{vuelve.join(', ')}</small>}</button>}
                         {salta.length > 0 && <small title={`Puede saltar al paso ${salta.join(', ')}`}>↷ {salta.join(', ')}</small>}
                       </span>}
                     </li>

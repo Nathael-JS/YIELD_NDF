@@ -421,20 +421,23 @@ button.yc-unit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 @media (max-width: 640px) { .yc-tree-board { grid-template-columns: minmax(0, 1fr); gap: 4px; } .yc-tree-board::before { top: 12px; } }
 .yc-flow-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12px var(--font-mono); }
 @media (prefers-reduced-motion: reduce) { .yc-unit.is-urgent svg { animation: none; } button.yc-unit { transition: none; } }
-/* Mapa de ruta (RouteMap): línea principal, reparaciones debajo, retornos punteados y saltos en arco. Solo el ícono lleva color (el tiempo). */
+/* Mapa de ruta (RouteMap) en pasos: tarjetas por estación agrupadas por etapa · board; la raya de arriba es el tiempo; «↩» reparación, «↷» saltos. */
 .yc-route-groups { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-2); }
 .yc-route-group { display: grid; align-content: start; gap: 6px; min-width: 0; max-width: 100%; }
 .yc-route-group h4 { margin: 0; padding: 3px 10px; overflow: hidden; border-radius: var(--radius-sm); background: var(--brand-tint); color: var(--brand); text-overflow: ellipsis; white-space: nowrap; font: 600 11px var(--font-sans); letter-spacing: .5px; text-transform: uppercase; }
 .yc-route-group ol { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .yc-route-card { --u: var(--line); position: relative; display: grid; align-content: start; gap: 6px; width: 132px; padding: 10px 10px 8px; border: 1px solid var(--line); border-top: 3px solid var(--u); border-radius: var(--radius-md); background: var(--surface-000); }
 .yc-route-card.is-ok { --u: var(--sem-ok); } .yc-route-card.is-warn { --u: var(--sem-warn); } .yc-route-card.is-bad { --u: var(--sem-bad); }
-.yc-route-card.is-idle { opacity: .6; }
+.yc-route-card.is-empty { opacity: .6; }
 .yc-route-card .yc-unit { justify-self: start; font-size: 15px; }
 .yc-route-i { position: absolute; top: 8px; right: 10px; font: 600 10px var(--font-mono); color: var(--ink-faint); }
 .yc-route-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px var(--font-mono); color: var(--ink-muted); }
 .yc-route-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 600 11px var(--font-mono); color: var(--ink-muted); }
 .yc-route-rep { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 8px; border: 0; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--sem-bad) 16%, transparent); color: var(--sem-bad); font: inherit; cursor: pointer; }
 .yc-route-rep:disabled { cursor: default; }
+.yc-route-rep.is-empty { background: var(--surface-100); color: var(--ink-muted); }
+.yc-route-rep.is-urgent { background: var(--sem-bad); color: var(--surface-000); }
+.yc-route-rep.is-urgent small { color: inherit; }
 .yc-route-rep small { color: var(--ink-muted); font-weight: 500; }
 .yc-route-wrap { display: grid; gap: var(--space-2); min-width: 0; }
 .yc-route-hot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; font-size: 12px; color: var(--ink-muted); }
