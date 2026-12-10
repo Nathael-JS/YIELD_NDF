@@ -8,6 +8,10 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.120.1] — 2026-12-10
+### Cambiado
+- **Pulido 5.1 (diseño final)** — El teal queda solo en la acción principal y la selección: el botón de área de arriba, los botones discretos («Ver», «Pantalla completa», «Gráficos») y las palomitas del menú pasan a tinta y verde de estado. Sin degradados de color en las barras de fallas ni en la barra de la TV de Hora por hora; la campana suena dos veces y se queda en ámbar, ya no sin parar; el punto de estado del menú sin halo.
+
 ## [0.120.0] — 2026-12-10
 ### Cambiado
 - **Piso (diseño final, fase 5, opción A hora grande)** — La hora en curso va en grande con la meta o el rango al lado; el color sale del ritmo (lo que va llevado a 60 min, desde el minuto 10) y dice cuántas faltan. A la izquierda cuatro contadores (bloqueadas, urgentes, llegaron, en proceso) en mono. Barras en semáforo: verde en rango o arriba, rojo abajo; la banda del rango, la hora en curso, las pestañas y la barra de avance salen del teal.
