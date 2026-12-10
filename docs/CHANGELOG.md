@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.114.0] — 2026-12-10
+### Cambiado
+- **Componentes** — `RouteMap` (Dónde están) en pasos: una tarjeta por estación en el orden de la ruta, numerada y con la raya del color de la antigüedad, agrupadas por etapa · board y acomodadas a lo ancho (sin scroll ni líneas cruzadas). La reparación va como chip «↩ n → paso» y los saltos como «↷ paso».
+- **Componentes** — `FlowMap` (Por etapa y board): las estaciones de cada board van de más a menos piezas y las vacías se juntan en «+n sin piezas» (al tocarlo se ven todas en el orden de la ruta).
+
 ## [0.113.1] — 2026-12-10
 ### Cambiado
 - **Servidor** — Puerto por defecto 3001 (antes 3000); `PORT` sigue mandando (Render lo pone solo). `npm run dev` reenvía `/api` al 3001.

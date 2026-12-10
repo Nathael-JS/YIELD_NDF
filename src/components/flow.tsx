@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 // Flujo de unidades para piso (sistema de diseño): UnitIcon (ícono de producto con el color del tiempo en la estación, late si hay urgentes)
 // y FlowMap (árbol Process Stage → Board → estaciones en el orden de la ruta, con UnitIcon y su conteo). Estilos en yc.css («Flujo de unidades»).
 
@@ -25,32 +25,36 @@ export interface FlowBoard { board: string; stations: FlowStation[] }
 export interface FlowStage { stage: string; boards: FlowBoard[] }
 
 /** Árbol del flujo: cada etapa es un tronco (número, nombre, estaciones con piezas y total); cada board, una rama con su conteo;
- * cada estación, un chip con su `UnitIcon` que se acomoda a lo ancho. Las estaciones sin piezas se ven tenues: se ve todo el flujo. */
+ * cada estación, un chip con su `UnitIcon` que se acomoda a lo ancho, de más a menos piezas. Las vacías se juntan en «+n sin piezas»
+ * (al tocarlo se ven todas, en el orden de la ruta). */
 export function FlowMap({ stages, onPick }: { stages: FlowStage[]; onPick?: (stage: string, board: string, station: string) => void }) {
   const suma = (xs: FlowStation[]) => xs.reduce((a, x) => a + x.n, 0);
+  const [todas, setTodas] = useState(false);
   return (
     <ol className="yc-tree" aria-label="Flujo de unidades por etapa">
       {stages.map((s, i) => {
-        const todas = s.boards.flatMap((b) => b.stations), total = suma(todas);
+        const est = s.boards.flatMap((b) => b.stations), total = suma(est);
         return (
           <li key={s.stage} className={`yc-tree-stage${total ? '' : ' is-empty'}`} aria-label={`${s.stage}: ${total} piezas`}>
             <header>
               <span className="yc-flow-step">{i + 1}</span><h3>{s.stage}</h3>
-              <span className="yc-tree-meta">{todas.filter((x) => x.n).length} de {todas.length} estaciones con piezas</span>
+              <span className="yc-tree-meta">{est.filter((x) => x.n).length} de {est.length} estaciones con piezas</span>
               <b>{total.toLocaleString('es-MX')}</b>
             </header>
             <ul className="yc-tree-boards">
               {s.boards.map((b) => (
                 <li key={b.board} className="yc-tree-board">
                   <span className="yc-tree-bname">{b.board || '—'}<small>{suma(b.stations).toLocaleString('es-MX')}</small></span>
-                  <ol className="yc-tree-st">{b.stations.map((st) => (
+                  <ol className="yc-tree-st">{(todas ? b.stations : b.stations.filter((x) => x.n).sort((x, y) => y.n - x.n)).map((st) => (
                     <li key={st.station} className={st.n ? '' : 'is-empty'}>
                       <UnitIcon tone={st.n ? st.tone : 'idle'} n={st.n} urgent={st.urgent > 0}
                         label={`${st.station}: ${st.n} piezas${st.urgent ? `, ${st.urgent} urgentes` : ''}${st.n && onPick ? '. Ver seriales' : ''}`}
                         onClick={st.n && onPick ? () => onPick(s.stage, b.board, st.station) : undefined} />
                       <span className="yc-flow-name">{st.station}</span>
                     </li>
-                  ))}</ol>
+                  ))}
+                    {b.stations.some((x) => !x.n) && <li className="is-more"><button type="button" onClick={() => setTodas(!todas)} aria-pressed={todas}>{todas ? 'Solo con piezas' : `+${b.stations.filter((x) => !x.n).length} sin piezas`}</button></li>}
+                  </ol>
                 </li>
               ))}
             </ul>
@@ -67,24 +71,21 @@ export interface RouteNode extends RouteStop { rep?: RouteStop }
 /** Encabezado que abarca estaciones seguidas (Process Stage o Board): índices `from`–`to` incluidos. */
 export interface RouteBand { label: string; from: number; to: number }
 
-const RW = 124, Y_ARC = 6, Y_LINE = 52, Y_REP = 150, H = 196; // ancho de columna y alturas del dibujo (px)
-
-/** Mapa de ruta (como el diagrama de ruta del MES): bandas de etapa y board arriba, la línea principal con un `UnitIcon` por estación,
- * la reparación de cada una debajo, los retornos de reparación a otra estación (punteados) y los saltos de la línea (arco arriba).
- * `retornos` y `saltos` son pares de índices de `nodes` ([reparación de i, estación j] y [desde, hasta]). Con muchas estaciones, scroll horizontal. */
+/** Mapa de ruta en pasos: una tarjeta por estación en el orden de la ruta, agrupadas por etapa · board, que se acomodan a lo ancho
+ * (sin scroll ni líneas cruzadas). La reparación (R_…) va como chip «↩ n» en su tarjeta y dice a qué paso vuelve (`retornos`);
+ * `saltos` se marcan como «↷ paso». `retornos` y `saltos` son pares de índices de `nodes` ([reparación de i, estación j] y [desde, hasta]). */
 export function RouteMap({ title, nodes, bands = [], retornos = [], saltos = [], onPick }: {
   title: string; nodes: RouteNode[]; bands?: RouteBand[][]; retornos?: [number, number][]; saltos?: [number, number][]; onPick?: (station: string) => void;
 }) {
-  const x = (i: number) => i * RW + RW / 2, W = nodes.length * RW;
-  const stop = (s: RouteStop, rep: boolean) => (
-    <UnitIcon tone={s.n ? s.tone : 'idle'} n={s.n || undefined} urgent={s.urgent > 0}
-      label={`${s.station}${rep ? ' (reparación)' : ''}: ${s.n} piezas${s.urgent ? `, ${s.urgent} urgentes` : ''}${s.n && onPick ? '. Ver seriales' : ''}`}
-      onClick={s.n && onPick ? () => onPick(s.station) : undefined} />
-  );
-  // dónde se acumula: las 3 paradas con más piezas, a la vista aunque la ruta no quepa (llevan a su columna y abren sus seriales)
+  const desc = (s: RouteStop, rep: boolean) => `${s.station}${rep ? ' (reparación)' : ''}: ${s.n} piezas${s.urgent ? `, ${s.urgent} urgentes` : ''}${s.n && onPick ? '. Ver seriales' : ''}`;
+  // dónde se acumula: las 3 paradas con más piezas (llevan a su tarjeta y abren sus seriales)
   const calientes = nodes.flatMap((s, i) => [{ s, i }, ...(s.rep ? [{ s: s.rep, i }] : [])]).filter((x) => x.s.n).sort((a, b) => b.s.n - a.s.n).slice(0, 3);
   const caja = useRef<HTMLDivElement>(null);
-  const ir = (i: number, st: string) => { caja.current?.scrollTo({ left: x(i) - caja.current.clientWidth / 2, behavior: 'smooth' }); onPick?.(st); };
+  const ir = (i: number, st: string) => { caja.current?.querySelectorAll('.yc-route-card')[i]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); onPick?.(st); };
+  // grupos de pasos seguidos con la misma etapa · board (las bandas)
+  const lugar = (i: number) => [...new Set(bands.map((row) => row.find((b) => i >= b.from && i <= b.to)?.label).filter(Boolean))].join(' · '); // «SWB SA · SWB SA» → «SWB SA»
+  const grupos: { label: string; is: number[] }[] = [];
+  nodes.forEach((_, i) => { const l = lugar(i), g = grupos.at(-1); if (g && g.label === l) g.is.push(i); else grupos.push({ label: l, is: [i] }); });
   return (
     <div className="yc-route-wrap">
       {calientes.length > 0 && (
@@ -92,35 +93,32 @@ export function RouteMap({ title, nodes, bands = [], retornos = [], saltos = [],
           {calientes.map(({ s, i }) => <button key={s.station} type="button" onClick={() => ir(i, s.station)} aria-label={`${s.station}: ${s.n} piezas${s.urgent ? `, ${s.urgent} urgentes` : ''}. Ir a la estación y ver seriales`}><UnitIcon tone={s.tone} n={s.n} urgent={s.urgent > 0} label="" />{s.station}</button>)}
         </p>
       )}
-    <div className="yc-route" role="group" aria-label={title} ref={caja}>
-      <div className="yc-route-inner" style={{ width: W }}>
-        {bands.map((row, k) => (
-          <div key={k} className={`yc-route-bands is-${k ? 'sub' : 'top'}`} style={{ gridTemplateColumns: `repeat(${nodes.length}, ${RW}px)` }}>
-            {row.map((b) => <span key={`${b.label}-${b.from}`} style={{ gridColumn: `${b.from + 1} / ${b.to + 2}` }} title={b.label}><b>{b.label || '—'}</b></span>)}
-          </div>
-        ))}
-        <div className="yc-route-track" style={{ height: H }}>
-          <svg width={W} height={H} aria-hidden>
-            <line className="yc-route-rail" x1={x(0)} x2={x(nodes.length - 1)} y1={Y_LINE} y2={Y_LINE} />
-            {nodes.map((s, i) => s.rep && <line key={i} className="yc-route-drop" x1={x(i)} x2={x(i)} y1={Y_LINE} y2={Y_REP} />)}
-            {retornos.map(([r, j]) => <line key={`r${r}-${j}`} className="yc-route-back" x1={x(r)} y1={Y_REP} x2={x(j)} y2={Y_LINE} />)}
-            {saltos.map(([a, b]) => <path key={`s${a}-${b}`} className="yc-route-skip" d={`M${x(a)} ${Y_LINE} C${x(a)} ${Y_ARC}, ${x(b)} ${Y_ARC}, ${x(b)} ${Y_LINE}`} />)}
-          </svg>
-          <ol>
-            {nodes.map((s, i) => (
-              <li key={s.station} style={{ left: i * RW, width: RW }} className={s.n || s.rep?.n ? '' : 'is-empty'}>
-                <span className="yc-route-stop" style={{ top: Y_LINE }}>{stop(s, false)}</span>
-                <span className="yc-route-name" style={{ top: Y_LINE + 20 }} title={s.station}>{s.station}</span>
-                {s.rep && <>
-                  <span className="yc-route-stop" style={{ top: Y_REP }}>{stop(s.rep, true)}</span>
-                  <span className="yc-route-name is-rep" style={{ top: Y_REP + 20 }} title={s.rep.station}>{s.rep.station}</span>
-                </>}
-              </li>
-            ))}
-          </ol>
+      <div className="yc-route" role="group" aria-label={title} ref={caja}>
+        <div className="yc-route-groups">
+          {grupos.map((g) => (
+            <section key={g.is[0]} className="yc-route-group">
+              {g.label && <h4 title={g.label}>{g.label}</h4>}
+              <ol>
+                {g.is.map((i) => {
+                  const s = nodes[i], vuelve = retornos.filter(([r]) => r === i).map(([, j]) => j + 1), salta = saltos.filter(([a]) => a === i).map(([, b]) => b + 1);
+                  return (
+                    <li key={s.station} className={`yc-route-card is-${s.n ? s.tone : 'idle'}${s.n || s.rep?.n ? '' : ' is-empty'}`}>
+                      <span className="yc-route-i">{i + 1}</span>
+                      <UnitIcon tone={s.n ? s.tone : 'idle'} n={s.n} urgent={s.urgent > 0} label={desc(s, false)} onClick={s.n && onPick ? () => onPick(s.station) : undefined} />
+                      <span className="yc-route-name" title={s.station}>{s.station}</span>
+                      {(s.rep || salta.length > 0) && <span className="yc-route-extra">
+                        {/* la R_ se ve aunque esté vacía (vista previa de Rutas); con urgentes, en rojo lleno */}
+                        {s.rep && <button type="button" className={`yc-route-rep${s.rep.n ? '' : ' is-empty'}${s.rep.urgent ? ' is-urgent' : ''}`} disabled={!onPick || !s.rep.n} onClick={() => onPick?.(s.rep!.station)} aria-label={desc(s.rep, true)} title={`${s.rep.station}${s.rep.urgent ? ` · ${s.rep.urgent} urgentes` : ''}${vuelve.length ? ` · vuelve al paso ${vuelve.join(', ')}` : ''}`}>↩ {s.rep.n.toLocaleString('es-MX')}{vuelve.length > 0 && <small>→{vuelve.join(', ')}</small>}</button>}
+                        {salta.length > 0 && <small title={`Puede saltar al paso ${salta.join(', ')}`}>↷ {salta.join(', ')}</small>}
+                      </span>}
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          ))}
         </div>
       </div>
-    </div>
     </div>
   );
 }
