@@ -185,7 +185,7 @@ export function ParetoChart({ data, title = 'Pareto', level = 1, subtitle, onPic
             <g key={d.label} className="yc-col">
               <rect className={`yc-pareto-bar${i === 0 ? ' is-top' : ''}${i > k80 ? ' is-tail' : ''}${onPick ? ' is-pickable' : ''}${d.label === picked ? ' is-picked' : ''}`}
                 x={x + bw * 0.15} y={T + ih - bh} width={bw * 0.7} height={bh} rx={Math.min(5, bw * 0.2)} onClick={onPick && (() => onPick(d.label))}
-                {...tip.on(d.label, [['Fallas', fmt(d.value), 'var(--data-fail)'], ['Del total', `${Math.round((d.value / total) * 100)} %`], ['Acumulado', `${Math.round(fr[i] * 100)} %`],
+                {...tip.on(d.label, [[d.parts ? 'Piezas' : 'Fallas', fmt(d.value), 'var(--data-fail)'], ['Del total', `${Math.round((d.value / total) * 100)} %`], ['Acumulado', `${Math.round(fr[i] * 100)} %`],
                   ...(d.parts ? SEM.map(([t, l], j): TipRow => [l, fmt(d.parts![j]), `var(--sem-${t})`]) : []),
                   ...(d.hint ? [[d.hint, ''] as TipRow] : []), ...(onPick ? [['Clic para ver las unidades', ''] as TipRow] : [])])} />
               {/* segmentos del semáforo encima de la barra (que queda para el clic y la ayuda), con 2 px de separación */}
@@ -194,7 +194,8 @@ export function ParetoChart({ data, title = 'Pareto', level = 1, subtitle, onPic
                 const h = (q / max) * ih; y0 -= h;
                 return <rect key={j} className={`yc-pareto-seg is-${SEM[j][0]}`} x={x + bw * 0.15} y={y0 + 1} width={bw * 0.7} height={Math.max(h - 2, 1)} rx={3} />;
               })}
-              {bw >= 22 && <text className="yc-pareto-v" x={x + bw / 2} y={T + ih - bh - 6} textAnchor="middle">{fmt(d.value)}</text>}
+              {/* la cifra solo si cabe (mono 11px ≈ 7 px por letra) */}
+              {bw >= 7 * fmt(d.value).length + 6 && <text className="yc-pareto-v" x={x + bw / 2} y={T + ih - bh - 6} textAnchor="middle">{fmt(d.value)}</text>}
               {i % every === 0 && (tilt
                 ? <text className="yc-pareto-x" x={x + bw / 2 + 4} y={H - B + 8} textAnchor="end" transform={`rotate(-90 ${x + bw / 2 + 4} ${H - B + 8})`}>{cut(d.label)}<title>{d.label}</title></text>
                 : <text className="yc-pareto-x" x={x + bw / 2} y={H - B + 18} textAnchor="middle">{cut(d.label)}<title>{d.label}</title></text>)}
