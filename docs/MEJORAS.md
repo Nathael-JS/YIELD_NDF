@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.114.0 | **Rutas en pasos y etapas ordenadas** | Opción A: tarjetas numeradas por estación agrupadas por etapa · board, reparación «↩» y saltos «↷» en la tarjeta; etapas de más a menos y vacías juntas | `RouteMap`, `FlowMap`, `.yc-route-card` |
 | 0.113.1 | **Puerto 3001 y `.env`** | El servidor usa el 3001 por defecto y `npm start` carga `.env` si existe | `--env-file-if-exists`, `.gitignore` |
 | 0.113.0 | **Dashboard, HxH reproducible y gráficos para piso** | Dashboard solo el flujo por etapa y board; HxH con hora grande y repetición por tiempo; gráficos más grandes; sin consultas con la pestaña oculta | prop `tabla`, `hasta`, `pantallas.repetir`, `document.hidden` |
 | 0.112.0 | **Piso en modo TV, HxH solo tabla y filtros en todas las pantallas** | Barra de controles que aparece al mover el mouse; «Modo TV» oculta los menús; la TV de HxH solo muestra la tabla; modelo, MO y estación para cada vista | `data-tv`, `.app-piso-ctl`, prop `tabla` y `filtros` |

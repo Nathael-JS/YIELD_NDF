@@ -415,32 +415,27 @@ button.yc-unit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .yc-tree-st { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .yc-tree-st li { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 10px 2px 2px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface-100); }
 .yc-tree-st li.is-empty { opacity: .55; }
+.yc-tree-st li.is-more { padding: 0; border-style: dashed; background: none; }
+.yc-tree-st li.is-more button { padding: 6px 12px; border: 0; background: none; color: var(--ink-muted); font: 500 12px var(--font-mono); cursor: pointer; }
 .yc-tree-st .yc-unit { padding-block: 2px; }
 @media (max-width: 640px) { .yc-tree-board { grid-template-columns: minmax(0, 1fr); gap: 4px; } .yc-tree-board::before { top: 12px; } }
 .yc-flow-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12px var(--font-mono); }
 @media (prefers-reduced-motion: reduce) { .yc-unit.is-urgent svg { animation: none; } button.yc-unit { transition: none; } }
 /* Mapa de ruta (RouteMap): línea principal, reparaciones debajo, retornos punteados y saltos en arco. Solo el ícono lleva color (el tiempo). */
-.yc-route { overflow-x: auto; padding-bottom: var(--space-2); }
-.yc-route-inner { display: grid; gap: 4px; }
-.yc-route-bands { display: grid; gap: 0; }
-.yc-route-bands span { overflow: hidden; margin: 0 4px; padding: 3px 8px; border-radius: var(--radius-sm); text-overflow: ellipsis; white-space: nowrap; font: 600 11px var(--font-sans); letter-spacing: .5px; text-transform: uppercase; }
-.yc-route-bands span > b { position: sticky; left: 8px; font: inherit; } /* el nombre se queda a la vista al desplazar una banda larga */
-.yc-route-bands.is-top span { background: var(--brand-tint); color: var(--brand); }
-.yc-route-bands.is-sub span { background: var(--surface-100); color: var(--ink-muted); }
-.yc-route-track { position: relative; }
-.yc-route-track > svg { position: absolute; inset: 0; overflow: visible; }
-.yc-route-rail { stroke: var(--line-strong); stroke-width: 4; stroke-linecap: round; }
-.yc-route-drop { stroke: var(--line-strong); stroke-width: 1.5; }
-.yc-route-back { stroke: var(--ink-muted); stroke-width: 1.2; stroke-dasharray: 4 4; opacity: .7; }
-.yc-route-skip { fill: none; stroke: var(--ink-muted); stroke-width: 1.5; }
-.yc-route-track ol { margin: 0; padding: 0; list-style: none; }
-.yc-route-track li { position: absolute; top: 0; bottom: 0; }
-.yc-route-stop { position: absolute; left: 50%; transform: translate(-50%, -50%); }
-.yc-route-stop .yc-unit { background-color: var(--surface-000); background-image: linear-gradient(color-mix(in srgb, var(--u) 14%, transparent), color-mix(in srgb, var(--u) 14%, transparent)); border-color: var(--line); }
-.yc-route-stop .yc-unit.is-idle { background: var(--surface-000); }
-.yc-route-name { position: absolute; left: 4px; right: 4px; background: var(--surface-000); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font: 500 11px var(--font-mono); }
-.yc-route-name.is-rep, .yc-route-track li.is-empty .yc-route-name { color: var(--ink-muted); }
-/* RouteMap: «Dónde se acumula» (las 3 paradas con más piezas) encima de la ruta */
+.yc-route-groups { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-2); }
+.yc-route-group { display: grid; align-content: start; gap: 6px; min-width: 0; max-width: 100%; }
+.yc-route-group h4 { margin: 0; padding: 3px 10px; overflow: hidden; border-radius: var(--radius-sm); background: var(--brand-tint); color: var(--brand); text-overflow: ellipsis; white-space: nowrap; font: 600 11px var(--font-sans); letter-spacing: .5px; text-transform: uppercase; }
+.yc-route-group ol { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.yc-route-card { --u: var(--line); position: relative; display: grid; align-content: start; gap: 6px; width: 132px; padding: 10px 10px 8px; border: 1px solid var(--line); border-top: 3px solid var(--u); border-radius: var(--radius-md); background: var(--surface-000); }
+.yc-route-card.is-ok { --u: var(--sem-ok); } .yc-route-card.is-warn { --u: var(--sem-warn); } .yc-route-card.is-bad { --u: var(--sem-bad); }
+.yc-route-card.is-idle { opacity: .6; }
+.yc-route-card .yc-unit { justify-self: start; font-size: 15px; }
+.yc-route-i { position: absolute; top: 8px; right: 10px; font: 600 10px var(--font-mono); color: var(--ink-faint); }
+.yc-route-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px var(--font-mono); color: var(--ink-muted); }
+.yc-route-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 600 11px var(--font-mono); color: var(--ink-muted); }
+.yc-route-rep { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 8px; border: 0; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--sem-bad) 16%, transparent); color: var(--sem-bad); font: inherit; cursor: pointer; }
+.yc-route-rep:disabled { cursor: default; }
+.yc-route-rep small { color: var(--ink-muted); font-weight: 500; }
 .yc-route-wrap { display: grid; gap: var(--space-2); min-width: 0; }
 .yc-route-hot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; font-size: 12px; color: var(--ink-muted); }
 .yc-route-hot button { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 2px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface-100); color: var(--ink); font: 500 12px var(--font-mono); cursor: pointer; }
