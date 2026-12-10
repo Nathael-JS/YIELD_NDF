@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.113.1] — 2026-12-10
+### Cambiado
+- **Servidor** — Puerto por defecto 3001 (antes 3000); `PORT` sigue mandando (Render lo pone solo). `npm run dev` reenvía `/api` al 3001.
+- **Servidor** — `npm start` lee `.env` si existe (`node --env-file-if-exists=.env`); sin `.env` (Render) arranca igual. `.env` queda en `.gitignore`.
+
 ## [0.113.0] — 2026-12-09
 ### Cambiado
 - **Pantallas** — Dashboard en la TV: solo «Por etapa y board».

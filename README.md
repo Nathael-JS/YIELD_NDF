@@ -54,7 +54,7 @@ DATABASE_URL=postgres://… ADMIN_USER=admin ADMIN_PASSWORD=una-clave-larga npm 
 npm run dev
 ```
 
-`npm run dev` reenvía `/api` al servidor del puerto 3000.
+`npm run dev` reenvía `/api` al servidor del puerto 3001.
 
 ## PostgreSQL sin depender de Neon
 
