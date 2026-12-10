@@ -135,16 +135,17 @@ export interface Recordatorio { activo: boolean; minutos: number }
 export interface MensajeChat { id: number; usuario: string; nombre: string; texto: string; creado: string }
 export const loadChat = (desde: number) => call<{ mensajes: MensajeChat[] }>(`/api/chat?desde=${desde}`);
 export const enviarChat = (texto: string) => post<MensajeChat>('/api/chat', { texto });
-export const loadAvisos = () => call<{ avisos: Aviso[]; recordatorio: Recordatorio; ultimo: string | null }>('/api/avisos');
+export interface Respuesta { id: number; texto: string; respuesta: string; respondido: string; estado: Feedback['estado'] }
+export const loadAvisos = () => call<{ avisos: Aviso[]; recordatorio: Recordatorio; ultimo: string | null; respuestas?: Respuesta[] }>('/api/avisos');
 export const avisoAccion = (a: { accion: 'limpiar' } | ({ accion: 'recordatorio' } & Recordatorio) | { accion: 'metas'; fpy: number; min: number } | { accion: 'vaciado'; texto: string; para: string } | { accion: 'cerrar'; id: number }) => post('/api/avisos', a);
 export const vaciar = () => post<{ cortes: number; hxh: number; respaldos: number; adjuntos: number }>('/api/base', { accion: 'vaciar' }).finally(loadWipCortes.olvidar);
 
 // ── Caja de comentarios (0.61) ──
 export type TipoComentario = 'feedback' | 'recomendacion' | 'fallo';
-export interface Feedback { id: number; usuario: string; nombre: string; tipo: TipoComentario; texto: string; estado: 'nuevo' | 'visto' | 'resuelto'; creado: string; archivos: { id: number; nombre: string; tipo: string; bytes: number }[] }
+export interface Feedback { id: number; usuario: string; nombre: string; tipo: TipoComentario; texto: string; estado: 'nuevo' | 'visto' | 'resuelto'; creado: string; respuesta: string | null; respondido: string | null; archivos: { id: number; nombre: string; tipo: string; bytes: number }[] }
 export const loadFeedback = () => call<{ comentarios: Feedback[] }>('/api/feedback').then((b) => b.comentarios);
 export const sendFeedback = (c: { tipo: TipoComentario; texto: string; archivos: { nombre: string; datos: string }[] }) => post<{ id: number }>('/api/feedback', c);
-export const feedbackAccion = (a: { accion: 'estado'; id: number; estado: Feedback['estado'] } | { accion: 'borrar'; id: number }) => post('/api/feedback', a);
+export const feedbackAccion = (a: { accion: 'estado'; id: number; estado: Feedback['estado'] } | { accion: 'borrar'; id: number } | { accion: 'responder'; id: number; respuesta: string }) => post('/api/feedback', a);
 export const archivoUrl = (id: number) => `/api/feedback?archivo=${id}`;
 
 // ── HxH por día (0.66): Comparativas y Hora por hora de un día anterior ──

@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.123.0] — 2026-12-10
+
+### Cambiado
+
+- **Diseño final · fase 8 (comentarios y buzón):** Comentarios pasa a tabla con estado (punto de color), filtros Todos/Abiertos/Resueltos y columna de respuesta; el administrador responde y la respuesta llega al buzón de quien lo escribió. La campana abre un buzón a la derecha con pestañas Todo/Avisos/Respuestas/Versiones; el chip flotante «Aviso: nuevo enlace» pasa al buzón, y la campana vuelve a sonar con cada aviso o respuesta nueva.
+
 ## [0.122.0] — 2026-12-10
 
 ### Cambiado

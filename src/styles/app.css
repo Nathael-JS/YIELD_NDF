@@ -581,8 +581,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-fb-txt { height: auto; min-height: 120px; padding: var(--space-2) var(--space-3); resize: vertical; }
 .app-fb-files { display: grid; gap: var(--space-2); justify-items: start; }
 .app-fb-files ul { margin: 0; padding: 0; list-style: none; }
-.app-fb-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.app-fb-list > li { display: grid; gap: var(--space-2); }
 .app-fb-texto { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .app-fb-adj { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .app-fb-adj img { width: 120px; height: 90px; object-fit: cover; border: 1px solid var(--line); border-radius: var(--radius-sm); }
@@ -944,7 +942,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-piso-ctl .yc-multi-pop { top: auto; bottom: calc(100% + 6px); } /* la barra está abajo: la lista se abre hacia arriba */
 .app-piso-ctl.is-ver { opacity: 1; visibility: visible; transform: none; transition: opacity .2s, transform .2s; }
 /* modo TV (0.112): sin barra de arriba, menú lateral ni chip de aviso */
-:root[data-tv] :is(.app-top, .app-side, .app-side-velo, .app-aviso-chip) { display: none; }
+:root[data-tv] :is(.app-top, .app-side, .app-side-velo) { display: none; }
 :root[data-tv] .app-side ~ .app-body { padding-left: 0; }
 :root[data-tv] .app-main { padding: var(--space-4); }
 :root[data-tv] .app-piso { min-block-size: calc(100dvh - 2 * var(--space-4)); }
@@ -1075,10 +1073,6 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-aviso p { margin: 0 0 var(--space-2); line-height: 1.55; }
 .app-aviso a { color: var(--info-fg); font-weight: 600; overflow-wrap: anywhere; }
 .app-aviso-ok { margin-top: var(--space-3); background: var(--info-fg); color: var(--surface-000); min-height: 42px; }
-.app-aviso-chip { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: flex; border: 1px solid var(--info-fg); border-radius: 99px; background: var(--info-bg); box-shadow: var(--shadow-panel); }
-.app-aviso-chip button { min-height: 40px; padding: 0 14px; border: 0; background: none; color: var(--info-fg); font: 600 14px var(--font-sans); cursor: pointer; border-radius: 99px; }
-.app-aviso-chip button + button { padding: 0 12px; border-left: 1px solid color-mix(in srgb, var(--info-fg) 40%, transparent); border-radius: 0 99px 99px 0; font-size: 18px; }
-.app-aviso-chip button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
 /* fase 5 (A · hora grande): la hora en curso en grande y el semáforo como único color; el teal sale de la TV */
 .app-piso-hora { display: grid; gap: 2px; flex-basis: 100%; }
 .app-piso-hora > span { color: var(--ink-muted); font-size: clamp(14px, 1.2vw, 22px); }
@@ -1140,3 +1134,20 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-linea form { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); }
 .app-linea form .yc-input { flex: 1; }
 .app-linea form [role="alert"] { flex-basis: 100%; margin: 0; }
+
+/* Fase 8 · buzón de la campana: mismo panel que «Línea» */
+.app-buzon .app-nov-aviso, .app-buzon .app-nov-todas { margin: 0; }
+.app-buzon .app-nov-list { padding: 0; }
+.app-buzon-tabs { padding: var(--space-3) var(--space-4) 0; }
+.app-buzon-resp { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--ink); text-decoration: none; }
+.app-buzon-resp:hover { background: var(--surface-100); }
+.app-buzon-resp.is-new { border-color: var(--brand); }
+.app-buzon footer { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); }
+.app-fb-tabla td { vertical-align: top; }
+.app-fb-tabla .app-fb-texto { margin: 0; max-width: 60ch; white-space: pre-wrap; }
+.app-fb-estado { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.app-fb-estado::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); }
+.app-fb-estado.is-visto::before { background: var(--sem-warn); }
+.app-fb-estado.is-resuelto::before { background: var(--sem-ok); }
+.app-fb-fallo { color: var(--sem-bad); }
+.app-fb-acc { white-space: nowrap; }
