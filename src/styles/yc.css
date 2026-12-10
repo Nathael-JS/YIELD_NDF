@@ -264,8 +264,8 @@ svg:has(.yc-col:hover, .yc-col.is-on) :is(.yc-col:hover, .yc-col.is-on) :is(.yc-
 .yc-table td { padding: var(--space-2) var(--space-3); border-top: 1px solid var(--line); white-space: nowrap; }
 .yc-table tbody tr { transition: background-color var(--dur-1); }
 .yc-table tbody tr:hover { background: var(--surface-200); }
-/* fase 3 (A densa): rayado suave para seguir la fila sin regla */
-.yc-table > tbody > tr:nth-child(even):not(:hover) > td { background: color-mix(in srgb, var(--ink) 2.5%, transparent); }
+/* fase 3 (A densa): rayado suave; :where para no tapar fondos de fila (is-focus, is-edit, matriz ML) */
+:where(.yc-table > tbody > tr:nth-child(even):not(:hover)) > td { background: color-mix(in srgb, var(--ink) 2.5%, transparent); }
 .yc-table .num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .yc-table .code { font-family: var(--font-mono); }
 .yc-table th.num { font-family: var(--font-sans); }

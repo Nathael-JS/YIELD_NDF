@@ -10,7 +10,8 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 
 ## [0.118.0] — 2026-12-10
 
-- Diseño final, fase 3 (tablas y listas, opción A densa): rayado suave en filas, encabezados de grupo en minúscula sin teal, selección con raya teal, ícono de unidad sin pastilla en tablas, 4 KPIs que piden atención y En línea, Hold y Terminadas en una línea discreta. Sin etiquetas en mayúsculas fuera de las etiquetas de pallet.
+### Cambiado
+- **Tablas y listas (diseño final, fase 3, opción A densa)** — rayado suave en filas, encabezados de grupo en minúscula sin teal, selección con raya teal, ícono de unidad sin pastilla en tablas, 4 KPIs que piden atención y En línea, Hold y Terminadas en una línea discreta. Sin etiquetas en mayúsculas fuera de las etiquetas de pallet.
 
 ## [0.117.0] — 2026-12-10
 ### Cambiado
