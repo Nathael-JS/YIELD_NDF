@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart, ParetoChart, PieChart, ShareChart } from '../../components/charts.tsx';
 import { Ampliable, Badge, Button, ChartCarousel, Segmented, type CarouselSlide } from '../../components/ui.tsx';
-import { agrupar, filtrar, type Dim, type Filtro } from '../../lib/wip.ts';
+import { agrupar, filtrar, nivel, type Dim, type Filtro } from '../../lib/wip.ts';
 import type { FiltrosPiso } from '../../lib/db.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useDatos, type P } from './Dashboard.tsx';
@@ -14,6 +14,8 @@ import { FILTRO0, Filtros, Hours, n, QuitarFiltros, Seriales } from './wipParts.
 const DIMS: { value: Dim; label: string }[] = [{ value: 'station', label: 'Estación' }, { value: 'model', label: 'Modelo' }, { value: 'mo', label: 'Orden' },
   { value: 'prev', label: 'Última estación' }, { value: 'tiempo', label: 'Tiempo en estación' }, { value: 'serial', label: 'Serial' }];
 const CICLO = 8000; // ms por gráfica
+// piezas por antigüedad en su estación: [< 2 h, < 20 h, ≥ 20 h] (las barras del semáforo)
+const partes = (ps: P[]): [number, number, number] => { const c: [number, number, number] = [0, 0, 0]; for (const p of ps) c[['ok', 'warn', 'bad'].indexOf(nivel(p.hours))]++; return c; };
 
 /** `dueno` y `etapa`: de quién y qué etapa muestra (pantallas de piso), como el Dashboard. */
 export default function GraficosWip({ dueno, etapa, filtros, tabla }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; tabla?: boolean } = {}) {
@@ -40,7 +42,7 @@ export default function GraficosWip({ dueno, etapa, filtros, tabla }: { dueno?: 
     { kind: 'Barras', title: dim === 'serial' ? 'Los 20 seriales más viejos' : `Pareto por ${nombre.toLowerCase()}`, content: anim(
       dim === 'tiempo' ? <BarChart title="Piezas por tiempo en la estación" categories={gs.map((g) => g.label)} series={[{ name: 'Piezas', values: gs.map((g) => g.value), tone: 'fail' }]} yLabel="Piezas" />
         : dim === 'serial' ? <BarChart horizontal title="Los 20 seriales con más tiempo en su estación" categories={top.map((g) => g.label)} series={[{ name: 'Horas', values: top.map((g) => g.value), tone: 'fail' }]} xLabel="Horas" />
-        : <ParetoChart title={`Piezas en proceso por ${nombre.toLowerCase()}`} subtitle={gs.length > 20 ? `Las 20 con más piezas de ${gs.length}` : `${gs.length} en total`} data={gs.map((g) => ({ label: g.label, value: g.value }))} limit={20} onPick={pick} />) },
+        : <ParetoChart title={`Piezas en proceso por ${nombre.toLowerCase()}`} subtitle={gs.length > 20 ? `Las 20 con más piezas de ${gs.length}` : `${gs.length} en total`} data={gs.map((g) => ({ label: g.label, value: g.value, parts: partes(g.ps) }))} limit={20} onPick={pick} />) },
     // el pastel reparte piezas: por serial (horas) no aplica
     ...(dim === 'serial' ? [] : [{ kind: 'Pastel', title: `Reparto por ${nombre.toLowerCase()}`, content: anim(<PieChart title={`Piezas en proceso por ${nombre.toLowerCase()}`} subtitle="Las 5 con más piezas y el resto" data={gs.map((g) => ({ label: g.label, value: g.value }))} onPick={pick} onFilter={filtrar1} />) },
       { kind: 'Reparto', title: `Reparto al 100 % por ${nombre.toLowerCase()}`, content: anim(<ShareChart title={`Piezas en proceso por ${nombre.toLowerCase()}`} subtitle="Las 5 con más piezas y el resto" data={gs.map((g) => ({ label: g.label, value: g.value }))} onPick={pick} onFilter={filtrar1} />) }]),

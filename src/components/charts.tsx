@@ -143,7 +143,9 @@ function ChartFrame({ p, legend, aria, m, children, h = CH, tip }: {
 /** Etiqueta del eje: máx. 24 letras (códigos de error de ICT traen cientos); la completa va en el tooltip. */
 const cut = (s: string) => (s.length > 24 ? `${s.slice(0, 23)}…` : s);
 
-export interface ParetoDatum { label: string; value: number; hint?: string }
+/** `parts`: piezas por antigüedad [< 2 h, < 20 h, ≥ 20 h]; con ellas la barra va partida en el semáforo (fase 4, opción B). */
+export interface ParetoDatum { label: string; value: number; hint?: string; parts?: [number, number, number] }
+const SEM = [['ok', '< 2 h'], ['warn', '< 20 h'], ['bad', '≥ 20 h']] as const;
 /** `onPick`: clic en una barra (la elegida va en `picked`). La tabla de la página debe ofrecer lo mismo con teclado.
  * `limit`: solo las primeras barras; el % acumulado sigue siendo sobre el total (la línea no llega a 100 %). */
 export function ParetoChart({ data, title = 'Pareto', level = 1, subtitle, onPick, picked, limit }: {
@@ -162,35 +164,47 @@ export function ParetoChart({ data, title = 'Pareto', level = 1, subtitle, onPic
   const y80 = T + ih * 0.2;
   // las barras que suman el 80 % van fuertes y sombreadas; el resto, tenues
   const k = fr.findIndex((f) => f >= 0.8 - 1e-9), k80 = k < 0 ? sorted.length - 1 : k;
+  const sem = sorted.some((d) => d.parts);
   const sub = subtitle ?? (level === 2 ? '2do nivel · por tipo de error de la estación' : '1er nivel · todas las estaciones funcionales');
   return (
     <figure className="yc-pareto">
       <figcaption className="yc-pareto-title">{title}<span className="yc-pareto-level">{sub}</span></figcaption>
       <svg ref={m.ref} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${sorted.map((d) => `${d.label} ${d.value}`).join(', ')}`}>
-        <rect className="yc-pareto-zone" x={L} y={T} width={(k80 + 1) * bw} height={ih} rx={8} />
         <line className="yc-pareto-axis" x1={L} x2={W - R} y1={T + ih} y2={T + ih} />
-        <line className="yc-pareto-80" x1={L} x2={W - R} y1={y80} y2={y80} />
-        <text className="yc-pareto-y" x={W - R + 6} y={y80 + 4}>80%</text>
-        <text className="yc-pareto-y" x={W - R + 6} y={T + 4}>100%</text>
+        {!sem && <>
+          <line className="yc-pareto-80" x1={L} x2={W - R} y1={y80} y2={y80} />
+          <text className="yc-pareto-y" x={W - R + 6} y={y80 + 4}>80%</text>
+          <text className="yc-pareto-y" x={W - R + 6} y={T + 4}>100%</text>
+        </>}
         <text className="yc-pareto-y" x={L - 6} y={T + 4} textAnchor="end">{max}</text>
         <text className="yc-pareto-y" x={L - 6} y={T + ih} textAnchor="end">0</text>
         {sorted.map((d, i) => {
           const x = L + i * bw, bh = (d.value / max) * ih;
+          let y0 = T + ih;
           return (
             <g key={d.label} className="yc-col">
               <rect className={`yc-pareto-bar${i === 0 ? ' is-top' : ''}${i > k80 ? ' is-tail' : ''}${onPick ? ' is-pickable' : ''}${d.label === picked ? ' is-picked' : ''}`}
                 x={x + bw * 0.15} y={T + ih - bh} width={bw * 0.7} height={bh} rx={Math.min(5, bw * 0.2)} onClick={onPick && (() => onPick(d.label))}
                 {...tip.on(d.label, [['Fallas', fmt(d.value), 'var(--data-fail)'], ['Del total', `${Math.round((d.value / total) * 100)} %`], ['Acumulado', `${Math.round(fr[i] * 100)} %`],
+                  ...(d.parts ? SEM.map(([t, l], j): TipRow => [l, fmt(d.parts![j]), `var(--sem-${t})`]) : []),
                   ...(d.hint ? [[d.hint, ''] as TipRow] : []), ...(onPick ? [['Clic para ver las unidades', ''] as TipRow] : [])])} />
+              {/* segmentos del semáforo encima de la barra (que queda para el clic y la ayuda), con 2 px de separación */}
+              {d.parts?.map((q, j) => {
+                if (!q) return null;
+                const h = (q / max) * ih; y0 -= h;
+                return <rect key={j} className={`yc-pareto-seg is-${SEM[j][0]}`} x={x + bw * 0.15} y={y0 + 1} width={bw * 0.7} height={Math.max(h - 2, 1)} rx={3} />;
+              })}
+              {bw >= 22 && <text className="yc-pareto-v" x={x + bw / 2} y={T + ih - bh - 6} textAnchor="middle">{fmt(d.value)}</text>}
               {i % every === 0 && (tilt
                 ? <text className="yc-pareto-x" x={x + bw / 2 + 4} y={H - B + 8} textAnchor="end" transform={`rotate(-90 ${x + bw / 2 + 4} ${H - B + 8})`}>{cut(d.label)}<title>{d.label}</title></text>
                 : <text className="yc-pareto-x" x={x + bw / 2} y={H - B + 18} textAnchor="middle">{cut(d.label)}<title>{d.label}</title></text>)}
             </g>
           );
         })}
-        <polyline className="yc-pareto-line" pathLength={1} points={pts.map((q) => q.join(',')).join(' ')} />
-        {pts.map((q, i) => <circle key={i} className="yc-pareto-dot" cx={q[0]} cy={q[1]} r={3} />)}
+        {!sem && <polyline className="yc-pareto-line" pathLength={1} points={pts.map((q) => q.join(',')).join(' ')} />}
+        {!sem && pts.map((q, i) => <circle key={i} className="yc-pareto-dot" cx={q[0]} cy={q[1]} r={3} />)}
       </svg>
+      {sem && <p className="yc-pareto-ley">{SEM.map(([t, l]) => <span key={t}><i className={`is-${t}`} />{l}</span>)}</p>}
       {tip.el}
     </figure>
   );

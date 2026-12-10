@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.119.0 | **Gráficos en semáforo** | Pareto del WIP partido por antigüedad, cifra arriba de cada barra, sin zona teal | `ParetoDatum.parts`, `.yc-pareto-seg`, `nivel` |
 | 0.118.0 | **Tablas y listas densas** | Rayado suave, grupos en minúscula, raya teal en la selección, 4 KPIs + línea discreta | `yc.css`, `.app-kpi-quiet`, `Kpis` |
 | 0.117.0 | **Login B con vidrio** | Formulario + vista de ejemplo de la ruta (tarjetas de `RouteMap`) en vidrio y un chip de vidrio encima | `.app-login-vista`, `.app-login-prev`, `.app-login-chip` |
 | 0.116.0 | **Diseño final · fase 1** | Unslop dirección A: fondo sólido, menú activo neutro, foco sin halo y sin brillos | `yc.css`, `.app-side-link`, `docs/rediseno/FINAL.md` |
