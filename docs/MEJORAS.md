@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.124.0 | **Vidrio y animaciones** | Desenfoque solo en lo que flota; hover sin movimiento; pulso urgente acotado; sin rebotes | `yc.css`, `app.css` |
 | 0.123.0 | **Fase 8 · Comentarios y buzón** | Comentarios en tabla con estado y respuesta del administrador; la campana abre un buzón lateral con pestañas y el nuevo enlace | `Novedades.tsx`, `comentarios.respuesta`, `/api/avisos` (respuestas) |
 | 0.122.0 | **Fase 7 · Chat «Línea»** | Panel lateral con un canal, avisos fijos arriba y contador de nuevos; pregunta cada 5 s, sin websockets | `Linea.tsx`, tabla `chat`, `/api/chat` |
 | 0.121.0 | **Fase 6 · Cuentas y base de datos** | Ajustes en renglones sin tarjetas, Guardar discreto, vaciado en rojo, sesiones agrupadas | `.app-ajustes`, `Sesiones.tsx` |

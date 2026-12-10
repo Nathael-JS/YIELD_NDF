@@ -1,7 +1,6 @@
 
 body { margin: 0; min-height: 100vh; background: var(--surface-100); color: var(--ink); font: 400 14px/21px var(--font-sans); -webkit-font-smoothing: antialiased; }
 /* paneles de vidrio (0.79): tarjetas, KPIs y gráficas */
-:where(.yc-card, .yc-kpi, .yc-pareto, .yc-chart, .yc-carousel) { backdrop-filter: blur(var(--blur)) saturate(1.4); }
 *, *::before, *::after { box-sizing: border-box; }
 :where([class^="yc-"], [class*=" yc-"]) { font-family: var(--font-sans); }
 :where(.yc-btn, .yc-period-opt, .yc-icon-btn, .yc-dot, .yc-link, .yc-login-toggle, .yc-input) { font-family: inherit; font-size: inherit; color: inherit; }
@@ -396,8 +395,8 @@ svg:has(.yc-col:hover, .yc-col.is-on) :is(.yc-col:hover, .yc-col.is-on) :is(.yc-
 button.yc-unit { cursor: pointer; transition: border-color .15s, transform .15s; }
 button.yc-unit:hover { border-color: var(--u); transform: translateY(-1px); }
 button.yc-unit:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
-.yc-unit.is-urgent svg { animation: yc-unit-pulse 1.4s ease-in-out infinite; }
-@keyframes yc-unit-pulse { 50% { transform: scale(1.18); filter: drop-shadow(0 0 4px var(--sem-bad)); } }
+.yc-unit.is-urgent svg { animation: yc-unit-pulse 1.4s ease-in-out 3; }
+@keyframes yc-unit-pulse { 50% { transform: scale(1.1); } }
 .yc-flow-step { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--brand-tint); color: var(--brand); font: 600 12px var(--font-mono); }
 /* FlowMap como árbol: etapa (tronco) → boards (ramas con conector) → estaciones (chips que se acomodan a lo ancho) */
 .yc-tree { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
