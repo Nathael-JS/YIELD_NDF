@@ -29,7 +29,7 @@ export default function Sesiones() {
         <div className="yc-table-wrap">
           <table className="yc-table">
             <thead><tr>{admin && <th>Cuenta</th>}<th>Navegador</th><th>IP</th><th>Última actividad</th><th>Entró</th><th /></tr></thead>
-            <tbody>{(todas ? xs : xs.slice(0, 5)).map((x) => (
+            <tbody>{(todas ? xs : [...xs].sort((a, b) => +b.actual - +a.actual).slice(0, 5)).map((x) => (
               <tr key={x.sid}>
                 {admin && <td>{x.nombre} <span className="app-muted app-mono">{x.usuario}</span></td>}
                 <td>{navegador(x.agente)} {x.actual && <Badge tone="info">Esta</Badge>}{x.pantalla && <Badge tone="neutral">Pantalla {x.pantalla}</Badge>}</td>

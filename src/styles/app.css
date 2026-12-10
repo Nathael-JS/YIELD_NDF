@@ -1119,8 +1119,8 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-ajustes .app-sec.is-peligro { border-top-color: var(--sem-bad); }
 .app-ajustes .yc-btn.is-peligro { color: var(--sem-bad); border-color: var(--sem-bad); }
 @media (min-width: 900px) {
-  .app-ajustes .app-sec > .app-h3, .app-ajustes .app-sec > .app-h3 + .app-muted { float: left; clear: left; width: 260px; }
-  .app-ajustes .app-sec > :not(.app-h3, .app-h3 + .app-muted) { margin-left: 284px; }
+  .app-ajustes .app-sec > .app-h3:first-child, .app-ajustes .app-sec > .app-h3:first-child + .app-muted { float: left; clear: left; width: 260px; }
+  .app-ajustes .app-sec > :not(.app-h3:first-child, .app-h3:first-child + .app-muted) { margin-left: 284px; }
   .app-ajustes .app-sec > .yc-btn { display: flex; width: fit-content; }
   .app-ajustes .app-sec > .app-h3 + .app-muted + *, .app-ajustes .app-sec > .app-h3 + :not(.app-muted) { margin-top: 0; }
 }

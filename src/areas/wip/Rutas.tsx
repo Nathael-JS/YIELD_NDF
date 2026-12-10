@@ -68,7 +68,7 @@ export default function RutasWip() {
     <section className="yc-card yc-pad app-sec app-rutas" aria-labelledby="rutas-t">
       <h2 id="rutas-t" className="app-h3">Rutas de flujo · WIP</h2>
       <p className="app-muted">Rutas generales (para todos los modelos), como el diagrama de ruta del MES: la línea de estaciones en orden, sus reparaciones (R_), los retornos y los saltos. El Dashboard las dibuja todas con las piezas del corte. Solo un administrador las cambia.</p>
-      <FileChip type="VALIDAR RUTA" accept="image/png,image/jpeg,image/webp" multiple onFile={validarImagenes} status={busy === 'Leyendo…' ? 'comparing' : res ? 'loaded' : 'empty'}
+      <FileChip type="Validar ruta" accept="image/png,image/jpeg,image/webp" multiple onFile={validarImagenes} status={busy === 'Leyendo…' ? 'comparing' : res ? 'loaded' : 'empty'}
         meta={busy === 'Leyendo…' ? 'Leyendo las imágenes…' : 'Capturas del diagrama de ruta del MES (todas las de una o varias rutas): se leen aquí y se comparan con las guardadas'} />
       {res && (
         <ul className="app-rutas-res" aria-label="Resultado de la validación">
