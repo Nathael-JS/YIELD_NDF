@@ -1079,3 +1079,26 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-aviso-chip button { min-height: 40px; padding: 0 14px; border: 0; background: none; color: var(--info-fg); font: 600 14px var(--font-sans); cursor: pointer; border-radius: 99px; }
 .app-aviso-chip button + button { padding: 0 12px; border-left: 1px solid color-mix(in srgb, var(--info-fg) 40%, transparent); border-radius: 0 99px 99px 0; font-size: 18px; }
 .app-aviso-chip button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
+/* fase 5 (A · hora grande): la hora en curso en grande y el semáforo como único color; el teal sale de la TV */
+.app-piso-hora { display: grid; gap: 2px; flex-basis: 100%; }
+.app-piso-hora > span { color: var(--ink-muted); font-size: clamp(14px, 1.2vw, 22px); }
+.app-piso-hora p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px clamp(10px, 1.2vw, 24px); margin: 0; }
+.app-piso-hora b { font: 600 clamp(72px, 9vw, 180px)/.95 var(--font-mono); font-variant-numeric: tabular-nums; }
+.app-piso-hora small { font: 500 clamp(24px, 2.6vw, 52px) var(--font-mono); color: var(--ink-faint); }
+.app-piso-hora em { font-style: normal; font-size: clamp(18px, 1.8vw, 32px); }
+.app-piso-hora.is-ok :is(b, em) { color: var(--ok-fg); } .app-piso-hora.is-bajo :is(b, em) { color: var(--bad-fg); } .app-piso-hora.is-alto :is(b, em) { color: var(--ok-fg); }
+.app-piso-hora ~ .app-piso-frase { font-size: clamp(16px, 1.4vw, 26px); font-weight: 500; }
+.app-piso-frase em { color: var(--ink); }
+.app-piso-grupo > b { color: var(--ink); }
+.app-piso-dots i.is-on { background: var(--ink); }
+.app-piso-tres b { font-family: var(--font-mono); font-weight: 600; }
+.app-piso-prog { background: var(--ink-faint); }
+.app-piso-tabs button[aria-pressed='true'] { color: var(--ink); border-color: var(--line-strong); background: var(--surface-200); }
+/* barras: verde en rango o arriba, rojo abajo; la banda del rango y la hora en curso en neutro */
+.app-piso-horas .is-bajo i, .app-piso-ley i.is-bajo { background: var(--bad-fg); } .app-piso-horas .is-bajo .app-piso-chip { color: var(--bad-fg); background: color-mix(in srgb, var(--bad-fg) 15%, transparent); }
+.app-piso-horas .is-alto i, .app-piso-ley i.is-alto { background: var(--ok-fg); } .app-piso-horas .is-alto .app-piso-chip { color: var(--ok-fg); background: color-mix(in srgb, var(--ok-fg) 15%, transparent); }
+.app-piso-rango { background: color-mix(in srgb, var(--ink) 8%, transparent); border-block-color: color-mix(in srgb, var(--ink) 35%, transparent); }
+.app-piso-ley i.is-rango { background: color-mix(in srgb, var(--ink) 8%, transparent); border-color: var(--ink-muted); }
+.app-piso-horas .is-ahora .app-piso-chip { color: var(--ink); background: var(--surface-200); }
+.app-piso-horas .is-ahora .app-piso-barra { outline: 2px dashed var(--line-strong); outline-offset: 3px; }
+.app-piso-horas .is-ahora > span:last-child { color: var(--ink); }

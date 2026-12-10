@@ -8,6 +8,10 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.120.0] — 2026-12-10
+### Cambiado
+- **Piso (diseño final, fase 5, opción A hora grande)** — La hora en curso va en grande con la meta o el rango al lado; el color sale del ritmo (lo que va llevado a 60 min, desde el minuto 10) y dice cuántas faltan. A la izquierda cuatro contadores (bloqueadas, urgentes, llegaron, en proceso) en mono. Barras en semáforo: verde en rango o arriba, rojo abajo; la banda del rango, la hora en curso, las pestañas y la barra de avance salen del teal.
+
 ## [0.119.0] — 2026-12-10
 ### Cambiado
 - **Gráficos (diseño final, fase 4, opción B semáforo)** — En el Pareto del WIP cada barra va partida por antigüedad en su estación (verde < 2 h, ámbar < 20 h, rojo ≥ 20 h) con su cifra arriba y la leyenda abajo; la ayuda de la barra trae las tres cifras. En los Pareto de fallas todas las barras van en el mismo rojo y se quita la zona teal del 80 %: el color es el estado.

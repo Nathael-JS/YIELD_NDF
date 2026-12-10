@@ -92,6 +92,10 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
   const viejo = edad > VIEJO;
   // el promedio para el rango, sin la hora en curso (apenas empieza y lo bajaría)
   const cerradas = prod?.horas.filter((h) => h.estado !== 'sin' && h.hora < ahora) ?? [], promCerradas = cerradas.length ? cerradas.reduce((t, h) => t + h.avance, 0) / cerradas.length : prod?.prom ?? 0;
+  // fase 5 (A · hora grande): la hora en curso en grande; el color sale del ritmo (lo que va, llevado a 60 min), no de lo que va,
+  // para que a las 17:05 no salga todo «abajo»
+  const rg = rangoPiso(meta, promCerradas, rango), hAhora = prod?.horas.find((h) => h.hora === ahora && h.estado !== 'sin'), mins = Number(local().slice(14, 16));
+  const est = hAhora && rg[1] ? enRango(Math.round((hAhora.avance * 60) / Math.max(mins, 10)), rg) : undefined, faltan = hAhora ? rg[0] - hAhora.avance : 0;
   return (
     <section className={`app-piso${pausa ? ' is-pausa' : ''}`} aria-label="Piso de producción">
       <aside className="app-piso-lado">
@@ -104,7 +108,8 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
         <div className="app-piso-tres">
           <div className={bloq ? 'is-warn' : undefined}><b>{n(bloq)}</b><span>Bloqueadas</span></div>
           <div className={urg ? 'is-bad' : undefined}><b>{n(urg)}</b><span>Urgentes · más de 100 h</span></div>
-          <div><b>{prod ? n(prod.total) : '…'}</b><span>{prod?.deWip ? 'Llegaron' : 'Avanzaron'} en el turno · {n(ps.length)} en proceso</span></div>
+          <div><b>{prod ? n(prod.total) : '…'}</b><span>{prod?.deWip ? 'Llegaron' : 'Avanzaron'} en el turno</span></div>
+          <div><b>{n(ps.length)}</b><span>En proceso</span></div>
         </div>
       </aside>
       <div ref={barra} className={`app-piso-ctl${ctl ? ' is-ver' : ''}`} role="toolbar" aria-label="Controles del piso" onFocus={() => setCtl(true)}>
@@ -117,6 +122,13 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
       <section className="yc-card app-piso-vista" aria-label={vista ? 'Bloqueadas y urgentes' : 'Piezas por hora'}>
         <i key={`p${ciclo}`} className="app-piso-prog" style={{ animationDuration: `${dura}s` }} aria-hidden />
         <header className="app-piso-top">
+          {hAhora && (
+            <div className={`app-piso-hora is-${est ?? 'normal'}`}>
+              <span>Esta hora · {ahora.slice(11, 13)}:00{rg[1] ? ` · ${meta ? 'meta' : 'rango'} ${rg[0]}–${rg[1]}` : ''}</span>
+              <p><b><Cuenta v={hAhora.avance} /></b>{meta || promCerradas ? <small>/ {n(Math.round(meta || promCerradas))}</small> : null}
+                {est && <em>● {est === 'bajo' ? `a este ritmo, abajo${faltan > 0 ? ` · faltan ${n(faltan)} en ${60 - mins} min` : ''}` : est === 'alto' ? 'arriba del rango' : 'en rango'}</em>}</p>
+            </div>
+          )}
           {/* shortcut: la frase lleva cifras y se queda en español con el idioma en inglés */}
           <p className="app-piso-frase">{prod?.total ? <>{prod.deWip ? 'Llegaron' : 'Avanzaron'} <em><Cuenta v={prod.total} /> piezas</em> · <em>{n(Math.round(prod.prom))} por hora</em>{meta ? <> de <em>{n(meta)}</em> meta</> : null}{etapa && !prod.deWip && ' (toda la línea)'}</> : prod ? <>Ninguna pieza avanzó en este turno</> : <>Cargando el turno…</>}</p>
           <p className="app-muted app-piso-cuando">{TURNO[turno(d.corte)]} · WIP de las <span className="app-mono">{d.corte.slice(11, 16)}</span> · <span className={viejo ? 'is-warn' : undefined}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</span>{i >= 0 && <> · {i === cols.length - 1 ? 'última hora del turno' : `quedan ${cols.length - i - 1} h del turno`}</>}</p>
