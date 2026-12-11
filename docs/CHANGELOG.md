@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.126.0] — 2026-12-11
+
+### Cambiado
+
+- **Tipografía y esquinas (unslop, opción B):** la letra de la interfaz pasa de Geist (la de Vercel/v0) a Barlow, de estilo señalética, y las cifras y seriales de Geist Mono a IBM Plex Mono; las esquinas bajan a 6 px en controles y 12 px en tarjetas; el selector de áreas, el buscador y ES/EN dejan la forma de píldora.
+
 ## [0.125.0] — 2026-12-10
 
 ### Cambiado
