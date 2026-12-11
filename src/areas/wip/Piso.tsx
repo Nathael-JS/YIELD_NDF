@@ -31,7 +31,9 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
   const f = useMemo(() => vigentes(elegidos, d?.piezas ?? []), [elegidos, d]);
   // paso: el grupo en turno; `ciclo` vuelve a lanzar la ola y la barra de tiempo
   const [paso, setPaso] = useState(0), [ciclo, setCiclo] = useState(0), [pausa, setPausa] = useState(false), [tv, setTv] = useState(false), [ctl, setCtl] = useState(false);
-  const barra = useRef<HTMLDivElement>(null);
+  const barra = useRef<HTMLDivElement>(null), selector = useRef<HTMLDetailsElement>(null);
+  // el selector de estación se cierra al tocar fuera (en la TV nadie vuelve a cerrarlo)
+  useEffect(() => { const h = (e: PointerEvent) => { if (selector.current?.open && !selector.current.contains(e.target as Node)) selector.current.open = false; }; document.addEventListener('pointerdown', h); return () => document.removeEventListener('pointerdown', h); }, []);
   const base: Filtro = { ...FILTRO0, ...f, stage: etapa ? [etapa] : [] };
   const { opciones } = useMemo(() => filtrar(d?.piezas ?? [], pasos, base), [d, pasos, etapa, f]); // eslint-disable-line react-hooks/exhaustive-deps
   const grupos = useMemo(() => gruposDe(f), [f]), gi = paso % grupos.length, g = grupos[gi];
@@ -96,17 +98,27 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
   return (
     <section className={`app-piso${pausa ? ' is-pausa' : ''}`} aria-label="Piso de producción">
       <aside className="app-piso-lado">
-        <div className="yc-card app-piso-grupo" aria-live="polite">
-          <span className="app-muted">Mostrando{g ? ` · ${g.label}` : ''}</span>
-          <b>{g ? g.v : activos.length ? activos.map(([k]) => f[k][0]).join(' · ') : etapa || 'Toda la línea'}</b>
-          {grupos.length > 1 && <span className="app-piso-dots" aria-hidden>{grupos.map((_, i) => <i key={i} className={i === gi ? 'is-on' : undefined} />)}</span>}
-          {grupos.length > 1 && <small className="app-muted">{gi + 1} de {grupos.length} · cambia cada {GRAFICA} s</small>}
-        </div>
+        {/* 0.135: la tarjeta es el selector de estación (mismo patrón <details> que el menú de áreas) */}
+        <details ref={selector} className="yc-card app-piso-grupo app-menu" onKeyDown={(e) => { if (e.key === 'Escape' && e.currentTarget.open) { e.currentTarget.open = false; e.currentTarget.querySelector('summary')?.focus(); } }} onClick={(e) => { if ((e.target as Element).closest('.app-menu-pop button')) e.currentTarget.open = false; }}>
+          <summary aria-live="polite">
+            <span className="app-muted">Mostrando{g ? ` · ${g.label}` : ''}</span>
+            <b>{g ? g.v : activos.length ? activos.map(([k]) => f[k][0]).join(' · ') : etapa || 'Toda la línea'}</b>
+            {grupos.length > 1 && <span className="app-piso-dots" aria-hidden>{grupos.map((_, i) => <i key={i} className={i === gi ? 'is-on' : undefined} />)}</span>}
+            {grupos.length > 1 && <small className="app-muted">{gi + 1} de {grupos.length} · cambia cada {GRAFICA} s</small>}
+            <Icon d="M6 9l6 6 6-6" />
+          </summary>
+          <div className="app-menu-pop">
+            {['', ...opciones.station].map((v) => {
+              const on = v ? f.station.length === 1 && f.station[0] === v : !f.station.length;
+              return <button key={v || 'todo'} type="button" className="app-menu-item" aria-current={on ? 'page' : undefined} onClick={() => filtro('station', v ? [v] : [])}>{v || 'Toda la línea'}{on && <Icon d="M5 12l5 5 9-10" />}</button>;
+            })}
+          </div>
+        </details>
         <div className="app-piso-tres">
-          <div className={bloq ? 'is-warn' : undefined}><b>{n(bloq)}</b><span>Bloqueadas</span></div>
-          <div className={urg ? 'is-bad' : undefined}><b>{n(urg)}</b><span>Urgentes · más de 100 h</span></div>
-          <div><b>{prod ? n(prod.total) : '…'}</b><span>{prod?.deWip ? 'Llegaron' : 'Avanzaron'} en el turno</span></div>
-          <div><b>{n(ps.length)}</b><span>En proceso</span></div>
+          <div className={`t-warn${bloq ? ' is-warn' : ''}`}><Icon d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" /><b>{n(bloq)}</b><span>Bloqueadas</span></div>
+          <div className={`t-bad${urg ? ' is-bad' : ''}`}><Icon d="M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" /><b>{n(urg)}</b><span>Urgentes · más de 100 h</span></div>
+          <div className={`t-ok${prod?.total ? ' is-ok' : ''}`}><Icon d="M3 17l6-6 4 4 8-8M14 7h7v7" /><b>{prod ? n(prod.total) : '…'}</b><span>{prod?.deWip ? 'Llegaron' : 'Avanzaron'} en el turno</span></div>
+          <div className="t-brand is-brand"><Icon d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17l9 5 9-5" /><b>{n(ps.length)}</b><span>En proceso</span></div>
         </div>
       </aside>
       <div ref={barra} className={`app-piso-ctl${ctl ? ' is-ver' : ''}`} role="toolbar" aria-label="Controles del piso" onFocus={() => setCtl(true)}>
@@ -130,7 +142,7 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
           <p className="app-piso-frase">{prod?.total ? <>{prod.deWip ? 'Llegaron' : 'Avanzaron'} <em><Cuenta v={prod.total} /> piezas</em> · <em>{n(Math.round(prod.prom))} por hora</em>{meta ? <> de <em>{n(meta)}</em> meta</> : null}{etapa && !prod.deWip && ' (toda la línea)'}</> : prod ? <>Ninguna pieza avanzó en este turno</> : <>Cargando el turno…</>}</p>
           <p className="app-muted app-piso-cuando">{TURNO[turno(d.corte)]} · WIP de las <span className="app-mono">{d.corte.slice(11, 16)}</span> · <span className={viejo ? 'is-warn' : undefined}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</span>{i >= 0 && <> · {i === cols.length - 1 ? 'última hora del turno' : `quedan ${cols.length - i - 1} h del turno`}</>}</p>
         </header>
-        {viejo && <p className="app-piso-viejo" role="alert"><b>Los datos tienen {dur(edad)}.</b> Carga un WIP nuevo para ver el turno real.</p>}
+        {viejo && <p className="app-piso-viejo" role="alert"><Icon d="M12 3l10 18H2L12 3zM12 10v5M12 18h.01" /><b>Los datos tienen {dur(edad)}.</b> Carga un WIP nuevo para ver el turno real.</p>}
         <Horas key={ciclo} horas={prod?.horas} centro={meta || promCerradas} meta={!!meta} rango={rangoPiso(meta, promCerradas, rango)} propio={!!rango} deWip={prod?.deWip} ahora={ahora} />
       </section>
     </section>
