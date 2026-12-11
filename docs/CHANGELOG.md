@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.137.0] — 2026-12-11
+
+### Cambiado
+
+- **Carga con giro y flecha**: la zona muestra un giro mientras lee el archivo y «Validar datos» lleva una flecha que avanza al pasar el mouse.
+
 ## [0.136.0] — 2026-12-11
 
 ### Cambiado

@@ -119,7 +119,7 @@ export function FileChip({ type, status = 'empty', meta, onFile, accept, multipl
     <div className={cx('yc-file', `yc-file-${status}`, onFile && 'yc-file-drop', over && 'is-over')}>
       <span className="yc-file-type">{type}</span>
       <Badge tone={tone}>{text}</Badge>
-      <span className="yc-file-meta">{meta || hint}</span>
+      <span className="yc-file-meta">{status === 'comparing' && <span className="yc-spin" aria-hidden />}{meta || hint}</span>
       {onFile && meta && (status === 'empty' || status === 'error') && <span className="yc-file-hint">{hint}</span>}
     </div>
   );

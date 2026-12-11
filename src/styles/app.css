@@ -1215,3 +1215,9 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-piso-fallo h3 { margin: 0; font-size: 20px; color: var(--ink); }
 .app-piso-fallo p { margin: 0 0 var(--space-4); max-width: 44ch; }
 .app-piso-fallo .yc-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 0.137 · carga: spinner mientras se lee y flecha en «Validar datos» */
+.yc-file-meta .yc-spin { display: inline-block; vertical-align: -2px; margin-inline-end: var(--space-2); color: var(--brand); }
+.app-files + .yc-row .yc-btn-primary svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-1) var(--ease-out); }
+.app-files + .yc-row .yc-btn-primary:not(:disabled):hover svg { transform: translateX(4px); }
+@media (prefers-reduced-motion: reduce) { .app-files + .yc-row .yc-btn-primary svg { transition: none; } }
