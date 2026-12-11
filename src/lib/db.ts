@@ -136,7 +136,7 @@ export interface MensajeChat { id: number; usuario: string; nombre: string; text
 export const loadChat = (desde: number) => call<{ mensajes: MensajeChat[] }>(`/api/chat?desde=${desde}`);
 export const enviarChat = (texto: string) => post<MensajeChat>('/api/chat', { texto });
 export interface Respuesta { id: number; texto: string; respuesta: string; respondido: string; estado: Feedback['estado'] }
-export const loadAvisos = () => call<{ avisos: Aviso[]; recordatorio: Recordatorio; ultimo: string | null; respuestas?: Respuesta[] }>('/api/avisos');
+export const loadAvisos = (todos = false) => call<{ avisos: Aviso[]; recordatorio: Recordatorio; ultimo: string | null; respuestas?: Respuesta[] }>(todos ? '/api/avisos?todos' : '/api/avisos');
 export const avisoAccion = (a: { accion: 'limpiar' } | ({ accion: 'recordatorio' } & Recordatorio) | { accion: 'metas'; fpy: number; min: number } | { accion: 'vaciado'; texto: string; para: string } | { accion: 'aviso'; texto: string; para: string } | { accion: 'limpiarAvisos' } | { accion: 'cerrar'; id: number }) => post('/api/avisos', a);
 export const vaciar = () => post<{ cortes: number; hxh: number; respaldos: number; adjuntos: number }>('/api/base', { accion: 'vaciar' }).finally(loadWipCortes.olvidar);
 

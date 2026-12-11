@@ -1002,9 +1002,10 @@ async function chat(req, res, me, url) {
  * Administrador: programa y cierra avisos y cambia el recordatorio. */
 async function avisos(req, res, me) {
   if (req.method === 'GET') {
+    const todos = me.admin && new URL(req.url, 'http://x').searchParams.has('todos'); // Cuentas: el administrador ve todos aunque haya vaciado su campana
     const [{ rows: av }, { rows: [aj] }, { rows: [u] }, { rows: resp }] = await Promise.all([
       db.query(`select a.id, a.tipo, a.texto, a.para, a.autor, a.creado from avisos a, usuarios u where u.usuario = $1 and a.cerrado is null and (a.tipo <> 'aviso' or a.para > now())
-        and a.creado > coalesce(u.avisos_limpios, '-infinity') order by a.creado desc limit 20`, [me.usuario]),
+        and ($2 or a.creado > coalesce(u.avisos_limpios, '-infinity')) order by a.creado desc limit 20`, [me.usuario, todos]),
       db.query(`select valor from ajustes where clave = 'recordatorio'`),
       db.query('select max(subida) ultimo from wip_cortes where dueno = $1', [me.usuario]),
       // buzón: respuestas a sus comentarios de los últimos 30 días

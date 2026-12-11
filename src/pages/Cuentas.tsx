@@ -12,7 +12,7 @@ const temporal = () => [...crypto.getRandomValues(new Uint8Array(14))].map((b) =
 
 /** Administración de usuarios: crear, activar, editar, restablecer contraseña o MFA y (super administrador) roles y borrado. */
 export default function Cuentas() {
-  const principal = useApp((s) => s.cuenta.principal), me = useApp((s) => s.user);
+  const principal = useApp((s) => s.cuenta.principal), me = useApp((s) => s.user), loc = useApp((s) => s.idioma) === 'en' ? 'en-US' : 'es-MX';
   const [list, setList] = useState<Cuenta[]>();
   const [msg, setMsg] = useState<['ok' | 'bad', string]>();
   const reload = () => loadCuentas().then(setList).catch((e) => setMsg(['bad', e.message]));
@@ -59,7 +59,7 @@ export default function Cuentas() {
                     <td className="code">{c.usuario}</td>
                     <td>{c.nombre}</td>
                     <td>{shortDate(new Date(c.creado))}</td>
-                    <td>{c.ultimo_ingreso ? new Date(c.ultimo_ingreso).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) : <span className="app-muted">Nunca</span>}</td>
+                    <td>{c.ultimo_ingreso ? new Date(c.ultimo_ingreso).toLocaleString(loc, { dateStyle: 'medium', timeStyle: 'short' }) : <span className="app-muted">Nunca</span>}</td>
                     <td><Badge tone={c.activo ? 'ok' : 'warn'}>{c.activo ? 'Activa' : 'Desactivada'}</Badge></td>
                     <td><Badge tone={c.principal ? 'ok' : c.admin ? 'info' : 'neutral'}>{c.principal ? 'Super administrador' : c.admin ? 'Administrador' : 'Usuario'}</Badge></td>
                     <td><select className="yc-input" aria-label={`Departamento de ${c.usuario}`} disabled={locked} value={c.depto ?? ''}
@@ -107,8 +107,7 @@ export default function Cuentas() {
 /** Avisos generales a la campana de todos: cada uno se va solo al terminar su día de salida; «Limpiar» los quita ya. */
 function Notificaciones() {
   const [avisos, setAvisos] = useState<Aviso[]>([]), [texto, setTexto] = useState(''), [dia, setDia] = useState(''), [msg, setMsg] = useState<['ok' | 'bad', string]>();
-  // shortcut: la lista sale de la campana del administrador; si él vació la suya no ve los anteriores (Limpiar igual los quita todos)
-  const recargar = () => loadAvisos().then((d) => setAvisos(d.avisos.filter((a) => a.tipo === 'aviso')), (e) => setMsg(['bad', e.message]));
+  const recargar = () => loadAvisos(true).then((d) => setAvisos(d.avisos.filter((a) => a.tipo === 'aviso')), (e) => setMsg(['bad', e.message]));
   useEffect(() => { recargar(); }, []);
   const hecho = (p: Promise<unknown>, ok: string) => p.then(() => { setMsg(['ok', ok]); recargar(); return true; }, (e) => { setMsg(['bad', e.message]); return false; });
   const enviar = () => hecho(avisoAccion({ accion: 'aviso', texto, para: new Date(`${dia}T23:59:59`).toISOString() }), 'Aviso enviado: la campana de todos ya brilla.').then((bien) => { if (bien) { setTexto(''); setDia(''); } });
@@ -123,7 +122,7 @@ function Notificaciones() {
         <Button variant="primary" disabled={!texto.trim() || !dia} onClick={enviar}>Agregar</Button>
       </div>
       {avisos.map((a) => (
-        <p key={a.id} className="app-muted yc-row"><Badge tone="info">Activo</Badge> {a.texto} · sale {a.para && shortDate(new Date(a.para))}
+        <p key={a.id} className="app-muted yc-row"><Badge tone="info">Activo</Badge> {a.texto} · <span>Día de salida</span>: {a.para && shortDate(new Date(a.para))}
           <Button variant="quiet" onClick={() => hecho(avisoAccion({ accion: 'cerrar', id: a.id }), 'Aviso quitado.')}>Quitar</Button></p>
       ))}
       <Button onClick={() => { if (confirm('¿Quitar todas las notificaciones de la campana de todos?')) hecho(avisoAccion({ accion: 'limpiarAvisos' }), 'Notificaciones limpiadas.'); }}>Limpiar notificaciones</Button>
