@@ -85,7 +85,7 @@ export default function Historial() {
         <summary><span><b>Respaldos</b> · {respaldos.length ? `${respaldos.length} guardados` : 'ninguno'}; se borran solos a los 7 días</span></summary>
         <div className="app-db-mas-body">
         <p className="app-muted">Se crean al borrar un registro (automático) o con «Crear respaldo». Descárgalos para guardarlos más tiempo; «Restaurar» o «Cargar respaldo» los vuelve a poner en el historial.</p>
-        <FileChip type="CARGAR RESPALDO" accept=".json,application/json" onFile={upload} meta="Arrastra el .json descargado o haz clic" />
+        <FileChip type="CARGAR RESPALDO" accept=".json,application/json" onFile={upload} meta="Respaldo .json descargado de esta app" />
         {respaldos.length > 0 && (
           <ul className="yc-history-list app-backups">
             {respaldos.map((r) => (

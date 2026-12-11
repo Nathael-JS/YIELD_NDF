@@ -126,7 +126,7 @@ export function FileChip({ type, status = 'empty', meta, onFile, accept, multipl
   if (!onFile) return chip;
   const take = (list: FileList | null) => { const fs = [...(list ?? [])]; if (fs.length) onFile(fs[0], ...(multiple ? fs.slice(1) : [])); };
   return (
-    <label className="yc-file-label" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+    <label className="yc-file-label" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
       onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files); }}>
       <input type="file" className="yc-sr-only" accept={accept} multiple={multiple} aria-label={`Cargar ${type}`} onChange={(e) => { take(e.target.files); e.target.value = ''; }} />
       {chip}
