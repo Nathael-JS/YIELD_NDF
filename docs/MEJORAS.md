@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.131.0 | **Liquid glass** | Fondo con luz + ruido SVG; tarjetas translúcidas con reflejo; blur solo en lo que flota; `corner-shape: squircle`; resorte en hover de carga | `tokens.css`, `app.css` |
 | 0.130.0 | **Tema, menú y carga** | Botón claro/oscuro con `data-theme`; activo al 15 %; tarjetas de carga con hover azul, formato en `code` y rechazo de extensión; campana con número | `Layout.tsx`, `Carga.tsx`, `Campana.tsx`, `app.css`, `yc.css` |
 | 0.129.0 | **Nombre: Line Control** | Cambio del texto visible; el id del respaldo queda igual | `Layout.tsx`, `Login.tsx`, `pdf.tsx`, `en.ts`, `index.html` |
 | 0.128.0 | **Inputs legibles e ícono** | Borde de campo a 3:1; logo slate con la barra alta azul | `tokens.css`, `yc.css`, `public/logo.svg` |

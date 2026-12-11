@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.131.0] — 2026-12-11
+
+### Cambiado
+
+- **Liquid glass**: el fondo lleva luz azul y cian suave y una textura de ruido al 5 % contra las bandas. Las tarjetas son translúcidas, con borde claro al 10 % y un reflejo arriba a la izquierda. El desenfoque queda solo en el menú, la barra y los diálogos, para no pesar en equipos lentos. Radio de tarjeta de 16px y esquina squircle donde el navegador lo soporta. La tarjeta de carga crece un poco con resorte al pasar el cursor y el texto del menú entra después del ancho. «Fondo sólido» y «menos transparencia» lo siguen apagando.
+
 ## [0.130.0] — 2026-12-11
 
 ### Cambiado
