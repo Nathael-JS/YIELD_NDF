@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.132.0] — 2026-12-11
+
+### Cambiado
+
+- **Menú lateral de cristal**: el menú es más translúcido que la barra (blanco al 3 % en oscuro), con un desenfoque de 40px, un brillo de 1px arriba y una sombra hacia la derecha. Mide 260px y 80px contraído, y el ancho y el contenido cambian con resorte. Los ítems tienen esquinas de 16px y el ícono crece un poco al pasar el cursor. El activo lleva un borde azul al 20 % y una barra izquierda redondeada de 4px. La flecha de «Contraer» gira en lugar de cambiar, y «Fondo sólido» también apaga el cristal del menú.
+
 ## [0.131.0] — 2026-12-11
 
 ### Cambiado
