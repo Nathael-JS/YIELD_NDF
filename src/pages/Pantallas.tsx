@@ -91,7 +91,7 @@ export default function Pantallas() {
   const admin = useApp((s) => s.admin);
   const [d, setD] = useState<{ pantallas: Pantalla[]; maximo: number }>(), [duenos, setDuenos] = useState<{ value: string; label: string }[]>([]), [etapas, setEtapas] = useState<string[]>([]), [cortes, setCortes] = useState<WipCorte[]>([]);
   const [msg, setMsg] = useState<string>(), [nuevo, setNuevo] = useState('');
-  const recargar = () => loadPantallas().then(setD, (e) => setMsg(e.message));
+  const recargar = () => document.hidden ? undefined : loadPantallas().then(setD, (e) => setMsg(e.message)); // pestaña oculta: no pregunta
   useEffect(() => {
     recargar(); const t = setInterval(recargar, 20e3);
     loadWipCortes().then(setCortes, () => {});

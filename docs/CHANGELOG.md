@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.3.0] — 2026-12-11
+
+### Cambiado
+
+- **Optimización**: índice de HxH por dueño y corte (HxH, su historial y el vaciado ya no recorren toda la tabla); Pantallas y Sesiones activas dejan de preguntar al servidor con la pestaña oculta.
+
 ## [2.2.0] — 2026-12-11
 
 ### Cambiado

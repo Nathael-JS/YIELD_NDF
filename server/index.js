@@ -117,6 +117,8 @@ create table if not exists comentario_archivos (id serial primary key, comentari
 create index if not exists comentario_archivos_c on comentario_archivos (comentario);
 -- 0.61: las consultas ahora van por dueño (cortes) y por fecha sin dueño delante (resumen de Yield, la llave empieza por dueño)
 create index if not exists wip_cortes_dueno_corte on wip_cortes (dueno, corte desc);
+-- 2.3: HxH y su historial filtran por dueño (acceso compartido) y el vaciado por dueño y corte; sin índice se recorría toda la tabla
+create index if not exists wip_hxh_dueno_corte on wip_hxh (dueno, corte);
 create index if not exists yield_resumen_fecha on yield_resumen (fecha);
 create index if not exists comentarios_usuario on comentarios (usuario, creado desc);
 -- 0.63: sesiones en la base (cerrar sesión o restablecer la contraseña las revoca de verdad) e intentos fallidos de entrar
