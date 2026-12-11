@@ -1,6 +1,6 @@
 // Chat «Línea» (fase 7): un canal para toda la planta en un panel a la derecha, sin salir de la página. Sin websockets: la app
 // pregunta cada 5 s con el panel abierto y cada 30 s cerrado (para el contador). Los avisos del administrador van fijos arriba.
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { enviarChat, loadAvisos, loadChat, type Aviso, type MensajeChat } from '../lib/db.ts';
 import { useApp } from '../store.ts';
@@ -11,6 +11,7 @@ import { useT } from '../lib/i18n.ts';
 const VISTO = 'yc-linea-visto'; // el último mensaje que este navegador ya vio
 const leer = () => { try { const v = localStorage.getItem(VISTO); return v === null ? -1 : Number(v); } catch { return -1; } }; // -1: navegador nuevo
 const iniciales = (n: string) => n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
+const dia = (s: string) => { const d = new Date(s); return d.toDateString() === new Date().toDateString() ? 'Hoy' : d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }); };
 const hora = (s: string) => new Date(s).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
 
 export default function Linea() {
@@ -57,12 +58,19 @@ export default function Linea() {
           <div className="app-linea-lista" aria-live="polite">
             {avisos.map((a) => <div key={a.id} className="app-linea-aviso"><small>Aviso · {a.autor}</small>{a.texto}</div>)}
             {!ms.length && <div className="app-linea-vacio"><span><Icon d="M4 5h16v11H9l-5 4z" /></span><b>Sin mensajes todavía</b><p className="app-muted">Escribe a toda la planta desde aquí.</p></div>}
-            {ms.map((m) => (
-              <div key={m.id} className="app-linea-msg">
-                <span className="app-avatar" aria-hidden>{iniciales(m.nombre)}</span>
-                <div><b>{m.nombre}</b><time className="app-mono">{hora(m.creado)}</time><p>{m.texto}</p></div>
-              </div>
-            ))}
+            {ms.map((m, i) => {
+              // burbuja propia a la derecha; seguidos del mismo autor el mismo día van juntos y sin repetir nombre
+              const mio = m.usuario === yo, d = dia(m.creado), nuevoDia = i === 0 || dia(ms[i - 1].creado) !== d, seguido = !nuevoDia && ms[i - 1].usuario === m.usuario;
+              return (
+                <Fragment key={m.id}>
+                  {nuevoDia && <p className="app-linea-dia">{d}</p>}
+                  <div className={`app-linea-msg${mio ? ' is-mio' : ''}${seguido ? ' is-seguido' : ''}`}>
+                    {!mio && <span className="app-avatar" aria-hidden>{iniciales(m.nombre)}</span>}
+                    <div className="app-linea-burbuja"><b className={mio || seguido ? 'yc-sr-only' : undefined}>{m.nombre}</b><p>{m.texto}</p><time className="app-mono">{hora(m.creado)}</time></div>
+                  </div>
+                </Fragment>
+              );
+            })}
             <div ref={fin} />
           </div>
           <form onSubmit={enviar}>
