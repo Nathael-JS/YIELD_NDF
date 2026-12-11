@@ -355,7 +355,7 @@ export const MAS: Record<string, string> = {
   'Dispersión': 'Scatter',
   'Elige una cuenta': 'Choose an account',
   'Empaque': 'Packing',
-  'En comparación': 'Compared',
+  'Leyendo': 'Reading',
   'Entradas vs. primeras fallas': 'Inputs vs. first fails',
   'Entrar': 'Sign in',
   'Enviar comentario': 'Send comment',

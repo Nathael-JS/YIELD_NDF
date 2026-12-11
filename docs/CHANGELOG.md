@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.142.0] — 2026-12-11
+
+### Cambiado
+
+- **PDF en slate + azul y «Leyendo»**: el PDF usa la misma paleta que la app; la zona de carga dice «Leyendo» mientras lee en vez de «En comparación».
+
 ## [0.141.0] — 2026-12-11
 
 ### Cambiado
