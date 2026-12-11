@@ -1,7 +1,7 @@
 import { AREAS } from '../areas.ts';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button } from '../components/ui.tsx';
-import { cuentaAccion, DEPTOS, loadCuentas, type AccionCuenta, type Cuenta } from '../lib/db.ts';
+import { avisoAccion, cuentaAccion, DEPTOS, loadAvisos, loadCuentas, type AccionCuenta, type Aviso, type Cuenta } from '../lib/db.ts';
 import { shortDate, useApp } from '../store.ts';
 import { PageHead } from './Layout.tsx';
 import Accesos from './Accesos.tsx';
@@ -12,7 +12,7 @@ const temporal = () => [...crypto.getRandomValues(new Uint8Array(14))].map((b) =
 
 /** Administración de usuarios: crear, activar, editar, restablecer contraseña o MFA y (super administrador) roles y borrado. */
 export default function Cuentas() {
-  const principal = useApp((s) => s.cuenta.principal), me = useApp((s) => s.user);
+  const principal = useApp((s) => s.cuenta.principal), me = useApp((s) => s.user), loc = useApp((s) => s.idioma) === 'en' ? 'en-US' : 'es-MX';
   const [list, setList] = useState<Cuenta[]>();
   const [msg, setMsg] = useState<['ok' | 'bad', string]>();
   const reload = () => loadCuentas().then(setList).catch((e) => setMsg(['bad', e.message]));
@@ -50,7 +50,7 @@ export default function Cuentas() {
       {list && (
         <div className="yc-table-wrap">
           <table className="yc-table">
-            <thead><tr><th>Usuario</th><th>Nombre</th><th>Creada</th><th>Estado</th><th>Rol</th><th>Departamento</th><th>Áreas</th><th>Seguridad</th><th>Acciones</th></tr></thead>
+            <thead><tr><th>Usuario</th><th>Nombre</th><th>Creada</th><th>Último ingreso</th><th>Estado</th><th>Rol</th><th>Departamento</th><th>Áreas</th><th>Seguridad</th><th>Acciones</th></tr></thead>
             <tbody>
               {list.map((c) => {
                 const self = c.nombre === me, locked = self || c.principal || (c.admin && !principal);
@@ -59,6 +59,7 @@ export default function Cuentas() {
                     <td className="code">{c.usuario}</td>
                     <td>{c.nombre}</td>
                     <td>{shortDate(new Date(c.creado))}</td>
+                    <td>{c.ultimo_ingreso ? new Date(c.ultimo_ingreso).toLocaleString(loc, { dateStyle: 'medium', timeStyle: 'short' }) : <span className="app-muted">Nunca</span>}</td>
                     <td><Badge tone={c.activo ? 'ok' : 'warn'}>{c.activo ? 'Activa' : 'Desactivada'}</Badge></td>
                     <td><Badge tone={c.principal ? 'ok' : c.admin ? 'info' : 'neutral'}>{c.principal ? 'Super administrador' : c.admin ? 'Administrador' : 'Usuario'}</Badge></td>
                     <td><select className="yc-input" aria-label={`Departamento de ${c.usuario}`} disabled={locked} value={c.depto ?? ''}
@@ -96,8 +97,35 @@ export default function Cuentas() {
           </table>
         </div>
       )}
+      <Notificaciones />
       <Sesiones />
       <Accesos />
     </div>
+  );
+}
+
+/** Avisos generales a la campana de todos: cada uno se va solo al terminar su día de salida; «Limpiar» los quita ya. */
+function Notificaciones() {
+  const [avisos, setAvisos] = useState<Aviso[]>([]), [texto, setTexto] = useState(''), [dia, setDia] = useState(''), [msg, setMsg] = useState<['ok' | 'bad', string]>();
+  const recargar = () => loadAvisos(true).then((d) => setAvisos(d.avisos.filter((a) => a.tipo === 'aviso')), (e) => setMsg(['bad', e.message]));
+  useEffect(() => { recargar(); }, []);
+  const hecho = (p: Promise<unknown>, ok: string) => p.then(() => { setMsg(['ok', ok]); recargar(); return true; }, (e) => { setMsg(['bad', e.message]); return false; });
+  const enviar = () => hecho(avisoAccion({ accion: 'aviso', texto, para: new Date(`${dia}T23:59:59`).toISOString() }), 'Aviso enviado: la campana de todos ya brilla.').then((bien) => { if (bien) { setTexto(''); setDia(''); } });
+  return (
+    <section className="yc-card yc-pad app-sec" aria-labelledby="not-t">
+      <h2 id="not-t" className="app-h3">Notificaciones</h2>
+      <p className="app-muted">Un aviso para la campana de todos. Se quita solo al terminar su día de salida.</p>
+      {msg && <p className="app-muted app-msg" role={msg[0] === 'bad' ? 'alert' : 'status'}><Badge tone={msg[0]}>{msg[0] === 'ok' ? 'Listo' : 'Error'}</Badge> {msg[1]}</p>}
+      <div className="yc-row app-acc-form">
+        <label className="yc-field app-grow">Aviso<input className="yc-input" value={texto} maxLength={500} onChange={(e) => setTexto(e.target.value)} /></label>
+        <label className="yc-field">Día de salida<input className="yc-input" type="date" value={dia} min={new Date().toLocaleDateString('en-CA')} onChange={(e) => setDia(e.target.value)} /></label>
+        <Button variant="primary" disabled={!texto.trim() || !dia} onClick={enviar}>Agregar</Button>
+      </div>
+      {avisos.map((a) => (
+        <p key={a.id} className="app-muted yc-row"><Badge tone="info">Activo</Badge> {a.texto} · <span>Día de salida</span>: {a.para && shortDate(new Date(a.para))}
+          <Button variant="quiet" onClick={() => hecho(avisoAccion({ accion: 'cerrar', id: a.id }), 'Aviso quitado.')}>Quitar</Button></p>
+      ))}
+      <Button onClick={() => { if (confirm('¿Quitar todas las notificaciones de la campana de todos?')) hecho(avisoAccion({ accion: 'limpiarAvisos' }), 'Notificaciones limpiadas.'); }}>Limpiar notificaciones</Button>
+    </section>
   );
 }

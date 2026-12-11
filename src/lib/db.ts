@@ -39,7 +39,7 @@ export const mfaConfirm = (codigo: string) => post('/api/seguridad/mfa/confirmar
 export const apiLogout = () => post('/api/logout', {});
 export const apiMe = () => call<Sesion>('/api/me');
 
-export interface Cuenta { id: number; usuario: string; nombre: string; activo: boolean; admin: boolean; debe_cambiar: boolean; clave_vence: string | null; mfa: boolean; creado: string; principal: boolean; ml: boolean; areas: AreaId[]; depto: string | null }
+export interface Cuenta { id: number; usuario: string; nombre: string; activo: boolean; admin: boolean; debe_cambiar: boolean; clave_vence: string | null; mfa: boolean; creado: string; ultimo_ingreso: string | null; principal: boolean; ml: boolean; areas: AreaId[]; depto: string | null }
 export const loadCuentas = () => call<{ usuarios: Cuenta[] }>('/api/usuarios').then((b) => b.usuarios);
 export type AccionCuenta =
   | { accion: 'crear'; usuario: string; nombre: string; clave: string; admin: boolean }
@@ -130,14 +130,14 @@ export const loadAccesos = () => call<{ accesos: Acceso[]; usuarios: { usuario: 
 export const accesoAccion = (a: { accion: 'pedir'; dueno: string } | { accion: 'dar' | 'quitar'; dueno: string; lector: string }) => post('/api/accesos', a);
 
 // ── Campana, recordatorio de carga y vaciado (0.61) ──
-export interface Aviso { id: number; tipo: 'vaciado'; texto: string; para: string | null; autor: string; creado: string }
+export interface Aviso { id: number; tipo: 'vaciado' | 'aviso'; texto: string; para: string | null; autor: string; creado: string }
 export interface Recordatorio { activo: boolean; minutos: number }
 export interface MensajeChat { id: number; usuario: string; nombre: string; texto: string; creado: string }
 export const loadChat = (desde: number) => call<{ mensajes: MensajeChat[] }>(`/api/chat?desde=${desde}`);
 export const enviarChat = (texto: string) => post<MensajeChat>('/api/chat', { texto });
 export interface Respuesta { id: number; texto: string; respuesta: string; respondido: string; estado: Feedback['estado'] }
-export const loadAvisos = () => call<{ avisos: Aviso[]; recordatorio: Recordatorio; ultimo: string | null; respuestas?: Respuesta[] }>('/api/avisos');
-export const avisoAccion = (a: { accion: 'limpiar' } | ({ accion: 'recordatorio' } & Recordatorio) | { accion: 'metas'; fpy: number; min: number } | { accion: 'vaciado'; texto: string; para: string } | { accion: 'cerrar'; id: number }) => post('/api/avisos', a);
+export const loadAvisos = (todos = false) => call<{ avisos: Aviso[]; recordatorio: Recordatorio; ultimo: string | null; respuestas?: Respuesta[] }>(todos ? '/api/avisos?todos' : '/api/avisos');
+export const avisoAccion = (a: { accion: 'limpiar' } | ({ accion: 'recordatorio' } & Recordatorio) | { accion: 'metas'; fpy: number; min: number } | { accion: 'vaciado'; texto: string; para: string } | { accion: 'aviso'; texto: string; para: string } | { accion: 'limpiarAvisos' } | { accion: 'cerrar'; id: number }) => post('/api/avisos', a);
 export const vaciar = () => post<{ cortes: number; hxh: number; respaldos: number; adjuntos: number }>('/api/base', { accion: 'vaciar' }).finally(loadWipCortes.olvidar);
 
 // ── Caja de comentarios (0.61) ──

@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.0.0] — 2026-12-11
+
+### Cambiado
+
+- **Cuentas con último ingreso y notificaciones**: la tabla de cuentas muestra el último inicio de sesión de cada una; nueva sección «Notificaciones» para mandar un aviso a la campana de todos con día de salida (se quita solo al terminar ese día) y «Limpiar notificaciones» para quitarlos todos.
+
 ## [0.144.0] — 2026-12-11
 
 ### Cambiado
