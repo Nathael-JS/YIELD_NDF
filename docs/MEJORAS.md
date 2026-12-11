@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.126.0 | **Tipografía y esquinas** | Barlow + IBM Plex Mono en lugar de Geist; radios 6/12; menús sin píldora | `@fontsource/barlow`, `tokens.css` |
 | 0.125.0 | **Piso solo con la gráfica** | Sin la lista de bloqueadas y urgentes ni pestañas; iconos de línea en los controles | `Piso.tsx`, `app.css` |
 | 0.124.0 | **Vidrio y animaciones** | Desenfoque solo en lo que flota; hover sin movimiento; pulso urgente acotado; sin rebotes | `yc.css`, `app.css` |
 | 0.123.0 | **Fase 8 · Comentarios y buzón** | Comentarios en tabla con estado y respuesta del administrador; la campana abre un buzón lateral con pestañas y el nuevo enlace | `Novedades.tsx`, `comentarios.respuesta`, `/api/avisos` (respuestas) |
