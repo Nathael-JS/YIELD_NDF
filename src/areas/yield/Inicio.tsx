@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Badge, Button, ChartCarousel, KpiTile, Select } from '../../components/ui.tsx';
 import { BulletList } from '../../components/charts.tsx';
 import { ACTION, by, countOrders, META_FPY, pctText, rty, shortDay, toWatch, totals } from '../../lib/tcqs.ts';
-import { useData } from '../../store.ts';
+import { shortDate, useApp, useData } from '../../store.ts';
+import { loadCargas, type Carga } from '../../lib/db.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useUnidades } from './Ndf.tsx';
 import { slides } from './slides.tsx';
@@ -14,6 +15,9 @@ export default function Inicio() {
   const { records: all, models, from, to } = useData();
   const [model, setModel] = useState(''), [mo, setMo] = useState(''), [filtros, setFiltros] = useState(false); // '' = todos
   const delModelo = model ? all.filter((r) => r.model === model) : all, records = mo ? delModelo.filter((r) => r.mo === mo) : delModelo;
+  // como en WIP: a la vista el último archivo guardado en la base (db cambia al guardar una carga)
+  const db = useApp((s) => s.db), [ult, setUlt] = useState<Carga>();
+  useEffect(() => { loadCargas().then((c) => setUlt(c[0]), () => {}); }, [db]);
   const go = useNavigate(), u = useUnidades(useMemo(() => ({ model: model ? [model] : [], mo: mo ? [mo] : [], group: [] }), [model, mo]));
   if (!all.length) return (
     <>
@@ -40,7 +44,8 @@ export default function Inicio() {
   const fecha = `${shortDay(from!)} – ${shortDay(to!)}`;
   return (
     <>
-      <PageHead title="Yield" sub={`Proyecto Juliet · ${fecha}`} />
+      {/* shortcut: el subtítulo es un solo texto y se queda en español, como la frase de abajo */}
+      <PageHead title="Yield" sub={`Proyecto Juliet · ${fecha}${ult ? ` · último archivo: ${ult.archivo} (${shortDate(new Date(ult.guardado_en))}, ${ult.usuario})` : ''}`} />
       {/* simple (0.92): la respuesta en una frase, tres cifras, lo que pide atención y el resto a pedido. shortcut: la frase se queda en español */}
       <section className="app-db-hola" aria-label="Resumen">
         <div>

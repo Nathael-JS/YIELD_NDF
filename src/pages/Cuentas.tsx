@@ -77,18 +77,22 @@ export default function Cuentas() {
                       {(c.ml || c.admin) && <Badge tone="info">ML</Badge>}
                     </div></td>
                     <td><div className="app-actions">
-                      {locked ? <span className="app-muted">{self ? 'Tu cuenta: en Seguridad' : c.principal ? 'Se cambia desde Render' : 'Solo el super administrador'}</span> : (
-                        <>
-                          <Button variant="quiet" onClick={() => act({ accion: 'editar', id: c.id, activo: !c.activo }, `${c.usuario}: ${c.activo ? 'desactivada' : 'activada'}.`)}>{c.activo ? 'Desactivar' : 'Activar'}</Button>
-                          <Button variant="quiet" onClick={() => rename(c)}>Editar nombre</Button>
-                          <Button variant="quiet" onClick={() => reset(c)}>Contraseña temporal</Button>
-                          <Button variant="quiet" onClick={() => fijar(c)}>Cambiar contraseña</Button>
-                          {!c.admin && <Button variant="quiet" onClick={() => act({ accion: 'editar', id: c.id, ml: !c.ml }, `${c.usuario}: ${c.ml ? 'sin acceso a ML' : 'con acceso a ML'}.`)}>{c.ml ? 'Quitar ML' : 'Dar ML'}</Button>}
-                          {c.mfa && <Button variant="quiet" onClick={() => act({ accion: 'mfa', id: c.id }, `${c.usuario}: MFA quitado; lo configura de nuevo al entrar.`)}>Quitar MFA</Button>}
-                          {principal && <Button variant="quiet" onClick={() => act({ accion: 'editar', id: c.id, admin: !c.admin }, `${c.usuario}: ${c.admin ? 'ya no es administrador' : 'ahora es administrador'}.`)}>{c.admin ? 'Quitar admin' : 'Hacer admin'}</Button>}
-                          {principal && <Button variant="quiet" onClick={() => remove(c)}>Borrar</Button>}
-                        </>
-                      )}
+                      {locked ? <span className="app-muted">{self ? 'Tu cuenta: en Seguridad' : c.principal ? 'Se cambia desde Render' : 'Solo el super administrador'}</span> : (() => {
+                        // un selector en vez de 8 botones; corre con «Aplicar» (las flechas del teclado cambian el valor sin ejecutar nada)
+                        const ops: [string, () => unknown][] = [
+                          [c.activo ? 'Desactivar' : 'Activar', () => act({ accion: 'editar', id: c.id, activo: !c.activo }, `${c.usuario}: ${c.activo ? 'desactivada' : 'activada'}.`)],
+                          ['Editar nombre', () => rename(c)],
+                          ['Contraseña temporal', () => reset(c)],
+                          ['Cambiar contraseña', () => fijar(c)],
+                          ...(!c.admin ? [[c.ml ? 'Quitar ML' : 'Dar ML', () => act({ accion: 'editar', id: c.id, ml: !c.ml }, `${c.usuario}: ${c.ml ? 'sin acceso a ML' : 'con acceso a ML'}.`)] as [string, () => unknown]] : []),
+                          ...(c.mfa ? [['Quitar MFA', () => act({ accion: 'mfa', id: c.id }, `${c.usuario}: MFA quitado; lo configura de nuevo al entrar.`)] as [string, () => unknown]] : []),
+                          ...(principal ? [[c.admin ? 'Quitar admin' : 'Hacer admin', () => act({ accion: 'editar', id: c.id, admin: !c.admin }, `${c.usuario}: ${c.admin ? 'ya no es administrador' : 'ahora es administrador'}.`)], ['Borrar', () => remove(c)]] as [string, () => unknown][] : []),
+                        ];
+                        return <form className="yc-row" onSubmit={(e) => { e.preventDefault(); const s = e.currentTarget.elements[0] as HTMLSelectElement; if (s.value) { ops[Number(s.value)][1](); s.value = ''; } }}>
+                          <select className="yc-input" aria-label={`Acciones de ${c.usuario}`} defaultValue="">
+                            <option value="" disabled>Elegir…</option>{ops.map(([l], i) => <option key={l} value={i}>{l}</option>)}</select>
+                          <Button variant="quiet" type="submit">Aplicar</Button></form>;
+                      })()}
                     </div></td>
                   </tr>
                 );
