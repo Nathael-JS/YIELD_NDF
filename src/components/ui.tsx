@@ -105,7 +105,7 @@ export function PeriodTabs({ options = PERIODS, value, defaultValue = 'semana', 
 
 export type FileStatus = 'empty' | 'loaded' | 'comparing' | 'error';
 const FILE_STATUS: Record<FileStatus, [string, Tone]> = {
-  empty: ['Sin cargar', 'neutral'], loaded: ['Cargado', 'ok'], comparing: ['En comparación', 'info'], error: ['Error', 'bad'],
+  empty: ['Sin cargar', 'neutral'], loaded: ['Cargado', 'ok'], comparing: ['Leyendo', 'info'], error: ['Error', 'bad'],
 };
 /** Con onFile es la zona de carga (clic o arrastrar y soltar). Sin onFile solo muestra el estado.
  * `multiple`: acepta varios archivos a la vez (llegan todos en `onFile`). */

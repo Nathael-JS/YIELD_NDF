@@ -8,10 +8,10 @@ import type { byLabel, Estado, Marked, ndfStations } from '../lib/fails.ts';
 import { code128 } from '../lib/code128.ts';
 import { qrModules, type PalletLabelData } from '../components/label.tsx';
 
-const C = {
-  ink: '#18201c', muted: '#535d57', line: '#d2d6cc', strong: '#8a9389', sunk: '#e6e8e2', brand: '#0d6157',
-  pass: '#0d6157', second: '#4f75ab', fail: '#cf6a10',
-  ok: ['#dcefe9', '#0b5a4f'], warn: ['#fbecd2', '#7a4a05'], bad: ['#fbe0d6', '#9a3412'], neutral: ['#e6e8e2', '#535d57'],
+const C = { // misma paleta slate + azul que el tema claro (tokens.css)
+  ink: '#0f172a', muted: '#64748b', line: '#e2e8f0', strong: '#94a3b8', sunk: '#f1f5f9', brand: '#2563eb',
+  pass: '#2563eb', second: '#0891b2', fail: '#d97706',
+  ok: ['#dcfce7', '#166534'], warn: ['#fef3c7', '#92400e'], bad: ['#fee2e2', '#991b1b'], neutral: ['#f1f5f9', '#64748b'],
 } as const;
 const W = 523; // ancho útil de A4 (595 pt − márgenes)
 Font.registerHyphenationCallback((word) => [word]); // no partir con guion nombres como WC_WASH_DRAIN_NITRO_FILL
