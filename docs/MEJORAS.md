@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.2.0 | **Vista previa de las pantallas de piso** | Un `<iframe>` de `/pantalla/<nombre>?previa` (sin modo TV: con la sesión de quien la maneja; mismo sitio en `frame-ancestors`) a 1600×900 escalado a 0.4, montado solo al abrirlo; el servidor no actualiza `visto` si quien pregunta no es la TV | `Pantallas.tsx`, `app.css`, `server/index.js`, `en.ts` |
 | 2.1.0 | **Acciones de cuentas en un selector y último archivo de Yield** | Un `<select>` por cuenta y botón «Aplicar» (las flechas del teclado no ejecutan nada); `loadCargas()` en el inicio de Yield toma la carga más reciente para el subtítulo | `Cuentas.tsx`, `Inicio.tsx`, `en.ts` |
 | 2.0.0 | **Último ingreso y notificaciones en Cuentas** | Columna `ultimo_ingreso` en `usuarios` (se guarda al entrar); avisos tipo `aviso` con `para` como día de salida, filtrados al leer la campana; acción `limpiarAvisos` los cierra todos | `server/index.js`, `Cuentas.tsx`, `Novedades.tsx`, `db.ts`, `en.ts` |
 | 0.144.0 | **Paleta Ctrl K sin «Esc» repetido** | Se quitó el «Esc» del campo; la flecha va en posición absoluta con 36 px reservados a la derecha de cada resultado | `Layout.tsx`, `app.css` |

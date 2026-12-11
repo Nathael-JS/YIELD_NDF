@@ -19,7 +19,7 @@ const QR = [{ value: '', label: 'Sin QR' }, { value: 'enlace', label: 'Sin cuent
 
 function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { value: string; label: string }[]; etapas: string[]; cortes: WipCorte[]; listo: (msg: string) => void }) {
   const admin = useApp((s) => s.admin), yo = useApp((s) => s.cuenta?.usuario);
-  const [vista, setVista] = useState(p.vista), [dueno, setDueno] = useState(p.dueno ?? ''), [etapa, setEtapa] = useState(p.etapa ?? ''), [mensaje, setMensaje] = useState(p.mensaje), [link, setLink] = useState<string>(), [filtros, setFiltros] = useState<FiltrosPiso>(p.filtros ?? { model: [], mo: [], station: [] });
+  const [vista, setVista] = useState(p.vista), [dueno, setDueno] = useState(p.dueno ?? ''), [etapa, setEtapa] = useState(p.etapa ?? ''), [mensaje, setMensaje] = useState(p.mensaje), [link, setLink] = useState<string>(), [previa, setPrevia] = useState(false), [filtros, setFiltros] = useState<FiltrosPiso>(p.filtros ?? { model: [], mo: [], station: [] });
   const [repetir, setRepetir] = useState(p.repetir ? String(p.repetir) : '');
   const [meta, setMeta] = useState(p.meta ? String(p.meta) : ''), [rmin, setRmin] = useState(p.rango_min ? String(p.rango_min) : ''), [rmax, setRmax] = useState(p.rango_max ? String(p.rango_max) : ''), [opc, setOpc] = useState<FiltrosPiso>({ model: [], mo: [], station: [] });
   // opciones de los filtros (modelo, MO, estación): del último WIP de quien da los datos a esta pantalla; Comparativas no los usa
@@ -70,9 +70,12 @@ function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { val
         <Button variant="primary" onClick={() => hecho(pantallaAccion({ nombre: p.nombre, vista, dueno, etapa, mensaje, ...(conFiltros ? { filtros } : {}), ...(vista === 'reproducir' && +repetir > 0 ? { repetir: +repetir } : {}), ...(vista === 'piso' ? { ...(+meta > 0 ? { meta: Math.round(+meta) } : {}), ...(+rmin > 0 && +rmax > +rmin ? { min: Math.round(+rmin), max: Math.round(+rmax) } : {}) } : {}) }), `«${p.nombre}» cambia en menos de 15 s.${vista === 'piso' && (rmin || rmax) && !(+rmin > 0 && +rmax > +rmin) ? ' El rango no se guardó: pon mínimo y máximo, con el mínimo menor.' : ''}`)}>Enviar a la pantalla</Button>
         <Button onClick={() => hecho(pantallaAccion({ accion: 'actualizar', nombre: p.nombre }), `«${p.nombre}» vuelve a cargar sus datos en menos de 15 s.`)}>Actualizar</Button>
         <Button onClick={enlace}>{p.enlace ? 'Nuevo enlace' : 'Crear enlace'}</Button>
+        <Button aria-expanded={previa} onClick={() => setPrevia(!previa)}>{previa ? 'Cerrar vista previa' : 'Vista previa'}</Button>
         {p.qr === 'enlace' && <Button onClick={() => qr('enlace', true)}>Nuevo QR</Button>}
         <Button variant="quiet" onClick={() => confirm(`¿Eliminar «${p.nombre}»? La TV se desconecta.`) && hecho(pantallaAccion({ accion: 'quitar', nombre: p.nombre }), 'Pantalla eliminada.')}>Eliminar</Button>
       </div>
+      {/* la misma página de la TV, a escala; solo se carga (y pregunta cada 15 s) mientras está abierta */}
+      {previa && <div className="app-pnt-previa"><iframe src={`/pantalla/${encodeURIComponent(p.nombre)}?previa`} title={`Vista previa de ${p.nombre}`} loading="lazy" /></div>}
       {link && (
         <p className="app-pnt-link" role="status">
           <b>Enlace para la TV</b> (copiado; ábrelo una vez en la TV, sin iniciar sesión):

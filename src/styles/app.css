@@ -728,6 +728,9 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 }
 @keyframes app-pr-cae { from { opacity: 0; transform: translateY(-180px); } 60% { opacity: 1; } }
 
+/* 2.2 · vista previa: la TV a 1600×900 escalada a 0.4 (640×360) */
+.app-pnt-previa { width: min(640px, 100%); aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-100); }
+.app-pnt-previa iframe { width: 1600px; height: 900px; border: 0; transform: scale(.4); transform-origin: 0 0; pointer-events: none; }
 .app-pnt-link { display: grid; gap: var(--space-2); margin: 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-200); }
 
 /* ML (experimental): puntaje por tipo como barra */

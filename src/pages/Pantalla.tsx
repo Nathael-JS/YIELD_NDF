@@ -24,7 +24,8 @@ const movil = (() => { try { if (new URLSearchParams(location.search).has('q')) 
 export default function Pantalla() {
   const { nombre = '' } = useParams();
   const [p, setP] = useState<P>(), [fallo, setFallo] = useState<string>(), [vuelta, setVuelta] = useState(0), [hora, setHora] = useState(new Date()), [verQr, setVerQr] = useState(guardado);
-  useEffect(() => { modoPantalla(true); return () => modoPantalla(false); }, []); // antes que el de abajo: ya entra con la cookie de la pantalla
+  // ?previa (Pantallas → Vista previa): con la sesión de quien la maneja, sin modo TV; antes que el de abajo: ya entra con la cookie de la pantalla
+  useEffect(() => { if (new URLSearchParams(location.search).has('previa')) return; modoPantalla(true); return () => modoPantalla(false); }, []);
   useEffect(() => {
     let t = 0, r = 0, vivo = true;
     // si cambió (edición, «Actualizar» o un WIP nuevo), el listado de cortes se vuelve a pedir: no sirve el guardado de 1 min

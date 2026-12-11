@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.2.0] — 2026-12-11
+
+### Cambiado
+
+- **Vista previa de las pantallas de piso**: cada pantalla tiene «Vista previa», que muestra en Pantallas lo mismo que ve la TV, a escala; solo se carga mientras está abierta y no marca la TV como «En línea».
+
 ## [2.1.0] — 2026-12-11
 
 ### Cambiado
