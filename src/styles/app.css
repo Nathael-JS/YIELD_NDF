@@ -1,5 +1,5 @@
 /* Maquetación de páginas; los componentes usan yc.css (sistema de diseño). */
-.app-main { max-width: 1920px; margin: 0 auto; padding: var(--space-8) var(--space-6) var(--space-12); display: grid; gap: var(--space-6); }
+.app-main { max-width: 1920px; margin: 0 auto; padding: var(--space-8) 40px var(--space-12); display: grid; gap: var(--space-6); }
 .app-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-4); }
 .app-head h1 { margin: 0; font-size: clamp(28px, 2.6vw, 38px); line-height: 1.1; font-weight: 600; letter-spacing: -.03em; }
 .app-head p { margin: var(--space-1) 0 0; max-width: 60ch; color: var(--ink-muted); }
@@ -178,7 +178,7 @@
 .app-side { position: fixed; top: 56px; bottom: 0; left: 0; z-index: 15; width: 232px; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) var(--space-3); overflow: hidden auto; background: var(--surface-glass); backdrop-filter: blur(var(--blur)) saturate(1.6); border-right: 1px solid var(--line); transition: width var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
 .app-side.is-corto { width: 64px; }
 .app-side-g { display: grid; gap: 2px; }
-.app-side-k { height: 20px; padding: 0 10px; overflow: hidden; color: var(--ink-faint); font: 500 12px/20px var(--font-sans); white-space: nowrap; } /* unslop: sin mayúsculas espaciadas */
+.app-side-k { height: 20px; padding: 0 10px; overflow: hidden; color: var(--ink-faint); font: 600 11px/20px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; } /* títulos chicos para no competir con los ítems */
 .is-corto .app-side-k { visibility: hidden; height: 8px; }
 .app-side-link { position: relative; display: flex; align-items: center; gap: var(--space-3); height: 38px; padding: 0 10px; border-radius: var(--radius-md); color: var(--ink-muted); text-decoration: none; white-space: nowrap; font-size: 14px; transition: background-color var(--dur-1), color var(--dur-1); }
 .app-side-link:hover { background: var(--hover); color: var(--ink); }
@@ -196,6 +196,9 @@
 .app-side-toggle { display: flex; align-items: center; gap: var(--space-3); height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius-md); background: none; color: var(--ink-muted); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
 .app-side-toggle:hover { background: var(--hover); color: var(--ink); }
 .app-side-velo { display: none; }
+.app-side svg { stroke-width: 2; } /* trazo grueso: el fino se pierde en oscuro */
+.is-corto .app-side-link { justify-content: center; gap: 0; } /* contraído: íconos centrados */
+.is-corto .app-side-link .app-side-txt { display: none; }
 .app-body { padding: 0; }
 .app-side ~ .app-body { padding-left: 232px; transition: padding-left var(--dur-2) var(--ease-out); }
 .app-side.is-corto ~ .app-body { padding-left: 64px; }
@@ -240,7 +243,7 @@
   .app-main > :nth-child(2) { animation-delay: .05s; } .app-main > :nth-child(3) { animation-delay: .1s; }
   .app-main > :nth-child(4) { animation-delay: .15s; } .app-main > :nth-child(n + 5) { animation-delay: .2s; }
   :is(.yc-kpi, .yc-file) { transition: border-color .15s; }
-  :is(.yc-kpi, .yc-file):hover { border-color: var(--line-strong); }
+  :is(.yc-kpi, .yc-file:not(.yc-file-drop)):hover { border-color: var(--line-strong); }
 }
 /* en el carrusel la gráfica no tiene padding de tarjeta: «Ampliar» va a la altura del título */
 .app-graficos .app-zoom-btn { top: 0; right: 0; }
@@ -507,7 +510,7 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app-nov-btn:hover { background: var(--surface-100); color: var(--ink); }
 .app-nov-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
 .app-nov-btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.app-nov-btn i { position: absolute; top: 7px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 2px var(--surface-000); }
+.app-nov-btn i { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--radius-pill); background: var(--brand); box-shadow: 0 0 0 2px var(--surface-000); color: var(--on-brand); font: 600 10px/1 var(--font-sans); font-style: normal; }
 .app-nov { width: min(640px, calc(100vw - 32px)); }
 .app-nov-list { display: grid; gap: var(--space-3); margin: 0; padding: var(--space-4) var(--space-6) var(--space-6); list-style: none; }
 .app-nov-list > li { padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); }

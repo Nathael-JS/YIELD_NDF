@@ -15,6 +15,11 @@ const Linea = lazy(() => import('./Linea.tsx'));
 const ADMIN: Item[] = [{ label: 'Cuentas', to: '/cuentas', icon: I.cuentas }, { label: 'Base de datos', to: '/base', icon: I.base }];
 export const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden><path d={d} /></svg>;
 
+// tema: sin elección sigue al sistema; el botón fija el contrario del que se ve
+const cambiarTema = () => {
+  const r = document.documentElement, oscuro = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme = oscuro ? 'light' : 'dark'; guardar('yc-tema', r.dataset.theme);
+};
 const leer = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento: solo esta vez */ } };
 
@@ -198,6 +203,9 @@ export default function Layout() {
         </details>
         <button type="button" className="app-buscar" onClick={() => setPaleta(true)} aria-keyshortcuts="Control+K">
           <Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5" /><span>{t('Buscar orden, serial o página')}</span><kbd>Ctrl K</kbd>
+        </button>
+        <button type="button" className="app-nov-btn" onClick={cambiarTema} aria-label={t('Cambiar a modo claro u oscuro')} title={t('Modo claro / oscuro')}>
+          <Icon d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" />
         </button>
         <Suspense fallback={null}><Linea /><Campana /></Suspense>
         <details ref={menuUser.ref} onKeyDown={menuUser.onKeyDown} onClick={menuUser.onClick} className="app-menu app-cuenta">

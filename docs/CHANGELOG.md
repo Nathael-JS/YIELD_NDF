@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.130.0] — 2026-12-11
+
+### Cambiado
+
+- **Modo claro/oscuro, menú y carga**: hay un botón de luna en la barra superior; la elección se guarda (`yc-tema`) y, si no hay elección, se sigue al sistema. En el menú lateral, los íconos tienen trazo 2, el ítem activo un fondo azul al 15 %, los títulos de grupo van en mayúsculas chicas y, al contraer el menú, los íconos quedan centrados. En la carga de datos, la tarjeta se pone azul al pasar el cursor, el estado lleva ✓ o !, las extensiones se ven en `code` y un archivo de otro formato se rechaza con un mensaje. La campana muestra cuántas novedades hay y el contenido tiene 40px a los lados.
+
 ## [0.129.0] — 2026-12-11
 
 ### Cambiado

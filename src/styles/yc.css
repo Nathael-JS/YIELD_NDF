@@ -70,6 +70,10 @@ body { margin: 0; min-height: 100vh; background: var(--surface-100); color: var(
 .yc-file-label { display: block; border-radius: var(--radius-lg); cursor: pointer; }
 .yc-file-label:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .yc-file-drop:hover, .yc-file-drop.is-over { border-color: var(--brand); background: var(--brand-tint); }
+.yc-file-drop:hover .yc-file-type, .yc-file-drop.is-over .yc-file-type { color: var(--nav-active-ink); }
+.yc-file-loaded .yc-badge::before { content: "✓"; margin-right: 4px; }
+.yc-file-error .yc-badge::before { content: "!"; margin-right: 4px; font-weight: 700; }
+.yc-file-meta code { padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-100); font: 500 11px/16px var(--font-mono); color: var(--ink); }
 .yc-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* KpiTile */
