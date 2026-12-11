@@ -12,7 +12,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 
 ### Cambiado
 
-- **Fechas del chat en el idioma de la app**: la hora y el separador de día de Línea siguen el idioma elegido; se quitaron reglas de estilo viejas del chat.
+- **Fechas del chat en el idioma de la app**: la hora y el separador de día de Línea siguen el idioma elegido, el campo de escribir se traduce completo («Write to the line») y se quitaron reglas de estilo viejas del chat.
 
 ## [0.142.0] — 2026-12-11
 
