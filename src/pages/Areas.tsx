@@ -33,12 +33,14 @@ export default function Areas() {
                 </span>
                 <strong>{a.name}</strong>
                 <span className="app-area-hint">{t(a.hint)}</span>
+                <span className="app-area-pie">
                 <span className="app-area-files">
                   {!a.files.length ? <span><i />{t('Se trabaja desde la base')}</span>
                     : cargados.length ? cargados.map((f) => <span key={f} className="is-ok"><i />{f === 'WIPMO' ? 'WIP por orden' : f} · {files[f]!.loadedAt}</span>)
                     : <span><i />{t('Sin archivos cargados')}</span>}
                 </span>
                 <span className="app-area-go">{t('Entrar')} <span aria-hidden>→</span></span>
+                </span>
               </Link>
             </li>
           );
