@@ -48,10 +48,14 @@ export default function Linea() {
       </button>
       {abierto && createPortal(
         <aside id="app-linea" className="app-linea" aria-label="Línea" onKeyDown={(e) => e.key === 'Escape' && setAbierto(false)}>
-          <header><b>Línea</b><span className="app-muted">se borra a los 30 días</span><button type="button" className="yc-btn yc-btn-quiet" onClick={() => setAbierto(false)}>Cerrar</button></header>
+          <header>
+            <span className="app-linea-ico"><Icon d="M4 5h16v11H9l-5 4z" /></span>
+            <div><b>Línea</b><small className="app-muted">Los mensajes se borran a los 30 días</small></div>
+            <button type="button" className="yc-btn yc-btn-quiet app-linea-x" onClick={() => setAbierto(false)} aria-label="Cerrar" title="Cerrar"><Icon d="M6 6l12 12M18 6L6 18" /></button>
+          </header>
           <div className="app-linea-lista" aria-live="polite">
             {avisos.map((a) => <div key={a.id} className="app-linea-aviso"><small>Aviso · {a.autor}</small>{a.texto}</div>)}
-            {!ms.length && <p className="app-muted">Sin mensajes todavía.</p>}
+            {!ms.length && <div className="app-linea-vacio"><span><Icon d="M4 5h16v11H9l-5 4z" /></span><b>Sin mensajes todavía</b><p className="app-muted">Escribe a toda la planta desde aquí.</p></div>}
             {ms.map((m) => (
               <div key={m.id} className="app-linea-msg">
                 <span className="app-avatar" aria-hidden>{iniciales(m.nombre)}</span>
@@ -63,7 +67,7 @@ export default function Linea() {
           <form onSubmit={enviar}>
             {error && <p className="app-muted" role="alert">{error}</p>}
             <input className="yc-input" value={texto} maxLength={500} onChange={(e) => setTexto(e.target.value)} placeholder="Escribe a la línea" aria-label="Mensaje" autoFocus />
-            <Button variant="primary" type="submit" disabled={!texto.trim() || enviando}>Enviar</Button>
+            <Button variant="primary" type="submit" disabled={!texto.trim() || enviando} loading={enviando} aria-label="Enviar" title="Enviar">{!enviando && <Icon d="M4 12l16-8-6 16-3-7z" />}</Button>
           </form>
         </aside>,
         document.body, // fuera del menú superior: su backdrop-filter encierra a los position: fixed

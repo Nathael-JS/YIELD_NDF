@@ -1221,3 +1221,21 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-files + .yc-row .yc-btn-primary svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-1) var(--ease-out); }
 .app-files + .yc-row .yc-btn-primary:not(:disabled):hover svg { transform: translateX(4px); }
 @media (prefers-reduced-motion: reduce) { .app-files + .yc-row .yc-btn-primary svg { transition: none; } }
+
+/* 0.138 · panel Línea: cristal, encabezado con ícono, vacío con ícono y caja de escritura en píldora */
+.app-linea { background: var(--surface-glass); backdrop-filter: blur(var(--blur)) saturate(1.6); }
+.app-linea header { background: var(--surface-100); }
+.app-linea header > div { display: grid; }
+.app-linea header small { font-size: 12px; }
+.app-linea-ico, .app-linea-vacio span { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; color: var(--nav-active-ink); background: var(--nav-active-bg); }
+.app-linea svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app-linea-ico svg, .app-linea-x svg, .app-linea form .yc-btn svg { width: 18px; height: 18px; }
+.app-linea-x { width: 36px; padding: 0; justify-content: center; }
+.app-linea-vacio { display: grid; justify-items: center; gap: var(--space-2); margin-block: auto; padding-block: 25% 0; text-align: center; }
+.app-linea-vacio span { width: 56px; height: 56px; border-radius: var(--radius-lg); color: var(--ink-faint); background: var(--surface-100); box-shadow: inset 0 0 0 1px var(--line); }
+.app-linea-vacio svg { width: 28px; height: 28px; }
+.app-linea-vacio p { margin: 0; max-width: 24ch; }
+.app-linea form { background: var(--surface-100); }
+.app-linea form .yc-input { border-radius: var(--radius-pill); padding-inline: var(--space-4); }
+.app-linea form .yc-btn { width: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+@supports (corner-shape: round) { .app-linea form :is(.yc-input, .yc-btn) { corner-shape: round; } } /* píldora y círculo de verdad, sin la esquina continua */

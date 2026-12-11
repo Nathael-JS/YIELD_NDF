@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.138.0 | **Panel Línea renovado** | Encabezado con ícono, X para cerrar, vacío con ícono, píldora con enviar redondo (sin adjuntar ni «en línea»: no existen) | `Linea.tsx`, `app.css`, `en.ts` |
 | 0.137.0 | **Carga con giro y flecha** | `yc-spin` del botón reusado en la zona mientras lee; flecha en «Validar datos» | `ui.tsx`, `Carga.tsx`, `app.css` |
 | 0.136.0 | **Esqueleto y error en Piso** | `.yc-skel-b` (mismo brillo que `Esqueleto`) con la forma del Piso; error con ícono y «Reintentar» que vuelve a pedir el corte | `Piso.tsx`, `app.css`, `yc.css`, `en.ts` |
 | 0.135.0 | **Piso con selector** | «Mostrando» como `<details>` con la lista de estaciones (filtro de estación existente); cifras con ícono y color por tono; luz radial en la gráfica | `Piso.tsx`, `app.css` |
