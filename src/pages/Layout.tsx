@@ -105,20 +105,22 @@ function Paleta({ opciones, onClose }: { opciones: (q: string) => Opcion[]; onCl
   const correr = (o?: Opcion) => { if (!o) return; ref.current?.close(); o.run(); };
   return (
     <dialog ref={ref} className="yc-card app-paleta" aria-label="Buscar" onClose={onClose} onClick={(e) => e.target === ref.current && ref.current?.close()}>
+      <div className="app-paleta-fila"><Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5" />
       <input className="app-paleta-q" autoFocus value={q} placeholder="Buscar página, orden, serial o acción…" role="combobox" aria-expanded aria-controls="paleta-l" aria-activedescendant={xs.length ? `paleta-${k}` : undefined}
         onChange={(e) => { setQ(e.target.value); setSel(0); }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setSel((k + (e.key === 'ArrowDown' ? 1 : -1) + xs.length) % Math.max(xs.length, 1)); }
           if (e.key === 'Enter') { e.preventDefault(); correr(xs[k]); }
-        }} />
+        }} /><kbd>Esc</kbd></div>
       <ul id="paleta-l" role="listbox" className="app-paleta-l" aria-label="Resultados">
         {xs.map((o, i) => (
           <li key={`${o.grupo}-${o.label}`} id={`paleta-${i}`} role="option" aria-selected={i === k} className={i === k ? 'is-on' : undefined} onPointerMove={() => setSel(i)} onClick={() => correr(o)}>
             {(i === 0 || xs[i - 1].grupo !== o.grupo) && <span className="app-paleta-g">{o.grupo}</span>}
             <span className="app-paleta-t">{o.label}</span>{o.hint && <span className="app-paleta-h">{o.hint}</span>}
+            {i === k && <Icon d="M5 12h14M13 6l6 6-6 6" />}
           </li>
         ))}
-        {!xs.length && <li className="app-paleta-vacio">Sin resultados.</li>}
+        {!xs.length && <li className="app-paleta-vacio"><Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5" />Sin resultados.</li>}
       </ul>
       <p className="app-paleta-pie"><kbd>↑</kbd><kbd>↓</kbd> moverse · <kbd>↵</kbd> abrir · <kbd>Esc</kbd> cerrar</p>
     </dialog>

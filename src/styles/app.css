@@ -1255,3 +1255,12 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .is-mio .app-linea-burbuja time { color: inherit; opacity: .75; }
 .is-seguido .app-linea-burbuja { border-radius: 16px; }
 @media (prefers-reduced-motion: no-preference) { .app-linea-msg { animation: app-in var(--dur-2) var(--ease-out); } }
+
+/* 0.140 · paleta Ctrl K: cristal, lupa y Esc en el campo, flecha en el elegido y vacío con ícono */
+.app-paleta { background: var(--surface-glass); backdrop-filter: blur(var(--blur)) saturate(1.6); border-radius: 16px; }
+.app-paleta-fila { display: flex; align-items: center; gap: var(--space-3); padding-inline: var(--space-4); border-bottom: 1px solid var(--line); color: var(--ink-muted); }
+.app-paleta-fila .app-paleta-q { padding: 0; border-bottom: 0; }
+.app-paleta-l li > svg { width: 16px; height: 16px; margin-left: auto; align-self: center; }
+.app-paleta-l li.app-paleta-vacio { display: grid; justify-items: center; gap: var(--space-2); padding-block: var(--space-6); }
+.app-paleta-l .app-paleta-vacio svg { width: 32px; height: 32px; margin: 0; opacity: .4; }
+.app-paleta-pie { background: var(--surface-100); }
