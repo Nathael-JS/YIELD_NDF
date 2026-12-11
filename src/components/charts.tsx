@@ -237,17 +237,17 @@ function BarsAndLines({ kind, categories: cats, series = [], lines = [], targets
   const both = [...series, ...lines];
   const aria = `${p.title || kind}: ` + cats.map((c, i) => `${c} ${both.map((s) => `${s.name} ${fmt(s.values[i] || 0)}`).join(', ')}`).join('; ');
   const legend: LegendItem[] = [
-    ...series.map((s, j) => ({ name: s.name, tone: toneOf(s, j), kind: 1 })),
+    ...series.filter((s) => !s.sem).map((s, j) => ({ name: s.name, tone: toneOf(s, j), kind: 1 })),
     ...lines.map((s, j) => ({ name: s.name, tone: toneOf(s, series.length + j), kind: 'line' as const, dash: j > 0 })),
     ...targets.map((t) => ({ name: t.label || fmt(t.value), kind: 'target' as const })),
   ];
   // tooltip por columna: todas las series y líneas de esa categoría, con la meta
   const rowsOf = (i: number): TipRow[] => [
-    ...series.map((s, j): TipRow => [s.name, fmt(s.values[i] || 0), tc(toneOf(s, j))]),
+    ...series.map((s, j): TipRow => [s.name, fmt(s.values[i] || 0), s.sem?.[i] ? `var(--sem-${s.sem[i]})` : tc(toneOf(s, j))]),
     ...lines.map((s, j): TipRow => [s.name, fmt(s.values[i] || 0), tc(toneOf(s, series.length + j))]),
     ...targets.map((t): TipRow => [t.label || 'Meta', fmt(t.value), 'var(--ink-muted)']),
   ];
-  const yBase = CT + CIH, y0 = lines.length && targets[0] ? yPos(r, targets[0].value) : 0;
+  const yBase = CT + CIH, y0 = targets[0] && (lines.length || targets[0].arriba) ? yPos(r, targets[0].value) : 0;
   const lp = (s: Series) => cats.map((_, i) => `${xc(i)},${yPos(r, s.values[i] || 0)}`).join(' ');
   return (
     <ChartFrame p={p} legend={<Legend items={legend} />} aria={aria} m={m} h={CH + extra} tip={tip.el}>
