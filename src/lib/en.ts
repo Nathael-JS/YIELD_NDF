@@ -59,7 +59,7 @@ export const MAS: Record<string, string> = {
   // carga, validación, historial
   'Cargar archivo': 'Upload file', 'Cargar archivos': 'Upload files', 'Cambiar archivo': 'Change file', 'Cargar otro TCQS': 'Upload another TCQS', 'Borrar archivo': 'Delete file',
   'Arrastra el archivo o haz clic para cargar': 'Drag the file or click to upload', 'Arrastra uno o varios archivos o haz clic para cargar': 'Drag one or more files or click to upload',
-  'Arrastra el .json descargado o haz clic': 'Drag the downloaded .json or click', 'Carga de datos · {}': 'Data upload · {}', 'Carga de datos · PALLETS': 'Data upload · PALLETS',
+  'Respaldo .json descargado de esta app': 'Backup .json downloaded from this app', 'Carga de datos · {}': 'Data upload · {}', 'Carga de datos · PALLETS': 'Data upload · PALLETS',
   'Carga {} para continuar.': 'Upload {} to continue.', 'Ir a Carga de datos': 'Go to Data upload', 'WIP → Carga de datos': 'WIP → Data upload', 'Validar datos': 'Validate data',
   'Listo para validar.': 'Ready to validate.', 'Resultado de la validación': 'Validation result', 'Comprobaciones': 'Checks', 'Faltan columnas': 'Missing columns', 'Faltan datos': 'Missing data',
   'Datos insuficientes': 'Insufficient data', 'Todo cuadra': 'Everything matches', 'Validación · WIP': 'Validation · WIP', 'Validación · Yield': 'Validation · Yield', 'WIP · faltan columnas': 'WIP · missing columns',

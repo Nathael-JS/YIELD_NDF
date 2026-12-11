@@ -15,7 +15,8 @@
 /* Archivos */
 .app-files { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .app-files > * { flex: 1 1 240px; }
-.app-files-lg .yc-file { min-height: 96px; }
+.app-files-lg .yc-file { min-height: 160px; align-content: space-between; }
+.app-files-lg .yc-file .yc-badge { align-self: start; }
 
 /* Marca del menú como botón a Inicio */
 
@@ -831,6 +832,20 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .yc-file { background: var(--panel); }
 .yc-file-drop { transition: transform var(--dur-2) var(--ease-spring), border-color var(--dur-1), background-color var(--dur-1); }
 .yc-file-drop:hover { transform: scale(1.01); }
+/* 0.133 dropzone de cristal: esquina amplia, desenfoque, resplandor azul al pasar o arrastrar, nube que flota al soltar */
+.yc-file-drop { position: relative; border-radius: 24px; backdrop-filter: blur(24px) saturate(1.4); box-shadow: var(--shadow-card); }
+.yc-file-label { border-radius: 24px; }
+.yc-file-drop:hover { box-shadow: var(--shadow-card), 0 0 24px color-mix(in srgb, var(--brand) 20%, transparent); }
+.yc-file-drop.is-over { border-style: solid; box-shadow: var(--shadow-card), 0 0 30px color-mix(in srgb, var(--brand) 25%, transparent); }
+.yc-file-drop.is-over::after { content: ""; position: absolute; inset: 0; border-radius: inherit; backdrop-filter: blur(6px); background: color-mix(in srgb, var(--brand) 14%, transparent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2360a5fa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 13v8M8 17l4-4 4 4'/%3E%3Cpath d='M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3'/%3E%3C/svg%3E") center / 40px no-repeat; animation: yc-flota 1.5s ease-in-out infinite; pointer-events: none; }
+@keyframes yc-flota { 50% { background-position: center calc(50% - 10px); } }
+.yc-file-loaded.yc-file-drop { border-color: color-mix(in srgb, var(--sem-ok) 35%, transparent); }
+.yc-file-hint { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin-top: var(--space-3); font-size: 12px; color: var(--ink-faint); transition: color var(--dur-1); }
+.yc-file-hint::before { content: ""; width: 14px; height: 14px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 13v8M8 17l4-4 4 4'/%3E%3Cpath d='M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 13v8M8 17l4-4 4 4'/%3E%3Cpath d='M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3'/%3E%3C/svg%3E") center / contain no-repeat; }
+.yc-file-drop:hover .yc-file-hint { color: var(--ink-muted); }
+.app-files + .yc-row .yc-btn-primary:not(:disabled) { box-shadow: 0 0 20px color-mix(in srgb, var(--brand) 30%, transparent); }
+.yc-btn-primary:disabled { opacity: 1; background: var(--surface-200); color: var(--ink-faint); box-shadow: inset 0 0 0 1px var(--line-strong); }
+@media (prefers-reduced-motion: reduce) { .yc-file-drop.is-over::after { animation: none; } }
 .app-side:not(.is-corto) .app-side-link .app-side-txt { animation: yc-fade var(--dur-2) 80ms both; } /* al abrir, el texto entra después del ancho */
 @media (prefers-reduced-motion: reduce) { .yc-file-drop:hover { transform: none; } .app-side .app-side-txt { animation: none; } }
 @supports (corner-shape: squircle) { :is(.yc-card, .yc-file, .yc-btn, .yc-input, .app-side-link) { corner-shape: squircle; } } /* esquina continua donde el navegador la soporta */
