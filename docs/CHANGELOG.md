@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.133.0] — 2026-12-11
+
+### Cambiado
+
+- **Zonas de carga de cristal**: esquina de 24px, desenfoque y resplandor azul al pasar; al arrastrar un archivo el borde se vuelve sólido y aparece una nube que flota sobre el panel; con archivo cargado el borde va en verde; abajo, «Arrastra el archivo o haz clic para cargar» con ícono. «Validar datos» deshabilitado queda gris con borde y, ya listo, brilla en azul. Sin dependencias nuevas.
+
 ## [0.132.0] — 2026-12-11
 
 ### Cambiado

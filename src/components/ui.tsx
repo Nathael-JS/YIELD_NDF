@@ -114,11 +114,13 @@ export function FileChip({ type, status = 'empty', meta, onFile, accept, multipl
 }) {
   const [over, setOver] = useState(false);
   const [text, tone] = FILE_STATUS[status];
+  const hint = multiple ? 'Arrastra uno o varios archivos o haz clic para cargar' : 'Arrastra el archivo o haz clic para cargar';
   const chip = (
     <div className={cx('yc-file', `yc-file-${status}`, onFile && 'yc-file-drop', over && 'is-over')}>
       <span className="yc-file-type">{type}</span>
       <Badge tone={tone}>{text}</Badge>
-      <span className="yc-file-meta">{meta || (multiple ? 'Arrastra uno o varios archivos o haz clic para cargar' : 'Arrastra el archivo o haz clic para cargar')}</span>
+      <span className="yc-file-meta">{meta || hint}</span>
+      {onFile && meta && (status === 'empty' || status === 'error') && <span className="yc-file-hint">{hint}</span>}
     </div>
   );
   if (!onFile) return chip;
