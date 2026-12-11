@@ -111,7 +111,7 @@ function Paleta({ opciones, onClose }: { opciones: (q: string) => Opcion[]; onCl
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setSel((k + (e.key === 'ArrowDown' ? 1 : -1) + xs.length) % Math.max(xs.length, 1)); }
           if (e.key === 'Enter') { e.preventDefault(); correr(xs[k]); }
-        }} /><kbd>Esc</kbd></div>
+        }} /></div>
       <ul id="paleta-l" role="listbox" className="app-paleta-l" aria-label="Resultados">
         {xs.map((o, i) => (
           <li key={`${o.grupo}-${o.label}`} id={`paleta-${i}`} role="option" aria-selected={i === k} className={i === k ? 'is-on' : undefined} onPointerMove={() => setSel(i)} onClick={() => correr(o)}>
