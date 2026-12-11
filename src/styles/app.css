@@ -804,7 +804,22 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-area-card:hover .app-area-go span { transform: translateX(4px); }
 @media (max-width: 760px) { .app-areas-grid { grid-template-columns: minmax(0, 1fr); } .app-areas-grid > .is-ultima { grid-column: auto; } }
 
-/* 0.86: cifra del encabezado con degradado (dirección C) */
+/* 0.131 «liquid glass»: 1) fondo con luz y ruido (sin él el vidrio no se nota y el degradado hace bandas),
+   2) tarjetas translúcidas con borde claro y reflejo arriba/izquierda. Desenfoque solo en lo que flota (menú, barra, diálogos):
+   en las tarjetas no se nota sobre un fondo liso y cuesta en equipos lentos. «Fondo sólido» y «menos transparencia» lo apagan. */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; /* capa fija: se compone una vez, no se repinta al desplazar */
+  background-image:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E"),
+  radial-gradient(1100px 600px at 0% -10%, color-mix(in srgb, var(--brand) 14%, transparent), transparent 65%),
+  radial-gradient(900px 520px at 100% 0%, color-mix(in srgb, var(--data-second) 8%, transparent), transparent 65%),
+  linear-gradient(160deg, var(--surface-100), var(--bg-end)); }
+.yc-card { border-color: var(--glass-line); }
+.yc-file { background: var(--panel); }
+.yc-file-drop { transition: transform var(--dur-2) var(--ease-spring), border-color var(--dur-1), background-color var(--dur-1); }
+.yc-file-drop:hover { transform: scale(1.01); }
+.app-side:not(.is-corto) .app-side-link .app-side-txt { animation: yc-fade var(--dur-2) 80ms both; } /* al abrir, el texto entra después del ancho */
+@media (prefers-reduced-motion: reduce) { .yc-file-drop:hover { transform: none; } .app-side .app-side-txt { animation: none; } }
+@supports (corner-shape: squircle) { :is(.yc-card, .yc-file, .yc-btn, .yc-input, .app-side-link) { corner-shape: squircle; } } /* esquina continua donde el navegador la soporta */
 /* 0.86: fondo sólido para equipos lentos (ajuste en el menú de cuenta) o si el sistema pide menos transparencia */
 .app-menu-item[aria-pressed="true"] { background: var(--brand-tint); color: var(--brand); }
 :root[data-fondo="solido"] { --surface-glass: var(--surface-000); --panel: var(--surface-000); }
