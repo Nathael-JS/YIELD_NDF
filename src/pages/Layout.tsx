@@ -67,7 +67,7 @@ function Side({ area, done, abierto, cerrar }: { area: Area; done: boolean[]; ab
         )}
         <button type="button" className="app-side-toggle" aria-pressed={corto} onClick={() => { setCorto(!corto); guardar('yc-side', corto ? 'largo' : 'corto'); }}
           aria-label={corto ? t('Mostrar nombres del menú') : t('Contraer el menú')}>
-          <Icon d={corto ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} /><span className="app-side-txt">{t('Contraer')}</span>
+          <Icon d="M15 6l-6 6 6 6" /><span className="app-side-txt">{t('Contraer')}</span>
         </button>
       </nav>
       {abierto && <div className="app-side-velo" onClick={cerrar} aria-hidden />}

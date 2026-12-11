@@ -41,6 +41,8 @@
   --panel: rgba(255, 255, 255, 0.72);
   --glass-line: rgba(15, 23, 42, 0.08);
   --bg-end: #eef2f7;
+  --side-glass: rgba(255, 255, 255, 0.55);
+  --side-shadow: 4px 0 24px rgba(15, 23, 42, 0.06);
   --panel-hover: #ffffff;
   --surface-glass: rgba(255, 255, 255, 0.82);
   --edge-highlight: rgba(255, 255, 255, 0.9);
@@ -110,6 +112,8 @@
     --panel: rgba(30, 41, 59, 0.55);
     --glass-line: rgba(255, 255, 255, 0.1);
     --bg-end: #0b1120;
+    --side-glass: rgba(255, 255, 255, 0.03);
+    --side-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
     --panel-hover: #243247;
     --surface-glass: rgba(11, 18, 32, 0.82);
     --edge-highlight: rgba(255, 255, 255, 0.08);
@@ -159,6 +163,8 @@
   --panel: rgba(30, 41, 59, 0.55);
   --glass-line: rgba(255, 255, 255, 0.1);
   --bg-end: #0b1120;
+  --side-glass: rgba(255, 255, 255, 0.03);
+  --side-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
   --panel-hover: #243247;
   --surface-glass: rgba(11, 18, 32, 0.82);
   --edge-highlight: rgba(255, 255, 255, 0.08);
