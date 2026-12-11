@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.140.0] — 2026-12-11
+
+### Cambiado
+
+- **Paleta Ctrl K con cristal**: lupa y «Esc» en el campo, flecha en el resultado elegido, vacío con ícono y pie con fondo propio.
+
 ## [0.139.0] — 2026-12-11
 
 ### Cambiado
