@@ -798,7 +798,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 /* Entrada: áreas en bento; la última usada va grande */
 .app-areas-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
 .app-areas-grid > li { display: grid; min-width: 0; }
-.app-areas-grid:has(> :nth-child(3)) > .is-ultima, .app-areas-grid:has(> :nth-child(3)):has(.is-ultima) > li:last-child:nth-child(even) { grid-column: 1 / -1; } /* la última usada, a lo ancho y primero; con un número par de áreas, la sobrante también */
+.app-areas-grid:has(> :nth-child(3)) > .is-ultima, .app-areas-grid:has(> :nth-child(3)):has(.is-ultima) > li:last-child:nth-child(even) { grid-column: 1 / -1; } /* con 3 áreas o más: la última usada a lo ancho y primero, y con número par la sobrante también; con 2, lado a lado */
 .app-areas-grid:not(:has(.is-ultima)) { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
 .app-area-card { position: relative; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-6); overflow: hidden; color: var(--ink); text-decoration: none; transition: border-color var(--dur-2); }
 .app-main a.app-area-card { color: var(--ink); }
@@ -808,7 +808,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-area-ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--brand-tint); color: var(--brand); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 25%, transparent); }
 .app-area-ico svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .app-area-card strong { margin-top: var(--space-3); font: 600 26px/1.1 var(--font-sans); letter-spacing: -.02em; }
-.is-ultima .app-area-card strong { font-size: clamp(32px, 3.4vw, 48px); }
+.app-areas-grid:has(> :nth-child(3)) > .is-ultima .app-area-card strong { font-size: clamp(32px, 3.4vw, 48px); }
 .app-area-hint { max-width: 46ch; color: var(--ink-muted); font-size: 14px; line-height: 21px; }
 .app-area-files { display: grid; gap: 4px; margin-top: auto; padding-top: var(--space-4); color: var(--ink-muted); font: 500 12px/18px var(--font-mono); }
 .app-area-files span { display: flex; align-items: center; gap: var(--space-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1267,12 +1267,12 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 
 /* 0.141 · inicio: con dos áreas van lado a lado; pie con estado y «Entrar», y la tarjeta se ilumina al pasar el mouse */
 .app-area-card { min-height: 240px; transition: border-color var(--dur-2), box-shadow var(--dur-2), transform var(--dur-2) var(--ease-out); }
-.app-area-card:hover { border-color: color-mix(in srgb, var(--brand) 35%, transparent); box-shadow: var(--shadow-card), 0 8px 32px color-mix(in srgb, var(--brand) 14%, transparent); }
+.app-area-card:is(:hover, :focus-visible) { border-color: color-mix(in srgb, var(--brand) 35%, transparent); box-shadow: var(--shadow-card), 0 8px 32px color-mix(in srgb, var(--brand) 14%, transparent); }
 .app-area-card::before { content: ""; position: absolute; top: -80px; right: -80px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(color-mix(in srgb, var(--brand) 18%, transparent), transparent 70%); opacity: 0; transition: opacity var(--dur-3); pointer-events: none; }
-.app-area-card:hover::before { opacity: 1; }
+.app-area-card:is(:hover, :focus-visible)::before { opacity: 1; }
 .app-area-ico { transition: transform var(--dur-2) var(--ease-out); }
-.app-area-card:hover .app-area-ico { transform: scale(1.08); }
-.app-area-card:hover .app-area-top kbd { border-color: var(--brand); color: var(--brand); }
+.app-area-card:is(:hover, :focus-visible) .app-area-ico { transform: scale(1.08); }
+.app-area-card:is(:hover, :focus-visible) .app-area-top kbd { border-color: var(--brand); color: var(--brand); }
 .app-area-pie { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-top: auto; padding-top: var(--space-4); border-top: 1px solid var(--line); }
 .app-area-pie .app-area-files { margin: 0; padding: 0; min-width: 0; }
 .app-area-pie .app-area-go { flex: none; }
