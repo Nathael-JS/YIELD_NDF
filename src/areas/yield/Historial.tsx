@@ -32,7 +32,7 @@ export default function Historial() {
   // un respaldo descargado antes: el servidor lo valida igual que una carga nueva
   const upload = async (f: File) => {
     try { await act({ accion: 'cargar', datos: JSON.parse(await f.text()) }, `${f.name}: respaldo cargado en el historial.`); }
-    catch { setMsg(`${f.name}: no es un respaldo de Yield Control (.json).`); }
+    catch { setMsg(`${f.name}: no es un respaldo de Line Control (.json).`); }
   };
 
   // lo leído de Neon entra como si fuera un TCQS: todas las pantallas lo leen igual

@@ -58,4 +58,4 @@ export function totp(secret, now = Date.now()) {
 /** Acepta el código actual y el de 30 s antes o después (relojes de teléfono un poco desfasados). */
 export const checkTotp = (secret, code, now = Date.now()) => /^\d{6}$/.test(String(code)) && [-1, 0, 1].some((w) => totp(secret, now + w * 30e3) === String(code));
 
-export const otpUri = (usuario, secret) => `otpauth://totp/${encodeURIComponent(`Yield Control:${usuario}`)}?secret=${secret}&issuer=${encodeURIComponent('Yield Control')}`;
+export const otpUri = (usuario, secret) => `otpauth://totp/${encodeURIComponent(`Line Control:${usuario}`)}?secret=${secret}&issuer=${encodeURIComponent('Line Control')}`;

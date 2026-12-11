@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.129.0] — 2026-12-11
+
+### Cambiado
+
+- **La app se llama Line Control**: el nombre cambia en el título de la pestaña, el encabezado, el login, la pantalla de piso, los reportes, los PDF y el emisor de 2FA. El identificador interno del respaldo (`yield-control-respaldo-general`) no cambia, para que los respaldos anteriores se sigan cargando.
+
 ## [0.128.0] — 2026-12-11
 
 ### Cambiado

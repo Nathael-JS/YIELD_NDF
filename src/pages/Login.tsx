@@ -61,7 +61,7 @@ export default function Login() {
   return (
     <main className="app-login">
       <section className="app-login-card">
-        <span className="app-login-mark"><img src="/logo.svg" width="30" height="30" alt="" />Yield Control</span>
+        <span className="app-login-mark"><img src="/logo.svg" width="30" height="30" alt="" />Line Control</span>
         <form className="app-login-form" onSubmit={submit} key={ticket ? 'codigo' : 'login'}>
           <div>
             <h1>{ticket ? 'Código de verificación' : 'Iniciar sesión'}</h1>
