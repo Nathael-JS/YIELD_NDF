@@ -6,6 +6,7 @@ import { enviarChat, loadAvisos, loadChat, type Aviso, type MensajeChat } from '
 import { useApp } from '../store.ts';
 import { Icon } from './Layout.tsx';
 import { Button } from '../components/ui.tsx';
+import { useT } from '../lib/i18n.ts';
 
 const VISTO = 'yc-linea-visto'; // el último mensaje que este navegador ya vio
 const leer = () => { try { const v = localStorage.getItem(VISTO); return v === null ? -1 : Number(v); } catch { return -1; } }; // -1: navegador nuevo
@@ -13,7 +14,7 @@ const iniciales = (n: string) => n.split(/\s+/).map((x) => x[0]).join('').slice(
 const hora = (s: string) => new Date(s).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
 
 export default function Linea() {
-  const yo = useApp((s) => s.cuenta.usuario);
+  const yo = useApp((s) => s.cuenta.usuario), t = useT();
   const [ms, setMs] = useState<MensajeChat[]>([]), [abierto, setAbierto] = useState(false), [visto, setVisto] = useState(leer);
   const [texto, setTexto] = useState(''), [enviando, setEnviando] = useState(false), [error, setError] = useState(''), [avisos, setAvisos] = useState<Aviso[]>([]);
   const fin = useRef<HTMLDivElement>(null), ultimo = useRef(0);
@@ -48,10 +49,14 @@ export default function Linea() {
       </button>
       {abierto && createPortal(
         <aside id="app-linea" className="app-linea" aria-label="Línea" onKeyDown={(e) => e.key === 'Escape' && setAbierto(false)}>
-          <header><b>Línea</b><span className="app-muted">se borra a los 30 días</span><button type="button" className="yc-btn yc-btn-quiet" onClick={() => setAbierto(false)}>Cerrar</button></header>
+          <header>
+            <span className="app-linea-ico"><Icon d="M4 5h16v11H9l-5 4z" /></span>
+            <div><b>Línea</b><small className="app-muted">Los mensajes se borran a los 30 días</small></div>
+            <button type="button" className="yc-btn yc-btn-quiet app-linea-x" onClick={() => setAbierto(false)} aria-label={t('Cerrar')} title={t('Cerrar')}><Icon d="M6 6l12 12M18 6L6 18" /></button>
+          </header>
           <div className="app-linea-lista" aria-live="polite">
             {avisos.map((a) => <div key={a.id} className="app-linea-aviso"><small>Aviso · {a.autor}</small>{a.texto}</div>)}
-            {!ms.length && <p className="app-muted">Sin mensajes todavía.</p>}
+            {!ms.length && <div className="app-linea-vacio"><span><Icon d="M4 5h16v11H9l-5 4z" /></span><b>Sin mensajes todavía</b><p className="app-muted">Escribe a toda la planta desde aquí.</p></div>}
             {ms.map((m) => (
               <div key={m.id} className="app-linea-msg">
                 <span className="app-avatar" aria-hidden>{iniciales(m.nombre)}</span>
@@ -63,7 +68,7 @@ export default function Linea() {
           <form onSubmit={enviar}>
             {error && <p className="app-muted" role="alert">{error}</p>}
             <input className="yc-input" value={texto} maxLength={500} onChange={(e) => setTexto(e.target.value)} placeholder="Escribe a la línea" aria-label="Mensaje" autoFocus />
-            <Button variant="primary" type="submit" disabled={!texto.trim() || enviando}>Enviar</Button>
+            <Button variant="primary" type="submit" disabled={!texto.trim() || enviando} loading={enviando} aria-label={t('Enviar')} title={t('Enviar')}>{!enviando && <Icon d="M4 12l16-8-6 16-3-7z" />}</Button>
           </form>
         </aside>,
         document.body, // fuera del menú superior: su backdrop-filter encierra a los position: fixed

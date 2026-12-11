@@ -19,7 +19,7 @@ export const MAS: Record<string, string> = {
   'Leyendo la base…': 'Reading the database…', 'Ninguna.': 'None.', 'Sin coincidencias.': 'No matches.', 'Sin fecha': 'No date', 'Sin filtro': 'No filter', 'Sin editar': 'Not edited',
   'Quitar filtros': 'Clear filters', 'Todo el rango': 'Whole range', 'todo el rango': 'whole range', 'Todos los modelos': 'All models', 'todos los modelos': 'all models',
   'Todas las estaciones': 'All stations', 'todas las estaciones': 'all stations', 'Todos los testers': 'All testers', 'Vista': 'View', 'Muestra': 'Shows', 'Datos de': 'Data from',
-  'Mensaje': 'Message', 'Enviar': 'Send', 'Nuevo enlace': 'New link', 'Crear enlace': 'Create link', 'Sin abrir': 'Not opened', 'Visto': 'Seen', 'Dueño': 'Owner',
+  'Mensaje': 'Message', 'Los mensajes se borran a los 30 días': 'Messages are deleted after 30 days', 'Sin mensajes todavía': 'No messages yet', 'Escribe a toda la planta desde aquí.': 'Write to the whole plant from here.', 'Enviar': 'Send', 'Nuevo enlace': 'New link', 'Crear enlace': 'Create link', 'Sin abrir': 'Not opened', 'Visto': 'Seen', 'Dueño': 'Owner',
   'pieza': 'unit', 'piezas': 'units', 'hora': 'hour', 'horas': 'hours', 'día': 'day', 'días': 'days', 'renglón': 'row', 'renglones': 'rows', 'pallet': 'pallet', 'pallets': 'pallets',
   'Sesión': 'Session', 'Esta sesión': 'This session', 'Cargar': 'Upload', 'Total': 'Total', 'total': 'total', 'promedio': 'average', 'mejor hora': 'best hour',
   'Alza': 'Up', 'Normal': 'Normal', 'Baja': 'Low', 'Sin movimiento': 'No movement', 'sin movimiento': 'no movement', 'Estimado': 'Estimated', 'Sin datos': 'No data', 'est.': 'est.',
