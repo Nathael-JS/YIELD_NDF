@@ -93,7 +93,7 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
   );
   if (!d) return <section className="app-piso"><div className={`yc-card app-empty${fallo ? ' app-piso-fallo' : ''}`}>{fallo ? <>
     <Icon d="M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" /><h3>No se pudo leer el último WIP</h3><p className="app-muted">{fallo}</p>
-    <Button onClick={actualizar}><Icon d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />Reintentar</Button></> : <p>Aún no hay un WIP guardado: se carga en <Link to="/wip/carga">WIP · Carga de datos</Link>.</p>}</div>{!fallo && actualizarBtn}</section>;
+    <Button variant="primary" onClick={actualizar}><Icon d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />Reintentar</Button></> : <p>Aún no hay un WIP guardado: se carga en <Link to="/wip/carga">WIP · Carga de datos</Link>.</p>}</div>{!fallo && actualizarBtn}</section>;
 
   const bloq = ps.filter((p) => p.blocked).length, urg = ps.filter((p) => urgente(p.hours)).length, edad = (ms(local()) - ms(d.corte)) / 36e5;
   const activos = CAMPOS.filter(([k]) => f[k].length), ahora = local().slice(0, 13), i = cols.indexOf(ahora);
