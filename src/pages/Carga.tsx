@@ -8,6 +8,7 @@ import { cambiosWip, detalleWip, local, readWip, resumenWip, WIP_COLUMNAS, WIPMO
 import { shortDate, useApp, type FileType } from '../store.ts';
 import { PageHead } from './Layout.tsx';
 import { useArea } from '../areas.ts';
+import { useT } from '../lib/i18n.ts';
 import NuevoPallet from '../areas/pallets/Nuevo.tsx';
 
 const plural = (n: number, w: string) => `${n.toLocaleString('es-MX')} ${w}${n === 1 ? '' : 's'}`;
@@ -20,8 +21,13 @@ const SLOTS: { type: FileType; label: string; accept: string; hint: string; mult
   { type: 'WIPMO', label: 'WIP POR ORDEN', accept: '.xls,.xlsx,.csv', hint: 'Resumen del MES por orden (.xls): piezas de cada MO en cada estación. Se ve en WIP · piezas' },
 ];
 
+/** «(.csv, .xlsx o .xls)» → cada extensión en <code>, para que el formato se vea de un vistazo. */
+const conFormato = (s: string) => s.split(/(\.(?:csv|xlsx|xls)\b)/).map((x, i) => (i % 2 ? <code key={i}>{x}</code> : x));
+/** Extensión fuera de `accept` (al arrastrar no se filtra): se rechaza antes de leer. */
+const fueraDe = (accept: string, f: File) => !accept.split(',').some((e) => f.name.toLowerCase().endsWith(e.trim()));
+
 function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
-  const f = useApp((s) => s.files[type]), err = useApp((s) => s.errors[type]);
+  const f = useApp((s) => s.files[type]), err = useApp((s) => s.errors[type]), t = useT();
   const usuario = useApp((s) => s.cuenta.usuario), setFile = useApp((s) => s.setFile), setError = useApp((s) => s.setError), removeFile = useApp((s) => s.removeFile);
   const pick = useRef<HTMLInputElement>(null), actualizar = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false), [db, setDb] = useState<[Tone, string]>();
@@ -33,6 +39,8 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
     const antes = (args.find((x) => x && 'antes' in x) as { antes: NonNullable<typeof f> } | undefined)?.antes;
     args = args.filter((x) => !(x && 'antes' in x));
     const donde = args[0] instanceof File ? undefined : (args[0] as Donde), fs = args.filter((x): x is File => x instanceof File);
+    const mal = fs.find((x) => fueraDe(accept, x));
+    if (mal) { setError(type, `${mal.name}: formato no aceptado (usa ${accept.split(',').join(', ')})`); return; }
     setBusy(true);
     const name = fs.length > 1 ? `${fs.length} archivos: ${fs.map((x) => x.name).join(', ')}` : fs[0].name;
     try {
@@ -80,7 +88,7 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
     <div className="app-slot">
       <FileChip type={label} accept={accept} onFile={load} multiple={multiple}
         status={err ? 'error' : busy ? 'comparing' : f ? 'loaded' : 'empty'}
-        meta={err ?? (busy ? 'Leyendo…' : f ? `${f.name} · ${detail}` : hint)} />
+        meta={err ?? (busy ? 'Leyendo…' : f ? `${f.name} · ${detail}` : conFormato(t(hint)))  /* traducido antes de partir: la traducción de la página va por nodo de texto */} />
       {db && <p className="app-muted" role="status"><Badge tone={db[0]}>Historial</Badge> {db[1]}</p>}
       {(f || err) && (
         <div className="yc-row">

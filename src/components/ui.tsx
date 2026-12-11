@@ -110,7 +110,7 @@ const FILE_STATUS: Record<FileStatus, [string, Tone]> = {
 /** Con onFile es la zona de carga (clic o arrastrar y soltar). Sin onFile solo muestra el estado.
  * `multiple`: acepta varios archivos a la vez (llegan todos en `onFile`). */
 export function FileChip({ type, status = 'empty', meta, onFile, accept, multiple }: {
-  type: string; status?: FileStatus; meta?: string; onFile?: (file: File, ...more: File[]) => void; accept?: string; multiple?: boolean;
+  type: string; status?: FileStatus; meta?: ReactNode; onFile?: (file: File, ...more: File[]) => void; accept?: string; multiple?: boolean;
 }) {
   const [over, setOver] = useState(false);
   const [text, tone] = FILE_STATUS[status];

@@ -35,6 +35,7 @@ export const MAS: Record<string, string> = {
   'Escanea el código con la app. Si no puedes, escribe esta clave:': 'Scan the code with the app. If you can\'t, type this key:', 'Configurar en otro teléfono': 'Set up on another phone',
   'Volver a usuario y contraseña': 'Back to user and password', 'Antes de continuar: completa los pasos marcados.': 'Before continuing: complete the marked steps.',
   'El encargado de la aplicación valida cada cuenta nueva antes de dar acceso.': 'The app owner validates every new account before granting access.',
+  'Cambiar a modo claro u oscuro': 'Switch to light or dark mode', 'Modo claro / oscuro': 'Light / dark mode',
   'Usuario de prueba': 'Test user', '· contraseña': '· password', '· tú': '· you', 'Tu cuenta: en Seguridad': 'Your account: in Security', '¿Qué es Line Control? ›': 'What is Line Control? ›',
   'Qué hace la aplicación': 'What the app does', 'Empieza en tres pasos': 'Start in three steps', 'Carga de datos': 'Data upload', 'Elegir área': 'Choose area',
   'No hay conexión con el servidor.': 'No connection to the server.', 'No se pudo conectar con el servidor': 'Could not connect to the server',

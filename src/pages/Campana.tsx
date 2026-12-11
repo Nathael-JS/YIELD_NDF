@@ -69,7 +69,7 @@ export default function Campana() {
     <>
       <Recordatorio ajuste={d?.recordatorio} ultimo={d?.ultimo ? Date.parse(d.ultimo) : 0} admin={admin} />
       <button type="button" className={`app-nov-btn${brilla ? ' is-glow' : ''}`} onClick={abrir} aria-label={etiqueta} title="Notificaciones">
-        <Icon key={`${vistoAviso}-${avisos.length}-${ultimaResp}`} d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4" />{(nuevo || brilla) && <i aria-hidden />}
+        <Icon key={`${vistoAviso}-${avisos.length}-${ultimaResp}`} d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4" />{(nuevo || brilla) && <i aria-hidden>{avisos.filter((a) => a.id > vistoAviso).length + Number(ultimaResp > vistoResp) + Number(nuevo) || ''}</i>}
       </button>
       {abierto !== undefined && <Suspense fallback={null}><Novedades visto={abierto} vistoResp={respAntes} avisos={avisos} respuestas={respuestas} onVaciar={vaciarCampana} onClose={() => setAbierto(undefined)} /></Suspense>}
     </>

@@ -19,7 +19,7 @@
   --on-accent: #0f172a;
   --focus-ring: var(--brand);
   --hover: #f1f5f9;
-  --nav-active-bg: #eff6ff;
+  --nav-active-bg: rgba(37, 99, 235, 0.1);
   --nav-active-ink: #2563eb;
   /* gráficas: 3 series de datos + semáforo, nada más */
   --data-pass: #2563eb;
@@ -87,7 +87,7 @@
     --accent: #f59e0b;
     --on-accent: #0f172a;
     --hover: #1e293b;
-    --nav-active-bg: #1e293b;
+    --nav-active-bg: rgba(59, 130, 246, 0.15);
     --nav-active-ink: #60a5fa;
     --data-pass: #3b82f6;
     --data-second: #06b6d4;
@@ -134,7 +134,7 @@
   --accent: #f59e0b;
   --on-accent: #0f172a;
   --hover: #1e293b;
-  --nav-active-bg: #1e293b;
+  --nav-active-bg: rgba(59, 130, 246, 0.15);
   --nav-active-ink: #60a5fa;
   --data-pass: #3b82f6;
   --data-second: #06b6d4;
