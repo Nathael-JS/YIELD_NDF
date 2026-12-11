@@ -1,4 +1,4 @@
-// Servidor de Yield Control en Render: sirve la app (dist/), las cuentas y la API del resumen en Neon.
+// Servidor de Line Control en Render: sirve la app (dist/), las cuentas y la API del resumen en Neon.
 // La conexión vive solo aquí (DATABASE_URL en Render), nunca en el navegador. Toda la API de datos exige sesión.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
