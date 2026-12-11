@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.127.0] — 2026-12-11
+
+### Cambiado
+
+- **Paleta slate + azul (60-30-10)**: fondos slate neutros, bordes #E2E8F0/#334155 y azul #2563EB/#3B82F6 solo para acciones y selección. El semáforo pasa a verde #16A34A, ámbar #D97706 y rojo #DC2626 (más claros en modo oscuro) y las gráficas usan 3 series. En el menú lateral, el ítem activo lleva fondo azul suave, texto azul y una barra izquierda de 3px, y conserva el vidrio. Botones: el primario lleva sombra sm, el secundario es outline transparente y el ghost tiene hover neutro. Radio de 8px.
+
 ## [0.126.0] — 2026-12-11
 
 ### Cambiado
