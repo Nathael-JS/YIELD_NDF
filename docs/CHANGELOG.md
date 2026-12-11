@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.128.0] — 2026-12-11
+
+### Cambiado
+
+- **Bordes de inputs e ícono nuevo**: los campos de texto usan un borde propio (`--line-input`: #8492A6 en claro, #64748B en oscuro) que llega a 3:1 según WCAG 1.4.11. El ícono pasa a fondo slate con barras grises y la barra más alta en azul.
+
 ## [0.127.0] — 2026-12-11
 
 ### Cambiado

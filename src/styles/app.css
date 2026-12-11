@@ -837,8 +837,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-login-chip { position: absolute; right: -12px; top: 56px; display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-glass); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), var(--shadow-card); font-size: 13px; }
 .app-login-chip small { font: 12px var(--font-mono); color: var(--ink-muted); }
 .app-login-mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
-.app-login-mark i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--brand); }
-.app-login-mark svg { width: 16px; height: 16px; fill: none; stroke: var(--on-brand); stroke-width: 2.4; stroke-linecap: round; }
 .app-login-form { display: grid; gap: 14px; }
 .app-login-form h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -.03em; }
 .app-login-form h1 + p { margin: 4px 0 6px; color: var(--ink-muted); }

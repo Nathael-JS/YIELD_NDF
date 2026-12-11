@@ -42,7 +42,7 @@ body { margin: 0; min-height: 100vh; background: var(--surface-100); color: var(
 /* PipelineNav */
 .yc-nav-mark { font-weight: 600; letter-spacing: -.2px; white-space: nowrap; }
 /* logo: cuadro brand con tres barras ascendentes (el yield que sube) */
-.yc-nav-mark::before { content: ""; display: inline-block; width: 20px; height: 20px; margin-right: var(--space-2); vertical-align: -5px; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%230d6157%22/%3E%3Crect x=%227%22 y=%2217%22 width=%224.5%22 height=%228%22 rx=%221.2%22 fill=%22%23fff%22/%3E%3Crect x=%2213.75%22 y=%2212%22 width=%224.5%22 height=%2213%22 rx=%221.2%22 fill=%22%23fff%22/%3E%3Crect x=%2220.5%22 y=%227%22 width=%224.5%22 height=%2218%22 rx=%221.2%22 fill=%22%23fff%22/%3E%3C/svg%3E") center / contain no-repeat; }
+.yc-nav-mark::before { content: ""; display: inline-block; width: 20px; height: 20px; margin-right: var(--space-2); vertical-align: -5px; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect x=%22.5%22 y=%22.5%22 width=%2231%22 height=%2231%22 rx=%227.5%22 fill=%22%230f172a%22 stroke=%22%23334155%22/%3E%3Crect x=%227%22 y=%2217%22 width=%224.5%22 height=%228%22 rx=%221.2%22 fill=%22%2394a3b8%22/%3E%3Crect x=%2213.75%22 y=%2212%22 width=%224.5%22 height=%2213%22 rx=%221.2%22 fill=%22%23cbd5e1%22/%3E%3Crect x=%2220.5%22 y=%227%22 width=%224.5%22 height=%2218%22 rx=%221.2%22 fill=%22%233b82f6%22/%3E%3C/svg%3E") center / contain no-repeat; }
 
 /* PeriodTabs */
 .yc-period { position: relative; display: inline-grid; grid-template-columns: repeat(var(--n, 3), minmax(150px, 1fr)); gap: var(--space-1); padding: var(--space-1); background: var(--surface-200); border: 1px solid var(--line); border-radius: var(--radius-lg); }
@@ -195,7 +195,7 @@ body { margin: 0; min-height: 100vh; background: var(--surface-100); color: var(
 .yc-login-form h2 { margin: 0 0 var(--space-1); font-size: 20px; line-height: 28px; }
 .yc-login-form label { display: grid; gap: var(--space-1); font-size: 12px; font-weight: 500; color: var(--ink-muted); }
 .yc-code { font-family: var(--font-mono); letter-spacing: 4px; }
-.yc-input { height: 36px; padding: 0 var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-000); color: var(--ink); font-size: 14px; }
+.yc-input { height: 36px; padding: 0 var(--space-3); border: 1px solid var(--line-input); border-radius: var(--radius-md); background: var(--surface-000); color: var(--ink); font-size: 14px; }
 .yc-login-note { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; font-size: 12px; line-height: 18px; color: var(--ink-muted); }
 .yc-login-form .yc-btn-primary { justify-content: center; }
 .yc-login-hint { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); width: min(320px, 100%); margin: 0; padding: var(--space-1) var(--space-2); background: var(--surface-100); border-radius: var(--radius-md); font-size: 12px; line-height: 18px; color: var(--ink-muted); }
