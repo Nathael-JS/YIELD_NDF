@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.141.0] — 2026-12-11
+
+### Cambiado
+
+- **Inicio con tarjetas lado a lado**: con dos áreas ya no van a lo ancho; cada tarjeta tiene pie con estado y «Entrar», y se ilumina al pasar el mouse.
+
 ## [0.140.0] — 2026-12-11
 
 ### Cambiado
