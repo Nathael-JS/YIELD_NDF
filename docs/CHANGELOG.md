@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.139.0] — 2026-12-11
+
+### Cambiado
+
+- **Línea con burbujas**: los mensajes propios van a la derecha en azul y los demás a la izquierda; los seguidos del mismo autor se juntan sin repetir nombre ni avatar, y cada día lleva su separador.
+
 ## [0.138.0] — 2026-12-11
 
 ### Cambiado
