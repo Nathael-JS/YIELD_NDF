@@ -78,7 +78,7 @@ export default function Cuentas() {
                     </div></td>
                     <td><div className="app-actions">
                       {locked ? <span className="app-muted">{self ? 'Tu cuenta: en Seguridad' : c.principal ? 'Se cambia desde Render' : 'Solo el super administrador'}</span> : (() => {
-                        // un selector en vez de 8 botones: la acción corre al elegirla y el selector vuelve a «Elegir…»
+                        // un selector en vez de 8 botones; corre con «Aplicar» (las flechas del teclado cambian el valor sin ejecutar nada)
                         const ops: [string, () => unknown][] = [
                           [c.activo ? 'Desactivar' : 'Activar', () => act({ accion: 'editar', id: c.id, activo: !c.activo }, `${c.usuario}: ${c.activo ? 'desactivada' : 'activada'}.`)],
                           ['Editar nombre', () => rename(c)],
@@ -88,8 +88,10 @@ export default function Cuentas() {
                           ...(c.mfa ? [['Quitar MFA', () => act({ accion: 'mfa', id: c.id }, `${c.usuario}: MFA quitado; lo configura de nuevo al entrar.`)] as [string, () => unknown]] : []),
                           ...(principal ? [[c.admin ? 'Quitar admin' : 'Hacer admin', () => act({ accion: 'editar', id: c.id, admin: !c.admin }, `${c.usuario}: ${c.admin ? 'ya no es administrador' : 'ahora es administrador'}.`)], ['Borrar', () => remove(c)]] as [string, () => unknown][] : []),
                         ];
-                        return <select className="yc-input" aria-label={`Acciones de ${c.usuario}`} value="" onChange={(e) => ops[Number(e.target.value)][1]()}>
-                          <option value="" disabled>Elegir…</option>{ops.map(([l], i) => <option key={l} value={i}>{l}</option>)}</select>;
+                        return <form className="yc-row" onSubmit={(e) => { e.preventDefault(); const s = e.currentTarget.elements[0] as HTMLSelectElement; if (s.value) { ops[Number(s.value)][1](); s.value = ''; } }}>
+                          <select className="yc-input" aria-label={`Acciones de ${c.usuario}`} defaultValue="">
+                            <option value="" disabled>Elegir…</option>{ops.map(([l], i) => <option key={l} value={i}>{l}</option>)}</select>
+                          <Button variant="quiet" type="submit">Aplicar</Button></form>;
                       })()}
                     </div></td>
                   </tr>

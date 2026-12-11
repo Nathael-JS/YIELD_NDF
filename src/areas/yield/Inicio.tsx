@@ -44,6 +44,7 @@ export default function Inicio() {
   const fecha = `${shortDay(from!)} – ${shortDay(to!)}`;
   return (
     <>
+      {/* shortcut: el subtítulo es un solo texto y se queda en español, como la frase de abajo */}
       <PageHead title="Yield" sub={`Proyecto Juliet · ${fecha}${ult ? ` · último archivo: ${ult.archivo} (${shortDate(new Date(ult.guardado_en))}, ${ult.usuario})` : ''}`} />
       {/* simple (0.92): la respuesta en una frase, tres cifras, lo que pide atención y el resto a pedido. shortcut: la frase se queda en español */}
       <section className="app-db-hola" aria-label="Resumen">
