@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.134.0] — 2026-12-11
+
+### Cambiado
+
+- **Login renovado**: logo arriba, formulario al centro y estado del servidor abajo; ícono de usuario y candado en los campos; ojo en lugar de «Mostrar»; «Entrar» con flecha que avanza y brillo azul; vista de ejemplo con luces detrás del cristal, esquina de 24px, ícono de caja, etiqueta «Vista de ejemplo» y el aviso de cuello de botella con flecha bajo ASSY. Sin dependencias nuevas.
+
 ## [0.133.0] — 2026-12-11
 
 ### Cambiado

@@ -564,7 +564,7 @@ export const MAS: Record<string, string> = {
   'Dudosos': 'Doubtful',
   'Matriz de confusión: renglón = tipo confirmado, columna = lo que dijo el modelo': 'Confusion matrix: row = confirmed type, column = what the model said',
   'Confirmado': 'Confirmed',
-  'Mostrar': 'Show',
+  'Mostrar': 'Show', 'Vista de ejemplo': 'Example view',
   'Todos (últimos 200)': 'All (last 200)',
   'El modelo dice': 'Model says',
   'Quién': 'Who',

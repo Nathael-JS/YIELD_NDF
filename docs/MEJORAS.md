@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.134.0 | **Login renovado** | Íconos en campos con máscara CSS, ojo SVG, flecha en Entrar, luces radiales detrás del cristal, aviso con flecha anclado a ASSY | `Login.tsx`, `app.css`, `en.ts` |
 | 0.133.0 | **Zonas de carga de cristal** | Resplandor al pasar, nube al arrastrar, borde verde al cargar, pista con ícono y botón Validar deshabilitado/listo | `ui.tsx`, `app.css` |
 | 0.132.0 | **Menú de cristal** | `--side-glass` + blur 40px + brillo `::before`; ancho 260/80 con `--ease-spring`; activo con borde y barra redondeada; chevron que gira | `app.css`, `tokens.css`, `Layout.tsx` |
 | 0.131.0 | **Liquid glass** | Fondo con luz + ruido SVG; tarjetas translúcidas con reflejo; blur solo en lo que flota; `corner-shape: squircle`; resorte en hover de carga | `tokens.css`, `app.css` |
