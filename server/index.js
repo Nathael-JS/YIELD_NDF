@@ -117,6 +117,8 @@ create table if not exists comentario_archivos (id serial primary key, comentari
 create index if not exists comentario_archivos_c on comentario_archivos (comentario);
 -- 0.61: las consultas ahora van por dueño (cortes) y por fecha sin dueño delante (resumen de Yield, la llave empieza por dueño)
 create index if not exists wip_cortes_dueno_corte on wip_cortes (dueno, corte desc);
+-- 2.3: HxH y su historial filtran por dueño (acceso compartido) y el vaciado por dueño y corte; sin índice se recorría toda la tabla
+create index if not exists wip_hxh_dueno_corte on wip_hxh (dueno, corte);
 create index if not exists yield_resumen_fecha on yield_resumen (fecha);
 create index if not exists comentarios_usuario on comentarios (usuario, creado desc);
 -- 0.63: sesiones en la base (cerrar sesión o restablecer la contraseña las revoca de verdad) e intentos fallidos de entrar
@@ -928,9 +930,9 @@ async function pantallas(req, res, me, url) {
     if (nombre) {
       // la pantalla misma (o quien la maneja) pregunta qué mostrar; avisa que sigue en línea
       if (!me.pantalla && !(await db.query(`select 1 from pantallas where nombre = $3 and ${mias()}`, [me.admin, me.usuario, nombre])).rowCount) return json(res, 404, { error: 'Pantalla no encontrada' });
-      // un celular (QR) no marca la TV como en línea
+      // un celular (QR) o la vista previa de quien la maneja no marcan la TV como en línea
       const { rows: [p] } = await db.query(`update pantallas set visto = case when $2 then visto else now() end where nombre = $1
-        returning nombre, vista, dueno, etapa, filtros, meta, rango_min, rango_max, repetir, mensaje, actualizada, qr, case when qr = 'enlace' then qr_k end qr_k`, [nombre, !!me.qr]);
+        returning nombre, vista, dueno, etapa, filtros, meta, rango_min, rango_max, repetir, mensaje, actualizada, qr, case when qr = 'enlace' then qr_k end qr_k`, [nombre, !!me.qr || !me.pantalla]);
       return p ? json(res, 200, p) : json(res, 404, { error: 'Pantalla no encontrada' });
     }
     const { rows } = await db.query(`select nombre, vista, dueno, etapa, filtros, meta, rango_min, rango_max, repetir, mensaje, por, creador, actualizada, visto, visto > now() - interval '1 minute' en_linea, clave is not null enlace, qr
@@ -1154,8 +1156,9 @@ async function api(req, res) {
 
 // la página solo carga lo suyo, no se puede incrustar en otro sitio y no filtra la dirección al salir
 const HEADERS = {
-  'content-security-policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
-  'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY',
+  // frame-ancestors 'self': solo la propia app se incrusta (vista previa de Pantallas); otros sitios siguen sin poder
+  'content-security-policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
+  'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'SAMEORIGIN',
   ...(SECURE ? { 'strict-transport-security': 'max-age=31536000' } : {}),
 };
 

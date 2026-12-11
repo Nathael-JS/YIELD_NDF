@@ -14,7 +14,7 @@ export const MAS: Record<string, string> = {
   'Hora': 'Hour', 'Limpiar': 'Clear', 'Limpieza': 'Cleanup', 'Listo': 'Done', 'Lleno': 'Full', 'Llegó': 'Arrived', 'Línea': 'Line', 'Modelo': 'Model', 'Nombre': 'Name',
   'Nuevo': 'New', 'Orden': 'Order', 'Pendiente': 'Pending', 'Piezas': 'Units', 'Programado': 'Scheduled', 'Proyecto': 'Project', 'Prueba': 'Test', 'PRUEBA': 'TEST', 'Quitar': 'Remove',
   'Real': 'Actual', 'Renombrar': 'Rename', 'Renglón': 'Row', 'Reproducir': 'Replay', 'Restaurar': 'Restore', 'Rol': 'Role', 'Ruta': 'Route', 'Rutas': 'Routes', 'Semana': 'Week',
-  'Siguiente': 'Next', 'Tabla': 'Table', 'Tamaño': 'Size', 'Tendencia': 'Trend', 'Terminadas': 'Finished', 'Unidades': 'Units', 'Usuario': 'User', 'Ver': 'View', 'Vista previa': 'Preview',
+  'Siguiente': 'Next', 'Tabla': 'Table', 'Tamaño': 'Size', 'Tendencia': 'Trend', 'Terminadas': 'Finished', 'Unidades': 'Units', 'Usuario': 'User', 'Ver': 'View', 'Vista previa': 'Preview', 'Cerrar vista previa': 'Close preview',
   'Seguridad': 'Security', 'Sesiones': 'Sessions', 'Gráficas': 'Charts', 'Fórmula': 'Formula', 'Navegador': 'Browser', 'Anexo': 'Annex', 'Board': 'Board', 'Esta': 'This',
   'Leyendo la base…': 'Reading the database…', 'Ninguna.': 'None.', 'Sin coincidencias.': 'No matches.', 'Sin fecha': 'No date', 'Sin filtro': 'No filter', 'Sin editar': 'Not edited',
   'Quitar filtros': 'Clear filters', 'Todo el rango': 'Whole range', 'todo el rango': 'whole range', 'Todos los modelos': 'All models', 'todos los modelos': 'all models',
