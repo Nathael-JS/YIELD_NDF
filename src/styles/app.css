@@ -916,7 +916,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .app-login-pass .yc-input { padding-right: 48px; }
 .app-login-pass button { display: grid; place-items: center; width: 36px; padding: 0; }
 .app-login-form svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.app-login-form .yc-btn-primary { gap: 8px; box-shadow: 0 0 20px color-mix(in srgb, var(--brand) 15%, transparent); transition: background-color var(--dur-1), box-shadow var(--dur-2); }
+.app-login-form .yc-btn-primary { gap: 8px; box-shadow: 0 0 20px color-mix(in srgb, var(--brand) 15%, transparent); transition: background-color var(--dur-1), box-shadow var(--dur-2), transform var(--dur-1); }
 .app-login-form .yc-btn-primary:hover { box-shadow: 0 0 25px color-mix(in srgb, var(--brand) 30%, transparent); }
 .app-login-flecha { width: 16px; height: 16px; transition: transform var(--dur-1) var(--ease-out); }
 .app-login-form .yc-btn-primary:hover .app-login-flecha { transform: translateX(4px); }
@@ -931,6 +931,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .app-login-chip::before { content: ""; position: absolute; top: -7px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border: solid color-mix(in srgb, var(--nav-active-ink) 30%, transparent); border-width: 1px 0 0 1px; background: var(--surface-100); transform: rotate(45deg); }
 .app-login-chip > span { color: var(--nav-active-ink); font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .app-login-flecha { transition: none; } }
+@media (max-width: 1280px) { .app-login-chip { display: none; } } /* las estaciones de Ensamble se van a dos renglones y el aviso las taparía */
 
 /* 0.88: Dashboard WIP simple (docs/rediseno/paneles-wip-simple.html): la frase, tres cifras, lo que pide atención y el detalle a pedido */
 .app-db-hola { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3) var(--space-6); }

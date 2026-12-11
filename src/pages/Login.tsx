@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { Badge, Button } from '../components/ui.tsx';
 import { apiCodigo, apiLogin } from '../lib/db.ts';
 import { useApp } from '../store.ts';
+import { useT } from '../lib/i18n.ts';
 
 // Login B del diseño final (0.117, docs/rediseno/FINAL.md): formulario y, a la derecha, una vista de EJEMPLO de la ruta en vidrio.
 // Antes de entrar no hay sesión: las cifras de la vista son de ejemplo y van marcadas así; lo único real es el estado del servidor.
@@ -37,6 +38,7 @@ export default function Login() {
   const [ticket, setTicket] = useState<string>(); // segundo paso: código de la app autenticadora
   const [cargando, setCargando] = useState(false), [ver, setVer] = useState(false), [mayus, setMayus] = useState(false);
   const salud = useSalud();
+  const t = useT();
   const next = new URLSearchParams(location.search).get('next');
   if (user) return <Navigate to={next && /^\/(?![/\\])/.test(next) ? next : '/'} replace />; // solo rutas propias
 
@@ -104,7 +106,7 @@ export default function Login() {
           <button type="button" className="app-lang" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')} aria-label={idioma === 'en' ? 'Cambiar a español' : 'Switch to English'} translate="no">{idioma === 'en' ? 'ES' : 'EN'}</button>
         </div>
       </section>
-      <section className="app-login-vista" aria-label="Vista de ejemplo">
+      <section className="app-login-vista" aria-label={t('Vista de ejemplo')}>
         <p>Dónde está cada pieza y desde hace cuánto, por estación y en el orden de la ruta</p>
         <div className="yc-card app-login-prev">
           <header><h2><span className="app-login-caja"><Ico d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8" /></span>Ruta del modelo</h2><small>Vista de ejemplo</small></header>
