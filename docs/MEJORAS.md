@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.136.0 | **Esqueleto y error en Piso** | `.yc-skel-b` (mismo brillo que `Esqueleto`) con la forma del Piso; error con ícono y «Reintentar» que vuelve a pedir el corte | `Piso.tsx`, `app.css`, `yc.css`, `en.ts` |
 | 0.135.0 | **Piso con selector** | «Mostrando» como `<details>` con la lista de estaciones (filtro de estación existente); cifras con ícono y color por tono; luz radial en la gráfica | `Piso.tsx`, `app.css` |
 | 0.134.0 | **Login renovado** | Íconos en campos con máscara CSS, ojo SVG, flecha en Entrar, luces radiales detrás del cristal, aviso con flecha anclado a ASSY | `Login.tsx`, `app.css`, `en.ts` |
 | 0.133.0 | **Zonas de carga de cristal** | Resplandor al pasar, nube al arrastrar, borde verde al cargar, pista con ícono y botón Validar deshabilitado/listo | `ui.tsx`, `app.css` |

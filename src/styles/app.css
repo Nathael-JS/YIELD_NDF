@@ -1203,3 +1203,15 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-piso-viejo { display: flex; align-items: center; gap: var(--space-3); }
 .app-piso-viejo svg { flex: none; width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) { .app-piso-tres > div:hover { transform: none; } }
+/* 0.136 Piso: esqueleto mientras carga y error con «Reintentar» */
+.yc-skel-b { display: block; border-radius: var(--radius-lg); }
+.app-piso-esq .app-piso-vista { gap: var(--space-3); }
+.app-piso-esq-barras { flex: 1; display: flex; align-items: flex-end; gap: var(--space-6); min-block-size: 320px; padding-block-start: var(--space-8); border-block-end: 1px solid var(--line); }
+.app-piso-esq-barras > i { flex: 1; border-radius: 8px 8px 0 0; }
+.app-piso-esq .app-piso-vista { block-size: 100%; } .app-piso-esq-barras { block-size: 100%; } /* altura definida para el % de cada barra */
+.app-piso > .app-empty { grid-column: 1 / -1; }
+.app-piso-fallo { display: grid; justify-items: center; align-content: center; gap: var(--space-2); padding: var(--space-12, 48px) var(--space-6); text-align: center; }
+.app-piso-fallo > svg { box-sizing: content-box; width: 32px; height: 32px; padding: 16px; margin-block-end: var(--space-2); border-radius: 50%; background: var(--bad-bg); color: var(--bad-fg); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app-piso-fallo h3 { margin: 0; font-size: 20px; color: var(--ink); }
+.app-piso-fallo p { margin: 0 0 var(--space-4); max-width: 44ch; }
+.app-piso-fallo .yc-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

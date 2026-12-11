@@ -83,8 +83,17 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
   }, [d, movs, cols, cortes, clave, ps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const actualizarBtn = <Button variant="primary" onClick={actualizar}>Actualizar</Button>;
-  if (d === undefined) return <p className="app-muted">Cargando el último WIP…</p>;
-  if (!d) return <section className="app-piso"><p className="yc-card app-empty">{fallo ? `No se pudo leer el último WIP (${fallo}).` : <>Aún no hay un WIP guardado: se carga en <Link to="/wip/carga">WIP · Carga de datos</Link>.</>}</p>{actualizarBtn}</section>;
+  // 0.136: mientras llega el WIP, un esqueleto con la forma del Piso (no salta al cargar); si falla, el motivo y «Reintentar»
+  if (d === undefined) return (
+    <section className="app-piso app-piso-esq" role="status" aria-label="Cargando el último WIP">
+      <aside className="app-piso-lado"><i className="yc-skel-b" style={{ blockSize: 96 }} />{[0, 1, 2, 3].map((k) => <i key={k} className="yc-skel-b" style={{ blockSize: 84 }} />)}</aside>
+      <div className="yc-card app-piso-vista"><i className="yc-skel-b" style={{ inlineSize: '55%', blockSize: 40 }} /><i className="yc-skel-b" style={{ inlineSize: '30%', blockSize: 16 }} />
+        <div className="app-piso-esq-barras">{[40, 90, 60, 20, 0, 0, 0, 0].map((h, k) => <i key={k} className="yc-skel-b" style={{ blockSize: `${Math.max(h, 3)}%` }} />)}</div></div>
+    </section>
+  );
+  if (!d) return <section className="app-piso"><div className={`yc-card app-empty${fallo ? ' app-piso-fallo' : ''}`}>{fallo ? <>
+    <Icon d="M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" /><h3>No se pudo leer el último WIP</h3><p className="app-muted">{fallo}</p>
+    <Button variant="primary" onClick={actualizar}><Icon d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />Reintentar</Button></> : <p>Aún no hay un WIP guardado: se carga en <Link to="/wip/carga">WIP · Carga de datos</Link>.</p>}</div>{!fallo && actualizarBtn}</section>;
 
   const bloq = ps.filter((p) => p.blocked).length, urg = ps.filter((p) => urgente(p.hours)).length, edad = (ms(local()) - ms(d.corte)) / 36e5;
   const activos = CAMPOS.filter(([k]) => f[k].length), ahora = local().slice(0, 13), i = cols.indexOf(ahora);
