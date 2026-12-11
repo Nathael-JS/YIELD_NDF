@@ -1,4 +1,4 @@
-// Servidor de Yield Control en Render: sirve la app (dist/), las cuentas y la API del resumen en Neon.
+// Servidor de Line Control en Render: sirve la app (dist/), las cuentas y la API del resumen en Neon.
 // La conexión vive solo aquí (DATABASE_URL en Render), nunca en el navegador. Toda la API de datos exige sesión.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -1187,4 +1187,4 @@ createServer(async (req, res) => {
     if (e.code !== 413 && !(e instanceof SyntaxError)) console.error(e);
   }
 }).listen(process.env.PORT || 3001, process.env.LISTEN_HOST, () => // LISTEN_HOST=127.0.0.1 detrás de Nginx; sin ella, todas las interfaces (Render)
-  console.log(`Yield Control en el puerto ${process.env.PORT || 3001}${db ? ' con base de datos' : ' sin base de datos'}`));
+  console.log(`Line Control en el puerto ${process.env.PORT || 3001}${db ? ' con base de datos' : ' sin base de datos'}`));

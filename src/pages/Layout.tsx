@@ -184,7 +184,7 @@ export default function Layout() {
     <>
       <header className="app-top">
         {area && <button type="button" className="app-hamb" aria-expanded={cajon} aria-controls="app-side" aria-label={t('Menú')} onClick={() => setCajon(!cajon)}><Icon d="M4 7h16M4 12h16M4 17h16" /></button>}
-        <Link to="/" className="yc-nav-mark">Yield Control</Link>
+        <Link to="/" className="yc-nav-mark">Line Control</Link>
         <details ref={menuArea.ref} onKeyDown={menuArea.onKeyDown} onClick={menuArea.onClick} className="app-menu app-areas">
           <summary className={`app-area-btn${area ? '' : ' is-home'}`}><Icon d={area?.icon ?? I.areas} /><span>{area ? area.name : t('Áreas')}</span><Icon d="M7 10l5 5 5-5" /></summary>
           <div className="app-menu-pop">

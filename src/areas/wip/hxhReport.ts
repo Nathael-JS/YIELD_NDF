@@ -69,7 +69,7 @@ dibujar();
 export function hxhHtml(d: HxhDatos) {
   const hora = (c: string) => `${c.slice(11, 13)}:00`;
   const body = `<main class="app-main app-hxh-doc">
-<header class="app-head"><div><span class="app-eyebrow">Yield Control · Hora por hora</span><h1>${esc(d.titulo)}</h1><p>${esc(d.sub)}</p></div></header>
+<header class="app-head"><div><span class="app-eyebrow">Line Control · Hora por hora</span><h1>${esc(d.titulo)}</h1><p>${esc(d.sub)}</p></div></header>
 <p class="yc-demo-leyenda" role="note">VERSION DEMO DEL SISTEMA "LINE CONTROL", NO ES UN SISTEMA 100% AUTOMATICO | SIGUE SUJETO A CAMBIOS.</p>
 <section class="yc-card app-wip-filters" aria-label="Filtros">
   <label class="yc-field">Etapa<select class="yc-input" id="f-stage"></select></label>

@@ -54,7 +54,7 @@ export function reportHtml({ title, sub, views }: { title: string; sub: string; 
   const body = renderToStaticMarkup(
     <main className="app-main">
       <header className="app-head">
-        <div><span className="app-eyebrow">Yield Control · reporte</span><h1>{title}</h1><p>{sub}</p></div>
+        <div><span className="app-eyebrow">Line Control · reporte</span><h1>{title}</h1><p>{sub}</p></div>
         <div className="yc-row">
           <label className="yc-field">Modelo
             <select className="yc-input yc-select" data-model defaultValue={views[0]?.name}>

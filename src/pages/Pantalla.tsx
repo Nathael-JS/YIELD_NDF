@@ -48,7 +48,7 @@ export default function Pantalla() {
   return (
     <div className="app-pantalla">
       <header className="app-pantalla-top">
-        <b className="yc-nav-mark">Yield Control</b><span className="app-mono">{nombre}</span>
+        <b className="yc-nav-mark">Line Control</b><span className="app-mono">{nombre}</span>
         <span className="app-mono app-pantalla-hora">{hora.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</span>
       </header>
       <p className="yc-demo-leyenda" role="note">VERSION DEMO DEL SISTEMA "LINE CONTROL", NO ES UN SISTEMA 100% AUTOMATICO | SIGUE SUJETO A CAMBIOS.</p>

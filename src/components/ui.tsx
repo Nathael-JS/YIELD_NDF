@@ -1,4 +1,4 @@
-// Componentes del sistema de diseño Yield Control (portados de components/bundle.js).
+// Componentes del sistema de diseño Line Control (portados de components/bundle.js).
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ButtonHTMLAttributes, type FormEvent, type ReactNode, type CSSProperties } from 'react';
 
 const cx = (...c: unknown[]) => c.filter(Boolean).join(' ');
@@ -262,7 +262,7 @@ export function HistoryList<T extends HistoryItem>({ items, title = 'Historial d
 }
 
 export type LoginMode = 'login' | 'signup' | 'code';
-export function LoginPanel({ defaultOpen = false, defaultMode = 'login', signup = true, error, title = 'Yield Control', onSubmit, children, backdrop }: {
+export function LoginPanel({ defaultOpen = false, defaultMode = 'login', signup = true, error, title = 'Line Control', onSubmit, children, backdrop }: {
   defaultOpen?: boolean; defaultMode?: LoginMode; signup?: boolean; error?: string; title?: string;
   onSubmit?: (mode: LoginMode, data: FormData) => void;
   /** Avisos debajo del formulario, en `.yc-login-hint`. */
@@ -288,7 +288,7 @@ export function LoginPanel({ defaultOpen = false, defaultMode = 'login', signup 
         </ul>
       </aside>
       <button type="button" className="yc-login-toggle" aria-expanded={open} aria-controls="yc-login-about" onClick={() => setOpen(!open)}>
-        {open ? '‹ Ocultar' : '¿Qué es Yield Control? ›'}
+        {open ? '‹ Ocultar' : '¿Qué es Line Control? ›'}
       </button>
       <div className="yc-login-main">
         <form className="yc-login-form" onSubmit={submit}>

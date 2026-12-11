@@ -13,7 +13,7 @@ export function wipHtml({ title, sub, ps, st, criticas, os, nota }: WipReport) {
   const body = renderToStaticMarkup(
     <main className="app-main">
       <header className="app-head">
-        <div><span className="app-eyebrow">Yield Control · reporte WIP</span><h1>{title}</h1><p>{sub}</p></div>
+        <div><span className="app-eyebrow">Line Control · reporte WIP</span><h1>{title}</h1><p>{sub}</p></div>
         <label className="yc-field">Buscar<input className="yc-input" data-filter placeholder="Serial, orden, estación… (flujo y urgentes)" /></label>
       </header>
       <Kpis ps={ps} />

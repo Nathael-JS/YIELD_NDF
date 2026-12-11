@@ -204,7 +204,7 @@ function NdfPages({ stations, codes, units, input, date }: NonNullable<PdfData['
 const Foot = ({ date }: { date: string }) => (
   <View style={s.foot} fixed>
     <View>
-      <Text>{`Yield Control · generado el ${date} · fórmulas de la guía YieldRateSFC y RetestRate`}</Text>
+      <Text>{`Line Control · generado el ${date} · fórmulas de la guía YieldRateSFC y RetestRate`}</Text>
       <Text style={{ color: '#b45309', marginTop: 2 }}>VERSION DEMO DEL SISTEMA "LINE CONTROL", NO ES UN SISTEMA 100% AUTOMATICO | SIGUE SUJETO A CAMBIOS.</Text>
     </View>
     <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
@@ -214,9 +214,9 @@ const Foot = ({ date }: { date: string }) => (
 function Report({ title, sub, kpis, stations, watch, pareto, trend, ndf }: PdfData) {
   const date = new Date().toLocaleString('es-MX');
   return (
-    <Document title={title} author="Yield Control" subject="Reporte de yield del proyecto Juliet">
+    <Document title={title} author="Line Control" subject="Reporte de yield del proyecto Juliet">
       <Page size="A4" style={s.page}>
-        <Text style={s.eyebrow}>Yield Control · Proyecto Juliet</Text>
+        <Text style={s.eyebrow}>Line Control · Proyecto Juliet</Text>
         <Text style={s.h1}>{title}</Text>
         <Text style={s.sub}>{sub}</Text>
         <View style={s.kpis}>
@@ -291,9 +291,9 @@ const WCOLS = [150, 50, 165, 70, 48, 40];
 function WipReport({ title, sub, kpis, stations, criticas, ordenes, nota }: WipPdfData) {
   const date = new Date().toLocaleString('es-MX'), top = Math.max(1, ...stations.map((x) => x.n));
   return (
-    <Document title={title} author="Yield Control" subject="Reporte WIP">
+    <Document title={title} author="Line Control" subject="Reporte WIP">
       <Page size="A4" style={s.page}>
-        <Text style={s.eyebrow}>Yield Control · reporte WIP</Text>
+        <Text style={s.eyebrow}>Line Control · reporte WIP</Text>
         <Text style={s.h1}>{title}</Text>
         <Text style={s.sub}>{sub}</Text>
         <View style={s.kpis}>
@@ -388,4 +388,4 @@ function LabelPage({ d, qr }: { d: PalletLabelData; qr: string }) {
 const code128Safe = (t: string) => { try { return code128(t); } catch { return []; } };
 /** Una página por etiqueta. */
 export const labelsPdf = (labels: { d: PalletLabelData; qr: string }[]) =>
-  (ingles = false, pdf(<Document title={`Etiquetas ${labels.map((l) => l.d.pallet).join(', ')}`} author="Yield Control">{labels.map((l) => <LabelPage key={l.d.pallet} {...l} />)}</Document>).toBlob());
+  (ingles = false, pdf(<Document title={`Etiquetas ${labels.map((l) => l.d.pallet).join(', ')}`} author="Line Control">{labels.map((l) => <LabelPage key={l.d.pallet} {...l} />)}</Document>).toBlob());

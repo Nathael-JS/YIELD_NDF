@@ -14,6 +14,8 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.129.0 | **Nombre: Line Control** | Cambio del texto visible; el id del respaldo queda igual | `Layout.tsx`, `Login.tsx`, `pdf.tsx`, `en.ts`, `index.html` |
+| 0.128.0 | **Inputs legibles e ícono** | Borde de campo a 3:1; logo slate con la barra alta azul | `tokens.css`, `yc.css`, `public/logo.svg` |
 | 0.127.0 | **Paleta slate + azul** | 60-30-10, color solo con significado, menú activo azul con barra de 3px, botones primario/outline/ghost | `tokens.css`, `app.css`, `yc.css` |
 | 0.126.0 | **Tipografía y esquinas** | Barlow + IBM Plex Mono en lugar de Geist; radios 6/12; menús sin píldora | `@fontsource/barlow`, `tokens.css` |
 | 0.125.0 | **Piso solo con la gráfica** | Sin la lista de bloqueadas y urgentes ni pestañas; iconos de línea en los controles | `Piso.tsx`, `app.css` |

@@ -3,7 +3,6 @@ import { Navigate } from 'react-router-dom';
 import { Badge, Button } from '../components/ui.tsx';
 import { apiCodigo, apiLogin } from '../lib/db.ts';
 import { useApp } from '../store.ts';
-import { Icon } from './Layout.tsx';
 
 // Login B del diseño final (0.117, docs/rediseno/FINAL.md): formulario y, a la derecha, una vista de EJEMPLO de la ruta en vidrio.
 // Antes de entrar no hay sesión: las cifras de la vista son de ejemplo y van marcadas así; lo único real es el estado del servidor.
@@ -62,7 +61,7 @@ export default function Login() {
   return (
     <main className="app-login">
       <section className="app-login-card">
-        <span className="app-login-mark"><i><Icon d="M6 18V11M12 18V6M18 18v-4" /></i>Yield Control</span>
+        <span className="app-login-mark"><img src="/logo.svg" width="30" height="30" alt="" />Line Control</span>
         <form className="app-login-form" onSubmit={submit} key={ticket ? 'codigo' : 'login'}>
           <div>
             <h1>{ticket ? 'Código de verificación' : 'Iniciar sesión'}</h1>
