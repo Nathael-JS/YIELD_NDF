@@ -11,11 +11,13 @@ import { useT } from '../lib/i18n.ts';
 const VISTO = 'yc-linea-visto'; // el último mensaje que este navegador ya vio
 const leer = () => { try { const v = localStorage.getItem(VISTO); return v === null ? -1 : Number(v); } catch { return -1; } }; // -1: navegador nuevo
 const iniciales = (n: string) => n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
-const dia = (s: string) => { const d = new Date(s); return d.toDateString() === new Date().toDateString() ? 'Hoy' : d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }); };
-const hora = (s: string) => new Date(s).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
+// fecha y hora en el idioma de la app («Hoy» lo traduce la página)
+const dia = (s: string, loc: string) => { const d = new Date(s); return d.toDateString() === new Date().toDateString() ? 'Hoy' : d.toLocaleDateString(loc, { day: 'numeric', month: 'short' }); };
+const hora = (s: string, loc: string) => new Date(s).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', hour12: false });
 
 export default function Linea() {
   const yo = useApp((s) => s.cuenta.usuario), t = useT();
+  const loc = useApp((s) => s.idioma) === 'en' ? 'en-US' : 'es-MX';
   const [ms, setMs] = useState<MensajeChat[]>([]), [abierto, setAbierto] = useState(false), [visto, setVisto] = useState(leer);
   const [texto, setTexto] = useState(''), [enviando, setEnviando] = useState(false), [error, setError] = useState(''), [avisos, setAvisos] = useState<Aviso[]>([]);
   const fin = useRef<HTMLDivElement>(null), ultimo = useRef(0);
@@ -60,13 +62,13 @@ export default function Linea() {
             {!ms.length && <div className="app-linea-vacio"><span><Icon d="M4 5h16v11H9l-5 4z" /></span><b>Sin mensajes todavía</b><p className="app-muted">Escribe a toda la planta desde aquí.</p></div>}
             {ms.map((m, i) => {
               // burbuja propia a la derecha; seguidos del mismo autor el mismo día van juntos y sin repetir nombre
-              const mio = m.usuario === yo, d = dia(m.creado), nuevoDia = i === 0 || dia(ms[i - 1].creado) !== d, seguido = !nuevoDia && ms[i - 1].usuario === m.usuario;
+              const mio = m.usuario === yo, d = dia(m.creado, loc), nuevoDia = i === 0 || dia(ms[i - 1].creado, loc) !== d, seguido = !nuevoDia && ms[i - 1].usuario === m.usuario;
               return (
                 <Fragment key={m.id}>
                   {nuevoDia && <p className="app-linea-dia">{d}</p>}
                   <div className={`app-linea-msg${mio ? ' is-mio' : ''}${seguido ? ' is-seguido' : ''}`}>
                     {!mio && <span className="app-avatar" aria-hidden>{iniciales(m.nombre)}</span>}
-                    <div className="app-linea-burbuja"><b className={mio || seguido ? 'yc-sr-only' : undefined}>{m.nombre}</b><p>{m.texto}</p><time className="app-mono">{hora(m.creado)}</time></div>
+                    <div className="app-linea-burbuja"><b className={mio || seguido ? 'yc-sr-only' : undefined}>{m.nombre}</b><p>{m.texto}</p><time className="app-mono">{hora(m.creado, loc)}</time></div>
                   </div>
                 </Fragment>
               );
