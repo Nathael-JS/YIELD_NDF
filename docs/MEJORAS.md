@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 0.143.0 | **Fechas del chat en el idioma de la app** | `toLocale…` con `en-US` o `es-MX` según el idioma del store; placeholder traducido como frase; 3 reglas CSS sin uso borradas | `Linea.tsx`, `app.css`, `en.ts` |
 | 0.142.0 | **PDF en slate + azul y «Leyendo»** | Colores del PDF tomados de los tokens del tema claro; etiqueta de la zona de carga corregida | `pdf.tsx`, `ui.tsx`, `en.ts` |
 | 0.141.0 | **Inicio con tarjetas lado a lado** | La última usada solo va a lo ancho con 3 áreas o más; pie con línea, halo radial y ícono que crece al pasar el mouse (sin actividad reciente inventada) | `Areas.tsx`, `app.css` |
 | 0.140.0 | **Paleta Ctrl K con cristal** | La paleta ya buscaba y se movía con flechas; solo se le dio cristal, lupa, «Esc», flecha en el elegido y vacío con ícono | `Layout.tsx`, `app.css` |
