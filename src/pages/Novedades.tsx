@@ -35,8 +35,8 @@ export default function Novedades({ visto, vistoResp, avisos, respuestas, onVaci
         {ver('avisos') && !limpio && avisos.map((a) => (
           <div key={a.id} className="app-nov-aviso" role="alert">
             <Badge tone="warn">{a.tipo === 'vaciado' ? 'Vaciado programado' : 'Aviso'}</Badge>
-            <p><b>{a.texto}</b>{a.para && <> · <span className="app-mono">{fecha(a.para)}</span></>}</p>
-            <p className="app-muted">Descarga o respalda lo que necesites antes de esa fecha (Historial → Generar respaldo; Descargas). Lo avisa {a.autor}.</p>
+            <p><b>{a.texto}</b>{a.para && a.tipo === 'vaciado' && <> · <span className="app-mono">{fecha(a.para)}</span></>}</p>
+            {a.tipo === 'aviso' ? <p className="app-muted">Lo avisa {a.autor}.</p> : <p className="app-muted">Descarga o respalda lo que necesites antes de esa fecha (Historial → Generar respaldo; Descargas). Lo avisa {a.autor}.</p>}
           </div>
         ))}
         {ver('avisos') && enlace && (

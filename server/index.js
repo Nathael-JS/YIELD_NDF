@@ -105,6 +105,8 @@ create table if not exists accesos (dueno text not null, lector text not null, e
 create table if not exists ajustes (clave text primary key, valor jsonb not null, usuario text not null, guardado timestamptz not null default now());
 create table if not exists avisos (id serial primary key, tipo text not null, texto text not null, para timestamptz, autor text not null, creado timestamptz not null default now(), cerrado timestamptz);
 alter table usuarios add column if not exists avisos_limpios timestamptz;
+-- 2.0: último inicio de sesión de cada cuenta (las sesiones se borran al salir; esto se queda)
+alter table usuarios add column if not exists ultimo_ingreso timestamptz;
 -- respuesta del administrador a un comentario (0.123.0): llega al buzón de quien lo escribió
 alter table comentarios add column if not exists respuesta text, add column if not exists respondido timestamptz;
 -- chat «Línea» (0.122.0): un solo canal para todos; se borra solo a los 30 días
@@ -314,7 +316,7 @@ async function security(req, res, s, path) {
 async function accounts(req, res, me) {
   if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
   if (req.method === 'GET') {
-    const { rows } = await db.query(`select id, usuario, nombre, activo, admin, ml, areas, depto, debe_cambiar, clave_vence, mfa is not null as mfa, creado, usuario = $1 as principal
+    const { rows } = await db.query(`select id, usuario, nombre, activo, admin, ml, areas, depto, debe_cambiar, clave_vence, mfa is not null as mfa, creado, ultimo_ingreso, usuario = $1 as principal
       from usuarios order by usuario = $1 desc, activo, creado desc`, [PRINCIPAL]);
     return json(res, 200, { usuarios: rows });
   }
@@ -746,6 +748,7 @@ async function account(req, res, path) {
   if (u.vencida) return json(res, 403, { error: 'Tu contraseña temporal venció (dura 1 día). Pide una nueva al administrador.' });
   const sid = randomUUID(), token = sign({ uid: u.id, nombre: u.nombre, sid }, SECRET);
   await db.query(`delete from sesiones where vence < now()`);
+  await db.query('update usuarios set ultimo_ingreso = now() where id = $1', [u.id]);
   await db.query(`insert into sesiones (sid, uid, vence, ip, agente) values ($1, $2, now() + make_interval(hours => $3), $4, $5)`, [sid, u.id, HOURS, ip, String(req.headers['user-agent'] ?? '').slice(0, 300)]);
   res.setHeader('set-cookie', cookie(token, HOURS * 3600));
   const s = await current({ headers: { cookie: `yc_sesion=${token}` } });
@@ -1000,7 +1003,7 @@ async function chat(req, res, me, url) {
 async function avisos(req, res, me) {
   if (req.method === 'GET') {
     const [{ rows: av }, { rows: [aj] }, { rows: [u] }, { rows: resp }] = await Promise.all([
-      db.query(`select a.id, a.tipo, a.texto, a.para, a.autor, a.creado from avisos a, usuarios u where u.usuario = $1 and a.cerrado is null
+      db.query(`select a.id, a.tipo, a.texto, a.para, a.autor, a.creado from avisos a, usuarios u where u.usuario = $1 and a.cerrado is null and (a.tipo <> 'aviso' or a.para > now())
         and a.creado > coalesce(u.avisos_limpios, '-infinity') order by a.creado desc limit 20`, [me.usuario]),
       db.query(`select valor from ajustes where clave = 'recordatorio'`),
       db.query('select max(subida) ultimo from wip_cortes where dueno = $1', [me.usuario]),
@@ -1031,6 +1034,14 @@ async function avisos(req, res, me) {
     const { rows: [a] } = await db.query(`insert into avisos (tipo, texto, para, autor) values ('vaciado', $1, $2, $3) returning id`, [texto, new Date(para), me.nombre]);
     return json(res, 200, a);
   }
+  // 2.0: aviso general con día de salida (deja de verse ese día) y limpiar todos los avisos generales
+  if (b.accion === 'aviso') {
+    const texto = typeof b.texto === 'string' ? b.texto.trim().slice(0, 500) : '', para = Date.parse(b.para);
+    if (!texto || !(para > Date.now())) return json(res, 400, { error: 'Falta el texto o el día de salida (debe ser futuro)' });
+    const { rows: [a] } = await db.query(`insert into avisos (tipo, texto, para, autor) values ('aviso', $1, $2, $3) returning id`, [texto, new Date(para), me.nombre]);
+    return json(res, 200, a);
+  }
+  if (b.accion === 'limpiarAvisos') { const r = await db.query(`update avisos set cerrado = now() where tipo = 'aviso' and cerrado is null`); return json(res, 200, { cerrados: r.rowCount }); }
   if (b.accion === 'cerrar' && Number.isInteger(b.id)) { await db.query('update avisos set cerrado = now() where id = $1', [b.id]); return json(res, 200, {}); }
   return json(res, 400, { error: 'Acción inválida' });
 }

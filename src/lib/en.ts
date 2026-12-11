@@ -326,6 +326,8 @@ export const MAS: Record<string, string> = {
   'Ambos': 'Both',
   'Archivos': 'Files',
   'Aviso cancelado.': 'Notice cancelled.',
+  'Aviso quitado.': 'Notice removed.', 'Notificaciones limpiadas.': 'Notifications cleared.', 'Limpiar notificaciones': 'Clear notifications', 'Día de salida': 'Leaves on',
+  'Último ingreso': 'Last sign-in', 'Nunca': 'Never', 'Un aviso para la campana de todos. Se quita solo al terminar su día de salida.': 'A notice for everyone\'s bell. It goes away by itself at the end of its leave day.',
   'Avisos': 'Notices',
   'Barras': 'Bars',
   'Base ·': 'Database ·',
