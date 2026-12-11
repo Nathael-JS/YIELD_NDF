@@ -8,6 +8,7 @@ import { cambiosWip, detalleWip, local, readWip, resumenWip, WIP_COLUMNAS, WIPMO
 import { shortDate, useApp, type FileType } from '../store.ts';
 import { PageHead } from './Layout.tsx';
 import { useArea } from '../areas.ts';
+import { useT } from '../lib/i18n.ts';
 import NuevoPallet from '../areas/pallets/Nuevo.tsx';
 
 const plural = (n: number, w: string) => `${n.toLocaleString('es-MX')} ${w}${n === 1 ? '' : 's'}`;
@@ -26,7 +27,7 @@ const conFormato = (s: string) => s.split(/(\.(?:csv|xlsx|xls)\b)/).map((x, i) =
 const fueraDe = (accept: string, f: File) => !accept.split(',').some((e) => f.name.toLowerCase().endsWith(e.trim()));
 
 function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
-  const f = useApp((s) => s.files[type]), err = useApp((s) => s.errors[type]);
+  const f = useApp((s) => s.files[type]), err = useApp((s) => s.errors[type]), t = useT();
   const usuario = useApp((s) => s.cuenta.usuario), setFile = useApp((s) => s.setFile), setError = useApp((s) => s.setError), removeFile = useApp((s) => s.removeFile);
   const pick = useRef<HTMLInputElement>(null), actualizar = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false), [db, setDb] = useState<[Tone, string]>();
@@ -87,7 +88,7 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
     <div className="app-slot">
       <FileChip type={label} accept={accept} onFile={load} multiple={multiple}
         status={err ? 'error' : busy ? 'comparing' : f ? 'loaded' : 'empty'}
-        meta={err ?? (busy ? 'Leyendo…' : f ? `${f.name} · ${detail}` : conFormato(hint))} />
+        meta={err ?? (busy ? 'Leyendo…' : f ? `${f.name} · ${detail}` : conFormato(t(hint)))  /* traducido antes de partir: la traducción de la página va por nodo de texto */} />
       {db && <p className="app-muted" role="status"><Badge tone={db[0]}>Historial</Badge> {db[1]}</p>}
       {(f || err) && (
         <div className="yc-row">
