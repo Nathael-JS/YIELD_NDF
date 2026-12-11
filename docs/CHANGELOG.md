@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.1.0] — 2026-12-11
+
+### Cambiado
+
+- **Acciones de cuentas en un selector y último archivo de Yield**: las acciones de cada cuenta (activar, contraseña, ML, MFA, admin, borrar) pasan de 8 botones a un selector; el inicio de Yield muestra en su subtítulo el último archivo guardado en la base, como WIP.
+
 ## [2.0.0] — 2026-12-11
 
 ### Cambiado

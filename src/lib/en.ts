@@ -368,7 +368,7 @@ export const MAS: Record<string, string> = {
   'Filtros': 'Filters',
   'Final': 'Final',
   'Girar': 'Rotate',
-  'Hacer admin': 'Make admin',
+  'Hacer admin': 'Make admin', 'Elegir…': 'Choose…',
   'Hazmat': 'Hazmat',
   'Histograma': 'Histogram',
   'Historial · Pallets': 'History · Pallets',
