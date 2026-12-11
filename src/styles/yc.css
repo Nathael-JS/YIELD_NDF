@@ -15,8 +15,8 @@ body { margin: 0; min-height: 100vh; background: var(--surface-100); color: var(
 .yc-btn-primary:hover { background: var(--brand-hover); }
 .yc-btn-secondary { background: transparent; border-color: var(--line-strong); color: var(--ink); }
 .yc-btn-secondary:hover { background: var(--surface-200); }
-.yc-btn-quiet { background: transparent; color: var(--brand); }
-.yc-btn-quiet:hover { background: var(--hover); }
+.yc-btn-quiet { background: transparent; color: var(--nav-active-ink); } /* #60A5FA en oscuro: 4.5:1 sobre tarjetas */
+.yc-btn-quiet:hover { background: var(--surface-200); }
 .yc-btn:disabled { opacity: .5; cursor: not-allowed; }
 /* 0.80: presionado, peligro y cargando */
 .yc-btn { transition: background-color var(--dur-1), border-color var(--dur-1), transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1); }
@@ -199,7 +199,7 @@ body { margin: 0; min-height: 100vh; background: var(--surface-100); color: var(
 .yc-login-note { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; font-size: 12px; line-height: 18px; color: var(--ink-muted); }
 .yc-login-form .yc-btn-primary { justify-content: center; }
 .yc-login-hint { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); width: min(320px, 100%); margin: 0; padding: var(--space-1) var(--space-2); background: var(--surface-100); border-radius: var(--radius-md); font-size: 12px; line-height: 18px; color: var(--ink-muted); }
-.yc-link { justify-self: center; border: 0; background: none; color: var(--brand); text-decoration: underline; cursor: pointer; font-size: 13px; }
+.yc-link { justify-self: center; border: 0; background: none; color: var(--nav-active-ink); text-decoration: underline; cursor: pointer; font-size: 13px; }
 @media (max-width: 640px) { .yc-login.is-open .yc-login-main { padding-left: var(--space-4); } .yc-login.is-open::after { content: ""; position: absolute; inset: 0; background: var(--overlay); } }
 @media (prefers-reduced-motion: reduce) { .yc-login-panel, .yc-login-main, .yc-login.is-open .yc-login-panel { transition: none; } }
 .yc-carousel-body .yc-pareto, .yc-carousel-body .yc-chart { padding: 0; border: 0; }
