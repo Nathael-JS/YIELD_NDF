@@ -1002,7 +1002,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .app-pantalla:has(.app-piso) { block-size: 100dvh; } .app-pantalla .app-main:has(.app-piso) { min-block-size: 0; } .app-pantalla .app-piso { block-size: 100%; min-block-size: 0; }
 .app-piso-lado { display: grid; gap: var(--space-2); align-content: start; min-inline-size: 0; }
 .app-piso-grupo { display: grid; gap: 4px; padding: var(--space-3) var(--space-4); }
-.app-piso-grupo > b { font: 700 clamp(26px, 2.6vw, 48px)/1.05 var(--font-mono); color: var(--brand); overflow-wrap: anywhere; }
+.app-piso-grupo > summary > b { font: 700 clamp(26px, 2.6vw, 48px)/1.05 var(--font-mono); color: var(--brand); overflow-wrap: anywhere; }
 .app-piso-dots { display: flex; flex-wrap: wrap; gap: 6px; } .app-piso-dots i { inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--line); } .app-piso-dots i.is-on { background: var(--brand); }
 .app-piso-tres { display: grid; gap: var(--space-2); }
 .app-piso-tres > div { display: flex; align-items: baseline; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--surface-000); border: 1px solid var(--line); }
@@ -1114,7 +1114,7 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-piso-hora.is-ok :is(b, em) { color: var(--ok-fg); } .app-piso-hora.is-bajo :is(b, em) { color: var(--bad-fg); } .app-piso-hora.is-alto :is(b, em) { color: var(--ok-fg); }
 .app-piso-hora ~ .app-piso-frase { font-size: clamp(16px, 1.4vw, 26px); font-weight: 500; }
 .app-piso-frase em { color: var(--ink); }
-.app-piso-grupo > b { color: var(--ink); }
+.app-piso-grupo > summary > b { color: var(--ink); }
 .app-piso-dots i.is-on { background: var(--ink); }
 .app-piso-tres b { font-family: var(--font-mono); font-weight: 600; }
 .app-piso-prog { background: var(--ink-faint); }
@@ -1182,3 +1182,25 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-fb-fallo { color: var(--sem-bad); }
 .app-fb-acc { white-space: nowrap; }
 .app-fb-filtro { align-items: flex-end; } .app-fb-filtro .app-h3 { margin: 0 0 var(--space-2); }
+/* 0.135 Piso: «Mostrando» abre el selector de estación; cifras con ícono en caja de su color y número abajo; luz detrás de la gráfica */
+.app-piso-grupo { padding: 0; position: relative; overflow: visible; z-index: 5; }
+.app-piso-grupo::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; border-radius: var(--radius-lg) 0 0 var(--radius-lg); background: linear-gradient(var(--brand), #6366f1); }
+.app-piso-grupo > summary { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--space-3); align-items: center; padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5, 20px); border-radius: inherit; transition: background-color var(--dur-1); }
+.app-piso-grupo > summary > :not(svg) { grid-column: 1; }
+.app-piso-grupo > summary > svg:last-child { grid-column: 2; grid-row: 1 / span 2; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app-piso-grupo .app-menu-item svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app-piso-grupo > summary:hover { background: var(--hover); }
+.app-piso-grupo > summary:hover > b { color: var(--nav-active-ink); }
+.app-piso-grupo .app-menu-pop { left: 0; right: 0; max-height: 50vh; overflow: auto; }
+.app-piso-grupo .app-menu-item { justify-content: space-between; font-family: var(--font-mono); }
+.app-piso-grupo .app-menu-item[aria-current] { background: var(--nav-active-bg); color: var(--nav-active-ink); }
+.app-piso-grupo .app-menu-item svg { color: currentColor; }
+.app-piso-tres > div { --t: var(--ink-muted); display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); border-color: var(--glass-line); background: var(--panel); box-shadow: var(--shadow-card); transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-1), background-color var(--dur-1); }
+.app-piso-tres > div:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+.app-piso-tres > div > svg { grid-row: 1 / span 2; box-sizing: content-box; width: 18px; height: 18px; padding: 8px; border-radius: var(--radius-md); border: 1px solid color-mix(in srgb, var(--t) 25%, transparent); background: color-mix(in srgb, var(--t) 12%, transparent); color: var(--t); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app-piso-tres .t-warn { --t: var(--sem-warn); } .app-piso-tres .t-bad { --t: var(--sem-bad); } .app-piso-tres .t-ok { --t: var(--sem-ok); } .app-piso-tres .t-brand { --t: var(--nav-active-ink); }
+.app-piso-tres .is-ok b { color: var(--sem-ok); } .app-piso-tres .is-brand b { color: var(--nav-active-ink); }
+.app-piso-vista { background-image: radial-gradient(24rem circle at 100% 0%, color-mix(in srgb, var(--brand) 8%, transparent), transparent 70%); }
+.app-piso-viejo { display: flex; align-items: center; gap: var(--space-3); }
+.app-piso-viejo svg { flex: none; width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .app-piso-tres > div:hover { transform: none; } }

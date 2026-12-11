@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.135.0] — 2026-12-11
+
+### Cambiado
+
+- **Piso con selector y cifras con ícono**: la tarjeta «Mostrando» abre una lista para elegir toda la línea o una estación (marca la elegida, la flecha gira); Bloqueadas, Urgentes, Avanzaron y En proceso llevan ícono en caja de su color, el número arriba y el nombre abajo, y se elevan un poco al pasar el mouse; la gráfica tiene una luz azul en la esquina y el aviso de datos viejos lleva ícono. Sin dependencias nuevas.
+
 ## [0.134.0] — 2026-12-11
 
 ### Cambiado
