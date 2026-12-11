@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [0.136.0] — 2026-12-11
+
+### Cambiado
+
+- **Piso: esqueleto de carga y error con «Reintentar»**: mientras llega el último WIP se ve la forma del Piso (tarjetas a la izquierda y barras de la gráfica) brillando, sin salto al cargar; si el servidor falla, una tarjeta a todo lo ancho con ícono, el motivo y el botón «Reintentar». Sin datos simulados ni dependencias nuevas.
+
 ## [0.135.0] — 2026-12-11
 
 ### Cambiado

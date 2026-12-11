@@ -513,9 +513,9 @@ button.yc-unit:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-
 
 /* Esqueleto de carga */
 .yc-skel { display: grid; gap: var(--space-3); padding: var(--space-4) 0; }
-.yc-skel span { height: 14px; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--surface-200) 25%, color-mix(in srgb, var(--surface-200) 40%, var(--surface-000)) 50%, var(--surface-200) 75%) 0 0 / 300% 100%; }
+.yc-skel span, .yc-skel-b { height: 14px; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--surface-200) 25%, color-mix(in srgb, var(--surface-200) 40%, var(--surface-000)) 50%, var(--surface-200) 75%) 0 0 / 300% 100%; }
 .yc-skel span:nth-child(1) { width: 40%; height: 22px; } .yc-skel span:nth-child(2) { width: 90%; } .yc-skel span:nth-child(3) { width: 70%; }
-@media (prefers-reduced-motion: no-preference) { .yc-skel span { animation: yc-skel 1.4s ease-in-out infinite; } }
+@media (prefers-reduced-motion: no-preference) { :is(.yc-skel span, .yc-skel-b) { animation: yc-skel 1.4s ease-in-out infinite; } }
 @keyframes yc-skel { from { background-position: 100% 0; } to { background-position: 0 0; } }
 /* Pastel 0.108: más grande, barra por fila y menú «Ver piezas / Filtrar» */
 .yc-pie { position: relative; }
