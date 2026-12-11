@@ -31,7 +31,9 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
   const f = useMemo(() => vigentes(elegidos, d?.piezas ?? []), [elegidos, d]);
   // paso: el grupo en turno; `ciclo` vuelve a lanzar la ola y la barra de tiempo
   const [paso, setPaso] = useState(0), [ciclo, setCiclo] = useState(0), [pausa, setPausa] = useState(false), [tv, setTv] = useState(false), [ctl, setCtl] = useState(false);
-  const barra = useRef<HTMLDivElement>(null);
+  const barra = useRef<HTMLDivElement>(null), selector = useRef<HTMLDetailsElement>(null);
+  // el selector de estación se cierra al tocar fuera (en la TV nadie vuelve a cerrarlo)
+  useEffect(() => { const h = (e: PointerEvent) => { if (selector.current?.open && !selector.current.contains(e.target as Node)) selector.current.open = false; }; document.addEventListener('pointerdown', h); return () => document.removeEventListener('pointerdown', h); }, []);
   const base: Filtro = { ...FILTRO0, ...f, stage: etapa ? [etapa] : [] };
   const { opciones } = useMemo(() => filtrar(d?.piezas ?? [], pasos, base), [d, pasos, etapa, f]); // eslint-disable-line react-hooks/exhaustive-deps
   const grupos = useMemo(() => gruposDe(f), [f]), gi = paso % grupos.length, g = grupos[gi];
@@ -97,7 +99,7 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
     <section className={`app-piso${pausa ? ' is-pausa' : ''}`} aria-label="Piso de producción">
       <aside className="app-piso-lado">
         {/* 0.135: la tarjeta es el selector de estación (mismo patrón <details> que el menú de áreas) */}
-        <details className="yc-card app-piso-grupo app-menu" onClick={(e) => { if ((e.target as Element).closest('.app-menu-pop button')) e.currentTarget.open = false; }}>
+        <details ref={selector} className="yc-card app-piso-grupo app-menu" onKeyDown={(e) => { if (e.key === 'Escape' && e.currentTarget.open) { e.currentTarget.open = false; e.currentTarget.querySelector('summary')?.focus(); } }} onClick={(e) => { if ((e.target as Element).closest('.app-menu-pop button')) e.currentTarget.open = false; }}>
           <summary aria-live="polite">
             <span className="app-muted">Mostrando{g ? ` · ${g.label}` : ''}</span>
             <b>{g ? g.v : activos.length ? activos.map(([k]) => f[k][0]).join(' · ') : etapa || 'Toda la línea'}</b>

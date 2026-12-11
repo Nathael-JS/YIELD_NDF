@@ -1194,7 +1194,6 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-piso-grupo .app-menu-pop { left: 0; right: 0; max-height: 50vh; overflow: auto; }
 .app-piso-grupo .app-menu-item { justify-content: space-between; font-family: var(--font-mono); }
 .app-piso-grupo .app-menu-item[aria-current] { background: var(--nav-active-bg); color: var(--nav-active-ink); }
-.app-piso-grupo .app-menu-item svg { color: currentColor; }
 .app-piso-tres > div { --t: var(--ink-muted); display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); border-color: var(--glass-line); background: var(--panel); box-shadow: var(--shadow-card); transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-1), background-color var(--dur-1); }
 .app-piso-tres > div:hover { transform: translateY(-2px); border-color: var(--line-strong); }
 .app-piso-tres > div > svg { grid-row: 1 / span 2; box-sizing: content-box; width: 18px; height: 18px; padding: 8px; border-radius: var(--radius-md); border: 1px solid color-mix(in srgb, var(--t) 25%, transparent); background: color-mix(in srgb, var(--t) 12%, transparent); color: var(--t); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
