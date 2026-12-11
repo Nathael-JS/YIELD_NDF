@@ -6,7 +6,7 @@ import { loadWipCortes, MAX_PIEZAS_CORTE, saveWipCorte } from '../lib/db.ts';
 import { mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
 import { cambiosWip, detalleWip, local, readWip, resumenWip, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
 import { shortDate, useApp, type FileType } from '../store.ts';
-import { PageHead } from './Layout.tsx';
+import { Icon, PageHead } from './Layout.tsx';
 import { useArea } from '../areas.ts';
 import { useT } from '../lib/i18n.ts';
 import NuevoPallet from '../areas/pallets/Nuevo.tsx';
@@ -118,7 +118,7 @@ export default function Carga() {
         {slots.map((s) => <Slot key={s.type} {...s} />)}
       </section>
       <div className="yc-row">
-        <Button variant="primary" disabled={!alguno} onClick={() => go(`/${area.id}/validacion`)}>Validar datos</Button>
+        <Button variant="primary" disabled={!alguno} onClick={() => go(`/${area.id}/validacion`)}>Validar datos<Icon d="M5 12h14M13 6l6 6-6 6" /></Button>
         <span className="app-muted">{alguno ? (modelos || area.id === 'wip' ? 'Listo para validar.' : 'Sin lista de modelos se usan todos los modelos.') : `Carga ${slots.map((s) => s.label.toLowerCase()).join(' o ')} para continuar.`}</span>
       </div>
     </>
