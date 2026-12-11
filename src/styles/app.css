@@ -905,6 +905,33 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .app-login-salud.is-sin-base::before, .app-login-salud.is-sin-servidor::before { background: var(--sem-warn); }
 @media (max-width: 960px) { .app-login { grid-template-columns: minmax(0, 1fr); } .app-login-card { border-right: 0; padding: var(--space-8) var(--space-4); align-items: center; } .app-login-vista { display: none; } }
 @media (prefers-reduced-motion: reduce) { .app-login * { animation: none !important; } }
+/* 0.134 login: logo arriba, formulario al centro y estado abajo; íconos en los campos; ojo para la contraseña; flecha en Entrar; luces detrás del cristal */
+.app-login-card { justify-content: flex-start; background: var(--surface-100); }
+.app-login-form { margin-block: auto; }
+.app-login-campo { position: relative; display: grid; }
+.app-login-campo::before { content: ""; position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; margin-top: -9px; background: var(--ink-faint); pointer-events: none; }
+.app-login-campo.is-user::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21a8 8 0 0 0-16 0M12 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21a8 8 0 0 0-16 0M12 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.app-login-campo.is-lock::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat; }
+.app-login-campo .yc-input { padding-left: 40px; }
+.app-login-pass .yc-input { padding-right: 48px; }
+.app-login-pass button { display: grid; place-items: center; width: 36px; padding: 0; }
+.app-login-form svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app-login-form .yc-btn-primary { gap: 8px; box-shadow: 0 0 20px color-mix(in srgb, var(--brand) 15%, transparent); transition: background-color var(--dur-1), box-shadow var(--dur-2), transform var(--dur-1); }
+.app-login-form .yc-btn-primary:hover { box-shadow: 0 0 25px color-mix(in srgb, var(--brand) 30%, transparent); }
+.app-login-flecha { width: 16px; height: 16px; transition: transform var(--dur-1) var(--ease-out); }
+.app-login-form .yc-btn-primary:hover .app-login-flecha { transform: translateX(4px); }
+.app-login-salud.is-ok::before { box-shadow: 0 0 8px color-mix(in srgb, var(--sem-ok) 60%, transparent); }
+.app-login-vista { background: radial-gradient(24rem circle at 25% 25%, color-mix(in srgb, var(--brand) 12%, transparent), transparent 70%), radial-gradient(30rem circle at 75% 75%, color-mix(in srgb, #6366f1 12%, transparent), transparent 70%); }
+.app-login-prev { border-radius: 24px; padding: var(--space-8); }
+.app-login-prev h2 { display: flex; align-items: center; gap: 12px; }
+.app-login-caja { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--glass-line); border-radius: var(--radius-md); background: var(--hover); color: var(--ink-muted); }
+.app-login-caja svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app-login-prev header small { padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--hover); }
+.app-login-chip { right: auto; left: 50%; top: calc(100% + 12px); z-index: 2; width: max-content; transform: translateX(-50%); border-color: color-mix(in srgb, var(--nav-active-ink) 30%, transparent); background: var(--surface-100); backdrop-filter: none; text-align: left; }
+.app-login-chip::before { content: ""; position: absolute; top: -7px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border: solid color-mix(in srgb, var(--nav-active-ink) 30%, transparent); border-width: 1px 0 0 1px; background: var(--surface-100); transform: rotate(45deg); }
+.app-login-chip > span { color: var(--nav-active-ink); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .app-login-flecha { transition: none; } }
+@media (max-width: 1280px) { .app-login-chip { display: none; } } /* las estaciones de Ensamble se van a dos renglones y el aviso las taparía */
 
 /* 0.88: Dashboard WIP simple (docs/rediseno/paneles-wip-simple.html): la frase, tres cifras, lo que pide atención y el detalle a pedido */
 .app-db-hola { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3) var(--space-6); }
