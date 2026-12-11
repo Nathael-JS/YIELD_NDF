@@ -6,6 +6,7 @@ import { TrendChart } from '../../components/charts.tsx';
 import { Badge, Button, Segmented, Select, Esqueleto } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipCortes, type WipCorte, type WipResumen } from '../../lib/db.ts';
 import { cambioPorEstacion, tendencia, turno } from '../../lib/wip.ts';
+import { META_WIP } from '../../lib/tcqs.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { n } from './wipParts.tsx';
 
@@ -67,7 +68,8 @@ export default function Historico() {
             </div>
             {puntos.length < 2 ? <p className="app-muted">Hace falta más de un {por === 'turno' ? 'turno' : 'semana'} con cortes para ver la tendencia{puntos.length ? ` (hay ${puntos.length})` : ''}.</p> : (
               <TrendChart title={`En proceso por ${por}`} subtitle="El último corte de cada uno" yLabel="Piezas" categories={puntos.map((x) => x.label)}
-                series={[{ name: 'En proceso', values: puntos.map((x) => x.c.piezas), tone: 'second' }]} lines={[{ name: 'Bloqueadas', values: puntos.map((x) => x.c.bloqueadas), tone: 'fail' }]} />
+                series={[{ name: 'En proceso', values: puntos.map((x) => x.c.piezas), tone: 'second' }]} lines={[{ name: 'Bloqueadas', values: puntos.map((x) => x.c.bloqueadas), tone: 'fail' }]}
+                targets={META_WIP ? [{ value: META_WIP, label: `Tope ${n(META_WIP)}`, arriba: true }] : []} />
             )}
           </section>
 

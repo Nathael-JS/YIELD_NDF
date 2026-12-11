@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.4.0 | **Tope de WIP y tiempo en estación en semáforo** | `wip` en el ajuste `metas` (0 = sin tope) que llega con la sesión; `ChartTarget.arriba` pone la banda sobre la meta; `Series.sem` da un color de semáforo por barra con `nivel()` de cada rango | `server/index.js`, `charts.tsx`, `yc.css`, `tcqs.ts`, `Historico.tsx`, `Graficos.tsx`, `Mantenimiento.tsx` |
 | 2.3.0 | **Optimización: índice de HxH y sondeo en pausa** | `wip_hxh (dueno, corte)`; `document.hidden` corta el sondeo de 20 s de Pantallas y el de 60 s de Sesiones | `server/index.js`, `Pantallas.tsx`, `Sesiones.tsx` |
 | 2.2.0 | **Vista previa de las pantallas de piso** | Un `<iframe>` de `/pantalla/<nombre>?previa` (sin modo TV: con la sesión de quien la maneja; mismo sitio en `frame-ancestors`) a 1600×900 escalado a 0.4, montado solo al abrirlo; el servidor no actualiza `visto` si quien pregunta no es la TV | `Pantallas.tsx`, `app.css`, `server/index.js`, `en.ts` |
 | 2.1.0 | **Acciones de cuentas en un selector y último archivo de Yield** | Un `<select>` por cuenta y botón «Aplicar» (las flechas del teclado no ejecutan nada); `loadCargas()` en el inicio de Yield toma la carga más reciente para el subtítulo | `Cuentas.tsx`, `Inicio.tsx`, `en.ts` |

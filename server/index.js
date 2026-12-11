@@ -282,7 +282,7 @@ const VE = (i) => `($${i}::text[] is null or dueno = any($${i}))`;
 
 // meta FPY y mínimo de entradas para juzgar una estación (0.73): en memoria, se leen al arrancar y las cambia un administrador
 // shortcut: una sola instancia del servidor (Render); con varias, leerlas de la base en cada /api/me
-const METAS = { fpy: 95, min: 10 };
+const METAS = { fpy: 95, min: 10, wip: 0 }; // wip: tope de piezas en proceso (0 = sin tope)
 const AREAS = ['wip', 'yield', 'pallets'], DEPTOS = ['Calidad', 'Producto', 'Pruebas', 'IT', 'Producción'];
 const me = (s) => ({ metas: METAS, areas: s.areas, depto: s.depto, nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, ml: !!s.ml, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
 const strong = (c) => typeof c === 'string' && c.length >= 12 && c.length <= 200;
@@ -462,7 +462,7 @@ async function database(req, res, me) {
       }
       await c.query('commit');
       // el respaldo pudo traer otras metas (o ninguna): las de memoria siguen a la base
-      const { rows: [mt] } = await db.query(`select valor from ajustes where clave = 'metas'`); Object.assign(METAS, { fpy: 95, min: 10 }, mt?.valor);
+      const { rows: [mt] } = await db.query(`select valor from ajustes where clave = 'metas'`); Object.assign(METAS, { fpy: 95, min: 10, wip: 0 }, mt?.valor);
       console.log(`${b.accion} por ${me.usuario}:`, filas);
       return json(res, 200, { filas });
     } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
@@ -1025,8 +1025,9 @@ async function avisos(req, res, me) {
     return json(res, 200, {});
   }
   if (b.accion === 'metas') {
-    if (typeof b.fpy !== 'number' || !(b.fpy >= 50 && b.fpy <= 100) || !Number.isInteger(b.min) || b.min < 1 || b.min > 1000) return json(res, 400, { error: 'Meta FPY entre 50 y 100 % y mínimo de entradas entre 1 y 1000' });
-    const v = { fpy: Math.round(b.fpy * 10) / 10, min: b.min };
+    const wip = b.wip ?? 0;
+    if (typeof b.fpy !== 'number' || !(b.fpy >= 50 && b.fpy <= 100) || !Number.isInteger(b.min) || b.min < 1 || b.min > 1000 || !Number.isInteger(wip) || wip < 0 || wip > 1e6) return json(res, 400, { error: 'Meta FPY entre 50 y 100 %, mínimo de entradas entre 1 y 1000 y tope de WIP de 0 (sin tope) a 1,000,000' });
+    const v = { fpy: Math.round(b.fpy * 10) / 10, min: b.min, wip };
     await db.query(`insert into ajustes (clave, valor, usuario) values ('metas', $1, $2) on conflict (clave) do update set valor = excluded.valor, usuario = excluded.usuario, guardado = now()`, [v, me.usuario]);
     Object.assign(METAS, v); console.log(`Metas por ${me.usuario}:`, v);
     return json(res, 200, v);
