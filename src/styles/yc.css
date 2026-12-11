@@ -233,6 +233,7 @@ body { margin: 0; min-height: 100vh; background: var(--surface-100); color: var(
 .yc-area { stroke: none; pointer-events: none; }
 .yc-area-pass { fill: url(#yc-a-pass) none; } .yc-area-second { fill: url(#yc-a-second) none; } .yc-area-fail { fill: url(#yc-a-fail) none; } .yc-area-ndf { fill: url(#yc-a-ndf) none; }
 .yc-band { fill: var(--data-fail); opacity: .07; pointer-events: none; }
+.yc-bar.yc-sem-ok { fill: var(--sem-ok); } .yc-bar.yc-sem-warn { fill: var(--sem-warn); } .yc-bar.yc-sem-bad { fill: var(--sem-bad); }
 .yc-trend-line.is-dash { stroke-width: 2; stroke-dasharray: 6 5; }
 .yc-target-t { fill: var(--ink); font: 500 11px var(--font-sans); }
 .yc-hit { fill: transparent; }

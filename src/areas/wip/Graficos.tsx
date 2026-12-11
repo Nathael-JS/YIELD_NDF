@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart, ParetoChart, PieChart, ShareChart } from '../../components/charts.tsx';
 import { Ampliable, Badge, Button, ChartCarousel, Segmented, type CarouselSlide } from '../../components/ui.tsx';
-import { agrupar, filtrar, nivel, type Dim, type Filtro } from '../../lib/wip.ts';
+import { agrupar, filtrar, nivel, RANGOS, type Dim, type Filtro } from '../../lib/wip.ts';
 import type { FiltrosPiso } from '../../lib/db.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useDatos, type P } from './Dashboard.tsx';
@@ -40,7 +40,7 @@ export default function GraficosWip({ dueno, etapa, filtros, tabla }: { dueno?: 
   const anim = (c: React.ReactNode) => <div className="app-anim app-gr-slide">{c}</div>;
   const slides: CarouselSlide[] = sinPrev || !ps.length ? [] : [
     { kind: 'Barras', title: dim === 'serial' ? 'Los 20 seriales más viejos' : `Pareto por ${nombre.toLowerCase()}`, content: anim(
-      dim === 'tiempo' ? <BarChart title="Piezas por tiempo en la estación" categories={gs.map((g) => g.label)} series={[{ name: 'Piezas', values: gs.map((g) => g.value), tone: 'fail' }]} yLabel="Piezas" />
+      dim === 'tiempo' ? <BarChart title="Piezas por tiempo en la estación" categories={gs.map((g) => g.label)} series={[{ name: 'Piezas', values: gs.map((g) => g.value), tone: 'fail', sem: RANGOS.map(([, h]) => nivel(Math.min(h, 1e6) - 1e-9)) }]} yLabel="Piezas" />
         : dim === 'serial' ? <BarChart horizontal title="Los 20 seriales con más tiempo en su estación" categories={top.map((g) => g.label)} series={[{ name: 'Horas', values: top.map((g) => g.value), tone: 'fail' }]} xLabel="Horas" />
         : <ParetoChart title={`Piezas en proceso por ${nombre.toLowerCase()}`} subtitle={gs.length > 20 ? `Las 20 con más piezas de ${gs.length}` : `${gs.length} en total`} data={gs.map((g) => ({ label: g.label, value: g.value, parts: partes(g.ps) }))} limit={20} onPick={pick} />) },
     // el pastel reparte piezas: por serial (horas) no aplica

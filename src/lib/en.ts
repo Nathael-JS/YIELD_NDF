@@ -368,7 +368,7 @@ export const MAS: Record<string, string> = {
   'Filtros': 'Filters',
   'Final': 'Final',
   'Girar': 'Rotate',
-  'Hacer admin': 'Make admin', 'Elegir…': 'Choose…', 'Aplicar': 'Apply',
+  'Hacer admin': 'Make admin', 'Tope de WIP en proceso (0 = sin tope)': 'WIP in process cap (0 = no cap)', 'Elegir…': 'Choose…', 'Aplicar': 'Apply',
   'Hazmat': 'Hazmat',
   'Histograma': 'Histogram',
   'Historial · Pallets': 'History · Pallets',

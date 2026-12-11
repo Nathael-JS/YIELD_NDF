@@ -4,7 +4,7 @@ import { Badge, Button } from '../components/ui.tsx';
 import { avisoAccion, borrarTodo, cargarRespaldoGeneral, compactar, loadAvisos, loadBase, respaldoGeneral, TABLAS_DATOS, vaciar, vaciarTablas, type Aviso, type EstadoBase, type Recordatorio } from '../lib/db.ts';
 import { download } from '../lib/download.ts';
 import { useApp } from '../store.ts';
-import { META_FPY, MIN_SAMPLE, setMetas } from '../lib/tcqs.ts';
+import { META_FPY, META_WIP, MIN_SAMPLE, setMetas } from '../lib/tcqs.ts';
 
 export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
   const principal = useApp((s) => s.cuenta.principal);
@@ -97,8 +97,8 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
 /** Meta FPY y mínimo de entradas para juzgar una estación (0.73): para todos, al instante (cada quien al recargar la página). */
 function Metas() {
   // las vigentes: setMetas las actualiza al guardar
-  const [m, setM] = useState({ fpy: META_FPY, min: MIN_SAMPLE }), [msg, setMsg] = useState<['ok' | 'bad', string]>();
-  const guardar = () => avisoAccion({ accion: 'metas', ...m }).then(() => { setMetas(m); /* sin tocar el store: la clave de la página la volvería a montar y se perdería este mensaje */ setMsg(['ok', `Meta FPY ${m.fpy} % · mínimo ${m.min} entradas. Los demás la ven al recargar la página.`]); }, (e) => setMsg(['bad', e.message]));
+  const [m, setM] = useState({ fpy: META_FPY, min: MIN_SAMPLE, wip: META_WIP }), [msg, setMsg] = useState<['ok' | 'bad', string]>();
+  const guardar = () => avisoAccion({ accion: 'metas', ...m }).then(() => { setMetas(m); /* sin tocar el store: la clave de la página la volvería a montar y se perdería este mensaje */ setMsg(['ok', `Meta FPY ${m.fpy} % · mínimo ${m.min} entradas${m.wip ? ` · tope de WIP ${m.wip}` : ''}. Los demás la ven al recargar la página.`]); }, (e) => setMsg(['bad', e.message]));
   return (
     <section className="yc-card yc-pad app-sec" aria-labelledby="met-t">
       <h2 id="met-t" className="app-h3">Meta FPY y muestra mínima</h2>
@@ -106,6 +106,7 @@ function Metas() {
       <div className="yc-row app-acc-form">
         <label className="yc-field">Meta FPY (%)<input className="yc-input" type="number" min={50} max={100} step={0.5} value={m.fpy} onChange={(e) => setM({ ...m, fpy: Number(e.target.value) })} /></label>
         <label className="yc-field">Mínimo de entradas<input className="yc-input" type="number" min={1} max={1000} step={1} value={m.min} onChange={(e) => setM({ ...m, min: Number(e.target.value) })} /></label>
+        <label className="yc-field">Tope de WIP en proceso (0 = sin tope)<input className="yc-input" type="number" min={0} step={1} value={m.wip} onChange={(e) => setM({ ...m, wip: Math.max(0, Math.round(Number(e.target.value) || 0)) })} /></label>
         <Button onClick={guardar}>Guardar</Button>
       </div>
       {msg && <p className="app-muted" role={msg[0] === 'bad' ? 'alert' : 'status'}><Badge tone={msg[0]}>{msg[0] === 'ok' ? 'Listo' : 'Error'}</Badge> {msg[1]}</p>}

@@ -11,7 +11,8 @@ export const REQUIRED = ['WORK_DATE', 'MODEL_NAME', 'MO_NUMBER', 'GROUP_NAME', '
 // las cambia un administrador (Base de datos); llegan con la sesión (/api/me) y se aplican con setMetas
 export let META_FPY = 95;
 export let MIN_SAMPLE = 10; // menos entradas que esto no basta para juzgar una estación
-export const setMetas = (m?: { fpy: number; min: number }) => { if (m) { META_FPY = m.fpy; MIN_SAMPLE = m.min; } };
+export let META_WIP = 0; // tope de piezas en proceso (0 = sin tope): banda en la tendencia del Histórico de WIP
+export const setMetas = (m?: { fpy: number; min: number; wip?: number }) => { if (m) { META_FPY = m.fpy; MIN_SAMPLE = m.min; META_WIP = m.wip ?? 0; } };
 
 /** `fail`: FAIL_QTY (falló también el retest → reparación); no viene en lo leído de la base. */
 export interface Rec { date: string; model: string; mo: string; group: string; tester: string; input: number; fp: number; ff: number; sp: number; fail?: number }

@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.4.0] — 2026-12-11
+
+### Cambiado
+
+- **Tope de WIP y tiempo en estación en semáforo**: en Base, junto a la meta FPY, un «Tope de WIP en proceso»; la tendencia del Histórico de WIP lo marca con una línea punteada y una zona roja tenue arriba (opción A). En Gráficos de WIP, las barras de «Tiempo en estación» van en semáforo: verde < 2 h, ámbar < 20 h, rojo 20 h o más.
+
 ## [2.3.0] — 2026-12-11
 
 ### Cambiado

@@ -5,8 +5,10 @@ import { binCounts, fmt, niceRange, sturges } from '../lib/chart.ts';
 import { Button, useCuenta } from './ui.tsx';
 
 export type DataTone = 'pass' | 'second' | 'fail' | 'ndf';
-export interface Series { name: string; values: number[]; tone?: DataTone }
-export interface ChartTarget { value: number; label?: string }
+/** `sem`: solo BarChart, un color de semáforo por barra (p. ej. tiempo en estación). */
+export interface Series { name: string; values: number[]; tone?: DataTone; sem?: ('ok' | 'warn' | 'bad')[] }
+/** `arriba`: la banda tenue va sobre la meta (un tope, como el WIP) en vez de debajo (un piso, como el FPY). */
+export interface ChartTarget { value: number; label?: string; arriba?: boolean }
 interface Frame { title?: string; subtitle?: string; xLabel?: string; yLabel?: string }
 
 const TONES: DataTone[] = ['pass', 'second', 'fail', 'ndf'];
@@ -251,7 +253,7 @@ function BarsAndLines({ kind, categories: cats, series = [], lines = [], targets
     <ChartFrame p={p} legend={<Legend items={legend} />} aria={aria} m={m} h={CH + extra} tip={tip.el}>
       <YGrid r={r} label={p.yLabel} w={CW} />
       {/* bajo la meta (FPY): banda tenue; con solo líneas, área con degradado bajo la primera */}
-      {y0 > 0 && <rect className="yc-band" x={CL} y={y0} width={CIW} height={Math.max(0, yBase - y0)} />}
+      {y0 > 0 && (targets[0].arriba ? <rect className="yc-band" x={CL} y={CT} width={CIW} height={Math.max(0, y0 - CT)} /> : <rect className="yc-band" x={CL} y={y0} width={CIW} height={Math.max(0, yBase - y0)} />)}
       {!series.length && lines[0] && cats.length > 1 && <polygon className={`yc-area yc-area-${toneOf(lines[0], 0)}`} points={`${xc(0)},${yBase} ${lp(lines[0])} ${xc(cats.length - 1)},${yBase}`} />}
       {cats.map((c, i) => (
         <g key={c} className={`yc-col${tip.k === i ? ' is-on' : ''}`}>
@@ -259,7 +261,7 @@ function BarsAndLines({ kind, categories: cats, series = [], lines = [], targets
             const v = s.values[i] || 0, bh = yBase - yPos(r, v), x = CL + i * g + g * 0.15 + j * bw, wd = Math.max(bw - (ns > 1 ? 2 : 0), 1);
             return (
               <Fragment key={j}>
-                <rect className={`yc-bar yc-fill-${toneOf(s, j)}`} x={x} y={yBase - bh} width={wd} height={bh} rx={Math.min(6, wd / 3)} />
+                <rect className={`yc-bar ${s.sem?.[i] ? `yc-sem-${s.sem[i]}` : `yc-fill-${toneOf(s, j)}`}`} x={x} y={yBase - bh} width={wd} height={bh} rx={Math.min(6, wd / 3)} />
                 <text className="yc-bar-v" x={x + wd / 2} y={yBase - bh - 6} textAnchor="middle">{fmt(v)}</text>
               </Fragment>
             );
