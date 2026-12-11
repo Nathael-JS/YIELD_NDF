@@ -12,7 +12,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 
 ### Cambiado
 
-- **Optimización**: índice de HxH por dueño y corte (HxH, su historial y el vaciado ya no recorren toda la tabla); Pantallas y Sesiones activas dejan de preguntar al servidor con la pestaña oculta.
+- **Optimización**: índice de HxH por dueño y corte (las consultas de HxH filtradas por dueño, como las de acceso compartido o de una cuenta sin rol de administrador, ya no recorren toda la tabla); Pantallas y Sesiones activas dejan de preguntar al servidor con la pestaña oculta.
 
 ## [2.2.0] — 2026-12-11
 

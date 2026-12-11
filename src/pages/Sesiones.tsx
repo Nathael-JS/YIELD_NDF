@@ -18,7 +18,7 @@ export default function Sesiones() {
   const admin = useApp((s) => s.admin);
   const [xs, setXs] = useState<SesionActiva[]>(), [todas, setTodas] = useState(false), [msg, setMsg] = useState<['ok' | 'bad', string]>();
   const recargar = () => loadSesiones().then(setXs, (e) => setMsg(['bad', e.message]));
-  useEffect(() => { recargar(); const t = setInterval(() => document.hidden || recargar(), 60e3); return () => clearInterval(t); }, []); // pestaña oculta: no pregunta
+  useEffect(() => { const f = () => document.hidden || recargar(); recargar(); const t = setInterval(f, 60e3); document.addEventListener('visibilitychange', f); return () => { clearInterval(t); document.removeEventListener('visibilitychange', f); }; }, []); // pestaña oculta: no pregunta; al volver, al día
   const act = (a: Parameters<typeof sesionAccion>[0], ok: string) => sesionAccion(a).then(() => { setMsg(['ok', ok]); recargar(); }, (e) => setMsg(['bad', e.message]));
   const otras = xs?.filter((x) => !x.actual && (!admin || x.usuario === xs.find((y) => y.actual)?.usuario)).length ?? 0;
   return (

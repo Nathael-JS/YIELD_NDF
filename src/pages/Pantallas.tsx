@@ -93,11 +93,11 @@ export default function Pantallas() {
   const [msg, setMsg] = useState<string>(), [nuevo, setNuevo] = useState('');
   const recargar = () => document.hidden ? undefined : loadPantallas().then(setD, (e) => setMsg(e.message)); // pestaña oculta: no pregunta
   useEffect(() => {
-    recargar(); const t = setInterval(recargar, 20e3);
+    recargar(); const t = setInterval(recargar, 20e3); document.addEventListener('visibilitychange', recargar); // al volver a la pestaña, al día
     loadWipCortes().then(setCortes, () => {});
     if (admin) loadWipCortes().then((cs) => setDuenos([...new Map(cs.map((c) => [c.dueno, c.usuario])).entries()].filter(([v]) => v).map(([value, nombre]) => ({ value, label: `${nombre} (${value})` }))), () => {});
     loadWipFlujo().then((f) => setEtapas([...new Set(f.pasos.map((x) => x.stage))]), () => {});
-    return () => clearInterval(t);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', recargar); };
   }, [admin]);
   const listo = (m: string) => { setMsg(m); recargar(); };
   return (
