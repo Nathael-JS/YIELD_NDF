@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.5.0] — 2026-12-15
+
+### Quitado
+
+- **Menos es más**: se borró el área de Pallets completa (pantallas, items por DN, etiquetas 4×6 con su Code128, tabla de piso, conexión con WIP, sus endpoints `/api/pallets/*`, validaciones, pruebas y estilos; la impresión global que solo dejaba ver la etiqueta). Las cuentas que tenían el área Pallets se quedan con WIP y Yield. Las tablas `pallet_*` ya no se crean ni entran al respaldo; si existen en la base, se pueden borrar a mano. También se quitaron componentes sin uso (`Gauge`, `LoginPanel`, `SerialInput`), el lector de QR sin uso con su dependencia `jsqr`, y el diccionario de inglés de `i18n.ts` se unió a `en.ts` (51 textos estaban en los dos). En total, unas 2,000 líneas menos.
+
 ## [2.4.1] — 2026-12-15
 
 ### Corregido

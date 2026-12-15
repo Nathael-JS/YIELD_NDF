@@ -32,13 +32,11 @@ export default function Descargas() {
     <>
       <PageHead title={`Descargas · ${area.name}`} sub="Reportes en HTML (se abre sin internet, con buscador) y PDF (para imprimir o enviar). Se generan en este equipo con lo que tienes cargado." />
       {/* simple (0.91): una frase con lo que se descarga y los dos botones; modelo, periodo e idioma a pedido */}
-      <div className="app-dl">{area.id === 'yield' ? <YieldCard en={en} otro={otro} idioma={sel} /> : area.id === 'wip' ? <WipCard en={en} otro={otro} idioma={sel} /> : <PalletsCard />}</div>
+      <div className="app-dl">{area.id === 'yield' ? <YieldCard en={en} otro={otro} idioma={sel} /> : <WipCard en={en} otro={otro} idioma={sel} />}</div>
     </>
   );
 }
 
-/** Pallets: aquí irá el Shipping report CTO (docs/PALLETS.md, F5). */
-const PalletsCard = () => <Card title="Pallets" empty={<>El Shipping report CTO se exportará aquí (en desarrollo). Los datos de cada DN completo están en <Link to="/pallets/etiquetas">Etiquetas</Link>.</>} />;
 
 function YieldCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: React.ReactNode }) {
   const { records, from, to, models } = useData();

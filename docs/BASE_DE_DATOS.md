@@ -32,7 +32,7 @@ Navegador ──► server/index.js ──► PostgreSQL
 ```
 
 - **Solo `server/index.js`** habla con PostgreSQL, con `pg` y una sola variable: `DATABASE_URL`. El navegador nunca ve la conexión.
-- Los Excel y CSV **se leen en el navegador**. A la base solo llega lo que hace falta guardar: el resumen de Yield, los cortes de WIP, la estructura de flujo, los pallets y las cuentas.
+- Los Excel y CSV **se leen en el navegador**. A la base solo llega lo que hace falta guardar: el resumen de Yield, los cortes de WIP, la estructura de flujo y las cuentas.
 - **Al arrancar, el servidor crea las tablas** que falten y agrega las columnas nuevas (`create table if not exists` y `alter table … add column if not exists`). No hay migraciones que correr a mano.
 - **Sin `DATABASE_URL`, la app funciona igual** con lo que carga cada equipo, y los botones que guardan en la base avisan que no hay conexión.
 - **Si la base no responde al arrancar,** el servidor sigue en pie y `/api/salud` dice qué pasa.
@@ -157,7 +157,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 
 | Tabla | Qué guarda |
 |---|---|
-| `usuarios` | Cuentas: usuario, nombre, contraseña cifrada, activo, administrador, contraseña temporal y MFA; acceso a ML, **áreas** que usa (WIP, Yield, Pallets; 0.74) y **departamento** (Calidad, Producto, Pruebas, IT, Producción) |
+| `usuarios` | Cuentas: usuario, nombre, contraseña cifrada, activo, administrador, contraseña temporal y MFA; acceso a ML, **áreas** que usa (WIP y Yield; 0.74) y **departamento** (Calidad, Producto, Pruebas, IT, Producción) |
 | `yield_resumen` | Resumen de Yield por día × modelo × estación (entradas, primer pase, primera falla, segundo pase y órdenes) |
 | `yield_cargas` | Cada carga de Yield: quién, cuándo, el rango de fechas, los totales y la congruencia |
 | `yield_respaldos` | Respaldos de 7 días antes de reemplazar datos; se borran solos al vencer |
@@ -177,9 +177,6 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `wip_hxh_dias` | HxH por día (0.66): por usuario y hora, piezas que avanzaron, terminaron y se movieron, y en proceso. Se suma con cada WIP; el vaciado no la borra (Comparativas y días anteriores) |
 | `pantallas` | Pantallas de piso (0.67, en pruebas): qué vista muestra cada una, de qué usuario, la etapa, el mensaje, quién la creó, la huella de su enlace (0.68, nunca la llave) y cuándo se vio por última vez. Máximo 8 |
 | `ml_ejemplos` | ML (0.71, experimental): ejemplos confirmados con su tipo y **solo rasgos** (palabras de los encabezados y formas como `A9`), nunca valores; tope de 5000. `usuarios.ml` dice quién tiene acceso. Su calidad y los ejemplos dudosos se ven y se borran en Base de datos (0.72) |
-| `pallet_cargas` | Cada SFC de embarque cargado (sin precios) |
-| `pallet_tarimas` | Tarimas, con la fecha en que se imprimió la etiqueta |
-| `pallet_items` | Un registro por DN, con sus piezas (sin precios) |
 
 **Qué no se guarda nunca:** precios unitarios, direcciones de clientes, pedimentos ni cuentas. Esos datos se quedan en el navegador de quien carga el archivo.
 

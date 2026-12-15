@@ -1,5 +1,5 @@
 // Componentes del sistema de diseño Line Control (portados de components/bundle.js).
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ButtonHTMLAttributes, type FormEvent, type ReactNode, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ButtonHTMLAttributes, type ReactNode, type CSSProperties } from 'react';
 
 const cx = (...c: unknown[]) => c.filter(Boolean).join(' ');
 
@@ -33,26 +33,6 @@ export function Spark({ values, tone = 'pass' }: { values: number[]; tone?: 'pas
 /** Esqueleto de carga: barras que brillan mientras llega el contenido (la pantalla no salta). */
 export function Esqueleto({ filas = 3 }: { filas?: number }) {
   return <div className="yc-skel" role="status" aria-label="Cargando">{Array.from({ length: filas }, (_, i) => <span key={i} />)}</div>;
-}
-
-/** Medidor de porcentaje (arco de 240°) con marca de meta. `label`: texto bajo el número. */
-export function Gauge({ value, meta, label }: { value: number; meta?: number; label?: ReactNode }) {
-  const k = (x: number) => Math.max(0, Math.min(100, x)) / 100, a = (x: number) => ((150 + 240 * k(x)) * Math.PI) / 180;
-  const p = (x: number, r: number) => `${(100 + r * Math.cos(a(x))).toFixed(2)} ${(100 + r * Math.sin(a(x))).toFixed(2)}`;
-  const arc = `M ${p(0, 80)} A 80 80 0 1 1 ${p(100, 80)}`;
-  const ok = !Number.isFinite(value) || meta == null || value >= meta;
-  const cuenta = useCuenta(Number.isFinite(value) ? Math.round(value * 10) : 0, 900, 0) / 10; // el número sube junto con el arco
-  return (
-    <div className="yc-gauge" role="img" aria-label={`${Number.isFinite(value) ? value.toFixed(1) : 'sin dato'} %${meta != null ? `, meta ${meta} %` : ''}`}>
-      <svg viewBox="0 0 200 170" aria-hidden>
-        <path className="yc-gauge-bg" d={arc} pathLength={100} />
-        {Number.isFinite(value) && <path className={cx('yc-gauge-val', !ok && 'is-bad')} d={arc} pathLength={100} style={{ strokeDasharray: `${k(value) * 100} 100` }} />}
-        {meta != null && <path className="yc-gauge-meta" d={`M ${p(meta, 66)} L ${p(meta, 94)}`} />}
-      </svg>
-      <span className="yc-gauge-n" aria-hidden>{Number.isFinite(value) ? cuenta.toFixed(1) : '—'}<small>%</small></span>
-      {label && <span className="yc-gauge-k">{label}</span>}
-    </div>
-  );
 }
 
 export type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'neutral';
@@ -263,63 +243,6 @@ export function HistoryList<T extends HistoryItem>({ items, title = 'Historial d
   );
 }
 
-export type LoginMode = 'login' | 'signup' | 'code';
-export function LoginPanel({ defaultOpen = false, defaultMode = 'login', signup = true, error, title = 'Line Control', onSubmit, children, backdrop }: {
-  defaultOpen?: boolean; defaultMode?: LoginMode; signup?: boolean; error?: string; title?: string;
-  onSubmit?: (mode: LoginMode, data: FormData) => void;
-  /** Avisos debajo del formulario, en `.yc-login-hint`. */
-  children?: ReactNode;
-  /** Ilustración decorativa detrás del formulario (oculta a lectores de pantalla). */
-  backdrop?: ReactNode;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
-  const [mode, setMode] = useState<LoginMode>(defaultMode);
-  const login = mode !== 'signup', code = mode === 'code';
-  const submit = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); onSubmit?.(mode, new FormData(e.currentTarget)); };
-  return (
-    <div className={cx('yc-login', open && 'is-open')}>
-      {backdrop && <div className="yc-login-backdrop" aria-hidden>{backdrop}</div>}
-      <aside className="yc-login-panel" id="yc-login-about" aria-hidden={!open}>
-        <span className="yc-nav-mark">{title}</span>
-        <h2>Qué hace la aplicación</h2>
-        <ul>
-          <li>Carga TCQS, DATA ANALYSIS y QM por día, semana o mes.</li>
-          <li>Compara, valida y hace match entre los archivos.</li>
-          <li>Pareto de 1er y 2do nivel, histogramas y dispersión.</li>
-          <li>Historial de la sesión con respaldo.</li>
-        </ul>
-      </aside>
-      <button type="button" className="yc-login-toggle" aria-expanded={open} aria-controls="yc-login-about" onClick={() => setOpen(!open)}>
-        {open ? '‹ Ocultar' : '¿Qué es Line Control? ›'}
-      </button>
-      <div className="yc-login-main">
-        <form className="yc-login-form" onSubmit={submit}>
-          <h2>{code ? 'Código de verificación' : login ? 'Iniciar sesión' : 'Crear cuenta'}</h2>
-          {code ? (
-            <label>Código de 6 dígitos de tu app autenticadora
-              <input className="yc-input yc-code" name="code" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" autoFocus />
-            </label>
-          ) : (
-            <>
-              <label>Usuario o correo<input className="yc-input" name="user" required autoComplete="username" /></label>
-              <label>Contraseña<input className="yc-input" name="password" type="password" required autoComplete={login ? 'current-password' : 'new-password'} /></label>
-            </>
-          )}
-          {error && <p className="yc-login-note" role="alert"><Badge tone="bad">Error</Badge>{error}</p>}
-          {mode === 'signup' && <p className="yc-login-note"><Badge tone="info">Pendiente</Badge>El encargado de la aplicación valida cada cuenta nueva antes de dar acceso.</p>}
-          <Button variant="primary" type="submit">{code ? 'Verificar' : login ? 'Entrar' : 'Solicitar cuenta'}</Button>
-          {!code && signup && (
-            <button type="button" className="yc-link" onClick={() => setMode(login ? 'signup' : 'login')}>
-              {login ? 'Crear nueva cuenta' : 'Ya tengo cuenta'}
-            </button>
-          )}
-        </form>
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export interface SplitPart { label: string; value: number; tone: 'pass' | 'second' | 'fail' | 'ndf' | 'neutral' }
 /** Reparto de un total en partes (p. ej. primeras fallas → NDF / real / pendiente): barra proporcional y leyenda con conteos.
  * Una parte sin dato (NaN) no ocupa barra y se muestra «—». */
@@ -444,58 +367,6 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
       <div className="yc-seg" role="group" aria-label={label} style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)`, '--n': options.length, '--i': Math.max(0, options.findIndex((o) => o.value === value)) } as CSSProperties}>
         {options.map((o) => <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>)}
       </div>
-    </div>
-  );
-}
-
-/** Captura de seriales con escáner o teclado: Enter (o pegar varios renglones) agrega; un duplicado no entra y tiembla.
- * `expected`: piezas esperadas, para el contador «5 / 7». `repeat`: cada lectura entra n veces (modo prueba; ahí sí se repiten).
- * Distingue escáner de teclado por la velocidad: un escáner USB (modo teclado/HID) escribe cada carácter en menos de ~35 ms. */
-export function SerialInput({ value, onChange, expected, label = 'Seriales', repeat = 1 }: {
-  value: string[]; onChange: (v: string[]) => void; expected?: number; label?: string; repeat?: number;
-}) {
-  const [dup, setDup] = useState<string>(), [aviso, setAviso] = useState<string>(), [ultima, setUltima] = useState<{ s: string; ms: number; via: string }>();
-  const t0 = useRef(0), teclas = useRef(0);
-  const add = (text: string, via?: string, ms = 0) => {
-    const news = text.split(/[\s,;]+/).map((s) => s.trim().toUpperCase()).filter(Boolean);
-    // un QR de etiqueta escaneado aquí trae «PALLET:…», «DN:…»: no son seriales
-    if (news.some((s) => /^[A-Z]+:/.test(s))) { setAviso('Eso parece el QR de una etiqueta, no un serial. Para abrir esa tarima usa «Cargar QR».'); return; }
-    setAviso(undefined);
-    const seen = new Set(value), ok: string[] = [];
-    for (const s of news) {
-      if (repeat > 1) { ok.push(...Array(repeat).fill(s)); continue; }
-      if (seen.has(s)) { setDup(undefined); requestAnimationFrame(() => setDup(s)); } else { seen.add(s); ok.push(s); }
-    }
-    if (ok.length) onChange([...value, ...ok]);
-    if (via && news.length) setUltima({ s: news.at(-1)!, ms, via });
-  };
-  const state = expected == null ? '' : value.length === expected ? 'is-ok' : value.length > expected ? 'is-over' : '';
-  return (
-    <div className="yc-serials">
-      <label className="yc-field">
-        <span className="yc-serials-head">{label}{expected != null && <span className={`yc-serials-count ${state}`} aria-live="polite">{value.length} / {expected}</span>}</span>
-        <input className="yc-input yc-mono" placeholder="Escanea o escribe y pulsa Enter" autoComplete="off" spellCheck={false}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              const v = e.currentTarget.value, ms = v.length > 1 ? (e.timeStamp - t0.current) / (v.length - 1) : 0;
-              add(v, v.length > 3 && ms < 35 ? 'escáner' : 'teclado', Math.round(ms)); e.currentTarget.value = ''; teclas.current = 0;
-            } else if (e.key.length === 1) { if (!teclas.current++) t0.current = e.timeStamp; }
-          }}
-          onInput={(e) => { if (!e.currentTarget.value) teclas.current = 0; }} // borró lo escrito: la próxima lectura se mide de nuevo
-          onPaste={(e) => { teclas.current = 0; const t = e.clipboardData.getData('text'); if (/[\s,;]/.test(t.trim())) { e.preventDefault(); add(t); } }} />
-      </label>
-      {ultima && <p className="yc-serials-last" aria-live="polite">Última lectura: <span className="yc-mono">{ultima.s}</span> · <b className={ultima.via === 'escáner' ? 'is-scan' : undefined}>{ultima.via === 'escáner' ? `escáner (${ultima.ms} ms por carácter)` : 'teclado'}</b>{repeat > 1 && ` · ×${repeat}`}</p>}
-      {dup && <p className="yc-serials-dup" role="alert">{dup} ya está en la lista.</p>}
-      {aviso && <p className="yc-serials-dup" role="alert">{aviso}</p>}
-      <ol className="yc-serials-list">
-        {value.map((s, i) => (
-          <li key={`${s}-${i}`} className={s === dup ? 'is-dup' : undefined}>
-            <span className="yc-mono">{s}</span>
-            <button type="button" aria-label={`Quitar ${s}`} onClick={() => onChange(value.filter((_, j) => j !== i))}>×</button>
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }

@@ -29,8 +29,8 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
   const compactarBase = () => trabajo('compactar', async () => { const r = await compactar(); return `Base compactada: de ${mb(r.antes)} a ${mb(r.despues)} (${mb(Math.max(0, r.antes - r.despues))} liberados).`; });
   const cuenta = (filas: Record<string, number>) => Object.values(filas).reduce((t, x) => t + x, 0).toLocaleString('es-MX');
   const descargarTodo = () => trabajo('descargar', async () => { const r = await respaldoGeneral(); download(r.nombre, r.blob); return `Respaldo general descargado (${r.nombre}, ${Math.ceil(r.blob.size / 1024)} kB). Guárdalo fuera del sistema.`; });
-  const cargar = (f: File) => { if (confirm(`¿Cargar «${f.name}»? Reemplaza TODOS los datos actuales (WIP, HxH, Yield, Pallets, rutas, comentarios…) por los del respaldo. Las cuentas se quedan.`)) trabajo('cargar', async () => `Respaldo cargado: ${cuenta((await cargarRespaldoGeneral(f)).filas)} filas.`); };
-  const borrar = () => { if (confirm('¿Borrar TODOS los datos para liberar espacio? WIP, HxH, Yield, Pallets, comentarios y avisos. Se quedan las cuentas, la estructura de flujo, las rutas, los ajustes y los accesos. Antes descarga el respaldo general.') && prompt('Escribe BORRAR para confirmar') === 'BORRAR') trabajo('borrar', async () => { await borrarTodo(); return 'Datos borrados (la configuración se quedó). Para volver a tenerlos, carga el respaldo general.'; }); };
+  const cargar = (f: File) => { if (confirm(`¿Cargar «${f.name}»? Reemplaza TODOS los datos actuales (WIP, HxH, Yield, rutas, comentarios…) por los del respaldo. Las cuentas se quedan.`)) trabajo('cargar', async () => `Respaldo cargado: ${cuenta((await cargarRespaldoGeneral(f)).filas)} filas.`); };
+  const borrar = () => { if (confirm('¿Borrar TODOS los datos para liberar espacio? WIP, HxH, Yield, comentarios y avisos. Se quedan las cuentas, la estructura de flujo, las rutas, los ajustes y los accesos. Antes descarga el respaldo general.') && prompt('Escribe BORRAR para confirmar') === 'BORRAR') trabajo('borrar', async () => { await borrarTodo(); return 'Datos borrados (la configuración se quedó). Para volver a tenerlos, carga el respaldo general.'; }); };
   return (
     <>
       <section id="recordatorio" className="yc-card yc-pad app-sec" aria-labelledby="rec-t">
@@ -62,7 +62,7 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
       {principal && (
         <section className="yc-card yc-pad app-sec" aria-labelledby="rg-t">
           <h2 id="rg-t" className="app-h3">Respaldo general del sistema</h2>
-          <p className="app-muted">Un archivo (.json.gz) con todos los datos: WIP con su HxH y HxH por día, Yield, Pallets, estructura y rutas, accesos, avisos y comentarios con sus adjuntos. Las cuentas no van (se quedan en la base). Úsalo para liberar espacio: descarga el respaldo, borra todo y, cuando haga falta, vuelve a cargarlo.</p>
+          <p className="app-muted">Un archivo (.json.gz) con todos los datos: WIP con su HxH y HxH por día, Yield, estructura y rutas, accesos, avisos y comentarios con sus adjuntos. Las cuentas no van (se quedan en la base). Úsalo para liberar espacio: descarga el respaldo, borra todo y, cuando haga falta, vuelve a cargarlo.</p>
           <div className="yc-row">
             <Button variant="primary" disabled={!!ocupado} onClick={descargarTodo}>{ocupado === 'descargar' ? 'Preparando…' : 'Descargar respaldo general'}</Button>
             <label className={`yc-btn yc-btn-secondary${ocupado ? ' is-disabled' : ''}`}>{ocupado === 'cargar' ? 'Cargando…' : 'Cargar respaldo general'}<input type="file" accept=".gz,.json" hidden disabled={!!ocupado} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) cargar(f); }} /></label>

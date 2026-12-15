@@ -20,62 +20,7 @@ export function validate(b) {
   return { archivo: b.archivo.trim().slice(0, 200), sesion: b.sesion, usuario: b.usuario, filas: b.filas, congruencia: c ?? null };
 }
 
-// ── Pallets ──
 const corto = (v, max = 200) => typeof v === 'string' && v.length <= max;
-const ENTREGA = ['dn', 'so', 'to', 'po', 'model', 'desc', 'customer', 'destination', 'loose', 'nw', 'gw'];
-/** Un listado de entregas (SAP) tal como lo lee la app: se guarda completo para el histórico. */
-export function validateEntregas(b) {
-  if (!b || typeof b !== 'object' || !Array.isArray(b.entregas)) return { error: 'Se esperaba { archivo, entregas: [...] }' };
-  if (!corto(b.archivo) || !b.archivo.trim()) return { error: 'Nombre de archivo inválido' };
-  if (!b.entregas.length || b.entregas.length > 5000) return { error: 'Entre 1 y 5000 entregas' };
-  for (const [i, e] of b.entregas.entries()) {
-    const ok = e && typeof e === 'object' && corto(e.dn, 40) && e.dn.trim() && Number.isInteger(e.qty) && e.qty >= 0 && e.qty <= 1e6
-      && ENTREGA.every((k) => e[k] == null || corto(e[k]));
-    if (!ok) return { error: `Entrega ${i + 1} inválida` };
-  }
-  return { archivo: b.archivo.trim(), entregas: b.entregas.map((e) => Object.fromEntries([...ENTREGA, 'qty'].map((k) => [k, e[k] ?? '']))) };
-}
-
-/** Campos de una tarima (los de src/lib/pallets.ts TARIMAS_COLS). Todo texto; los seriales separados por espacio. */
-export const TARIMA = ['pallet', 'ref', 'dn', 'nvdn', 'so', 'po', 'to', 'pn', 'desc', 'customer', 'destination', 'qty', 'cartons', 'nw', 'gw',
-  'dims', 'coo', 'hts', 'battery', 'shipDate', 'carrier', 'plates', 'truckHour', 'incoterm', 'seal', 'dock', 'serials', 'printed', 'prueba', 'creada'];
-export function validateTarima(b) {
-  const t = b?.tarima;
-  if (!t || typeof t !== 'object' || Array.isArray(t)) return { error: 'Se esperaba { tarima }' };
-  const pallet = typeof t.pallet === 'string' ? t.pallet.trim().toUpperCase() : '';
-  if (!/^PAL[A-Z]{0,4}\d{3,}$/.test(pallet)) return { error: 'Pallet # inválido (como PALFX98195)' };
-  for (const k of TARIMA) if (t[k] != null && !corto(t[k], k === 'serials' ? 40000 : 400)) return { error: `Campo ${k} inválido` };
-  if (b.antes != null && !corto(b.antes, 40)) return { error: 'Pallet # anterior inválido' };
-  return { pallet, antes: b.antes ? b.antes.trim().toUpperCase() : null, datos: Object.fromEntries(TARIMA.map((k) => [k, k === 'pallet' ? pallet : t[k] ?? ''])) };
-}
-
-// Items de Pallets (un DN cada uno). Sin `price`: los precios no se guardan en la base.
-const ITEM = ['dn', 'po', 'to', 'pnSfc', 'archivo', 'usuario', 'creado', 'editado', 'so', 'pnNvidia', 'shipped', 'custPo', 'custDn', 'project', 'model', 'hazmat', 'coo'];
-const opcional = (v, n) => v == null || corto(v, n);
-export function validateItems(b) {
-  if (!b || !Array.isArray(b.items) || !b.items.length || b.items.length > 500) return { error: 'Se esperaba { items: [...] } con 1 a 500 items' };
-  const items = [];
-  for (const it of b.items) {
-    const dn = typeof it?.dn === 'string' ? it.dn.trim() : '';
-    if (!/^[A-Za-z0-9-]{1,40}$/.test(dn)) return { error: `DN inválido: ${String(it?.dn).slice(0, 40)}` };
-    if (items.some((x) => x.dn === dn)) return { error: `DN ${dn} repetido` };
-    if (!ITEM.every((k) => opcional(it[k], 300))) return { error: `DN ${dn}: un campo es muy largo` };
-    if (!Array.isArray(it.piezas) || it.piezas.length > 500) return { error: `DN ${dn}: piezas inválidas` };
-    const piezas = [];
-    for (const p of it.piezas) {
-      if (!p || !['serial', 'sn', 'carton', 'pallet', 'estado'].every((k) => opcional(p[k], 60)) || typeof p.serial !== 'string' || !p.serial) return { error: `DN ${dn}: pieza inválida` };
-      piezas.push({ serial: p.serial, sn: p.sn ?? '', carton: p.carton ?? '', pallet: p.pallet ?? '', estado: p.estado ?? '', ...(p.manual ? { manual: true } : {}) });
-    }
-    const liberados = it.liberados ?? [];
-    if (!Array.isArray(liberados) || liberados.length > 500 || !liberados.every((x) => corto(x, 60))) return { error: `DN ${dn}: pallets liberados inválidos` };
-    const piso = it.piso ?? [];
-    const filaOk = (f) => f && opcional(f.serial, 60) && opcional(f.carton, 60);
-    if (!Array.isArray(piso) || piso.length > 500 || !piso.every((b) => b && opcional(b.pallet, 60) && Array.isArray(b.filas) && b.filas.length <= 50 && b.filas.every(filaOk))) return { error: `DN ${dn}: tabla de piso inválida` };
-    items.push({ ...Object.fromEntries(ITEM.map((k) => [k, it[k] ?? ''])), dn, piezas, liberados,
-      piso: piso.map((b) => ({ pallet: b.pallet ?? '', filas: b.filas.map((f) => ({ serial: f.serial ?? '', carton: f.carton ?? '' })) })) });
-  }
-  return { items };
-}
 
 // WIP: un corte con su resumen por estación × modelo (no se guardan piezas ni seriales).
 const num = (v, max = 1e6) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max;

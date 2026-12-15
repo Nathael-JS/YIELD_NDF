@@ -1,6 +1,6 @@
 # Plan de trabajo — Yield Control
 
-Versiones en [CHANGELOG.md](CHANGELOG.md) · errores en [ERRORES.md](ERRORES.md) · mejoras en [MEJORAS.md](MEJORAS.md) · Pallets en [PALLETS.md](PALLETS.md).
+Versiones en [CHANGELOG.md](CHANGELOG.md) · errores en [ERRORES.md](ERRORES.md) · mejoras en [MEJORAS.md](MEJORAS.md).
 
 App de yield para el proyecto **Juliet**, basada en el sistema de diseño **Yield Control** (artefacto `RqMowPxsmEFcuTiJy8Ntxu`). Todo corre en el navegador: los archivos no salen del equipo. Publicada en Render como sitio estático (`render.yaml`).
 
@@ -81,5 +81,4 @@ Decisiones tomadas a partir de la guía:
 **Back**
 1. **Permisos por área:** columna `areas` en `usuarios`, que asigna el administrador en Cuentas. El servidor revisa el área en cada llamada y `areasDe(user)` (`src/areas.ts`) muestra solo las permitidas.
 2. ✅ **Endpoints de WIP (0.43):** `wip_cortes` guarda cada corte con su resumen por estación × modelo; `GET/POST /api/wip/cortes`; página Historial de WIP.
-3. **Endpoints de Pallets:** tarimas con el Pallet # único en toda la base, historial y reimpresión (ver [PALLETS.md](PALLETS.md)).
-4. **Historial por área** con descarga y vista previa.
+3. **Historial por área** con descarga y vista previa.

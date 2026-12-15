@@ -4,46 +4,7 @@
 import { useApp } from '../store.ts';
 import { MAS } from './en.ts';
 
-export const EN: Record<string, string> = {
-  // barra superior y rieles
-  'Cuentas': 'Accounts', 'Base de datos': 'Database', 'Pantallas': 'Screens', 'Comentarios': 'Feedback', 'Salir': 'Sign out', 'Áreas': 'Areas',
-  'Cambiar de área': 'Switch area', 'Notificaciones': 'Notifications', 'Seguridad de tu cuenta': 'Account security',
-  'Carga de datos': 'Data upload', 'Validación': 'Validation', 'WIP · piezas': 'WIP · units', 'Dashboard': 'Dashboard', 'Hora por hora': 'Hour by hour',
-  'Gráficos': 'Charts', 'Comparativas': 'Comparisons', 'Histórico': 'Trend', 'Historial': 'History', 'Descargas': 'Downloads', 'Inicio': 'Home',
-  'Yield por estación': 'Yield by station', 'Seriales': 'Serials', 'Qué incluir': 'What to include', 'Cambiar cortes': 'Change cuts', 'Cambiar días': 'Change days', 'Cambiar semanas': 'Change weeks', 'Tabla por hora': 'Table by hour', 'Cambio por estación': 'Change by station', 'Cambiar corte': 'Change cut', 'Pide atención': 'Needs attention', 'Avanzaron este turno': 'Moved this shift', 'Producción por hora y más cifras': 'Output per hour and more figures', 'Desde que la pieza llegó a su estación': 'Since the unit reached its station', 'Ver piezas →': 'See units →', 'Cargar WIP →': 'Load WIP →', 'Ver por hora →': 'See by hour →', 'Con tu cuenta de la planta.': 'With your plant account.', 'Mostrar contraseña': 'Show password', 'Ocultar contraseña': 'Hide password',
-  '⇪ Bloq Mayús está activado': '⇪ Caps Lock is on', 'Entrando…': 'Signing in…', 'Entrar con la cuenta de prueba': 'Sign in with the demo account',
-  'Qué hay dentro': 'What is inside', 'Flujo WIP': 'WIP flow', 'Revisando el servidor…': 'Checking the server…', 'Servidor en línea': 'Server online',
-  'Servidor sin base de datos': 'Server without database', 'Sin servidor: modo local': 'No server: local mode',
-  'Escribe el código de 6 dígitos de tu app autenticadora.': 'Type the 6-digit code from your authenticator app.',
-  'Las cuentas con verificación en dos pasos piden después el código de su app.': 'Accounts with two-step verification then ask for their app code.',
-  'La cuenta de prueba entra sin servidor, con datos solo en este equipo.': 'The demo account works without a server, with data only on this computer.', 'Buscar orden, serial o página': 'Search order, serial or page', 'Buscar en WIP · piezas': 'Search in WIP · units', 'Fondo sólido (equipos lentos)': 'Solid background (slow PCs)', 'NDF': 'NDF', 'Pallets': 'Pallets', 'Tabla de Pallets': 'Pallets table', 'Conexión con WIP': 'WIP link', 'Etiquetas': 'Labels',
-  'Flujo': 'Flow', 'Consultas': 'Views',
-  // áreas
-  'Dónde está cada pieza y desde hace cuánto: flujo por estación y línea de tiempo.': 'Where every unit is and for how long: flow by station and timeline.',
-  'FPY, Final Yield y NDF por estación, con gráficas y comparativas.': 'FPY, Final Yield and NDF by station, with charts and comparisons.',
-  'Shipping orders: un item por DN desde el export de SFC, con sus seriales y cartons.': 'Shipping orders: one item per DN from the SFC export, with its serials and cartons.',
-  '¿En qué área trabajas?': 'Which area are you working in?', 'Sin archivos cargados': 'No files loaded',
-  'Cada área tiene su carga, su validación, sus vistas, su historial y sus descargas. Gira con las flechas o haz clic en una tarjeta.': 'Each area has its own upload, validation, views, history and downloads. Use the arrows or click a card.',
-  // campana y recordatorio
-  'Recuerda cargar el WIP': 'Remember to upload the WIP', 'Cargar ahora': 'Upload now', 'Más tarde': 'Later', 'Vaciar notificaciones': 'Clear notifications',
-  'Sin notificaciones nuevas.': 'No new notifications.', 'Ver las últimas versiones': 'See the latest versions', 'Cerrar': 'Close', 'Vaciado programado': 'Scheduled cleanup',
-  // títulos de página
-  'Dashboard · WIP': 'Dashboard · WIP', 'Hora por hora · WIP': 'Hour by hour · WIP', 'Gráficos · WIP': 'Charts · WIP', 'Comparativas · WIP': 'Comparisons · WIP', 'WIP': 'WIP',
-  'Cuánto hay en proceso, desde hace cuánto y dónde está. Toca un ícono para ver sus seriales.': 'How much is in process, for how long and where. Tap an icon to see its serials.',
-  'Por etapa, board y estación: cómo avanzan las piezas de un corte a otro en cada hora del turno.': 'By stage, board and station: how units move from one snapshot to the next, hour by hour.',
-  'Producción por hora (piezas que avanzaron de estación) de un día contra otro o de una semana contra otra.': 'Hourly output (units that moved to the next station), one day against another or one week against another.',
-  'Pantallas de piso': 'Floor screens', 'Seguridad': 'Security', 'Cuentas de usuario': 'User accounts',
-  // Dashboard y Hora por hora
-  'Último corte': 'Latest snapshot', 'Corte elegido': 'Selected snapshot', 'Ver fecha y turno': 'Date and shift', 'WIP de': 'WIP of', 'HxH de': 'Hour by hour of',
-  'En proceso': 'In process', 'Bloqueadas': 'Blocked', 'Urgentes (> 100 h)': 'Urgent (> 100 h)', 'Tiempo promedio': 'Average time', 'En STOCKIN': 'In STOCKIN',
-  'Desde hace cuánto están en su estación': 'How long they have been at their station', 'Dónde están': 'Where they are', 'Por etapa y board': 'By stage and board',
-  'Producción por hora': 'Hourly output', 'Avance en la ventana': 'Change in window', 'Horas': 'Hours', 'Ver': 'View', 'Avance entre cortes': 'Change between snapshots',
-  'Reproducir': 'Play', 'Pausa': 'Pause', 'Repetir': 'Replay', 'Llegadas': 'Arrivals', 'Velocidad': 'Speed', 'Hora': 'Hour', 'Descargar HTML': 'Download HTML',
-  'Quitar filtros': 'Clear filters', 'Turno anterior': 'Previous shift', 'Contra el turno anterior': 'Against the previous shift', 'Horas anteriores': 'Previous hours', 'turno anterior': 'previous shift', 'h anteriores': 'previous h', 'en las mismas horas': 'in the same hours', 'igual': 'same', 'Cuello de botella': 'Bottleneck', 'Cuello de botella en': 'Bottleneck at', 'piezas esperando': 'units waiting', 'del WIP': 'of WIP', 'en promedio': 'on average', 'el resto': 'the rest', 'Ver piezas': 'See units', 'Etapa': 'Stage', 'Board': 'Board', 'Modelo': 'Model', 'Orden': 'Order', 'Estación': 'Station', 'Todas': 'All', 'Todos': 'All',
-  'Pantalla completa': 'Full screen', 'Salir de pantalla completa': 'Exit full screen', 'Alza': 'High', 'Normal': 'Normal', 'Baja': 'Low', 'Sin movimiento': 'No movement',
-  'Estimado': 'Estimated', 'Sin datos': 'No data', 'En línea': 'Online', 'Reparación y hold': 'Repair and hold', 'Lista': 'List',
-  'Ver pieza por pieza': 'Unit by unit', 'Cargar WIP': 'Upload WIP',
-};
+export const EN: Record<string, string> = MAS;
 
 /** Traduce un texto de la app al idioma elegido (hook). */
 export function useT() {
@@ -54,7 +15,6 @@ export function useT() {
 // ---- Traducción de toda la página: con el idioma en inglés, un MutationObserver pasa por el diccionario cada texto y los
 // atributos visibles (title, aria-label, placeholder, alt), y también confirm/alert. Lo que no esté en el diccionario se queda.
 // `motor` no usa nada de fuera: el HTML descargado en inglés lo lleva dentro (`conIngles`) y traduce también lo que dibuja su script.
-Object.assign(EN, MAS);
 
 function motor(dic: Record<string, string>) {
   const num = /^[\d.,:%\s+−-]*$/;

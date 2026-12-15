@@ -2,7 +2,6 @@
 import type { AreaId } from '../areas.ts';
 // cookie que JavaScript no puede leer, y ninguna clave vive en el navegador.
 import type { Congruencia, DbRow } from './tcqs.ts';
-import type { Item } from './sfc.ts';
 import type { Paso } from './wip.ts';
 
 /** Lo llama la app cuando el servidor dice que la sesión ya no vale (vencida o cerrada). */
@@ -73,11 +72,6 @@ export const getRespaldo = (id: number) => call<DatosRespaldo>(`/api/respaldos?i
 export const respaldoAccion = (a: { accion: 'crear' | 'borrar'; carga: number } | { accion: 'restaurar'; id: number } | { accion: 'cargar'; datos: unknown }) =>
   post<{ id?: number; vence?: string; guardadas?: number }>('/api/respaldos', a);
 export const loadCargas = () => call<{ cargas: Carga[] }>('/api/cargas').then((b) => b.cargas);
-
-// ── Pallets ──
-/** Items por DN (0.36): en la base sin precio; el Unit price se queda en este navegador. */
-export const loadItems = () => call<{ items: Omit<Item, 'price'>[] }>('/api/pallets/items').then((b) => b.items);
-export const saveItems = (items: Item[]) => post<{ guardados: number }>('/api/pallets/items', { items: items.map(({ price: _, ...x }) => x) });
 
 // ── WIP ──
 export interface WipCorte { id: number; archivo: string; usuario: string; dueno: string; corte: string; piezas: number; terminadas: number; subida: string; bloqueadas: number }
@@ -176,8 +170,8 @@ export const saveEjemploMl = (tipo: EjemploMl['tipo'], rasgos: string[]) => post
 export const borrarEjemploMl = (id: number) => post('/api/ml/ejemplos', { accion: 'borrar', id });
 /** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */
 export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['yield_resumen', 'Resumen de Yield'],
-  ['yield_cargas', 'Historial de cargas de Yield'], ['yield_modelos', 'Modelos del proyecto'], ['yield_comentarios', 'Comentarios de gráficas'], ['pallet_items', 'Items de Pallets'],
-  ['pallet_cargas', 'Listados de Pallets'], ['pallet_tarimas', 'Tarimas'], ['comentarios', 'Caja de comentarios (con adjuntos)'], ['comentario_archivos', 'Adjuntos de comentarios'], ['avisos', 'Avisos']];
+  ['yield_cargas', 'Historial de cargas de Yield'], ['yield_modelos', 'Modelos del proyecto'], ['yield_comentarios', 'Comentarios de gráficas'],
+  ['comentarios', 'Caja de comentarios (con adjuntos)'], ['comentario_archivos', 'Adjuntos de comentarios'], ['avisos', 'Avisos']];
 
 // ── Sesiones activas y pantallas remotas (0.67) ──
 export interface SesionActiva { sid: string; usuario: string; nombre: string; ip: string | null; agente: string | null; creada: string; ultimo: string; pantalla: string | null; actual: boolean }
