@@ -99,7 +99,6 @@ export const htmlDoc = (title: string, body: string, script = '') => `<!doctype 
 /* las gráficas del archivo se dibujan a 800 px (sin JavaScript no se miden): más ancho agrandaría el texto */
 .app-main { max-width: 1120px; }
 .app-doc-ley { max-width: 1120px; margin: var(--space-4) auto 0; }
-.app-doc-print { position: fixed; top: var(--space-3); right: var(--space-3); z-index: 10; }
 /* al imprimir el HTML: fondo blanco, sin botones ni buscadores, y sin cortar tarjetas ni filas entre páginas */
 @media print {
   :root { color-scheme: light; } body { background: #fff; }
@@ -107,4 +106,4 @@ export const htmlDoc = (title: string, body: string, script = '') => `<!doctype 
   .yc-card, tr, figure { break-inside: avoid; } .yc-carousel [data-slide][hidden] { display: block !important; }
   .yc-demo-leyenda { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }</style></head>
-<body><button type="button" class="yc-btn yc-btn-secondary app-doc-print" onclick="print()">Imprimir / Guardar como PDF</button>${body.includes('yc-demo-leyenda') ? body : `<p class="yc-demo-leyenda app-doc-ley" role="note">VERSION DEMO DEL SISTEMA &quot;LINE CONTROL&quot;, NO ES UN SISTEMA 100% AUTOMATICO | SIGUE SUJETO A CAMBIOS.</p>${body}`}${script && `<script>${script}</script>`}</body></html>`;
+<body><div class="app-doc-ley"><button type="button" class="yc-btn yc-btn-secondary" onclick="print()">Imprimir / Guardar como PDF</button></div>${body.includes('yc-demo-leyenda') ? body : `<p class="yc-demo-leyenda app-doc-ley" role="note">VERSION DEMO DEL SISTEMA &quot;LINE CONTROL&quot;, NO ES UN SISTEMA 100% AUTOMATICO | SIGUE SUJETO A CAMBIOS.</p>${body}`}${script && `<script>${script}</script>`}</body></html>`;

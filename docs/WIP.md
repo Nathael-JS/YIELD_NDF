@@ -62,7 +62,7 @@ Sin aprobación hay un camino interino sin componentes nuevos: `FlowMap` se arma
   - El rojo late si hay urgentes, y cada ícono abre la **ventana de seriales** de ese nivel (la misma del Dashboard, ahora en `wipParts.tsx`).
   - El punto de color del tiempo (`Hours`) y la leyenda también usan el ícono.
   - El reporte HTML lleva los mismos íconos, sin JavaScript.
-- **W5 (0.48):** nueva vista **Histórico** (`/wip/historico`, botón en el riel derecho).
+- **W5 (0.48):** nueva vista **Histórico** (`/wip/historico`, botón en el riel derecho). Desde 2.6 vive dentro de **Historial** y la ruta vieja redirige.
   - **Tendencia** por **turno** o por **semana**, con el último corte de cada uno (cómo cerró): barras de piezas en proceso y línea de bloqueadas.
   - Filtro de turno **Ambos · T1 · T2**. El de **22:30–07:00** está visible pero inactivo (pendiente), y esos cortes no entran en la tendencia por turno.
   - **Comparativa de dos cortes:** «Antes» y «Después», el total y el cambio, y una tabla por estación con el cambio y las bloqueadas.

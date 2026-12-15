@@ -612,7 +612,7 @@ export const MAS: Record<string, string> = {
   // interfaz general (barra, rieles, Dashboard y Hora por hora; antes en i18n.ts)
   'Cuentas': 'Accounts', 'Base de datos': 'Database', 'Pantallas': 'Screens', 'Comentarios': 'Feedback', 'Salir': 'Sign out', 'Cambiar de área': 'Switch area',
   'Seguridad de tu cuenta': 'Account security', 'Validación': 'Validation', 'WIP · piezas': 'WIP · units', 'Dashboard': 'Dashboard', 'Hora por hora': 'Hour by hour', 'Gráficos': 'Charts',
-  'Comparativas': 'Comparisons', 'Histórico': 'Trend', 'Historial': 'History', 'Descargas': 'Downloads', 'Inicio': 'Home', 'Yield por estación': 'Yield by station', 'Qué incluir': 'What to include',
+  'Comparativas': 'Comparisons', 'Historial': 'History', 'Descargas': 'Downloads', 'Inicio': 'Home', 'Yield por estación': 'Yield by station', 'Qué incluir': 'What to include',
   'Cambiar cortes': 'Change cuts', 'Cambiar días': 'Change days', 'Cambiar semanas': 'Change weeks', 'Tabla por hora': 'Table by hour', 'Cambio por estación': 'Change by station',
   'Cambiar corte': 'Change cut', 'Pide atención': 'Needs attention', 'Avanzaron este turno': 'Moved this shift', 'Producción por hora y más cifras': 'Output per hour and more figures',
   'Desde que la pieza llegó a su estación': 'Since the unit reached its station', 'Ver piezas →': 'See units →', 'Cargar WIP →': 'Load WIP →', 'Ver por hora →': 'See by hour →',

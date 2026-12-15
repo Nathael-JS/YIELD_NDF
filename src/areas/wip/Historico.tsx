@@ -13,14 +13,14 @@ const nombre = (c: WipCorte) => `${c.corte} · ${turno(c.corte) === 'pendiente' 
 export default function Tendencia({ cortes }: { cortes: WipCorte[] }) {
   const [por, setPor] = useState<'turno' | 'semana'>('turno'), [solo, setSolo] = useState<'ambos' | 'T1' | 'T2'>('ambos');
   const [a, setA] = useState(cortes[1]?.id), [b, setB] = useState(cortes[0]?.id), [res, setRes] = useState<Record<number, WipResumen>>({});
-  const [cambiar, setCambiar] = useState(false);
+  const [cambiar, setCambiar] = useState(false), [abierto, setAbierto] = useState(false); // los cortes se piden al abrir «Cambio por estación»
   const pedidos = useRef(new Set<number>()), [errCmp, setErrCmp] = useState<string>();
   useEffect(() => {
-    for (const id of [a, b]) if (id && !pedidos.current.has(id)) {
+    if (abierto) for (const id of [a, b]) if (id && !pedidos.current.has(id)) {
       pedidos.current.add(id); // una sola vez por corte (antes se volvía a pedir al llegar el otro)
       loadWipCorte(id).then((c) => setRes((r) => ({ ...r, [id]: c.resumen })), (e) => { pedidos.current.delete(id); setErrCmp(e.message); });
     }
-  }, [a, b]);
+  }, [a, b, abierto]);
 
   const puntos = tendencia(cortes, por, por === 'turno' && solo !== 'ambos' ? solo : undefined);
   const ca = cortes.find((c) => c.id === a), cb = cortes.find((c) => c.id === b);
@@ -48,7 +48,7 @@ export default function Tendencia({ cortes }: { cortes: WipCorte[] }) {
       </section>
 
       {cortes.length > 1 && (
-        <details className="yc-card app-db-mas">
+        <details className="yc-card app-db-mas" onToggle={(e) => setAbierto(e.currentTarget.open)}>
           <summary><span><b>Cambio por estación</b> · antes, después y bloqueadas</span></summary>
           <div className="app-db-mas-body">
             {/* simple (0.90): el cambio entre los dos cortes en una frase; los cortes se cambian a pedido. shortcut: la frase se queda en español */}

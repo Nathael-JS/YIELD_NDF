@@ -11,7 +11,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 ## [2.6.0] — 2026-12-15
 
 ### Quitado
-- **Menos es más (puntos 5–8)**: sin la dependencia `motion` (la línea de tiempo y sus filas aparecen con CSS; el número de Piso sube con `requestAnimationFrame`); sin PDF ni `@react-pdf/renderer`: los reportes HTML traen el botón «Imprimir / Guardar como PDF»; «Histórico» de WIP se juntó en **Historial** (tendencia y cambio por estación arriba; `/wip/historico` redirige); sin el bloque de migración de 0.61 (las tablas nuevas ya nacen con `dueno` en sus llaves).
+- **Menos es más (puntos 5–8)**: sin la dependencia `motion` (la línea de tiempo y sus filas aparecen con CSS; el número de Piso sube con `requestAnimationFrame`); sin PDF ni `@react-pdf/renderer`: los reportes HTML traen el botón «Imprimir / Guardar como PDF»; «Histórico» de WIP se juntó en **Historial** (tendencia y cambio por estación arriba; `/wip/historico` redirige); sin el bloque de migración de 0.61 (las tablas nuevas ya nacen con `dueno` en sus llaves; una base anterior a 0.61 ya no se actualiza sola).
 
 ### Corregido
 - **Base nueva sin arrancar**: en una base vacía, el servidor fallaba con «relation "comentarios" does not exist» porque se alteraba la tabla antes de crearla.
