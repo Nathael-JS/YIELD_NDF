@@ -213,10 +213,10 @@ test('produccion: avance por hora, terminadas y estado contra el promedio', asyn
   const { produccion } = await import('./wip.ts');
   const cols = ['2026-11-30 07', '2026-11-30 08', '2026-11-30 09', '2026-11-30 10', '2026-11-30 11'];
   const m = (hora: string, desde: string, hacia: string, n: number) => ({ hora, desde, hacia, n, modelo: 'M' });
-  const r = produccion([m(cols[0], 'FT', 'VI', 100), m(cols[0], 'VI', 'STOCKIN', 20), m(cols[1], 'FT', 'VI', 30), m(cols[3], 'FT', 'VI', 60),
+  const r = produccion([m(cols[0], 'FT', 'VI', 100), m(cols[0], 'WC_KIT_PRESSURE', 'STOCKIN', 20), m(cols[0], 'VI', 'STOCKIN', 5), m(cols[1], 'FT', 'VI', 30), m(cols[3], 'FT', 'VI', 60),
     m(cols[3], '', 'SMT', 500), m(cols[3], 'VI', 'VI', 9), m(cols[3], 'VI', '', 9)], cols, cols[3]);
-  assert.equal(r.prom, 52.5); // (120 + 30 + 0 + 60) / 4 horas con datos
-  assert.deepEqual(r.horas.map((h) => [h.avance, h.terminadas, h.estado]), [[120, 20, 'alza'], [30, 0, 'normal'], [0, 0, 'muerto'], [60, 0, 'normal'], [0, 0, 'sin']]);
+  assert.equal(r.prom, 53.75); // (125 + 30 + 0 + 60) / 4 horas con datos; VI → STOCKIN avanza pero no termina el armado
+  assert.deepEqual(r.horas.map((h) => [h.avance, h.terminadas, h.estado]), [[125, 20, 'alza'], [30, 0, 'normal'], [0, 0, 'muerto'], [60, 0, 'normal'], [0, 0, 'sin']]);
   // sin WIP cargado en las 08 y 09: estimadas, sin calificar
   assert.deepEqual(produccion([], cols, cols[3], new Set([cols[0], cols[3]])).horas.map((h) => h.estado), ['muerto', 'est', 'est', 'muerto', 'sin']);
   // con meta (Piso): llegó o no a la meta, sin importar el promedio

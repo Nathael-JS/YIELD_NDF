@@ -2,6 +2,7 @@
 // filtros (etapa, board, estación) y la reproducción hora por hora. Los datos van dentro del archivo; el JavaScript solo redibuja.
 // Mismas reglas que la app: estimado = hora sin WIP (corte anterior ± movimientos), naranja; producción contra el promedio.
 import { htmlDoc } from '../../pages/report.tsx';
+import { terminaArmado } from '../../lib/wip.ts';
 
 export interface HxhDatos {
   titulo: string; sub: string; cols: string[]; conCorte: string[]; hasta: string;
@@ -12,6 +13,7 @@ export interface HxhDatos {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const SCRIPT = `(() => {
+const terminaArmado = ${terminaArmado}; // la misma regla que la app
 const D = JSON.parse(document.getElementById('hxh-datos').textContent), $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'), n = (v) => Number(v).toLocaleString('es-MX'), hora = (c) => c.slice(11, 13) + ':00';
 const st = { stage: '', board: '', st: '', paso: D.cols.length - 1, play: false, solo: null }; // solo: qué hora animan los bloques (null: todas; -1: ninguna)
@@ -42,7 +44,7 @@ function dibujar() {
   document.querySelectorAll('#hxh-tabla thead th[data-i]').forEach((th) => th.className = 'num' + (+th.dataset.i === p ? ' is-ahora' : '') + (+th.dataset.i > p ? ' is-futuro' : ''));
   // producción por hora (como produccion() de la app), hasta la hora de la reproducción
   const hasta = [D.hasta, ahora].sort()[0], por = D.cols.map(() => ({ a: 0, t: 0 }));
-  for (const m of D.movs) { const i = D.cols.indexOf(m.hora); if (i < 0 || !pasa(m) || (st.st && m.hacia !== st.st) || !m.desde || m.desde === m.hacia) continue; por[i].a += m.n; if (/STOCKIN|SHIP/.test(m.hacia)) por[i].t += m.n; }
+  for (const m of D.movs) { const i = D.cols.indexOf(m.hora); if (i < 0 || !pasa(m) || (st.st && m.hacia !== st.st) || !m.desde || m.desde === m.hacia) continue; por[i].a += m.n; if (terminaArmado(m.desde, m.hacia)) por[i].t += m.n; }
   const con = por.filter((_, i) => D.cols[i] <= hasta), prom = con.length ? con.reduce((s, x) => s + x.a, 0) / con.length : 0, tope = Math.max(1, prom, ...por.map((x) => x.a));
   const estado = (x, i) => D.cols[i] > hasta ? 'sin' : !D.conCorte.includes(D.cols[i]) ? 'est' : !x.a ? 'muerto' : x.a < prom * 0.5 ? 'baja' : x.a > prom * 1.25 ? 'alza' : 'normal';
   const nombre = { alza: 'Alza', normal: 'Normal', baja: 'Baja', muerto: 'Sin movimiento', est: 'Estimado', sin: 'Sin datos' };

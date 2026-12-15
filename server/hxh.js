@@ -3,8 +3,10 @@
 // a empaque o fuera del reporte). `llego`: su llegada a la estación nueva (la hora del movimiento).
 // terminada: STOCKIN o SHIP, sin las retenidas (HOLD-STOCKIN). La misma regla está en readWip (src/lib/wip.ts)
 export const terminada = (st) => /STOCKIN|SHIP/.test(st) && !st.startsWith('HOLD-');
-// cuenta como terminada solo la llegada desde una estación que no lo era (STOCKIN-KANBAN_IN → STOCKIN-KANBAN_OUT ya estaba terminada)
-export const termina = (m) => !!m.desde && terminada(m.hacia) && !terminada(m.desde);
+// armado terminado: solo de WC_KIT_PRESSURE (o su reparación) a STOCKIN. Los demás STOCKIN y STOCKIN-KANBAN_OUT son paradas antes de
+// otra línea con cambio de serial: contarlos sumaría la misma pieza dos veces. La misma regla está en src/lib/wip.ts (terminaArmado)
+// shortcut: estación fija de la planta; si otro producto termina en otra estación, hacerla un ajuste
+export const termina = (m) => /WC_KIT_PRESSURE$/.test(m.desde ?? '') && terminada(m.hacia);
 
 export function movimientos(antes, ahora) {
   const a = new Map(antes.map((p) => [p.serial, p])), out = [];

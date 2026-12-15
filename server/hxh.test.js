@@ -30,11 +30,12 @@ test('Actualizar: solo lo que cambió y el servidor arma el corte completo', () 
   assert.equal(aplicarCambios({ ...ahora }, { corte: ahora.corte, detalle: [], fin: [] }, sin.quitar).detalle.length, 2);
 });
 
-test('terminadas: una sola vez por pieza, sin las retenidas', () => {
+test('terminadas: solo el armado (WC_KIT_PRESSURE → STOCKIN), sin paradas ni retenidas', () => {
   const t = (desde, hacia) => termina({ desde, hacia });
-  assert.equal(t('VI', 'STOCKIN'), true);
-  assert.equal(t('STOCKIN-KANBAN_IN', 'STOCKIN-KANBAN_OUT'), false); // ya estaba terminada
-  assert.equal(t('VI', 'HOLD-STOCKIN'), false);
-  assert.equal(t('HOLD-STOCKIN', 'STOCKIN'), true);
+  assert.equal(t('WC_KIT_PRESSURE', 'STOCKIN'), true);
+  assert.equal(t('R_WC_KIT_PRESSURE', 'STOCKIN'), true);
+  assert.equal(t('VI', 'STOCKIN'), false); // parada antes de otra línea (cambio de serial)
+  assert.equal(t('STOCKIN-KANBAN_IN', 'STOCKIN-KANBAN_OUT'), false); // pase a CTO / CUST
+  assert.equal(t('WC_KIT_PRESSURE', 'HOLD-STOCKIN'), false);
   assert.equal(t('', 'STOCKIN'), false); // serial nuevo: no es avance
 });

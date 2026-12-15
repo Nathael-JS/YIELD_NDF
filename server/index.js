@@ -168,7 +168,7 @@ create table if not exists wip_hxh_dias (dueno text not null, hora text not null
   movimientos int not null default 0, en_proceso int, corte text, primary key (dueno, hora));
 -- la primera vez se llena con el HxH que ya existe
 insert into wip_hxh_dias (dueno, hora, avance, terminadas, movimientos)
-  select dueno, h, count(*) filter (where desde <> '' and hacia <> '' and desde <> hacia), count(*) filter (where desde <> '' and desde <> hacia and hacia ~ 'STOCKIN|SHIP' and hacia !~ '^HOLD-' and not (desde ~ 'STOCKIN|SHIP' and desde !~ '^HOLD-')), count(*)
+  select dueno, h, count(*) filter (where desde <> '' and hacia <> '' and desde <> hacia), count(*) filter (where desde <> '' and desde <> hacia and desde ~ 'WC_KIT_PRESSURE$' and hacia ~ 'STOCKIN|SHIP' and hacia !~ '^HOLD-'), count(*)
   from (select dueno, desde, hacia, left(coalesce(nullif(llego, ''), corte), 13) h from wip_hxh) m
   where not exists (select 1 from wip_hxh_dias) group by 1, 2`)
   // la estructura de flujo (yield W48) y la ruta base viven en la base para todos: se siembran solo si la tabla está vacía
