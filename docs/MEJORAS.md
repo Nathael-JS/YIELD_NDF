@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.5.0 | **Menos es más: sin Pallets ni código sin uso** | Se borró `src/areas/pallets`, `sfc.ts`, `code128.ts`, la etiqueta en `label.tsx` y `pdf.tsx`, los endpoints y validaciones de Pallets; `Gauge`, `LoginPanel`, `SerialInput`, `qrPng`, `readQrImage` y `jsqr`; un solo diccionario de inglés (`en.ts`) | `server/index.js`, `validate.js`, `ui.tsx`, `label.tsx`, `en.ts`, `i18n.ts`, `yc.css`, `app.css` |
 | 2.4.1 | **Terminadas = armado terminado** | `termina()` en `server/hxh.js` y `terminaArmado()` en `wip.ts`: solo WC_KIT_PRESSURE → STOCKIN (sin HOLD-); el reporte descargable lleva la misma función; HOLD-STOCKIN queda en proceso en `readWip`; «Terminadas en el corte» → «En STOCKIN» | `server/hxh.js`, `server/index.js`, `wip.ts`, `hxhReport.ts`, `Dashboard.tsx`, `Wip.tsx`, `Descargas.tsx`, `en.ts`, `i18n.ts` |
 | 2.4.0 | **Tope de WIP y tiempo en estación en semáforo** | `wip` en el ajuste `metas` (0 = sin tope) que llega con la sesión; `ChartTarget.arriba` pone la banda sobre la meta; `Series.sem` da un color de semáforo por barra con `nivel()` de cada rango | `server/index.js`, `charts.tsx`, `yc.css`, `tcqs.ts`, `Historico.tsx`, `Graficos.tsx`, `Mantenimiento.tsx` |
 | 2.3.0 | **Optimización: índice de HxH y sondeo en pausa** | `wip_hxh (dueno, corte)`; `document.hidden` corta el sondeo de 20 s de Pantallas y el de 60 s de Sesiones | `server/index.js`, `Pantallas.tsx`, `Sesiones.tsx` |

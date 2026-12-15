@@ -9,7 +9,7 @@ import pg from 'pg';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
 import { aplicarCambios, movimientos, termina } from './hxh.js';
-import { validate, validateEntregas, validateTarima, validateItems, validateCorte, validateRuta, validateFeedback } from './validate.js';
+import { validate, validateCorte, validateRuta, validateFeedback } from './validate.js';
 
 const DIST = resolve('dist');
 const TYPES = { '.ico': 'image/x-icon', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json' };
@@ -54,16 +54,6 @@ create table if not exists yield_modelos (
 create table if not exists yield_comentarios (
   id serial primary key, grafica text not null, usuario text not null, texto text not null, creado timestamptz not null default now());
 create index if not exists yield_comentarios_grafica on yield_comentarios (grafica);
--- Pallets: cada listado de entregas cargado (histórico por fecha y hora de subida) y las tarimas (Pallet # único en toda la base)
-create table if not exists pallet_cargas (
-  id serial primary key, archivo text not null, usuario text not null, filas int not null, entregas jsonb not null, subida timestamptz not null default now());
-create table if not exists pallet_tarimas (
-  pallet text primary key, datos jsonb not null, usuario text not null,
-  creada timestamptz not null default now(), actualizada timestamptz not null default now(), impresa timestamptz);
--- Pallets (0.35+): un item por DN creado desde el SFC, con sus piezas; sin precios (se quedan en el navegador)
-create table if not exists pallet_items (
-  dn text primary key, datos jsonb not null, usuario text not null, creado timestamptz not null default now(),
-  edito text not null, editado timestamptz not null default now());
 -- WIP: cada corte cargado (resumen por estación × modelo); el mismo archivo con el mismo corte se guarda una vez
 create table if not exists wip_cortes (
   id serial primary key, archivo text not null, usuario text not null, corte text not null, piezas int not null, terminadas int not null,
@@ -158,7 +148,9 @@ alter table pantallas add column if not exists rango_max integer;
 create table if not exists ml_ejemplos (id serial primary key, tipo text not null, rasgos text[] not null, usuario text not null, creado timestamptz not null default now());
 alter table usuarios add column if not exists ml boolean not null default false;
 -- 0.74: áreas que usa cada cuenta (las de antes, las tres) y su departamento
-alter table usuarios add column if not exists areas text[] not null default '{wip,yield,pallets}';
+alter table usuarios add column if not exists areas text[] not null default '{wip,yield}';
+-- 2.5: sin el área Pallets (se borró); las cuentas que la tenían se quedan con las otras
+update usuarios set areas = array_remove(areas, 'pallets') where 'pallets' = any(areas);
 alter table usuarios add column if not exists depto text;
 -- 0.111: la contraseña temporal que da un administrador vence en 1 día (null: no vence)
 alter table usuarios add column if not exists clave_vence timestamptz;
@@ -283,7 +275,7 @@ const VE = (i) => `($${i}::text[] is null or dueno = any($${i}))`;
 // meta FPY y mínimo de entradas para juzgar una estación (0.73): en memoria, se leen al arrancar y las cambia un administrador
 // shortcut: una sola instancia del servidor (Render); con varias, leerlas de la base en cada /api/me
 const METAS = { fpy: 95, min: 10, wip: 0 }; // wip: tope de piezas en proceso (0 = sin tope)
-const AREAS = ['wip', 'yield', 'pallets'], DEPTOS = ['Calidad', 'Producto', 'Pruebas', 'IT', 'Producción'];
+const AREAS = ['wip', 'yield'], DEPTOS = ['Calidad', 'Producto', 'Pruebas', 'IT', 'Producción'];
 const me = (s) => ({ metas: METAS, areas: s.areas, depto: s.depto, nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, ml: !!s.ml, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
 const strong = (c) => typeof c === 'string' && c.length >= 12 && c.length <= 200;
 const WEAK = 'La contraseña debe tener al menos 12 caracteres';
@@ -393,7 +385,7 @@ async function mlEjemplos(req, res, me) {
 
 /** Respaldo general: las tablas de datos completas (no las cuentas, sesiones, intentos ni respaldos de 7 días), para guardarlo fuera
  * y cargarlo después de un borrado completo. En orden de carga (las que dependen de otra van después). */
-const RESPALDO = ['yield_cargas', 'yield_resumen', 'yield_modelos', 'yield_comentarios', 'pallet_cargas', 'pallet_tarimas', 'pallet_items',
+const RESPALDO = ['yield_cargas', 'yield_resumen', 'yield_modelos', 'yield_comentarios',
   'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos', 'ml_ejemplos'];
 const CONFIG = ['wip_flujo', 'wip_rutas', 'ajustes', 'accesos', 'ml_ejemplos']; // ml_ejemplos: lo aprendido no se borra con los datos
 
@@ -414,7 +406,7 @@ async function database(req, res, me) {
       db.query('select pg_database_size(current_database())::bigint as bytes'),
       // conteo exacto (n_live_tup de pg_stat se actualiza con retraso); son tablas chicas
       db.query(`select t as tabla, (xpath('/row/c/text()', query_to_xml('select count(*) as c from ' || t, false, true, '')))[1]::text::int as filas,
-        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'pallet_items', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_flujo', 'wip_rutas', 'comentarios', 'comentario_archivos', 'avisos', 'accesos', 'ajustes', 'pallet_cargas', 'pallet_tarimas', 'sesiones', 'intentos']) as t`),
+        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_flujo', 'wip_rutas', 'comentarios', 'comentario_archivos', 'avisos', 'accesos', 'ajustes', 'sesiones', 'intentos']) as t`),
       db.query(`select to_char(min(fecha), 'YYYY-MM-DD') desde, to_char(max(fecha), 'YYYY-MM-DD') hasta, count(*)::int filas from yield_resumen`),
     ]);
     return json(res, 200, { bytes: Number(g.bytes), tablas: tablas.map((t) => ({ ...t, bytes: Number(t.bytes) })), resumen: r });
@@ -546,7 +538,6 @@ async function comments(req, res, me, url) {
   return json(res, 200, c);
 }
 
-/** Pallets: listados de entregas (histórico) y tarimas. Todos los usuarios con sesión; los permisos por área vendrán después. */
 /** WIP: historial de cortes. */
 async function wip(req, res, me, url) {
   if (url.pathname === '/api/wip/rutas') {
@@ -651,68 +642,6 @@ async function wip(req, res, me, url) {
     return json(res, 200, { id: c.id, repetido: false, movimientos: ant ? ms.length : null });
   }
   return json(res, 405, { error: 'Método no permitido' });
-}
-
-async function pallets(req, res, me, url) {
-  if (url.pathname === '/api/pallets/items') {
-    if (req.method === 'GET') {
-      // `edito`: quién lo editó al último (lo anota el servidor), para el historial
-      const { rows } = await db.query(`select datos || jsonb_build_object('edito', edito) datos from pallet_items order by creado desc limit 5000`);
-      return json(res, 200, { items: rows.map((r) => r.datos) });
-    }
-    if (req.method === 'POST') {
-      // crea o reemplaza por DN (gana la última escritura); quien lo creó no cambia, quien lo editó sí
-      const v = validateItems(await body(req));
-      if (v.error) return json(res, 400, { error: v.error });
-      // el creador (datos.usuario) lo pone el servidor al crear y no cambia al editar: no se confía en lo que manda el navegador
-      await db.query(`insert into pallet_items (dn, datos, usuario, edito)
-        select x->>'dn', jsonb_set(x, '{usuario}', to_jsonb($2::text)), $2, $2 from jsonb_array_elements($1::jsonb) x
-        on conflict (dn) do update set datos = jsonb_set(excluded.datos, '{usuario}', to_jsonb(pallet_items.usuario)), edito = excluded.edito, editado = now()`, [JSON.stringify(v.items), me.nombre]);
-      return json(res, 200, { guardados: v.items.length });
-    }
-  }
-  if (url.pathname === '/api/pallets/cargas') {
-    if (req.method === 'GET') {
-      const id = Number(url.searchParams.get('id'));
-      if (id) {
-        const { rows: [c] } = await db.query('select entregas from pallet_cargas where id = $1', [id]);
-        return c ? json(res, 200, c) : json(res, 404, { error: 'Carga no encontrada' });
-      }
-      const { rows } = await db.query(`select id, archivo, usuario, filas, subida from pallet_cargas order by subida desc limit 200`);
-      return json(res, 200, { cargas: rows });
-    }
-    if (req.method === 'POST') {
-      const v = validateEntregas(await body(req));
-      if (v.error) return json(res, 400, { error: v.error });
-      const { rows: [c] } = await db.query('insert into pallet_cargas (archivo, usuario, filas, entregas) values ($1, $2, $3, $4) returning id, subida',
-        [v.archivo, me.nombre, v.entregas.length, JSON.stringify(v.entregas)]);
-      return json(res, 200, c);
-    }
-  }
-  if (url.pathname === '/api/pallets/tarimas') {
-    if (req.method === 'GET') {
-      const { rows } = await db.query(`select datos, usuario, creada, actualizada, impresa from pallet_tarimas order by creada desc limit 2000`);
-      return json(res, 200, { tarimas: rows });
-    }
-    if (req.method === 'POST') {
-      // POST: tarima nueva (409 si el Pallet # ya existe). Con `antes`: edición, aunque cambie el Pallet #; todo en una transacción
-      const v = validateTarima(await body(req));
-      if (v.error) return json(res, 400, { error: v.error });
-      const c = await db.connect();
-      try {
-        await c.query('begin');
-        if (v.antes && v.antes !== v.pallet) await c.query('delete from pallet_tarimas where pallet = $1', [v.antes]);
-        const impresa = v.datos.printed ? 'now()' : 'null';
-        const { rowCount } = await c.query(`insert into pallet_tarimas (pallet, datos, usuario, impresa) values ($1, $2, $3, ${impresa})
-          on conflict (pallet) do update set datos = excluded.datos, actualizada = now(), impresa = coalesce(excluded.impresa, pallet_tarimas.impresa)
-          where excluded.pallet = $4::text`, [v.pallet, JSON.stringify(v.datos), me.nombre, v.antes]); // solo se actualiza la tarima que se edita: nunca otra con ese Pallet #
-        if (!rowCount) { await c.query('rollback'); return json(res, 409, { error: `El Pallet # ${v.pallet} ya existe en la base` }); }
-        await c.query('commit');
-        return json(res, 200, { pallet: v.pallet });
-      } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
-    }
-  }
-  return json(res, req.method === 'GET' || req.method === 'POST' ? 404 : 405, { error: 'No encontrado' });
 }
 
 /** Intentos fallidos de entrar por IP: 5 en 15 min bloquean (en la base: valen tras reiniciar y entre instancias). */
@@ -1116,7 +1045,7 @@ async function api(req, res) {
   if (url.pathname.startsWith('/api/seguridad/')) return req.method === 'POST' ? security(req, res, s, url.pathname) : json(res, 405, { error: 'Método no permitido' });
   if (s.limitado) return json(res, 403, { error: 'Completa la seguridad de tu cuenta', seguridad: true });
   // cada área solo para las cuentas que la tienen (el administrador, todas; la pantalla ya está limitada arriba)
-  const area = url.pathname.startsWith('/api/wip/') ? 'wip' : url.pathname.startsWith('/api/pallets/') ? 'pallets' : ['/api/cargas', '/api/resumen', '/api/respaldos'].includes(url.pathname) ? 'yield' : null;
+  const area = url.pathname.startsWith('/api/wip/') ? 'wip' : ['/api/cargas', '/api/resumen', '/api/respaldos'].includes(url.pathname) ? 'yield' : null;
   if (area && !s.pantalla && !s.areas?.includes(area)) return json(res, 403, { error: `Tu cuenta no tiene el área ${area.toUpperCase()}: pídela a un administrador` });
   if (url.pathname === '/api/usuarios') return accounts(req, res, s);
   if (url.pathname === '/api/base') return database(req, res, s);
@@ -1130,7 +1059,6 @@ async function api(req, res) {
   if (url.pathname === '/api/pantallas') return pantallas(req, res, s, url);
   if (url.pathname === '/api/ml/ejemplos') return mlEjemplos(req, res, s);
   if (url.pathname === '/api/feedback') return feedback(req, res, s, url);
-  if (url.pathname.startsWith('/api/pallets/')) return pallets(req, res, s, url);
   if (url.pathname.startsWith('/api/wip/')) return wip(req, res, s, url);
   if (req.method === 'GET' && url.pathname === '/api/cargas') {
     const { rows } = await db.query(`select id, sesion, usuario, archivo, filas, entradas, primer_pase, primera_falla, segundo_pase,

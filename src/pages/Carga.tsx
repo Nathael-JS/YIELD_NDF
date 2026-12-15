@@ -9,7 +9,6 @@ import { shortDate, useApp, type FileType } from '../store.ts';
 import { Icon, PageHead } from './Layout.tsx';
 import { useArea } from '../areas.ts';
 import { useT } from '../lib/i18n.ts';
-import NuevoPallet from '../areas/pallets/Nuevo.tsx';
 
 const plural = (n: number, w: string) => `${n.toLocaleString('es-MX')} ${w}${n === 1 ? '' : 's'}`;
 const SLOTS: { type: FileType; label: string; accept: string; hint: string; multiple?: boolean }[] = [
@@ -110,7 +109,6 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
 export default function Carga() {
   const files = useApp((s) => s.files), modelos = useApp((s) => s.modelos);
   const go = useNavigate(), area = useArea(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => s.type !== 'WIPMO' && files[s.type]); // el WIP por orden no se valida: se ve en WIP · piezas
-  if (area.id === 'pallets') return <><PageHead title="Carga de datos · PALLETS" sub="Cada DN del export de SFC se vuelve un item en Pallets. Se guarda en este equipo hasta que cierres sesión (la base de Pallets está en pausa)." /><NuevoPallet /></>;
   return (
     <>
       <PageHead title={`Carga de datos · ${area.name}`} sub={area.id === 'yield' ? 'Los archivos se leen en este equipo. El resumen del TCQS por día × modelo × estación se guarda solo en la base, con los modelos de Juliet que se actualizan en Base de datos.' : 'Los archivos se leen en este equipo y se quedan guardados en él hasta que cierres sesión.'} />

@@ -71,8 +71,6 @@ const router = createBrowserRouter([
       { path: '/wip/comparativas', element: <ComparativasWip /> },
       { path: '/wip/historial', element: <HistorialWip /> },
       { path: '/wip/piso', element: <PisoWip /> },
-      // Pallets oculto (0.95): el código y la base se quedan; sus direcciones van al inicio
-      { path: '/pallets/*', element: <Navigate to="/" replace /> },
       // compartidas: cada una muestra lo de su área
       ...['yield', 'wip'].flatMap((a) => [
         { path: `/${a}/carga`, element: <Carga /> }, { path: `/${a}/validacion`, element: <Validacion /> }, { path: `/${a}/descargas`, element: <Descargas /> },

@@ -1,9 +1,9 @@
 // Áreas de la app: cada una con sus archivos, su flujo (riel izquierdo) y sus consultas (riel derecho).
-// Las rutas van con el área delante: /yield/carga, /wip/validacion, /pallets/descargas…
+// Las rutas van con el área delante: /yield/carga, /wip/validacion…
 import { useLocation } from 'react-router-dom';
 import type { FileType } from './store.ts';
 
-export type AreaId = 'yield' | 'wip' | 'pallets';
+export type AreaId = 'yield' | 'wip';
 export type Item = { label: string; to: string; icon: string };
 export interface Area {
   id: AreaId; name: string; hint: string; icon: string;
@@ -35,7 +35,6 @@ export const AREAS: Area[] = [
     flow: [...base('yield'), { label: 'Yield por estación', to: '/yield/estaciones', icon: I.yield }],
     views: [{ label: 'Inicio', to: '/yield', icon: I.inicio }, { label: 'Gráficos', to: '/yield/graficos', icon: I.graf }, { label: 'Comparativas', to: '/yield/comparativas', icon: I.comp },
       { label: 'NDF', to: '/yield/ndf', icon: I.ndf }, ...consulta('yield')] },
-  // Pallets oculto (0.95): sale del menú; el código (src/areas/pallets) y la base se quedan. Para volver, el renglón está en 0.94.
 ];
 
 export const areaById = (id?: string) => AREAS.find((a) => a.id === id);

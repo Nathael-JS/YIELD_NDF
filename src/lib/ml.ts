@@ -1,6 +1,6 @@
 // ML (experimental): qué tipo de archivo es un Excel y a dónde va. Reglas (las columnas obligatorias de cada lector) + Naive Bayes
 // entrenado con los ejemplos que confirman los usuarios. Un ejemplo guarda solo rasgos (palabras de encabezados y formas), nunca valores.
-// Sin Pallets (por decisión: SFC y tabla de piso quedan fuera).
+// Solo WIP y Yield.
 import type { Cell } from './files.ts';
 import { FAIL_REQUIRED } from './fails.ts';
 import { modelsFrom, REQUIRED } from './tcqs.ts';

@@ -27,7 +27,7 @@ export function tocaRecordar(ahora: number, ultimo: number, posponer: number, mi
 function Recordatorio({ ajuste, ultimo, admin }: { ajuste?: Ajuste; ultimo: number; admin: boolean }) {
   const [ahora, setAhora] = useState(Date.now()), [posponer, setPosponer] = useState(0), t = useT();
   useEffect(() => { const t = setInterval(() => setAhora(Date.now()), admin ? 1000 : 30e3); return () => clearInterval(t); }, [admin]);
-  // el aviso solo dentro del área WIP (en Yield o Pallets estorbaba); el cronómetro del administrador, en todas
+  // el aviso solo dentro del área WIP (en Yield estorbaba); el cronómetro del administrador, en todas
   const enWip = useLocation().pathname.startsWith('/wip');
   const toca = !!ajuste?.activo && tocaRecordar(ahora, ultimo, posponer, ajuste.minutos), min = (ajuste?.minutos ?? 60) * 6e4;
   // temporal: se va solo a los 30 s y vuelve en otro ciclo

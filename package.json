@@ -1,7 +1,7 @@
 {
   "name": "yield-control",
   "private": true,
-  "version": "2.4.1",
+  "version": "2.5.0",
   "type": "module",
   "engines": {
     "node": ">=22.9"
@@ -21,7 +21,6 @@
     "@react-pdf/renderer": "^4.9.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "html-to-image": "^1.11.11",
-    "jsqr": "1.4.0",
     "motion": "14.14.0",
     "papaparse": "^5.7.0",
     "pg": "^8.23.1",

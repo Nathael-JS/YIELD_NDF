@@ -20,42 +20,6 @@ test('validate acepta un resumen correcto y rechaza lo demás', () => {
   assert.match(validate({ ...ok, filas: [fila], congruencia: { x: 'a'.repeat(17000) } }).error, /Congruencia/);
 });
 
-test('validateEntregas: guarda solo los campos conocidos; rechaza DN vacío o piezas inválidas', async () => {
-  const { validateEntregas } = await import('./validate.js');
-  const v = validateEntregas({ archivo: 'download.xlsx', entregas: [{ dn: '5278000047', so: '2683000058', qty: 36, extra: 'x' }] });
-  assert.equal(v.entregas[0].dn, '5278000047'); assert.equal(v.entregas[0].extra, undefined); assert.equal(v.entregas[0].po, '');
-  assert.ok(validateEntregas({ archivo: 'a', entregas: [{ dn: '', qty: 1 }] }).error);
-  assert.ok(validateEntregas({ archivo: 'a', entregas: [{ dn: '1', qty: -1 }] }).error);
-  assert.ok(validateEntregas({ archivo: 'a', entregas: [] }).error);
-});
-
-test('validateTarima: Pallet # válido y en mayúsculas, textos acotados, campos desconocidos fuera', async () => {
-  const { validateTarima } = await import('./validate.js');
-  const v = validateTarima({ tarima: { pallet: ' palfx98195 ', dn: '5276000000', serials: 'A B', hack: 'x' } });
-  assert.deepEqual([v.pallet, v.datos.dn, v.datos.serials, v.datos.hack, v.antes], ['PALFX98195', '5276000000', 'A B', undefined, null]);
-  assert.ok(validateTarima({ tarima: { pallet: 'X-1' } }).error);
-  assert.ok(validateTarima({ tarima: { pallet: 'PALFX1234', dn: 'x'.repeat(500) } }).error);
-  assert.ok(validateTarima({}).error);
-});
-
-test('validateItems: DN válido, sin precio, piezas acotadas, campos desconocidos fuera', async () => {
-  const { validateItems } = await import('./validate.js');
-  const v = validateItems({ items: [{ dn: ' 9000000001 ', price: '100', hack: 1, so: '1', piezas: [{ serial: 'MT1', carton: 'FX1', manual: true, x: 1 }] }] });
-  assert.equal(v.items[0].dn, '9000000001');
-  assert.equal(v.items[0].price, undefined);
-  assert.equal(v.items[0].hack, undefined);
-  assert.deepEqual(v.items[0].piezas, [{ serial: 'MT1', sn: '', carton: 'FX1', pallet: '', estado: '', manual: true }]);
-  assert.ok(validateItems({ items: [{ dn: 'a b', piezas: [] }] }).error);
-  assert.ok(validateItems({ items: [{ dn: '1', piezas: [{ serial: '' }] }] }).error);
-  assert.ok(validateItems({ items: [{ dn: '1', so: 'x'.repeat(400), piezas: [] }] }).error);
-  assert.ok(validateItems({ items: [] }).error);
-  assert.ok(validateItems({ items: [{ dn: '1', piezas: [] }, { dn: ' 1', piezas: [] }] }).error);
-  const t = validateItems({ items: [{ dn: '2', piezas: [], liberados: ['PAL1'], piso: [{ pallet: 'PAL1', filas: [{ serial: 'MT1', carton: 'FX1', x: 1 }] }] }] });
-  assert.deepEqual([t.items[0].liberados, t.items[0].piso], [['PAL1'], [{ pallet: 'PAL1', filas: [{ serial: 'MT1', carton: 'FX1' }] }]]);
-  assert.ok(validateItems({ items: [{ dn: '3', piezas: [], piso: [{ pallet: 'P', filas: 'x' }] }] }).error);
-  assert.ok(validateItems({ items: [{ dn: '4', piezas: [], liberados: [1] }] }).error);
-});
-
 test('validateCorte: corte AAAA-MM-DD HH:MM, enteros, resumen acotado y sin campos extra', async () => {
   const { validateCorte } = await import('./validate.js');
   const ok = { archivo: ' wip.xlsx ', corte: '2026-11-26 10:15:00', piezas: 3, terminadas: 1, resumen: [{ estacion: 'TEST', modelo: 'M1', piezas: 3, bloqueadas: 0, horas: 2.5, max: 4, serial: 'x' }] };

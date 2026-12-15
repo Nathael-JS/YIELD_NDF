@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useArea } from '../areas.ts';
 import { Badge, Button, KpiTile, type Tone } from '../components/ui.tsx';
 import { by, congruence, modelKey, pctText } from '../lib/tcqs.ts';
@@ -11,11 +11,10 @@ import { useWip } from '../areas/wip/wipParts.tsx';
 import { num as n } from '../lib/chart.ts';
 const CHECK: Partial<Record<Tone, string>> = { ok: 'OK', warn: 'Revisar', info: 'Aviso' };
 
-/** Cada área valida lo suyo: Yield el TCQS, WIP su reporte, Pallets el listado, el shipping report y las tarimas. */
+/** Cada área valida lo suyo: Yield el TCQS, WIP su reporte. */
 export default function Validacion() {
   const area = useArea();
   if (area.id === 'wip') return <><PageHead title="Validación · WIP" /><WipCheck empty /></>;
-  if (area.id === 'pallets') return <Navigate to="/pallets/wip" replace />; // Pallets valida en Conexión con WIP
   return <ValidacionYield />;
 }
 

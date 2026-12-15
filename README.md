@@ -90,7 +90,6 @@ Restaurar: `pg_restore --clean --no-owner -d "$DATABASE_URL" yield-AAAA-MM-DD.du
 - Mejoras hechas, cómo y con qué; pendientes: [MEJORAS.md](docs/MEJORAS.md)
 - Base de datos en PostgreSQL (crear, desplegar, respaldar y limpiar): [BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md)
 - WIP: [WIP.md](docs/WIP.md) y la fase 2, [WIP2.md](docs/WIP2.md)
-- Pallets (etiqueta 4×6, validación, exportar, impresión y riesgos): [PALLETS.md](docs/PALLETS.md)
 
 ## Verificar la base y la API
 
