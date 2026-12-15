@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { aplicarCambios, movimientos, termina } from './hxh.js';
-import { cambiosWip } from '../src/lib/wip.ts';
+import { cambiosWip, terminaArmado } from '../src/lib/wip.ts';
 
 test('movimientos: solo lo que cambió entre dos cortes', () => {
   const p = (serial, station, at) => ({ serial, model: 'M', mo: 'O', station, at });
@@ -38,4 +38,6 @@ test('terminadas: solo el armado (WC_KIT_PRESSURE → STOCKIN), sin paradas ni r
   assert.equal(t('STOCKIN-KANBAN_IN', 'STOCKIN-KANBAN_OUT'), false); // pase a CTO / CUST
   assert.equal(t('WC_KIT_PRESSURE', 'HOLD-STOCKIN'), false);
   assert.equal(t('', 'STOCKIN'), false); // serial nuevo: no es avance
+  // la app (Dashboard, reporte descargable) usa la misma regla que el servidor
+  for (const [d, h] of [['WC_KIT_PRESSURE', 'STOCKIN'], ['R_WC_KIT_PRESSURE', 'STOCKIN'], ['VI', 'STOCKIN'], ['STOCKIN-KANBAN_IN', 'STOCKIN-KANBAN_OUT'], ['WC_KIT_PRESSURE', 'HOLD-STOCKIN'], ['WC_KIT_PRESSURE', 'SHIP']]) assert.equal(terminaArmado(d, h), t(d, h), `${d} → ${h}`);
 });

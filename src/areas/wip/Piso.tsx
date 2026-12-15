@@ -75,7 +75,8 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: st
     // la fuente se decide con todo el turno (sin filtros): así todos los grupos que se turnan usan la misma regla
     const conHxh = produccion((movs ?? []).map((m) => ({ ...m, n: 1 })), cols, hasta).horas.some((h) => h.avance);
     if (conHxh) { const hxh = produccion(ok, cols, hasta, new Set(cortes.map((c) => c.corte.slice(0, 13))), meta); return { ...hxh, total: total(hxh), deWip: false }; }
-    // las terminadas del turno también llegaron (a STOCKIN/SHIP); con filtro de estación no cuentan
+    // las que están en STOCKIN también llegaron en el turno; con filtro de estación no cuentan. Sin estación anterior (GROUP_NAME)
+    // no se sabe si fue armado terminado (terminaArmado): de un solo WIP las terminadas salen en 0
     const fin = fg.station.length ? [] : d.fin.filter((p) => en(fg.model, p.model) && en(fg.mo, p.mo));
     const lle = produccion(llegadas([...ps, ...fin], cols), cols, hasta);
     // de un solo WIP una hora vacía no es tiempo muerto (esas piezas pudieron seguir de largo): no se califica

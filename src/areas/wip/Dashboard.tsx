@@ -78,7 +78,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
   const [detalle, setDetalle] = useState(() => { if (dueno !== undefined) return true; try { return localStorage.getItem('yc-db-detalle') === '1'; } catch { return false; } });
   const mas = useRef<HTMLDetailsElement>(null);
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
-  // terminadas con los mismos filtros, salvo la estación (todas están en STOCKIN)
+  // «En STOCKIN» (paradas o armado terminado) con los mismos filtros, salvo la estación
   const fin = useMemo(() => filtrar(d?.fin ?? [], pasos, { ...f, station: [] }).ps, [d, pasos, f]);
   // el corte anterior con el mismo filtro y solo los modelos de este corte (un WIP de una orden no se compara con el general);
   // por orden no se puede: el resumen guardado es por estación × modelo
