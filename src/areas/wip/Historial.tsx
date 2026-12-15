@@ -6,6 +6,7 @@ import { Badge, Button, Esqueleto } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipCortes, type WipCorte, type WipResumen } from '../../lib/db.ts';
 import { local } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
+import Tendencia from './Historico.tsx';
 
 const n = (x: number) => x.toLocaleString('es-MX');
 
@@ -21,7 +22,7 @@ export default function HistorialWip() {
   const dias = [...new Set((cortes ?? []).map((c) => c.corte.slice(0, 10)))];
   return (
     <>
-      <PageHead title="Historial · WIP" sub="Cada WIP cargado queda en la base con su corte: piezas en proceso por estación y modelo, para ver cómo cambia en el tiempo. Se guarda solo al cargarlo en Carga de datos." />
+      <PageHead title="Historial · WIP" sub="Cada WIP cargado queda en la base con su corte: la tendencia por turno o semana, el cambio por estación entre dos cortes y la lista por día. Se guarda solo al cargarlo en Carga de datos." />
       {err && <p className="app-muted" role="status"><Badge tone="warn">Base</Badge> Sin conexión con la base: {err}</p>}
       {!cortes ? <Esqueleto /> : !cortes.length ? <p className="yc-card app-empty">Aún no hay cortes en la base. Carga un WIP en <Link to="/wip/carga">Carga de datos</Link>.</p> : <>
       {/* simple (0.91): el último corte en una frase; cada día se abre a pedido (el más nuevo, abierto). shortcut: la frase se queda en español */}
@@ -31,6 +32,7 @@ export default function HistorialWip() {
           <p className="app-muted">{cortes.length} {cortes.length === 1 ? 'corte guardado' : 'cortes guardados'} en {dias.length} {dias.length === 1 ? 'día' : 'días'} · lo subió {cortes[0].usuario} · {cortes[0].archivo}</p>
         </div>
       </section>
+      <Tendencia cortes={cortes} />
       {dias.map((d, i) => (
         <details key={d} className="yc-card app-db-mas app-hist-dia" open={i === 0} aria-label={`Cortes del ${d}`}>
           <summary><div><h2 className="app-hist-h">{d}</h2> · {((k) => `${k} ${k === 1 ? 'corte' : 'cortes'}`)(cortes.filter((c) => c.corte.startsWith(d)).length)} · el último con {n(cortes.find((c) => c.corte.startsWith(d))!.piezas)} en proceso</div></summary>

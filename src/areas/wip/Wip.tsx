@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, Segmented } from '../../components/ui.tsx';
 import { cruce, desde, filtrar, lugarDe, nivel, ordenes, readWipMo, stations, urgente, type Filtro, type Paso, type Pieza, type Ventana } from '../../lib/wip.ts';
@@ -100,7 +99,7 @@ function WipView() {
   return (
     <>
       <PageHead title="WIP" sub={`${read.archivo} · ${read.base ? 'último corte guardado en la base (carga un WIP para ver el de este equipo)' : read.formato === 'por orden' ? 'reporte por orden' : 'reporte general'}`}>
-        <Link className="yc-btn yc-btn-secondary" to="/wip/descargas">Descargar HTML o PDF</Link>
+        <Link className="yc-btn yc-btn-secondary" to="/wip/descargas">Descargar reporte</Link>
       </PageHead>
       {/* shortcut: la frase lleva cifras dentro y se queda en español con el idioma en inglés */}
       <section className="app-db-hola" aria-label="Resumen">
@@ -138,13 +137,11 @@ function WipView() {
             <Button aria-expanded={tl} aria-controls="wip-tl" onClick={() => setTl(!tl)}>{tl ? 'Ocultar línea de tiempo' : 'Mostrar línea de tiempo'}</Button>
           </div>
         </header>
-        <AnimatePresence initial={false}>
-          {tl && st.length > 0 && (
-            <motion.div id="wip-tl" key="tl" className="app-tl-wrap" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: [0.2, 0.7, 0.2, 1] }}>
+        {tl && st.length > 0 && (
+            <div id="wip-tl" className="app-tl-wrap">
               <Suspense fallback={<p className="app-muted">Cargando línea de tiempo…</p>}><WipTimeline st={st} open={open} onPick={pick} onVer={(titulo, xs) => setVer({ titulo, ps: xs })} /></Suspense>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
         {!ps.length || (vista === 'estacion' && !st.length) ? <p className="app-muted">Ninguna pieza {lista === 'aparte' ? 'en reparación ni en hold' : 'en línea'} con estos filtros.</p>
           : vista === 'orden' ? <OrderTable os={ordenes(ps, term2, ocultas)} onPick={(o) => { setF({ ...f, mo: [o], station: [] }); setVista('estacion'); }} />
           : <FlowTable st={st} open={open} onOpen={setOpen} onPick={(s, k) => setVer({ titulo: `${s.name} · ${k === 'ok' ? 'menos de 2 h' : k === 'warn' ? 'menos de 20 h' : '20 h o más'}`, ps: s.piezas.filter((p) => nivel(p.hours) === k) })} units={(s) => (

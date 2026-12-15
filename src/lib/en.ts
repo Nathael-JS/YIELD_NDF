@@ -141,8 +141,8 @@ export const MAS: Record<string, string> = {
   'Line Control · generado el {} · fórmulas de la guía YieldRateSFC y RetestRate': 'Line Control · generated on {} · formulas from the YieldRateSFC and RetestRate guide',
 
   // descargas
-  'Descargar HTML o PDF': 'Download HTML or PDF', 'Reportes en HTML (se abre sin internet, con buscador) y PDF (para imprimir o enviar). Se generan en este equipo con lo que tienes cargado.': 'Reports in HTML (opens offline, with search) and PDF (to print or send). Generated on this device from what you have loaded.',
-  'el HTML': 'the HTML', 'el PDF': 'the PDF', 'Exportar CSV': 'Export CSV', 'No se pudo crear el PDF: {}': 'Could not create the PDF: {}', 'No se pudo crear la imagen: {}': 'Could not create the image: {}',
+  'Descargar reporte': 'Download report', 'Reportes en HTML: se abren sin internet, con buscador, y desde el archivo se imprimen o guardan como PDF.': 'HTML reports: they open offline, with search, and from the file you can print them or save them as PDF.', 'Imprimir / Guardar como PDF': 'Print / Save as PDF',
+  'el HTML': 'the HTML', 'Exportar CSV': 'Export CSV', 'No se pudo crear la imagen: {}': 'Could not create the image: {}',
   'no se pudo crear la imagen': 'could not create the image', 'Consulta de {}': '{} views', 'Flujo de {}': '{} flow', 'Flujo de unidades por etapa': 'Unit flow by stage',
 
   // WIP
@@ -183,7 +183,7 @@ export const MAS: Record<string, string> = {
   'Del último corte: cuántas piezas llegaron a cada estación en cada hora y siguen ahí. «Antes»: llegaron antes de estas horas.': 'From the latest snapshot: how many units arrived at each station each hour and are still there. «Before»: arrived before these hours.',
   '{} · llegaron de {} a {}:59': '{} · arrived from {} to {}:59', '{}: {} piezas en el último corte. Ver seriales': '{}: {} units in the latest snapshot. View serials',
   '{}: {} piezas, la más antigua {}. Ir a la estación': '{}: {} units, the oldest {}. Go to the station', '. Ir a la estación y ver seriales': '. Go to the station and view serials',
-  'Hora por hora · WIP': 'Hour by hour · WIP', 'Hora por hora · reproducir en bucle': 'Hour by hour · replay in a loop', 'HxH de': 'HxH of', 'HxH por día': 'HxH by day', 'Histórico · WIP': 'Trend · WIP', 'Gráficos · WIP': 'Charts · WIP',
+  'Hora por hora · WIP': 'Hour by hour · WIP', 'Hora por hora · reproducir en bucle': 'Hour by hour · replay in a loop', 'HxH de': 'HxH of', 'HxH por día': 'HxH by day', 'Gráficos · WIP': 'Charts · WIP',
   'Aún no hay HxH guardado por día para esta cuenta. Se llena al cargar los WIP total del día:': 'No HxH saved by day for this account yet. It fills when the day\'s total WIPs are uploaded:',
   'Por etapa, board y estación: cómo avanzan las piezas de un corte a otro en cada hora del turno.': 'By stage, board and station: how units move from one snapshot to the next each hour of the shift.',
   'Producción por hora': 'Production by hour', 'Piezas que avanzaron por hora': 'Units that moved per hour', 'Piezas que avanzaron por hora · {} contra {}': 'Units that moved per hour · {} against {}',
@@ -325,7 +325,6 @@ export const MAS: Record<string, string> = {
   'Datos': 'Data',
   'Desactivada': 'Disabled',
   'Desactivar': 'Disable',
-  'Descargar PDF': 'Download PDF',
   'Descargar imagen': 'Download image',
   'Descargar respaldo general': 'Download full backup',
   'Dispersión': 'Scatter',
@@ -427,7 +426,7 @@ export const MAS: Record<string, string> = {
   'Mes': 'Month',
   '{} en Windows': '{} on Windows', '{} en Linux': '{} on Linux', '{} en Android': '{} on Android', '{} en macOS': '{} on macOS', '{} en iOS': '{} on iOS',
   'Sem {#}': 'Wk {}', 'hace {}': '{} ago', '{#} a {#} h': '{} to {} h', '{} a {}': '{} to {}',
-  'urgente > 100 h': 'urgent > 100 h', 'Urgentes (> 100 h)': 'Urgent (> 100 h)', 'Urgentes (> 100 h) y bloqueadas': 'Urgent (> 100 h) and blocked', 'Idioma del HTML y PDF': 'HTML and PDF language',
+  'urgente > 100 h': 'urgent > 100 h', 'Urgentes (> 100 h)': 'Urgent (> 100 h)', 'Urgentes (> 100 h) y bloqueadas': 'Urgent (> 100 h) and blocked', 'Idioma del HTML': 'HTML language',
   'Sesión · {}': 'Session · {}', 'Esta sesión · {}': 'This session · {}',
   'estación': 'station', 'estaciones': 'stations', 'turno': 'shift', 'semana': 'week', 'ahora': 'now', 'a': 'to', 'y': 'and', 'o': 'or', 'de': 'of', 'modelo': 'model', 'orden': 'order', 'etapa': 'stage', 'board': 'board',
   'piezas en la ruta': 'units on the route', 'estaciones con piezas': 'stations with units', 'piezas ahora': 'units now', 'piezas · corte': 'units · snapshot', '{} · {} · {#} piezas': '{} · {} · {} units',

@@ -24,12 +24,12 @@ const purge = () => db.query('delete from yield_respaldos where vence < now()');
 const ready = own?.query(`create table if not exists yield_resumen (
   fecha date not null, modelo text not null, estacion text not null,
   entradas int not null, primer_pase int not null, primera_falla int not null, segundo_pase int not null,
-  archivo text not null, guardado_en timestamptz not null default now(),
-  primary key (fecha, modelo, estacion));
+  archivo text not null, guardado_en timestamptz not null default now(), dueno text not null default '',
+  primary key (dueno, fecha, modelo, estacion));
 create table if not exists yield_cargas (
   id serial primary key, sesion text not null, usuario text not null, archivo text not null,
   filas int not null, entradas int not null, primer_pase int not null, primera_falla int not null, segundo_pase int not null,
-  desde date not null, hasta date not null, guardado_en timestamptz not null default now());
+  desde date not null, hasta date not null, guardado_en timestamptz not null default now(), dueno text not null default '');
 create table if not exists usuarios (
   id serial primary key, usuario text not null unique, nombre text not null, clave text not null,
   activo boolean not null default false, admin boolean not null default false, creado timestamptz not null default now());
@@ -57,7 +57,8 @@ create index if not exists yield_comentarios_grafica on yield_comentarios (grafi
 -- WIP: cada corte cargado (resumen por estación × modelo); el mismo archivo con el mismo corte se guarda una vez
 create table if not exists wip_cortes (
   id serial primary key, archivo text not null, usuario text not null, corte text not null, piezas int not null, terminadas int not null,
-  resumen jsonb not null, subida timestamptz not null default now(), unique (archivo, corte));
+  resumen jsonb not null, subida timestamptz not null default now(), dueno text not null default '',
+  constraint wip_cortes_dueno_archivo_corte unique (dueno, archivo, corte));
 -- WIP: estructura de flujo (Process Stage → Board → Model → Station) del reporte de yield; vale la más reciente
 create table if not exists wip_flujo (id serial primary key, archivo text not null, usuario text not null, pasos jsonb not null, guardado_en timestamptz not null default now());
 -- 0.45: las piezas en proceso del corte (serial, modelo, orden, estación, horas…) para el Dashboard sin el archivo
@@ -67,28 +68,8 @@ alter table wip_cortes add column if not exists fin jsonb not null default '[]':
 -- 0.54: ruta de cada modelo (línea principal, reparaciones, retornos y saltos), como el diagrama de ruta del MES
 create table if not exists wip_rutas (modelo text primary key, ruta jsonb not null, usuario text not null, guardada timestamptz not null default now());
 -- 0.60: HxH, lo que cambió de un corte al siguiente (server/hxh.js): una fila por serial que se movió, entró o salió
-create table if not exists wip_hxh (corte text not null, serial text not null, modelo text not null, orden text not null, desde text not null, hacia text not null, llego text not null, primary key (corte, serial));
+create table if not exists wip_hxh (corte text not null, serial text not null, modelo text not null, orden text not null, desde text not null, hacia text not null, llego text not null, dueno text not null default '', primary key (dueno, corte, serial));
 create index if not exists wip_hxh_llego on wip_hxh (llego);
--- 0.61: dueño de cada carga (el usuario de la cuenta): cada quien ve lo suyo y lo que le compartieron; el administrador, todo.
--- Lo de antes queda con el dueño que se encuentre por el nombre de quien lo cargó; si no, sin dueño ('') y lo ven todos
-alter table wip_cortes add column if not exists dueno text not null default '';
-alter table wip_hxh add column if not exists dueno text not null default '';
-alter table yield_cargas add column if not exists dueno text not null default '';
-alter table yield_resumen add column if not exists dueno text not null default '';
-do $$ begin
-  if exists (select 1 from pg_constraint where conname = 'wip_cortes_archivo_corte_key') then
-    update wip_cortes c set dueno = coalesce((select u.usuario from usuarios u where u.nombre = c.usuario limit 1), '');
-    update wip_hxh h set dueno = coalesce((select c.dueno from wip_cortes c where c.corte = h.corte limit 1), '');
-    update yield_cargas c set dueno = coalesce((select u.usuario from usuarios u where u.nombre = c.usuario limit 1), '');
-    update yield_resumen r set dueno = coalesce((select c.dueno from yield_cargas c where c.id = r.carga), '');
-    alter table wip_cortes drop constraint wip_cortes_archivo_corte_key;
-    alter table wip_cortes add constraint wip_cortes_dueno_archivo_corte unique (dueno, archivo, corte);
-    alter table wip_hxh drop constraint wip_hxh_pkey;
-    alter table wip_hxh add primary key (dueno, corte, serial);
-    alter table yield_resumen drop constraint yield_resumen_pkey;
-    alter table yield_resumen add primary key (dueno, fecha, modelo, estacion);
-  end if;
-end $$;
 -- quién puede ver lo de quién: lo pide el lector (pedido) y lo da un administrador (dado)
 create table if not exists accesos (dueno text not null, lector text not null, estado text not null default 'pedido', creado timestamptz not null default now(), primary key (dueno, lector));
 -- ajustes del sistema (recordatorio de carga…) y avisos a todos (vaciado programado); avisos_limpios: hasta cuándo vació su campana
@@ -97,14 +78,14 @@ create table if not exists avisos (id serial primary key, tipo text not null, te
 alter table usuarios add column if not exists avisos_limpios timestamptz;
 -- 2.0: último inicio de sesión de cada cuenta (las sesiones se borran al salir; esto se queda)
 alter table usuarios add column if not exists ultimo_ingreso timestamptz;
--- respuesta del administrador a un comentario (0.123.0): llega al buzón de quien lo escribió
-alter table comentarios add column if not exists respuesta text, add column if not exists respondido timestamptz;
 -- chat «Línea» (0.122.0): un solo canal para todos; se borra solo a los 30 días
 create table if not exists chat (id serial primary key, usuario text not null, nombre text not null, texto text not null, creado timestamptz not null default now());
 -- caja de comentarios: feedback, recomendaciones y fallos, con imágenes y Excel (2 MB c/u, máx. 3)
 create table if not exists comentarios (id serial primary key, usuario text not null, nombre text not null, tipo text not null, texto text not null, estado text not null default 'nuevo', creado timestamptz not null default now());
 create table if not exists comentario_archivos (id serial primary key, comentario int not null references comentarios on delete cascade, nombre text not null, tipo text not null, bytes int not null, datos bytea not null, creado timestamptz not null default now());
 create index if not exists comentario_archivos_c on comentario_archivos (comentario);
+-- respuesta del administrador a un comentario (0.123.0): llega al buzón de quien lo escribió
+alter table comentarios add column if not exists respuesta text, add column if not exists respondido timestamptz;
 -- 0.61: las consultas ahora van por dueño (cortes) y por fecha sin dueño delante (resumen de Yield, la llave empieza por dueño)
 create index if not exists wip_cortes_dueno_corte on wip_cortes (dueno, corte desc);
 -- 2.3: HxH y su historial filtran por dueño (acceso compartido) y el vaciado por dueño y corte; sin índice se recorría toda la tabla
