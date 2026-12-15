@@ -300,6 +300,11 @@
 .app-wip { --wip-ok-bg: color-mix(in srgb, var(--sem-ok) 9%, transparent); --wip-warn-bg: color-mix(in srgb, var(--sem-warn) 10%, transparent);
   --wip-bad-bg: color-mix(in srgb, var(--sem-bad) 9%, transparent); --wip-urgent-bg: color-mix(in srgb, var(--sem-bad) 17%, transparent); }
 .app-tl-wrap { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .app-tl-wrap { animation: app-mv-in var(--dur-2) var(--ease-out); }
+  .app-tl-t tbody tr { animation: app-tl-fila .2s both; }
+}
+@keyframes app-tl-fila { from { opacity: 0; } }
 /* línea de tiempo: estación × rango de tiempo, un ícono de semáforo por celda */
 .app-tl { margin-bottom: var(--space-3); }
 .app-tl-t th.app-tl-h { min-width: 64px; text-align: center; border-bottom: 2px solid var(--line-strong); }

@@ -61,7 +61,7 @@ export default function Yield() {
           <p className="app-db-frase">{cur ? `En ${cur[1]}` : 'En todo el rango'}{!st.some((x) => x.input) ? ' no hay entradas con estos filtros' : <>, FPY de <em>{fpy.value} %</em>{dF ? <> · <em className={dF < 0 ? 'is-warn' : undefined}>{dF > 0 ? '▲' : '▼'} {Math.abs(dF)} pts</em></> : ''}{malas ? <> y <em className="is-warn">{malas === 1 ? 'una estación' : `${malas} estaciones`}</em> bajo meta</> : ''}</>}.</p>
           {(fil.activos > 0 || db) && <p className="app-muted" role="status">{fil.activos ? 'Con filtros' : ''}{fil.activos && db ? ' · ' : ''}{db ? <><Badge tone={db[0]}>Historial</Badge> {db[1]} {db[0] === 'ok' && <Link to="/yield/historial">Ver historial</Link>}</> : null}</p>}
         </div>
-        <div className="yc-row"><Link className="yc-btn yc-btn-secondary" to="/yield/descargas">Descargar HTML o PDF</Link></div>
+        <div className="yc-row"><Link className="yc-btn yc-btn-secondary" to="/yield/descargas">Descargar reporte</Link></div>
       </section>
       <BarraFiltrosY f={f} set={setF} opciones={fil.opciones} activos={fil.activos} />
       <div className="app-kpi-franja"><div className="yc-grid-kpi">{kpis}</div></div>

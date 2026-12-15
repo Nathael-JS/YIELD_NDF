@@ -68,8 +68,8 @@ Decisiones tomadas a partir de la guía:
 
 | Área | Carga | Vistas | Historial | Descargas |
 | --- | --- | --- | --- | --- |
-| **WIP** | Reporte WIP (general o por MO) | WIP (flujo y línea de tiempo) | En la base (0.43: un corte por carga) | HTML y PDF |
-| **YIELD** | TCQS y primeras fallas | Inicio, Yield por estación, Gráficos, Comparativas, NDF | En la base | HTML y PDF |
+| **WIP** | Reporte WIP (general o por MO) | WIP (flujo y línea de tiempo) | En la base (0.43: un corte por carga) | HTML (se imprime como PDF) |
+| **YIELD** | TCQS y primeras fallas | Inicio, Yield por estación, Gráficos, Comparativas, NDF | En la base | HTML (se imprime como PDF) |
 | **PALLETS** | Listado de entregas, shipping report, CSV de tarimas | Etiquetas | Con la base de datos | CSV y etiquetas en PDF |
 
 **Front, siguientes pasos**

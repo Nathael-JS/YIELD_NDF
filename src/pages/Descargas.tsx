@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 import { Badge, Button, KpiTile, PeriodTabs, Segmented, Select } from '../components/ui.tsx';
 import { conIngles } from '../lib/i18n.ts';
 import { download } from '../lib/download.ts';
-import { classify, ndfStations } from '../lib/fails.ts';
-import { by, modelKey, periodOf, periodsOf, shortDay, toWatch } from '../lib/tcqs.ts';
+import { classify } from '../lib/fails.ts';
+import { modelKey, periodOf, periodsOf, shortDay } from '../lib/tcqs.ts';
 import { ordenes, stations, urgente } from '../lib/wip.ts';
 import { useApp, useData } from '../store.ts';
 import { useArea } from '../areas.ts';
 import { PageHead } from './Layout.tsx';
-import { codesOf, NdfReport, useFails } from '../areas/yield/Ndf.tsx';
-import { criticas, kpisOf, useWip } from '../areas/wip/wipParts.tsx';
+import { NdfReport, useFails } from '../areas/yield/Ndf.tsx';
+import { criticas, useWip } from '../areas/wip/wipParts.tsx';
 import { ALL, GRAINS, view, WHOLE } from '../areas/yield/Yield.tsx';
 
 const slug = (t: string) => t.replace(/\s+/g, '-').toLowerCase();
@@ -27,10 +27,10 @@ function useJob() {
 
 export default function Descargas() {
   const area = useArea(), base = useApp((s) => s.idioma), [idioma, setIdioma] = useState(base), en = idioma === 'en', otro = idioma !== base;
-  const sel = <span translate="no"><Segmented label="Idioma del HTML y PDF" value={idioma} onChange={setIdioma} options={[{ value: 'es', label: 'Español' }, { value: 'en', label: 'English' }]} /></span>;
+  const sel = <span translate="no"><Segmented label="Idioma del HTML" value={idioma} onChange={setIdioma} options={[{ value: 'es', label: 'Español' }, { value: 'en', label: 'English' }]} /></span>;
   return (
     <>
-      <PageHead title={`Descargas · ${area.name}`} sub="Reportes en HTML (se abre sin internet, con buscador) y PDF (para imprimir o enviar). Se generan en este equipo con lo que tienes cargado." />
+      <PageHead title={`Descargas · ${area.name}`} sub="Reportes en HTML: se abren sin internet, con buscador, y desde el archivo se imprimen o guardan como PDF. Se generan en este equipo con lo que tienes cargado." />
       {/* simple (0.91): una frase con lo que se descarga y los dos botones; modelo, periodo e idioma a pedido */}
       <div className="app-dl">{area.id === 'yield' ? <YieldCard en={en} otro={otro} idioma={sel} /> : <WipCard en={en} otro={otro} idioma={sel} />}</div>
     </>
@@ -56,18 +56,6 @@ function YieldCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: R
   // primeras fallas del mismo modelo y periodo (NDF)
   const failsOf = (m: string) => (fallas && !fallas.missing.length ? fallas.fails.filter((x) => (!models || models.has(modelKey(x.model))) && (m === ALL || x.model === m) && inCur(x.date)) : undefined);
 
-  const pdf = run('el PDF', async () => {
-    const { reportPdf } = await import('./pdf.tsx');
-    const { st, kpiList, scope } = view(rs, period, cur?.[0], ps[i - 1]?.[0], model === ALL ? 'todas las estaciones' : model);
-    const periods = by(rs, (r) => periodOf(r.date, period)[0]).filter((p) => p.input > 0).sort((a, b) => (a.name < b.name ? -1 : 1));
-    const pr = rs.filter((r) => inCur(r.date)), mk = classify(failsOf(model) ?? [], pr).marked;
-    download(`${file}.pdf`, await reportPdf({
-      ndf: { stations: ndfStations(pr), codes: codesOf(mk), units: mk, input: pr.reduce((a, r) => a + r.input, 0) },
-      title, sub: `${sub} · ${scope}`, kpis: kpiList, stations: st, watch: toWatch(st),
-      pareto: st.filter((x) => x.ff > 0).map((x) => ({ label: x.name, value: x.ff })),
-      trend: periods.map((p) => ({ label: ps.find(([k]) => k === p.name)![1], fpy: p.fpy, final: p.final })),
-    }, en));
-  });
   const html = run('el HTML', async () => {
     const { reportHtml } = await import('./report.tsx');
     // todos los modelos en un solo archivo (el lector elige en la lista); el elegido aquí va primero
@@ -82,7 +70,7 @@ function YieldCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: R
   });
 
   return (
-    <Card title="Yield" what="KPIs, gráficas, estaciones con diagnóstico y NDF; el HTML trae todos los modelos." busy={busy} fail={fail} onHtml={html} onPdf={pdf}
+    <Card title="Yield" what="KPIs, gráficas, estaciones con diagnóstico y NDF; el HTML trae todos los modelos." busy={busy} fail={fail} onHtml={html}
       frase={<>Yield de <em>{cur?.[1] ?? 'todo el rango'}</em>{model !== ALL ? <> · {model}</> : ''}{otro ? (en ? ' · en inglés' : ' · en español') : ''}</>} activos={(model !== ALL ? 1 : 0) + (otro ? 1 : 0)}>
       <PeriodTabs value={period} onChange={setPeriod} options={GRAINS} />
       <Select label="Periodo" value={cur?.[0] ?? WHOLE} onChange={setPick} options={[...[...ps].reverse().map(([value, label]) => ({ value, label })), { value: WHOLE, label: 'Todo el rango' }]} />
@@ -111,13 +99,8 @@ function WipCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: Rea
     const h = wipHtml({ title, sub, ps, st, criticas: crit, os, nota });
     download(`${name}.html`, new Blob([en ? conIngles(h) : h], { type: 'text/html' }));
   });
-  const pdf = run('el PDF', async () => {
-    const { wipPdf } = await import('./pdf.tsx');
-    download(`${name}.pdf`, await wipPdf({ title, sub, kpis: kpisOf(ps).map((k) => ({ label: k.label, value: k.ps.length })), stations: st, criticas: crit, ordenes: os, nota }, en));
-  });
-
   return (
-    <Card title="WIP" what={`Resumen y semáforo, flujo por estación, urgentes y bloqueadas (${crit.length}), y por orden.`} busy={busy} fail={fail} onHtml={html} onPdf={pdf}
+    <Card title="WIP" what={`Resumen y semáforo, flujo por estación, urgentes y bloqueadas (${crit.length}), y por orden.`} busy={busy} fail={fail} onHtml={html}
       frase={<>WIP del {read.corte.slice(8, 10)}/{read.corte.slice(5, 7)} a las {read.corte.slice(11, 16)} con <em className={ps.some((p) => urgente(p.hours)) ? 'is-warn' : undefined}>{ps.length.toLocaleString('es-MX')} piezas</em>{model || mo ? <> · {scope}</> : ''}{otro ? (en ? ' · en inglés' : ' · en español') : ''}</>} activos={(model ? 1 : 0) + (mo ? 1 : 0) + (otro ? 1 : 0)}>
       <Select label="Modelo" value={model} onChange={(v) => { setModel(v); setMo(''); }} options={[{ value: '', label: 'Todos' }, ...[...new Set(all.map((p) => p.model))].sort()]} />
       <Select label="Orden" value={mo} onChange={setMo} options={[{ value: '', label: 'Todas' }, ...[...new Set(all.filter((p) => !model || p.model === model).map((p) => p.mo))].sort()]} />
@@ -126,9 +109,9 @@ function WipCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: Rea
   );
 }
 
-function Card({ title, what, empty, busy, fail, onHtml, onPdf, children, frase, activos = 0, htmlLabel = 'Descargar HTML' }: {
+function Card({ title, what, empty, busy, fail, onHtml, children, frase, activos = 0, htmlLabel = 'Descargar HTML' }: {
   title: string; what?: string; empty?: React.ReactNode; busy?: string; fail?: string; htmlLabel?: string; frase?: React.ReactNode; activos?: number;
-  onHtml?: () => void; onPdf?: () => void; children?: React.ReactNode;
+  onHtml?: () => void; children?: React.ReactNode;
 }) {
   const [abrir, setAbrir] = useState(false);
   return (
@@ -140,7 +123,6 @@ function Card({ title, what, empty, busy, fail, onHtml, onPdf, children, frase, 
           <p className="app-muted">{what}</p>
           <div className="yc-row">
             <Button variant="primary" onClick={onHtml} disabled={!!busy}>{busy === 'el HTML' ? 'Generando…' : htmlLabel}</Button>
-            <Button onClick={onPdf} disabled={!!busy || !onPdf}>{busy === 'el PDF' ? 'Generando PDF…' : 'Descargar PDF'}</Button>
             {children && <Button variant="quiet" aria-expanded={abrir} onClick={() => setAbrir(!abrir)}>Qué incluir{activos > 0 && <b className="app-db-n">{activos}</b>}</Button>}
           </div>
           {children && abrir && <div className="app-dl-filters">{children}</div>}

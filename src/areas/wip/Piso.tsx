@@ -8,7 +8,6 @@ import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-sans/700.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { animate } from 'motion';
 import { Link } from 'react-router-dom';
 import { Button, MultiSelect } from '../../components/ui.tsx';
 import { loadWipCortes, loadWipHxh, type FiltrosPiso, type WipMov } from '../../lib/db.ts';
@@ -166,8 +165,15 @@ function Cuenta({ v }: { v: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const c = animate(0, v, { duration: 1.1, ease: [0.2, 0.8, 0.2, 1], onUpdate: (x) => { if (ref.current) ref.current.textContent = n(Math.round(x)); } });
-    return () => c.stop();
+    const t0 = performance.now();
+    let id = 0;
+    const paso = (t: number) => {
+      const k = Math.min(1, (t - t0) / 1100), e = 1 - (1 - k) ** 3; // ease-out
+      if (ref.current) ref.current.textContent = n(Math.round(v * e));
+      if (k < 1) id = requestAnimationFrame(paso);
+    };
+    id = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(id);
   }, [v]);
   return <span ref={ref}>{n(v)}</span>;
 }

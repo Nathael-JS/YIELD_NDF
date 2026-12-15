@@ -106,4 +106,4 @@ export const htmlDoc = (title: string, body: string, script = '') => `<!doctype 
   .yc-card, tr, figure { break-inside: avoid; } .yc-carousel [data-slide][hidden] { display: block !important; }
   .yc-demo-leyenda { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }</style></head>
-<body>${body.includes('yc-demo-leyenda') ? body : `<p class="yc-demo-leyenda app-doc-ley" role="note">VERSION DEMO DEL SISTEMA &quot;LINE CONTROL&quot;, NO ES UN SISTEMA 100% AUTOMATICO | SIGUE SUJETO A CAMBIOS.</p>${body}`}${script && `<script>${script}</script>`}</body></html>`;
+<body><div class="app-doc-ley"><button type="button" class="yc-btn yc-btn-secondary" onclick="print()">Imprimir / Guardar como PDF</button></div>${body.includes('yc-demo-leyenda') ? body : `<p class="yc-demo-leyenda app-doc-ley" role="note">VERSION DEMO DEL SISTEMA &quot;LINE CONTROL&quot;, NO ES UN SISTEMA 100% AUTOMATICO | SIGUE SUJETO A CAMBIOS.</p>${body}`}${script && `<script>${script}</script>`}</body></html>`;
