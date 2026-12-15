@@ -85,7 +85,7 @@ export function readWip(f: ParsedFile, cargado?: string) {
   if (!corte) corte = ms(cargado && cargado > out.ultimo ? cargado : out.ultimo);
   for (const p of seen.values()) if (p.hours < 0) p.hours = Math.max(0, (corte - ms(p.at)) / 36e5);
   for (const p of seen.values()) {
-    if (/STOCKIN|SHIP/.test(p.station)) out.terminadas.push(p);
+    if (/STOCKIN|SHIP/.test(p.station) && !p.station.startsWith('HOLD-')) out.terminadas.push(p); // HOLD-STOCKIN: retenida, no terminada (misma regla que server/hxh.js)
     else if (OCULTAS.has(p.station)) out.ocultas.push(p);
     else out.piezas.push(p);
   }
@@ -340,8 +340,12 @@ export function avance(cortes: { corte: string; filas: { k: string; piezas: numb
   };
 }
 
+/** Armado terminado: de WC_KIT_PRESSURE (o R_WC_KIT_PRESSURE) a STOCKIN. Los demás STOCKIN son paradas antes de otra línea (cambio de serial).
+ * Misma regla que `termina` en server/hxh.js. */
+export const terminaArmado = (desde: string, hacia: string) => /WC_KIT_PRESSURE$/.test(desde) && /STOCKIN|SHIP/.test(hacia) && !hacia.startsWith('HOLD-');
+
 /** Producción por hora (Dashboard): piezas que avanzaron de una estación a otra en cada hora (HxH, por su hora de llegada)
- * y cuántas de ellas terminaron (STOCKIN). Estado de cada hora contra el promedio de las horas con datos (hasta el último corte):
+ * y cuántas de ellas terminaron el armado (terminaArmado). Estado de cada hora contra el promedio de las horas con datos (hasta el último corte):
  * sin movimiento (tiempo muerto) · baja (< 50 %) · normal · alza (> 125 %); después del último corte, sin datos. */
 export type EstadoHora = 'muerto' | 'baja' | 'normal' | 'alza' | 'est' | 'sin';
 /** `conCorte`: horas con un WIP cargado. Sin corte en esa hora, el valor es estimado (`est`): una pieza que se movió dos veces entre
@@ -353,7 +357,7 @@ export function produccion(movs: { desde: string; hacia: string; hora: string; n
     const i = cols.indexOf(m.hora);
     if (i < 0 || !m.desde || !m.hacia || m.desde === m.hacia) continue; // entradas, salidas y reingresos no son avance
     por[i].avance += m.n;
-    if (/STOCKIN|SHIP/.test(m.hacia)) por[i].terminadas += m.n;
+    if (terminaArmado(m.desde, m.hacia)) por[i].terminadas += m.n;
   }
   const con = por.filter((p) => p.hora <= hasta), prom = con.length ? con.reduce((t, p) => t + p.avance, 0) / con.length : 0;
   const estado = (p: (typeof por)[number]): EstadoHora => (p.hora > hasta ? 'sin' : conCorte && !conCorte.has(p.hora) ? 'est' : !p.avance ? 'muerto' : meta ? (p.avance >= meta ? 'alza' : 'baja') : p.avance < prom * 0.5 ? 'baja' : p.avance > prom * 1.25 ? 'alza' : 'normal');

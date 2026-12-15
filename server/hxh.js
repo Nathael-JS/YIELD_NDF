@@ -1,6 +1,13 @@
 // HxH (hora por hora): de un corte del WIP al siguiente se guarda solo lo que cambió, no las 23 mil piezas.
 // Una fila por serial que cambió de estación, volvió a llegar a la misma (otra hora de llegada), es nuevo (desde '') o salió (hacia '':
 // a empaque o fuera del reporte). `llego`: su llegada a la estación nueva (la hora del movimiento).
+// terminada: STOCKIN o SHIP, sin las retenidas (HOLD-STOCKIN). La misma regla está en readWip (src/lib/wip.ts)
+export const terminada = (st) => /STOCKIN|SHIP/.test(st) && !st.startsWith('HOLD-');
+// armado terminado: solo de WC_KIT_PRESSURE (o su reparación) a STOCKIN. Los demás STOCKIN y STOCKIN-KANBAN_OUT son paradas antes de
+// otra línea con cambio de serial: contarlos sumaría la misma pieza dos veces. La misma regla está en src/lib/wip.ts (terminaArmado)
+// shortcut: estación fija de la planta; si otro producto termina en otra estación, hacerla un ajuste
+export const termina = (m) => /WC_KIT_PRESSURE$/.test(m.desde ?? '') && terminada(m.hacia);
+
 export function movimientos(antes, ahora) {
   const a = new Map(antes.map((p) => [p.serial, p])), out = [];
   for (const p of ahora) {

@@ -78,7 +78,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
   const [detalle, setDetalle] = useState(() => { if (dueno !== undefined) return true; try { return localStorage.getItem('yc-db-detalle') === '1'; } catch { return false; } });
   const mas = useRef<HTMLDetailsElement>(null);
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
-  // terminadas con los mismos filtros, salvo la estación (todas están en STOCKIN)
+  // «En STOCKIN» (paradas o armado terminado) con los mismos filtros, salvo la estación
   const fin = useMemo(() => filtrar(d?.fin ?? [], pasos, { ...f, station: [] }).ps, [d, pasos, f]);
   // el corte anterior con el mismo filtro y solo los modelos de este corte (un WIP de una orden no se compara con el general);
   // por orden no se puede: el resumen guardado es por estación × modelo
@@ -199,8 +199,8 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
           <div className="app-db-cifras">
             <KpiTile label={tr('Bloqueadas')} value={n(bloq.length)} onClick={bloq.length ? () => setVer({ titulo: 'Bloqueadas', ps: bloq }) : undefined} />
             {/* los cortes de antes de 0.53 no traen las terminadas: solo el número, sin filtro */}
-            {d.fin.length || !d.terminadas ? <KpiTile label="Terminadas en el corte" value={n(fin.length)} onClick={fin.length ? () => setVer({ titulo: 'Terminadas en el corte (STOCKIN)', ps: fin }) : undefined} />
-              : <KpiTile label="Terminadas en el corte" value={n(d.terminadas)} />}
+            {d.fin.length || !d.terminadas ? <KpiTile label="En STOCKIN" value={n(fin.length)} onClick={fin.length ? () => setVer({ titulo: 'En STOCKIN (paradas antes de otra línea o armado terminado)', ps: fin }) : undefined} />
+              : <KpiTile label="En STOCKIN" value={n(d.terminadas)} />}
           </div>
           {d.fuente === 'base' && <Produccion key={d.corte} corte={d.corte} dueno={d.dueno} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} onResumen={(r) => setProd({ ...r, corte: d.corte })} />}
         </div>

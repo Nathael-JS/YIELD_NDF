@@ -106,7 +106,7 @@ function WipCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: Rea
   const scope = [model || 'todos los modelos', mo && `orden ${mo}`].filter(Boolean).join(' · ');
   const title = `WIP de Juliet · ${scope}`, name = `wip-${slug(mo || model || 'juliet')}-${read.corte.slice(0, 10)}`;
   const sub = `Tiempo contado hasta ${read.corte.slice(0, 16)} · último movimiento ${read.ultimo.slice(0, 16)} · ${read.archivo}`;
-  const nota = 'Terminadas (STOCKIN) y empaque (FG, PACK_CTN, PACK_PALT) no cuentan como piezas en proceso. Semáforo: verde < 2 h, naranja < 20 h, rojo desde 20 h; urgente pasando de 100 h.';
+  const nota = 'En STOCKIN y empaque (FG, PACK_CTN, PACK_PALT) no cuentan como piezas en proceso. Semáforo: verde < 2 h, naranja < 20 h, rojo desde 20 h; urgente pasando de 100 h.';
 
   const html = run('el HTML', async () => {
     const { wipHtml } = await import('../areas/wip/wipReport.tsx');
