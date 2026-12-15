@@ -154,7 +154,7 @@ function WipView() {
             </>
           )} />}
         <p className="app-muted">
-          {n(term2.length)} terminadas (STOCKIN) y {n(ocultas.length)} en empaque (FG, PACK_CTN, PACK_PALT) no se muestran.
+          {n(term2.length)} en STOCKIN y {n(ocultas.length)} en empaque (FG, PACK_CTN, PACK_PALT) no se muestran.
           {records.length ? ` Cruce con el TCQS: ${x.soloWip.length} órdenes con piezas en proceso no están en el TCQS; ${x.soloTcqs.length} del TCQS no tienen piezas en proceso.` : ' Carga el TCQS para ver el FPY de cada estación.'}
           {read.bad.length > 0 && ` ${read.bad.length} filas sin serial, estación u hora se ignoraron.`}
         </p>

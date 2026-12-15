@@ -12,7 +12,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 
 ### Corregido
 
-- **Terminadas contadas varias veces**: casi todos los STOCKIN (y STOCKIN-KANBAN_OUT, el pase a CTO / CUST) son paradas antes de otra línea donde la pieza cambia de serial, así que la misma pieza sumaba como terminada en cada parada (83 en 10 minutos de un WIP total real). Ahora las terminadas de Hora por hora, del Dashboard y del reporte descargable cuentan solo el armado terminado: de WC_KIT_PRESSURE (o R_WC_KIT_PRESSURE) a STOCKIN (7 en esos 10 minutos). HOLD-STOCKIN deja de contar como terminada: es una pieza retenida y queda en proceso.
+- **Terminadas contadas varias veces**: casi todos los STOCKIN (y STOCKIN-KANBAN_OUT, el pase a CTO / CUST) son paradas antes de otra línea donde la pieza cambia de serial, así que la misma pieza sumaba como terminada en cada parada (83 en 10 minutos de un WIP total real). Ahora las terminadas de Hora por hora, del Dashboard y del reporte descargable cuentan solo el armado terminado: de WC_KIT_PRESSURE (o R_WC_KIT_PRESSURE) a STOCKIN (7 en esos 10 minutos). HOLD-STOCKIN deja de contar como terminada: es una pieza retenida y queda en proceso. El indicador «Terminadas en el corte» del Dashboard pasa a llamarse «En STOCKIN» (una foto del WIP no dice de dónde llegó cada pieza). Comprobado también con un tercer WIP total, 72 minutos después: 258 → 33 terminadas.
 
 ## [2.4.0] — 2026-12-11
 

@@ -35,7 +35,7 @@ export const EN: Record<string, string> = {
   'Pantallas de piso': 'Floor screens', 'Seguridad': 'Security', 'Cuentas de usuario': 'User accounts',
   // Dashboard y Hora por hora
   'Último corte': 'Latest snapshot', 'Corte elegido': 'Selected snapshot', 'Ver fecha y turno': 'Date and shift', 'WIP de': 'WIP of', 'HxH de': 'Hour by hour of',
-  'En proceso': 'In process', 'Bloqueadas': 'Blocked', 'Urgentes (> 100 h)': 'Urgent (> 100 h)', 'Tiempo promedio': 'Average time', 'Terminadas en el corte': 'Finished in snapshot',
+  'En proceso': 'In process', 'Bloqueadas': 'Blocked', 'Urgentes (> 100 h)': 'Urgent (> 100 h)', 'Tiempo promedio': 'Average time', 'En STOCKIN': 'In STOCKIN',
   'Desde hace cuánto están en su estación': 'How long they have been at their station', 'Dónde están': 'Where they are', 'Por etapa y board': 'By stage and board',
   'Producción por hora': 'Hourly output', 'Avance en la ventana': 'Change in window', 'Horas': 'Hours', 'Ver': 'View', 'Avance entre cortes': 'Change between snapshots',
   'Reproducir': 'Play', 'Pausa': 'Pause', 'Repetir': 'Replay', 'Llegadas': 'Arrivals', 'Velocidad': 'Speed', 'Hora': 'Hour', 'Descargar HTML': 'Download HTML',
