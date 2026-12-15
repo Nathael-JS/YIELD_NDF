@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.6.1] — 2026-12-15
+
+### Cambiado
+- **Librerías al día (parches)**: vite 8.4.4, @vitejs/plugin-react 6.3.1, papaparse 5.7.2, read-excel-file 9.3.28, fuentes IBM Plex y tipos de React y papaparse. `tesseract.js` se queda en 5 (la 7 es versión mayor; sin avisos de seguridad).
+
 ## [2.6.0] — 2026-12-15
 
 ### Quitado
