@@ -81,4 +81,4 @@ Decisiones tomadas a partir de la guía:
 **Back**
 1. **Permisos por área:** columna `areas` en `usuarios`, que asigna el administrador en Cuentas. El servidor revisa el área en cada llamada y `areasDe(user)` (`src/areas.ts`) muestra solo las permitidas.
 2. ✅ **Endpoints de WIP (0.43):** `wip_cortes` guarda cada corte con su resumen por estación × modelo; `GET/POST /api/wip/cortes`; página Historial de WIP.
-4. **Historial por área** con descarga y vista previa.
+3. **Historial por área** con descarga y vista previa.

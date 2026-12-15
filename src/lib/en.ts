@@ -624,7 +624,7 @@ export const MAS: Record<string, string> = {
   'Las cuentas con verificación en dos pasos piden después el código de su app.': 'Accounts with two-step verification then ask for their app code.',
   'La cuenta de prueba entra sin servidor, con datos solo en este equipo.': 'The demo account works without a server, with data only on this computer.',
   'Buscar orden, serial o página': 'Search order, serial or page', 'Buscar en WIP · piezas': 'Search in WIP · units', 'Fondo sólido (equipos lentos)': 'Solid background (slow PCs)', 'NDF': 'NDF',
-  'Pallets': 'Pallets', 'Tabla de Pallets': 'Pallets table', 'Conexión con WIP': 'WIP link', 'Etiquetas': 'Labels', 'Flujo': 'Flow', 'Consultas': 'Views',
+  'Flujo': 'Flow',
   'Dónde está cada pieza y desde hace cuánto: flujo por estación y línea de tiempo.': 'Where every unit is and for how long: flow by station and timeline.',
   'FPY, Final Yield y NDF por estación, con gráficas y comparativas.': 'FPY, Final Yield and NDF by station, with charts and comparisons.',
   '¿En qué área trabajas?': 'Which area are you working in?', 'Sin archivos cargados': 'No files loaded',
