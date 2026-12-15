@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.4.1] — 2026-12-15
+
+### Corregido
+
+- **Terminadas contadas dos veces**: una pieza que ya estaba terminada y pasaba de STOCKIN-KANBAN_IN a STOCKIN-KANBAN_OUT volvía a sumar en las terminadas de Hora por hora (16 de 83 en 10 minutos de un WIP total real); ahora solo cuenta la llegada desde una estación no terminada. HOLD-STOCKIN deja de contar como terminada: es una pieza retenida y queda en proceso.
+
 ## [2.4.0] — 2026-12-11
 
 ### Cambiado

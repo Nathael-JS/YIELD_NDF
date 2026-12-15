@@ -85,7 +85,7 @@ export function readWip(f: ParsedFile, cargado?: string) {
   if (!corte) corte = ms(cargado && cargado > out.ultimo ? cargado : out.ultimo);
   for (const p of seen.values()) if (p.hours < 0) p.hours = Math.max(0, (corte - ms(p.at)) / 36e5);
   for (const p of seen.values()) {
-    if (/STOCKIN|SHIP/.test(p.station)) out.terminadas.push(p);
+    if (/STOCKIN|SHIP/.test(p.station) && !p.station.startsWith('HOLD-')) out.terminadas.push(p); // HOLD-STOCKIN: retenida, no terminada (misma regla que server/hxh.js)
     else if (OCULTAS.has(p.station)) out.ocultas.push(p);
     else out.piezas.push(p);
   }

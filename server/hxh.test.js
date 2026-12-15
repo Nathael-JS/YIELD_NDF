@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aplicarCambios, movimientos } from './hxh.js';
+import { aplicarCambios, movimientos, termina } from './hxh.js';
 import { cambiosWip } from '../src/lib/wip.ts';
 
 test('movimientos: solo lo que cambió entre dos cortes', () => {
@@ -28,4 +28,13 @@ test('Actualizar: solo lo que cambió y el servidor arma el corte completo', () 
   const sin = cambiosWip(ahora, { detalle: ahora.detalle.slice(1), fin: ahora.fin });
   assert.deepEqual(sin.quitar, ['DEMO1']);
   assert.equal(aplicarCambios({ ...ahora }, { corte: ahora.corte, detalle: [], fin: [] }, sin.quitar).detalle.length, 2);
+});
+
+test('terminadas: una sola vez por pieza, sin las retenidas', () => {
+  const t = (desde, hacia) => termina({ desde, hacia });
+  assert.equal(t('VI', 'STOCKIN'), true);
+  assert.equal(t('STOCKIN-KANBAN_IN', 'STOCKIN-KANBAN_OUT'), false); // ya estaba terminada
+  assert.equal(t('VI', 'HOLD-STOCKIN'), false);
+  assert.equal(t('HOLD-STOCKIN', 'STOCKIN'), true);
+  assert.equal(t('', 'STOCKIN'), false); // serial nuevo: no es avance
 });
