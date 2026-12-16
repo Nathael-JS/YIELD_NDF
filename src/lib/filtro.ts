@@ -6,7 +6,8 @@ const PRE = 'yc-f:';
 /** Como useState, pero recordado con `llave`. Sin llave (pantallas de piso con sus filtros fijos) no se guarda. */
 export function useFiltro<T>(llave: string | null, inicial: T) {
   const [v, setV] = useState<T>(() => {
-    if (llave) try { const s = sessionStorage.getItem(PRE + llave); if (s) return JSON.parse(s) as T; } catch { /* sin almacenamiento */ }
+    // un filtro de una versión anterior: los campos nuevos toman su valor inicial
+    if (llave) try { const s = sessionStorage.getItem(PRE + llave); if (s) { const x = JSON.parse(s); return (inicial && typeof inicial === 'object' && !Array.isArray(inicial) ? { ...inicial, ...x } : x) as T; } } catch { /* sin almacenamiento */ }
     return inicial;
   });
   useEffect(() => { if (llave) try { if (v === undefined) sessionStorage.removeItem(PRE + llave); else sessionStorage.setItem(PRE + llave, JSON.stringify(v)); } catch { /* sin almacenamiento: solo esta vez */ } }, [llave, v]);

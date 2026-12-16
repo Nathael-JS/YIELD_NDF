@@ -190,7 +190,7 @@ export default function Layout() {
   if (area && permitidas && !permitidas.includes(area.id)) return <Navigate to="/" replace />; // área sin permiso: al inicio
   return (
     <>
-      {!path.startsWith('/wip/piso') && <Inactividad />}{/* Piso es la vista de TV: no se cierra sola */}
+      <Inactividad tv={path.startsWith('/wip/piso')} />{/* Piso es la vista de TV: cuenta como uso y no se cierra sola */}
       <header className="app-top">
         {area && <button type="button" className="app-hamb" aria-expanded={cajon} aria-controls="app-side" aria-label={t('Menú')} onClick={() => setCajon(!cajon)}><Icon d="M4 7h16M4 12h16M4 17h16" /></button>}
         <Link to="/" className="yc-nav-mark">Line Control</Link>
