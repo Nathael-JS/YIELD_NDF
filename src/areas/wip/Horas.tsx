@@ -9,6 +9,7 @@ import { Ampliable, Badge, Button, Segmented, Select, useCuenta, Esqueleto } fro
 import { loadWipCorte, loadWipHxh, type FiltrosPiso, type WipMov, type WipResumen } from '../../lib/db.ts';
 import { avance, colsAnterior, desfasados, filtrar, flujoDe, lugarDe, porHora, turno, ventanaHoras, type Filtro, type VentanaHoras } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
+import { useFiltro } from '../../lib/filtro.ts';
 import { porTurno, useDatos, type P } from './Dashboard.tsx';
 import Produccion from './Produccion.tsx';
 import { conIngles, useT } from '../../lib/i18n.ts';
@@ -28,7 +29,8 @@ const Cambio = ({ d }: { d?: number }) => (d ? <small className={`app-hh-d ${d >
 export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }: { dueno?: string; pantalla?: boolean; etapa?: string; tabla?: boolean; filtros?: FiltrosPiso; hasta?: number } = {}) {
   const t = useT();
   const [quien, setQuien] = useState<string | undefined>(dueno), [sel, setSel] = useState(0), { d, pasos, fallo, cortes, duenos } = useDatos(sel, quien), [paso, setPaso] = useState<number>(); // un día o turno anterior: `sel`
-  const [f, setF] = useState<Filtro>({ ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }), [win, setWin] = useState<VentanaHoras>(), [ver, setVer] = useState<'avance' | 'reproducir' | 'llegadas'>(pantalla ? 'reproducir' : 'avance');
+  const guarda = dueno === undefined && !pantalla; // las pantallas de piso traen sus filtros fijos
+  const [f, setF] = useFiltro<Filtro>(guarda ? 'wip-horas' : null, { ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }), [win, setWin] = useFiltro<VentanaHoras | undefined>(guarda ? 'wip-horas-win' : null, undefined), [ver, setVer] = useFiltro<'avance' | 'reproducir' | 'llegadas'>(guarda ? 'wip-horas-ver' : null, pantalla ? 'reproducir' : 'avance');
   const [panel, setPanel] = useState<'' | 'filtros' | 'corte'>('');
   const [cerrados, setCerrados] = useState<Set<string>>(new Set()), [abrir, setAbrir] = useState<{ titulo: string; ps: NonNullable<typeof d>['piezas'] }>();
   const [res, setRes] = useState<Map<number, WipResumen>>(new Map()), [movs, setMovs] = useState<WipMov[]>([]), [movsAnt, setMovsAnt] = useState<WipMov[]>([]);

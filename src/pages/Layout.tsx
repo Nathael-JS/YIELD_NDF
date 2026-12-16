@@ -8,6 +8,7 @@ import { congruence, daily, modelKey, type Rec } from '../lib/tcqs.ts';
 import { useApp, useData } from '../store.ts';
 import { useT } from '../lib/i18n.ts';
 import Seguridad from './Seguridad.tsx';
+import Inactividad from './Inactividad.tsx';
 
 const Campana = lazy(() => import('./Campana.tsx'));
 const Linea = lazy(() => import('./Linea.tsx'));
@@ -189,6 +190,7 @@ export default function Layout() {
   if (area && permitidas && !permitidas.includes(area.id)) return <Navigate to="/" replace />; // área sin permiso: al inicio
   return (
     <>
+      {!path.startsWith('/wip/piso') && <Inactividad />}{/* Piso es la vista de TV: no se cierra sola */}
       <header className="app-top">
         {area && <button type="button" className="app-hamb" aria-expanded={cajon} aria-controls="app-side" aria-label={t('Menú')} onClick={() => setCajon(!cajon)}><Icon d="M4 7h16M4 12h16M4 17h16" /></button>}
         <Link to="/" className="yc-nav-mark">Line Control</Link>

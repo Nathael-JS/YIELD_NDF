@@ -6,6 +6,7 @@ import { useApp } from '../../store.ts';
 import { loadWipCortes } from '../../lib/db.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { Apartado, Cuello, deLista, FILTRO0, Filtros, FlowTable, type Lista, type St, Kpis, Legend, n, OrderTable, QuitarFiltros, Seriales, UnitTable, useFlujo, useWip } from './wipParts.tsx';
+import { useFiltro } from '../../lib/filtro.ts';
 
 const WipTimeline = lazy(() => import('./WipTimeline.tsx'));
 const VENTANAS: { value: Ventana; label: string }[] = [
@@ -61,11 +62,11 @@ function PorOrdenMes() {
 
 function WipView() {
   const { read, records, mine } = useWip(true);
-  const pasos = useFlujo(), [f, setF] = useState<Filtro>(FILTRO0), [q, setQ] = useState(''), [win, setWin] = useState<Ventana>('todo');
+  const pasos = useFlujo(), [f, setF] = useFiltro<Filtro>('wip-piezas', FILTRO0), [q, setQ] = useFiltro('wip-piezas-q', ''), [win, setWin] = useFiltro<Ventana>('wip-piezas-win', 'todo');
   // serial que llega desde Ctrl K (0.86): se pone en el buscador y se limpia el estado para que «atrás» no lo repita
   const loc = useLocation(), nav = useNavigate(), deK = (loc.state as { serial?: string } | null)?.serial;
   useEffect(() => { if (deK) { setQ(deK); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
-  const [vista, setVista] = useState<'estacion' | 'orden'>('estacion'), [tl, setTl] = useState(true), [lista, setLista] = useState<Lista>('linea');
+  const [vista, setVista] = useState<'estacion' | 'orden'>('estacion'), [tl, setTl] = useState(true), [lista, setLista] = useFiltro<Lista>('wip-piezas-lista', 'linea');
   const [open, setOpen] = useState<string>(), [ver, setVer] = useState<{ titulo: string; ps: Pieza[] }>();
   const [verFiltros, setVerFiltros] = useState(false); // simple (0.89): los filtros se abren a pedido; el serial queda a la vista
   const [ultimo, setUltimo] = useState<string>(); // último corte guardado en la base: si el archivo es anterior, son datos antiguos

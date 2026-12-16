@@ -9,6 +9,7 @@ import { DefectPareto } from './Defect.tsx';
 import { FiltrosY } from '../wip/wipParts.tsx';
 import { useApp, useData } from '../../store.ts';
 import { NeedTcqs, PageHead, Ventana } from '../../pages/Layout.tsx';
+import { useFiltro } from '../../lib/filtro.ts';
 
 const n = (v: number) => (Number.isFinite(v) ? v.toLocaleString('es-MX', { maximumFractionDigits: 1 }) : '—');
 const ALL = '';
@@ -101,7 +102,7 @@ export function UnitTable({ units, code }: { units: Marked[]; code?: boolean }) 
 /** NDF (no defect found): cuántas del TCQS y por qué, con los códigos del reporte de primeras fallas. Filtra por modelo, estación y tester. */
 export default function Ndf() {
   const { records, models } = useData();
-  const [f, setF] = useState(FILTROY0), [tester, setTester] = useState(ALL), [code, setCode] = useState<string>(), [lvl2, setLvl2] = useState<'tester' | 'codigo'>('tester');
+  const [f, setF] = useFiltro('ndf', FILTROY0), [tester, setTester] = useFiltro('ndf-tester', ALL), [code, setCode] = useState<string>(), [lvl2, setLvl2] = useState<'tester' | 'codigo'>('tester');
   // modelo y orden filtran las filas; la estación (varias) filtra lo de abajo y se elige también desde la tabla
   const fmo = useMemo(() => ({ ...f, group: [] }), [f]), fil = useMemo(() => filtrarY(records, fmo), [records, fmo]), recs = fil.lista;
   const station = f.group.length === 1 ? f.group[0] : ALL, enSt = (g: string) => !f.group.length || f.group.includes(g);

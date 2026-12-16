@@ -1,6 +1,6 @@
 // Comparativas entre archivos (0.76): TCQS contra QM (yield) y Defect (DATA ANALYSIS) contra FirstFail (NDF). Mismo orden en las dos:
 // filtros → KPIs → barras A y B por estación → lo más notorio → tabla de diferencias. Todo en el equipo.
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, KpiTile } from '../../components/ui.tsx';
 import { BarChart } from '../../components/charts.tsx';
@@ -9,6 +9,7 @@ import { readFails } from '../../lib/fails.ts';
 import { useApp, useData } from '../../store.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { BarraFiltrosY } from '../wip/wipParts.tsx';
+import { useFiltro } from '../../lib/filtro.ts';
 
 const n = (v: number) => v.toLocaleString('es-MX');
 const FILAS = 200, BARRAS = 15, NOTORIOS = 5;
@@ -25,7 +26,7 @@ function Marco({ titulo, sub, vista, falta, children }: { titulo: string; sub: s
 const Mas = ({ total }: { total: number }) => (total > FILAS ? <p className="app-muted">Se muestran {FILAS} de {n(total)}.</p> : null);
 
 export function TcqsVsQm({ vista }: { vista: ReactNode }) {
-  const QM = useApp((s) => s.files.QM), { all } = useData(), [f, setF] = useState(FILTROY0);
+  const QM = useApp((s) => s.files.QM), { all } = useData(), [f, setF] = useFiltro('tcqs-qm', FILTROY0);
   const qm = useMemo(() => QM && readQm(QM), [QM]);
   // las opciones salen de los dos archivos juntos: una orden que solo está en uno también se puede elegir
   const fil = useMemo(() => qm && filtrarY<{ model: string; mo: string; group: string }>([...qm.recs, ...all], f), [qm, all, f]);
@@ -70,7 +71,7 @@ export function TcqsVsQm({ vista }: { vista: ReactNode }) {
 }
 
 export function DefectVsFirstFail({ vista }: { vista: ReactNode }) {
-  const DF = useApp((s) => s.files.DFAN), FF = useApp((s) => s.files.FALLAS), [f, setF] = useState(FILTROY0);
+  const DF = useApp((s) => s.files.DFAN), FF = useApp((s) => s.files.FALLAS), [f, setF] = useFiltro('dfan-fallas', FILTROY0);
   const df = useMemo(() => DF && readDfan(DF), [DF]), ff = useMemo(() => FF && readFails(FF), [FF]);
   const ok = df && ff && !df.missing.length && !ff.missing.length;
   const fil = useMemo(() => ok ? filtrarY<{ model: string; mo: string; group: string }>([...df.rows, ...ff.fails], f) : undefined, [ok, df, ff, f]);

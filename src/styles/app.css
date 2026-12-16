@@ -467,6 +467,8 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-recordatorio::before { content: ""; position: absolute; top: var(--space-4); left: var(--space-4); width: 28px; height: 28px; border-radius: 50%; background: var(--brand-tint); }
 .app-recordatorio::after { content: ""; position: absolute; top: calc(var(--space-4) + 6px); left: calc(var(--space-4) + 6px); width: 16px; height: 16px; background: var(--brand);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 16V6m0 0-4 4m4-4 4 4M5 19h14'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* aviso de cierre por inactividad: reloj en lugar de la flecha de carga */
+.app-recordatorio.is-sesion::after { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 8v4l3 2'/%3E%3C/svg%3E"); }
 /* aviso: entra desde abajo con un rebote corto y lleva un ícono */
 @media (prefers-reduced-motion: no-preference) { .app-recordatorio { animation: app-toast var(--dur-3) var(--ease-spring) both; } }
 @keyframes app-toast { from { opacity: 0; transform: translateY(24px) scale(.96); } }

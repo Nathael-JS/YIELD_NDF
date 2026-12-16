@@ -9,6 +9,7 @@ import { slides } from './slides.tsx';
 import { FILTROY0, filtrarY } from '../../lib/analisis.ts';
 import { BarraFiltrosY } from '../wip/wipParts.tsx';
 import { ndfStations } from '../../lib/fails.ts';
+import { useFiltro } from '../../lib/filtro.ts';
 
 export const ALL = 'Todos los modelos';
 export const WHOLE = 'todo';
@@ -24,7 +25,7 @@ export default function Yield() {
   const period = useApp((s) => s.period), setPeriod = useApp((s) => s.setPeriod);
   const loc = useLocation(), nav = useNavigate();
   const desde = (loc.state as { mo?: string } | null)?.mo; // orden elegida en el buscador (Ctrl K)
-  const [f, setF] = useState(FILTROY0);
+  const [f, setF] = useFiltro('yield', FILTROY0);
   // por loc.key: elegir la misma orden otra vez vuelve a filtrar; se borra el estado para que recargar no la reponga
   useEffect(() => { if (desde) { setF({ ...FILTROY0, mo: [desde] }); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
   const [pick, setPick] = useState<string>(); // clave del periodo; sin elegir = el último con datos

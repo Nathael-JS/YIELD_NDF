@@ -10,10 +10,11 @@ import { useUnidades } from './Ndf.tsx';
 import { slides } from './slides.tsx';
 
 import { num as n } from '../../lib/chart.ts';
+import { useFiltro } from '../../lib/filtro.ts';
 
 export default function Inicio() {
   const { records: all, models, from, to } = useData();
-  const [model, setModel] = useState(''), [mo, setMo] = useState(''), [filtros, setFiltros] = useState(false); // '' = todos
+  const [model, setModel] = useFiltro('inicio-modelo', ''), [mo, setMo] = useFiltro('inicio-mo', ''), [filtros, setFiltros] = useState(false); // '' = todos
   const delModelo = model ? all.filter((r) => r.model === model) : all, records = mo ? delModelo.filter((r) => r.mo === mo) : delModelo;
   // como en WIP: a la vista el último archivo guardado en la base (db cambia al guardar una carga)
   const db = useApp((s) => s.db), [ult, setUlt] = useState<Carga>();

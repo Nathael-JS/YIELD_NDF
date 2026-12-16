@@ -12,6 +12,7 @@ import { claveTurno, contra, desfasados, detalleWip, filtrar, flujoDe, local, lu
 import { PageHead } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
 import { Apartado, Cuello, deLista, dur, FILTRO0, Filtros, n, QuitarFiltros, Seriales, type Lista } from './wipParts.tsx';
+import { useFiltro } from '../../lib/filtro.ts';
 
 export type P = WipDetalle[number];
 interface Datos { fuente: 'base' | 'archivo'; dueno?: string; corte: string; archivo: string; piezas: P[]; terminadas: number; fin: P[]; antes?: { corte: string; resumen: WipResumen }; turnoAnt?: { corte: string; resumen: WipResumen }; aviso?: string }
@@ -71,7 +72,7 @@ export function useDatos(sel = 0, dueno?: string) {
 /** `dueno`, `etapa` y `filtros` (modelo, MO, estación): de quién y qué muestra (pantallas de piso); `tabla`: solo «Por etapa y board» (TV). */
 export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; tabla?: boolean } = {}) {
   const tr = useT();
-  const [quien, setQuien] = useState<string | undefined>(dueno), [sel, setSel] = useState(0), datos = useDatos(sel, quien), { pasos, fallo, rutas, antiguo, cortes, duenos } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useState<Filtro>({ ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useState<Lista>('linea');
+  const [quien, setQuien] = useState<string | undefined>(dueno), [sel, setSel] = useState(0), datos = useDatos(sel, quien), { pasos, fallo, rutas, antiguo, cortes, duenos } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useFiltro<Filtro>(dueno === undefined ? 'wip-dashboard' : null, { ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useFiltro<Lista>(dueno === undefined ? 'wip-dashboard-lista' : null, 'linea');
   // simple (0.88): filtros y corte se abren a pedido; el detalle (producción por hora, terminadas) se recuerda abierto o cerrado en el equipo
   const [panel, setPanel] = useState<'' | 'filtros' | 'corte'>(''), [resumen, setProd] = useState<ResumenProd & { corte: string }>();
   // en pantallas de piso (con `dueno`) nadie toca: el detalle va siempre abierto
