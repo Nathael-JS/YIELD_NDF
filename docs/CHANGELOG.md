@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.7.0] — 2026-12-16
+
+### Cambiado
+- **Filtros recordados**: los filtros de Dashboard, WIP · piezas, Hora por hora, Gráficos y Piso de WIP, y de Inicio, Yield por estación, NDF y las comparativas de archivos de Yield, se quedan al cambiar de sección o recargar (por pestaña, en `sessionStorage`). Se borran al cerrar sesión. «Quitar filtros (n)» sigue mostrando cuántos hay activos. Las pantallas de piso conservan sus filtros fijos.
+- **Cierre por inactividad**: la sesión se cierra tras 45 min sin usar la app en ninguna pestaña. Un minuto antes aparece «Tu sesión se cierra en … s» con «Seguir aquí». Con Piso abierto (`/wip/piso`, vista de TV) la sesión cuenta como en uso y no se cierra.
+
 ## [2.6.1] — 2026-12-15
 
 ### Cambiado

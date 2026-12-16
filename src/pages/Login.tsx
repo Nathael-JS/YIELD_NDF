@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Badge, Button } from '../components/ui.tsx';
 import { apiCodigo, apiLogin } from '../lib/db.ts';
-import { useApp } from '../store.ts';
+import { marcarActividad, useApp } from '../store.ts';
 import { useT } from '../lib/i18n.ts';
 
 // Login B del diseño final (0.117, docs/rediseno/FINAL.md): formulario y, a la derecha, una vista de EJEMPLO de la ruta en vidrio.
@@ -47,13 +47,14 @@ export default function Login() {
     try {
       const s = code != null ? await apiCodigo(ticket!, code) : await apiLogin(u, p);
       if ('paso' in s) return setTicket(s.ticket);
-      login(s);
+      marcarActividad(); login(s);
     } catch (e) {
       const status = (e as { status?: number }).status;
       if (code != null && status === 401 && String((e as Error).message).startsWith('Vuelve')) setTicket(undefined);
       // sin servidor (sitio estático, sin base o sin conexión) la cuenta de prueba entra en modo local, sin Neon
-      if (code == null && (status === 0 || status === 503) && u === DEMO.user && p === DEMO.password)
-        return login({ nombre: DEMO.name, usuario: DEMO.user, sesion: 'local', admin: false, principal: false, mfa: false, debeCambiar: false, mfaPendiente: false });
+      if (code == null && (status === 0 || status === 503) && u === DEMO.user && p === DEMO.password) {
+        marcarActividad(); return login({ nombre: DEMO.name, usuario: DEMO.user, sesion: 'local', admin: false, principal: false, mfa: false, debeCambiar: false, mfaPendiente: false });
+      }
       setError(e instanceof Error ? e.message : 'No se pudo conectar con el servidor');
     } finally { setCargando(false); }
   };

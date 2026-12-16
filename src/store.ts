@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import type { ParsedFile } from './lib/files.ts';
 import { apiLogout, apiMe, loadModelos, setOnExpired, type Modelos, type Sesion } from './lib/db.ts';
 import { dropAll, dropFile, loadFiles, saveFile } from './lib/saved.ts';
+import { borrarFiltros } from './lib/filtro.ts';
 import { modelKey, readTcqs, setMetas } from './lib/tcqs.ts';
 
 // Los modelos de Juliet (BOM) viven en la base (`modelos`); se actualizan en Base de datos.
@@ -52,6 +53,9 @@ interface State {
 export const shortDate = (d: Date) =>
   d.toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', '');
 
+/** Última actividad (la lee pages/Inactividad.tsx en todas las pestañas). */
+export const marcarActividad = () => { try { localStorage.setItem('yc-actividad', String(Date.now())); } catch { /* sin almacenamiento: cuenta esta pestaña */ } };
+
 const NADA = { principal: false, mfa: false, debeCambiar: false, mfaPendiente: false };
 
 export const useApp = create<State>()(
@@ -73,7 +77,7 @@ export const useApp = create<State>()(
       login: (s) => { setMetas(s.metas); set({ user: s.nombre, session: s.sesion, admin: s.admin, cuenta: s, db: null }); useApp.getState().reloadModelos().catch(() => {}); },
       // al salir se borran también los archivos guardados: el equipo puede ser compartido
       // lo que no se pudo subir a la base sale antes que el logout (la petición ya lleva la cookie de la sesión)
-      logout: (avisar = true) => { if (avisar) canal?.postMessage('salir'); apiLogout().catch(() => {}); dropAll().catch(() => {}); set({ user: null, admin: false, cuenta: NADA, files: {}, errors: {}, savedKey: '', modelos: null, modelosListos: false }); },
+      logout: (avisar = true) => { if (avisar) canal?.postMessage('salir'); apiLogout().catch(() => {}); dropAll().catch(() => {}); borrarFiltros(); set({ user: null, admin: false, cuenta: NADA, files: {}, errors: {}, savedKey: '', modelos: null, modelosListos: false }); },
       setPeriod: (period) => set({ period }),
       setFile: (t, f) => { saveFile(t, f).catch(() => {}); set((s) => ({
         db: t === 'TCQS' ? null : s.db, // el aviso «Guardado en el historial» era del TCQS anterior
@@ -95,7 +99,7 @@ setOnExpired(() => { if (useApp.getState().user) useApp.getState().logout(); });
 const canal = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('yc-sesion') : null;
 if (canal) canal.onmessage = (e) => { if (e.data === 'salir' && useApp.getState().user) useApp.getState().logout(false); };
 setMetas(useApp.getState().cuenta.metas); // las del último inicio de sesión, hasta que responda /api/me
-if (useApp.getState().user) apiMe().then((s) => useApp.getState().login(s)).catch(() => {});
+if (useApp.getState().user) apiMe().then((s) => { if (useApp.getState().user) useApp.getState().login(s); }).catch(() => {}); // no revive una sesión cerrada por inactividad mientras respondía
 
 // Recupera los archivos guardados al abrir la app (sin pisar uno que se haya cargado mientras tanto).
 // Fallar aquí solo significa volver a cargarlos.

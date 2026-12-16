@@ -10,6 +10,7 @@ import type { FiltrosPiso } from '../../lib/db.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useDatos, type P } from './Dashboard.tsx';
 import { FILTRO0, Filtros, Hours, n, QuitarFiltros, Seriales } from './wipParts.tsx';
+import { useFiltro } from '../../lib/filtro.ts';
 
 const DIMS: { value: Dim; label: string }[] = [{ value: 'station', label: 'Estación' }, { value: 'model', label: 'Modelo' }, { value: 'mo', label: 'Orden' },
   { value: 'prev', label: 'Última estación' }, { value: 'tiempo', label: 'Tiempo en estación' }, { value: 'serial', label: 'Serial' }];
@@ -19,7 +20,7 @@ const partes = (ps: P[]): [number, number, number] => { const c: [number, number
 
 /** `dueno` y `etapa`: de quién y qué etapa muestra (pantallas de piso), como el Dashboard. */
 export default function GraficosWip({ dueno, etapa, filtros, tabla }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; tabla?: boolean } = {}) {
-  const { d, pasos, fallo } = useDatos(0, dueno), [f, setF] = useState<Filtro>({ ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }), [dim, setDim] = useState<Dim>('station'), [ver, setVer] = useState<{ titulo: string; ps: P[] }>();
+  const { d, pasos, fallo } = useDatos(0, dueno), [f, setF] = useFiltro<Filtro>(dueno === undefined ? 'wip-graficos' : null, { ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }), [dim, setDim] = useFiltro<Dim>(dueno === undefined ? 'wip-graficos-dim' : null, 'station'), [ver, setVer] = useState<{ titulo: string; ps: P[] }>();
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   if (d === undefined) return <><PageHead title="Gráficos · WIP" /><p className="app-muted">Cargando el último corte…</p></>;
   if (!d) return (

@@ -223,6 +223,7 @@ export const MAS: Record<string, string> = {
   'Cruce con el TCQS: {} órdenes con piezas en proceso no están en el TCQS; {} del TCQS no tienen piezas en proceso.': 'TCQS cross-check: {} orders with units in process are not in the TCQS; {} from the TCQS have no units in process.',
 
   // varios
+  'Tu sesión se cierra en {#} s': 'Your session closes in {} s', 'Por seguridad, la sesión se cierra tras 45 min sin usar la app.': 'For security, the session closes after 45 min without using the app.', 'Seguir aquí': 'Stay signed in',
   'Serial': 'Serial', 'Juliet': 'Juliet',
   'cuadran': 'match', 'las que coinciden': 'the matching ones', 'repetidos': 'repeated',
   '{} de más': '{} extra',

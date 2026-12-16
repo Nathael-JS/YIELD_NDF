@@ -15,6 +15,7 @@ import { CAMPOS_PISO as CAMPOS, enRango, filtrar, gruposDe, llegadas, local, ran
 import { ms, useDatos } from './Dashboard.tsx';
 import { dur, FILTRO0, n } from './wipParts.tsx';
 import { Icon } from '../../pages/Layout.tsx';
+import { useFiltro } from '../../lib/filtro.ts';
 
 const GRAFICA = 20, VIEJO = 2; // segundos de la gráfica; VIEJO: horas sin un WIP nuevo para avisar en grande
 const TURNO = { T1: 'Turno 1', T2: 'Turno 2', pendiente: 'Fuera de turno' };
@@ -26,7 +27,7 @@ export default function Piso(props: { dueno?: string; etapa?: string; filtros?: 
 
 function Cuerpo({ dueno, etapa, filtros, meta, rango, actualizar }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; meta?: number; rango?: [number, number]; actualizar: () => void }) {
   const { d, pasos, fallo, cortes } = useDatos(0, dueno);
-  const [elegidos, setF] = useState<Record<Campo, string[]>>(filtros ?? { model: [], mo: [], station: [] }) /* los de la pantalla (Pantallas) */, [movs, setMovs] = useState<WipMov[]>();
+  const [elegidos, setF] = useFiltro<Record<Campo, string[]>>(dueno === undefined && !filtros ? 'wip-piso' : null, filtros ?? { model: [], mo: [], station: [] }) /* los de la pantalla (Pantallas) */, [movs, setMovs] = useState<WipMov[]>();
   const f = useMemo(() => vigentes(elegidos, d?.piezas ?? []), [elegidos, d]);
   // paso: el grupo en turno; `ciclo` vuelve a lanzar la ola y la barra de tiempo
   const [paso, setPaso] = useState(0), [ciclo, setCiclo] = useState(0), [pausa, setPausa] = useState(false), [tv, setTv] = useState(false), [ctl, setCtl] = useState(false);
