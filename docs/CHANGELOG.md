@@ -8,6 +8,14 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.9.0] — 2026-12-17
+
+### Cambiado
+- **El QC es el archivo del Reporte de fallas**: el área FALLAS ahora lee el reporte QC (prueba y reparación de cada falla) en lugar del DATA ANALYSIS, que sigue en Yield. Se guarda en la tabla `reparaciones` sin quién reparó, proveedor, date code ni lote. El reporte conserva su forma (KPIs, resumen y acciones, fallas y tasa por periodo, Pareto por P/N, pastel por categoría, Paretos por descripción y línea, mapas de calor y P/N principales) y suma RefDes, tester, código RC y tiempos: KPIs de sin reparación, mediana a reparar, más de 72 h y con RefDes; Paretos por RefDes, tester y código RC; mapa RefDes × tester; RefDes y tester principal por P/N; filtros «Código RC» y «Tester» (con ellos o con línea no hay tasa, porque el TCQS no se separa así).
+
+### Quitado
+- **`/api/fallas`**: el DATA ANALYSIS ya no se guarda en FALLAS. La tabla `fallas` se queda por los datos de 2.8; borrarla en producción queda a decisión del usuario.
+
 ## [2.8.0] — 2026-12-17
 
 ### Cambiado

@@ -1,26 +1,15 @@
-// Reporte de fallas (2.8): fallas del DATA ANALYSIS (DFAN) por P/N (LOCATION), descripción (ERROR_DESC), línea y periodo,
+// Reporte de fallas: fallas del QC por P/N (ERROR_ITEM_CODE), descripción (ERROR_DESC), línea y periodo,
 // con la tasa contra las entradas del TCQS (mismo día × modelo × estación).
-import type { Dfan } from './analisis.ts';
+import { idFalla, type Reparacion } from './reparaciones.ts';
 import { periodOf } from './tcqs.ts';
 import type { Period } from '../components/ui.tsx';
 
-export interface Falla { fecha: string; linea: string; serial: string; modelo: string; mo: string; pn: string; estacion: string; codigo: string; descripcion: string; qty: number }
+export interface Falla { fecha: string; linea: string; serial: string; modelo: string; mo: string; pn: string; estacion: string; codigo: string; descripcion: string; id: string }
 export interface Entrada { fecha: string; modelo: string; estacion: string; entradas: number }
 
-const llave = (f: Falla) => [f.fecha, f.serial, f.estacion, f.codigo, f.descripcion, f.pn].join('\u0000');
-/** Filas del DFAN → fallas, una por llave (la misma falla repetida en el archivo suma su cantidad). */
-export function deDfan(rows: Dfan[]): Falla[] {
-  const m = new Map<string, Falla>();
-  for (const r of rows) {
-    const f: Falla = { fecha: r.date, linea: r.line.slice(0, 80), serial: r.serial.slice(0, 80), modelo: r.model.slice(0, 80), mo: r.mo.slice(0, 80),
-      pn: r.location === '(sin location)' ? '' : r.location.slice(0, 80), estacion: r.group.slice(0, 80), codigo: r.code.slice(0, 120),
-      descripcion: (r.desc.replace(/\s+/g, ' ').trim() || '(sin descripción)').slice(0, 300), qty: Math.max(1, Math.round(r.qty)) };
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.fecha)) continue;
-    const k = llave(f), ya = m.get(k);
-    if (ya) ya.qty += f.qty; else m.set(k, f);
-  }
-  return [...m.values()];
-}
+/** Una fila por componente; `id` junta las filas de la misma falla (serial × hora de prueba × código), que cuenta una vez, en el día de su prueba. */
+export const deQc = (rs: Reparacion[]): Falla[] => rs.map((x) => ({ fecha: x.prueba.slice(0, 10), linea: x.linea, serial: x.serial, modelo: x.modelo, mo: x.mo,
+  pn: x.pn, estacion: x.estacion, codigo: x.codigo, descripcion: x.descripcion || '(sin descripción)', id: idFalla(x) }));
 
 /** Categoría del componente por el prefijo del P/N. */
 export function categoria(pn: string) {
@@ -40,14 +29,17 @@ export const grano = (desde: string, hasta: string): Period => {
 
 const sumaPor = <T>(xs: Falla[], k: (f: Falla) => T) => {
   const m = new Map<T, number>();
-  for (const f of xs) m.set(k(f), (m.get(k(f)) ?? 0) + f.qty);
+  // cuenta fallas distintas, no filas: tres componentes cambiados en la misma falla son una falla
+  const ids = new Map<T, Set<string>>();
+  for (const f of xs) ids.set(k(f), (ids.get(k(f)) ?? new Set()).add(f.id));
+  for (const [key, s] of ids) m.set(key, s.size);
   return [...m].sort((a, b) => b[1] - a[1]);
 };
 const tope = <T>(m: Map<T, number>) => [...m].sort((a, b) => b[1] - a[1])[0]?.[0];
 
 /** Todo lo del reporte con las fallas ya filtradas. `entradas`: las del TCQS del mismo rango (se cruzan por día × modelo × estación). */
 export function reporte(fs: Falla[], entradas: Entrada[], g: Period) {
-  const total = fs.reduce((s, f) => s + f.qty, 0);
+  const unicas = (xs: Falla[]) => new Set(xs.map((f) => f.id)).size, total = unicas(fs);
   const porSerial = sumaPor(fs, (f) => f.serial), repetidos = porSerial.filter(([, n]) => n >= 2);
   const conPn = fs.filter((f) => f.pn), pns = sumaPor(conPn, (f) => f.pn);
   // denominador: entradas de los mismos día × modelo × estación que tienen fallas en el filtro (si un modelo no tuvo fallas ese día, también cuenta)
@@ -56,24 +48,24 @@ export function reporte(fs: Falla[], entradas: Entrada[], g: Period) {
   const entTotal = ent.reduce((s, e) => s + e.entradas, 0);
   const per = (iso: string) => periodOf(iso, g);
   const periodos = [...new Map([...fs.map((f) => per(f.fecha)), ...ent.map((e) => per(e.fecha))]).entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
-  const enPer = (k: string) => fs.filter((f) => per(f.fecha)[0] === k).reduce((s, f) => s + f.qty, 0);
+  const enPer = (k: string) => unicas(fs.filter((f) => per(f.fecha)[0] === k));
   const entPer = (k: string) => ent.filter((e) => per(e.fecha)[0] === k).reduce((s, e) => s + e.entradas, 0);
   const cats = sumaPor(fs, (f) => categoria(f.pn));
   /** Matriz filas × columnas con las `n` filas de más fallas. */
   const matriz = (fila: (f: Falla) => string, col: (f: Falla) => string, cols: string[], n = 15) => {
     const filas = sumaPor(fs, fila).filter(([k]) => k).slice(0, n).map(([k]) => k);
-    const celdas = filas.map((r) => cols.map((c) => fs.filter((f) => fila(f) === r && col(f) === c).reduce((s, f) => s + f.qty, 0)));
+    const celdas = filas.map((r) => cols.map((c) => unicas(fs.filter((f) => fila(f) === r && col(f) === c))));
     return { filas, cols, celdas };
   };
   const lineas = sumaPor(fs, (f) => f.linea).filter(([k]) => k).map(([k]) => k).slice(0, 12);
   const tablaPn = pns.slice(0, 15).map(([pn, n]) => {
     const xs = conPn.filter((f) => f.pn === pn), d = new Map<string, number>(), l = new Map<string, number>();
-    for (const f of xs) { d.set(f.descripcion, (d.get(f.descripcion) ?? 0) + f.qty); l.set(f.linea, (l.get(f.linea) ?? 0) + f.qty); }
-    return { pn, n, share: n / Math.max(1, conPn.reduce((s, f) => s + f.qty, 0)), seriales: new Set(xs.map((f) => f.serial)).size, lineas: new Set(xs.map((f) => f.linea).filter(Boolean)).size,
+    for (const f of xs) { d.set(f.descripcion, (d.get(f.descripcion) ?? 0) + 1); l.set(f.linea, (l.get(f.linea) ?? 0) + 1); }
+    return { pn, n, share: n / Math.max(1, unicas(conPn)), seriales: new Set(xs.map((f) => f.serial)).size, lineas: new Set(xs.map((f) => f.linea).filter(Boolean)).size,
       modelos: new Set(xs.map((f) => f.modelo)).size, categoria: categoria(pn), descripcion: tope(d) ?? '', linea: tope(l) ?? '' };
   });
   return {
-    total, seriales: porSerial.length, repetidos, pns: pns.length, conPn: conPn.reduce((s, f) => s + f.qty, 0),
+    total, seriales: porSerial.length, repetidos, pns: pns.length, conPn: unicas(conPn),
     entradas: entTotal, tasa: entTotal ? total / entTotal : undefined, topPn: pns[0], cats,
     periodos: periodos.map(([k, label]) => ({ k, label, n: enPer(k), ent: entPer(k), tasa: entPer(k) ? enPer(k) / entPer(k) : undefined })),
     paretoPn: pns, paretoDesc: sumaPor(fs, (f) => f.descripcion), paretoLinea: sumaPor(fs, (f) => f.linea || '(sin línea)'),
@@ -105,7 +97,7 @@ export function frases(r: Reporte) {
   }
   if (top3[0] && top3[0][0] !== '(sin línea)') acciones.push(`Línea ${top3[0][0]}: revisar fixture y manejo, que concentra ${pct(top3[0][1] / r.total)} de las fallas.`);
   if (r.repetidos.length) acciones.push(`Seriales repetidos: revisión visual después de reparar, con causa registrada; no cerrar hasta que bajen.`);
-  if (r.total - r.conPn > 0) acciones.push(`${n(r.total - r.conPn)} fallas sin P/N (LOCATION vacío): completar el registro antes de ordenar por componente.`);
+  if (r.total - r.conPn > 0) acciones.push(`${n(r.total - r.conPn)} fallas sin P/N: completar el registro antes de ordenar por componente.`);
   if (r.tasa !== undefined) acciones.push(`Seguimiento: medir la tasa cada semana con la misma definición y comparar 2 semanas antes y después.`);
   return { resumen, acciones };
 }

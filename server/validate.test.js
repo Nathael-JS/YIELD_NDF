@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validate, validateFallas } from './validate.js';
+import { validate, validateReparaciones } from './validate.js';
 
 const fila = { fecha: '2026-11-05', modelo: 'SA029400', estacion: 'FT', entradas: 5, primer_pase: 4, primera_falla: 1, segundo_pase: 1 };
 
@@ -66,11 +66,11 @@ test('validateFeedback: tipo, texto y adjuntos revisados por sus bytes', async (
   assert.ok(validateFeedback({ tipo: 'feedback', texto: '  ' }).error);
 });
 
-test('validateFallas acepta fallas agrupadas y rechaza repetidas o inválidas', () => {
-  const f = { fecha: '2026-12-01', linea: 'DEMO1', serial: 'DEMO0001', modelo: 'DEMO-A', mo: 'MO1', pn: 'RES000001', estacion: 'ICT', codigo: 'T1', descripcion: 'demo open', qty: 1 };
-  assert.equal(validateFallas({ archivo: 'demo.csv', filas: [f] }).filas.length, 1);
-  assert.match(validateFallas({ archivo: 'demo.csv', filas: [f, f] }).error, /repetida/);
-  assert.match(validateFallas({ archivo: 'demo.csv', filas: [{ ...f, qty: 0 }] }).error, /Falla 1/);
-  assert.match(validateFallas({ archivo: 'demo.csv', filas: [{ ...f, serial: '' }] }).error, /Falla 1/);
-  assert.match(validateFallas({ archivo: '', filas: [f] }).error, /archivo/);
+test('validateReparaciones acepta el QC y rechaza horas inválidas o repetidas', () => {
+  const r = { prueba: '2026-12-01 08:00:00', reparada: '2026-12-02 08:00:00', serial: 'DEMO0001', modelo: 'DEMO-A', mo: 'MO1', estacion: 'ICT', tester: 'ICT-DEMO-01', linea: 'L1',
+    codigo: 'T1', descripcion: 'demo open', rc: 'RC01', rcDesc: 'Dañado', refdes: 'R101', pn: 'RES000001' };
+  assert.equal(validateReparaciones({ archivo: 'qc.csv', filas: [r, { ...r, reparada: '', serial: 'DEMO0002' }] }).filas[1].reparada, null);
+  assert.match(validateReparaciones({ archivo: 'qc.csv', filas: [r, r] }).error, /repetida/);
+  assert.match(validateReparaciones({ archivo: 'qc.csv', filas: [{ ...r, reparada: '2026-11-30 08:00:00' }] }).error, /Reparación 1/);
+  assert.match(validateReparaciones({ archivo: 'qc.csv', filas: [{ ...r, prueba: '2026-12-01' }] }).error, /Reparación 1/);
 });
