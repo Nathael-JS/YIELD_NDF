@@ -73,7 +73,10 @@ export function reporte(fs: Falla[], entradas: Entrada[], g: Period, top?: numbe
   /** Matriz filas × columnas con las `n` filas de más fallas. */
   const matriz = (fila: (f: Falla) => string, col: (f: Falla) => string, cols: string[], n = tops.disc) => {
     const filas = sumaPor(fs, fila).filter(([k]) => k).slice(0, n).map(([k]) => k);
-    const celdas = filas.map((r) => cols.map((c) => unicas(fs.filter((f) => fila(f) === r && col(f) === c))));
+    // una sola pasada: fila → columna → ids distintos
+    const m = new Map<string, Set<string>>();
+    for (const f of fs) { const k = `${fila(f)}\u0000${col(f)}`; m.set(k, (m.get(k) ?? new Set()).add(f.id)); }
+    const celdas = filas.map((r) => cols.map((c) => m.get(`${r}\u0000${c}`)?.size ?? 0));
     return { filas, cols, celdas };
   };
   // el modelo con más fallas: su tasa de daño contra el TCQS y la probabilidad de que un serial suyo con falla vuelva a fallar
