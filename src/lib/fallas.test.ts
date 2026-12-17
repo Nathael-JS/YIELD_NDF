@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { categoria, deQc, frases, grano, reporte } from './fallas.ts';
+import { categoria, deQc, frases, grano, reporte, responsable } from './fallas.ts';
 import type { Reparacion } from './reparaciones.ts';
 
 const d = (x: Partial<Reparacion>): Reparacion => ({ prueba: '2026-12-01 08:00:00', serial: 'DEMO1', modelo: 'DEMO-A', mo: 'MO1', estacion: 'ICT', tester: 'ICT-DEMO-01', linea: 'L1',
@@ -32,12 +32,37 @@ test('reporte: totales, tasa con entradas del TCQS y repetidos', () => {
   assert.deepEqual(r.topPn, ['RES000001', 2]);
   assert.deepEqual(r.periodos.map((p) => p.n), [2, 1]);
   assert.equal(r.pnLinea.celdas[0][0], 2);
-  assert.ok(frases(r).resumen[0].startsWith('3 fallas'));
+  assert.ok(frases(r).resumen[0][1].includes('**3** fallas de componente'));
   assert.equal(grano('2026-12-01', '2026-12-16'), 'dia');
   // la misma falla con dos componentes: una falla, dos P/N
   const r2 = reporte(deQc([d({}), d({ pn: 'CAP000001', refdes: 'C5' })]), [], 'dia');
   assert.equal(r2.total, 1);
   assert.equal(r2.paretoPn.length, 2);
   assert.deepEqual(r2.paretoLinea, [['L1', 1]]);
+  // modelo con más fallas: tasa contra el TCQS y probabilidad de repetir; TOP1 discreto sin contar tarjetas ni ICs
+  assert.equal(r.modelo!.nombre, 'DEMO-A');
+  assert.equal(r.modelo!.tasa, 3 / 150);
+  assert.equal(r.modelo!.pRepetir, 1 / 2); // DEMO1 falló 2 veces, DEMO2 una
+  const r3 = reporte(deQc([d({ pn: 'IC000001' }), d({ pn: 'CAP000001', prueba: '2026-12-01 09:00:00' }), d({ pn: 'IC000001', prueba: '2026-12-01 10:00:00' })]), [], 'dia');
+  assert.deepEqual(r3.topPn, ['IC000001', 2]);
+  assert.deepEqual(r3.topDiscreto, ['CAP000001', 1]);
   assert.equal(grano('2026-06-01', '2026-12-16'), 'mes');
+});
+
+test('summary: responsabilidad, posiciones, top N y periodo incompleto', () => {
+  assert.equal(responsable('Workmanship-Termination'), 'Proceso');
+  assert.equal(responsable('Componente dañado de proveedor'), 'Parte');
+  assert.equal(responsable('NDF'), 'Sin clasificar');
+  const fs = deQc([d({ rcDesc: 'Solder joint' }), d({ serial: 'DEMO2', refdes: 'C5', pn: 'CAP000001', rcDesc: 'Component defect', prueba: '2026-12-02 09:00:00' }),
+    d({ serial: 'DEMO3', tester: '', prueba: '2026-12-03 09:00:00' })]);
+  const r = reporte(fs, [], 'mes', 1);
+  assert.deepEqual([r.resp.proceso, r.resp.parte, r.resp.sin], [1, 1, 1]);
+  assert.deepEqual(r.tablaRefdes.map((x) => [x.refdes, x.n, x.pn]), [['R101', 2, 'RES000001']]); // top 1
+  assert.equal(r.tablaPn.length, 1);
+  assert.equal(r.testerSinDato, 1);
+  assert.equal(r.parcial, true); // diciembre con datos hasta el día 3
+  assert.equal(reporte(fs, [], 'dia').parcial, false);
+  const { resumen, acciones } = frases(r);
+  assert.ok(resumen.some(([k, v]) => k === 'Responsabilidad' && v.includes('parte **1** contra proceso **1**')));
+  assert.ok(acciones.some(([k]) => k === 'Trazabilidad del tester'));
 });

@@ -8,6 +8,14 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.10.0] — 2026-12-17
+
+### Cambiado
+- **Recuadros del Reporte de fallas como el reporte original**: Fallas de componente (con la tasa contra el TCQS), P/N de componente, Modelo (el de más fallas), Tasa de daño del modelo, TOP1 P/N discreto (resistores, capacitores, diodos, inductores y LEDs) y SN con fallas repetidas. La tasa de daño es fallas ÷ entradas del TCQS del modelo; sin entradas (o con filtro de línea, RC o tester) es la probabilidad de repetir: seriales del modelo con 2 o más fallas ÷ seriales con falla. Los de reparación (sin reparación, mediana, más de 72 h, con RefDes) quedan en una segunda fila.
+- **Resumen del análisis como el reporte original**: alcance, cobertura (P/N, RefDes, testers, líneas, modelos), concentración por modelo, tasa de falla de la estación filtrada con pico y mínimo, categorías, TOP1 P/N discreto con su modelo y RC principal, responsabilidad parte contra proceso (por palabras de REASON_DESC), posiciones y testers con más fallas, repetidos y tendencia (avisa si el último periodo está incompleto). Etiqueta en su columna y los datos en negritas.
+- **Acciones de mejora por prioridad**: posición, componente, trazabilidad del tester (cuenta las fallas con tester vacío o igual a la estación), repetidos, registro y seguimiento, cada una con meta; las de reparación con su propia etiqueta.
+- **Gráficas y tablas del reporte original**: P/N discretos, top N posiciones, responsabilidad por modelo, P/N discretos × periodo, posición × periodo, tester × periodo, top N posiciones y top N P/N discretos (con P/N, tester, RC y modelo principal). Selector «Top N» (por omisión 12 · 20 · 15). Los paretos por P/N, tester, RC, descripción y línea quedan en «Más detalle».
+
 ## [2.9.0] — 2026-12-17
 
 ### Cambiado
