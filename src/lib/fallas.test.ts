@@ -8,7 +8,7 @@ const d = (x: Partial<Reparacion>): Reparacion => ({ prueba: '2026-12-01 08:00:0
 
 test('deQc: una falla por fila, en el día de la prueba', () => {
   const fs = deQc([d({}), d({ descripcion: '', prueba: '2026-12-02 23:59:00' })]);
-  assert.deepEqual(fs.map((f) => [f.fecha, f.qty, f.descripcion]), [['2026-12-01', 1, 'demo open'], ['2026-12-02', 1, '(sin descripción)']]);
+  assert.deepEqual(fs.map((f) => [f.fecha, f.id.startsWith('DEMO1'), f.descripcion]), [['2026-12-01', true, 'demo open'], ['2026-12-02', true, '(sin descripción)']]);
 });
 
 test('categoria por prefijo', () => {
@@ -21,7 +21,7 @@ test('categoria por prefijo', () => {
 });
 
 test('reporte: totales, tasa con entradas del TCQS y repetidos', () => {
-  const fs = deQc([d({}), d({ serial: 'DEMO1', descripcion: 'demo short' }), d({ serial: 'DEMO2', prueba: '2026-12-02 09:00:00', pn: 'CAP000001', linea: 'L2' })]);
+  const fs = deQc([d({}), d({ serial: 'DEMO1', descripcion: 'demo short', prueba: '2026-12-01 10:00:00' }), d({ serial: 'DEMO2', prueba: '2026-12-02 09:00:00', pn: 'CAP000001', linea: 'L2' })]);
   const r = reporte(fs, [{ fecha: '2026-12-01', modelo: 'DEMO-A', estacion: 'ICT', entradas: 100 }, { fecha: '2026-12-02', modelo: 'DEMO-A', estacion: 'ICT', entradas: 50 },
     { fecha: '2026-12-01', modelo: 'OTRO', estacion: 'ICT', entradas: 999 }], 'dia');
   assert.equal(r.total, 3);
@@ -34,5 +34,10 @@ test('reporte: totales, tasa con entradas del TCQS y repetidos', () => {
   assert.equal(r.pnLinea.celdas[0][0], 2);
   assert.ok(frases(r).resumen[0].startsWith('3 fallas'));
   assert.equal(grano('2026-12-01', '2026-12-16'), 'dia');
+  // la misma falla con dos componentes: una falla, dos P/N
+  const r2 = reporte(deQc([d({}), d({ pn: 'CAP000001', refdes: 'C5' })]), [], 'dia');
+  assert.equal(r2.total, 1);
+  assert.equal(r2.paretoPn.length, 2);
+  assert.deepEqual(r2.paretoLinea, [['L1', 1]]);
   assert.equal(grano('2026-06-01', '2026-12-16'), 'mes');
 });

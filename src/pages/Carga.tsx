@@ -59,7 +59,7 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
         else if (r.rows.length > MAX_FALLAS) setDb(['warn', `No se guardó: ${r.rows.length.toLocaleString('es-MX')} reparaciones, la base acepta hasta ${MAX_FALLAS.toLocaleString('es-MX')} por archivo. Divide el rango de fechas.`]);
         else if (r.rows.length) {
           setDb(['info', 'Guardando en la base…']);
-          saveReparaciones(name.slice(0, 300), r.rows).then((x) => setDb(['ok', `Guardado en la base: ${x.filas.toLocaleString('es-MX')} reparaciones.`]), (e) => setDb(['warn', `No se guardó en la base: ${e.message}`]));
+          saveReparaciones(name.slice(0, 300), r.rows).then((x) => setDb(['ok', `Guardado en la base: ${x.filas.toLocaleString('es-MX')} filas del QC.`]), (e) => setDb(['warn', `No se guardó en la base: ${e.message}`]));
         }
       }
       // el WIP se guarda en el historial (un resumen por estación × modelo, sin seriales); si falla, se sigue usando en el equipo

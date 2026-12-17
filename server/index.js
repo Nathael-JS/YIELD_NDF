@@ -250,7 +250,7 @@ async function reparaciones(req, res, s, url) {
     return json(res, 200, { filas, entradas });
   }
   if (req.method === 'POST') {
-    const v = validateReparaciones(await body(req, 16 * 1024 * 1024));
+    const v = validateReparaciones(await body(req, 32 * 1024 * 1024)); // 50 mil filas del QC pasan de 16 MB sin comprimir
     if (v.error) return json(res, 400, v);
     const horas = v.filas.map((f) => f.prueba).sort(), estaciones = [...new Set(v.filas.map((f) => f.estacion))];
     const c = await db.connect();

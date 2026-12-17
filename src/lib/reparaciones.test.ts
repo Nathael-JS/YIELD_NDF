@@ -34,3 +34,13 @@ test('reporteRep: mediana, lentas, Paretos y matriz', () => {
   assert.deepEqual(r.refdesTester.celdas, [[2, 1]]);
   assert.ok(accionesRep(r).some((a) => a.includes('R101')));
 });
+
+test('una falla con varios componentes cuenta una vez', () => {
+  const { rows } = readQc({ headers: [...QC_REQUIRED], rows: [fila(), fila({ LOCATION_CODE: 'R102', ERROR_ITEM_CODE: 'RES000002' }), fila({ LOCATION_CODE: 'C5', ERROR_ITEM_CODE: 'CAP000001', REPAIR_TIME: '' })] });
+  assert.equal(rows.length, 3);
+  const r = reporteRep(rows);
+  assert.equal(r.total, 1);
+  assert.equal(r.pendientes, 0); // otra fila de la misma falla sí tiene reparación
+  assert.equal(r.paretoRefdes.length, 3);
+  assert.deepEqual(r.paretoTester, [['ICT-DEMO-01', 1]]);
+});

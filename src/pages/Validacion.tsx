@@ -5,7 +5,7 @@ import { Badge, Button, KpiTile, type Tone } from '../components/ui.tsx';
 import { by, congruence, modelKey, pctText } from '../lib/tcqs.ts';
 import { useApp, useData } from '../store.ts';
 import { readQm } from '../lib/analisis.ts';
-import { readQc } from '../lib/reparaciones.ts';
+import { readQc, reporteRep } from '../lib/reparaciones.ts';
 import { NeedTcqs, PageHead } from './Layout.tsx';
 import { useWip } from '../areas/wip/wipParts.tsx';
 
@@ -32,7 +32,7 @@ function ValidacionFallas() {
   );
   const malas = (bad: number[]) => (bad.length ? `No se usan: filas ${bad.slice(0, 15).join(', ')}${bad.length > 15 ? '…' : ''}.` : 'Todas se usan.');
   const faltan = (xs: readonly string[]): [Tone, string, string][] => [['bad', 'Faltan columnas', xs.join(', ')]];
-  const rs = q?.rows ?? [], pend = rs.filter((x) => !x.reparada).length, sinRef = rs.filter((x) => !x.refdes).length, sinPn = rs.filter((x) => !x.pn).length;
+  const rs = q?.rows ?? [], rr = reporteRep(rs), pend = rs.filter((x) => !x.reparada).length, sinRef = rs.filter((x) => !x.refdes).length, sinPn = rs.filter((x) => !x.pn).length;
   return (
     <>
       <PageHead title="Validación · Fallas" sub="Qué filas del QC se usan en el Reporte de fallas.">
@@ -41,7 +41,7 @@ function ValidacionFallas() {
       {!q && <p className="yc-card app-empty">Carga el QC en <Link to="/fallas/carga">Carga de datos</Link>.</p>}
       {q && <div className="yc-grid-kpi">
         <KpiTile label="Filas del archivo" value={n(qc!.rows.length)} />
-        <KpiTile label="Fallas" value={n(rs.length)} sub={`${n(rs.length - pend)} reparadas`} />
+        <KpiTile label="Fallas" value={n(rr.total)} sub={`${n(rr.reparadas)} reparadas · ${n(rs.length)} filas por componente`} />
         <KpiTile label="Estaciones" value={n(new Set(rs.map((x) => x.estacion)).size)} />
       </div>}
       {q && lista('QC', q.missing.length ? faltan(q.missing) : [

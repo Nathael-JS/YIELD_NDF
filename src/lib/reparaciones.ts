@@ -35,21 +35,28 @@ export function readQc(f: ParsedFile) {
   return { rows: [...m.values()], missing, bad };
 }
 
+/** La misma falla (serial × hora de prueba × código) viene en una fila por componente cambiado. */
+export const idFalla = (x: Reparacion) => [x.serial, x.prueba, x.codigo].join('\u0000');
+/** Fallas distintas por valor (no filas). */
 const cuenta = (xs: Reparacion[], k: (x: Reparacion) => string) => {
-  const m = new Map<string, number>();
-  for (const x of xs) { const v = k(x); if (v) m.set(v, (m.get(v) ?? 0) + 1); }
-  return [...m].sort((a, b) => b[1] - a[1]);
+  const m = new Map<string, Set<string>>();
+  for (const x of xs) { const v = k(x); if (v) m.set(v, (m.get(v) ?? new Set()).add(idFalla(x))); }
+  return [...m].map(([v, s]): [string, number] => [v, s.size]).sort((a, b) => b[1] - a[1]);
 };
+const unicas = (xs: Reparacion[]) => new Set(xs.map(idFalla)).size;
 const horas = (x: Reparacion) => (Date.parse(x.reparada.replace(' ', 'T')) - Date.parse(x.prueba.replace(' ', 'T'))) / 36e5;
 export const MAS_DE = 72; // horas: reparación lenta
 
 /** Lo del bloque «Reparaciones» con las filas ya filtradas. */
 export function reporteRep(rs: Reparacion[]) {
-  const hechas = rs.filter((x) => x.reparada), hs = hechas.map(horas).sort((a, b) => a - b);
+  // una falla está reparada si alguna de sus filas tiene reparación; su tiempo, la primera
+  const porFalla = new Map<string, Reparacion>();
+  for (const x of rs) { const ya = porFalla.get(idFalla(x)); if (!ya || (x.reparada && (!ya.reparada || x.reparada < ya.reparada))) porFalla.set(idFalla(x), x); }
+  const fallas = [...porFalla.values()], hechas = fallas.filter((x) => x.reparada), hs = hechas.map(horas).sort((a, b) => a - b);
   const testers = cuenta(rs, (x) => x.tester).slice(0, 8).map(([k]) => k), refdes = cuenta(rs, (x) => x.refdes).slice(0, 15).map(([k]) => k);
-  const celdas = refdes.map((r) => testers.map((t) => rs.filter((x) => x.refdes === r && x.tester === t).length));
+  const celdas = refdes.map((r) => testers.map((t) => unicas(rs.filter((x) => x.refdes === r && x.tester === t))));
   return {
-    total: rs.length, reparadas: hechas.length, pendientes: rs.length - hechas.length, conRefdes: rs.filter((x) => x.refdes).length,
+    total: fallas.length, reparadas: hechas.length, pendientes: fallas.length - hechas.length, conRefdes: unicas(rs.filter((x) => x.refdes)),
     mediana: hs.length ? hs[Math.floor(hs.length / 2)] : undefined, lentas: hs.filter((h) => h > MAS_DE).length,
     paretoRefdes: cuenta(rs, (x) => x.refdes), paretoTester: cuenta(rs, (x) => x.tester), paretoRc: cuenta(rs, (x) => (x.rc ? `${x.rc} ${x.rcDesc}`.trim() : '')),
     refdesTester: { filas: refdes, cols: testers, celdas },

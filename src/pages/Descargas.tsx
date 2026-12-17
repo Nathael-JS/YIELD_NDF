@@ -124,7 +124,7 @@ function FallasCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: 
   });
   return (
     <Card title="Fallas" what="KPIs, resumen y acciones, Paretos por P/N, RefDes, tester, código RC, descripción y línea, categorías, mapas de calor, P/N principales y tiempos de reparación. Con los mismos filtros del Reporte de fallas." busy={busy} fail={fail} onHtml={html}
-      frase={<>Fallas de <em>{alcance}</em> · {filtradas.reduce((s, f) => s + f.qty, 0).toLocaleString('es-MX')} fallas{otro ? (en ? ' · en inglés' : ' · en español') : ''}</>} activos={otro ? 1 : 0}>
+      frase={<>Fallas de <em>{alcance}</em> · {new Set(filtradas.map((f) => f.id)).size.toLocaleString('es-MX')} fallas{otro ? (en ? ' · en inglés' : ' · en español') : ''}</>} activos={otro ? 1 : 0}>
       {controles}
       {idioma}
     </Card>
