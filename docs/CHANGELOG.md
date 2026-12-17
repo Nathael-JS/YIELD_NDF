@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.8.0] — 2026-12-17
+
+### Cambiado
+- **Área FALLAS · Reporte de fallas**: nueva área con Carga, Validación, Reporte de fallas, Historial y Descargas. El DATA ANALYSIS (DFAN) cargado aquí se guarda en la tabla `fallas` (fecha, línea, serial, modelo, orden, P/N, estación, código, descripción y cantidad; sin precios ni direcciones). El reporte filtra por estación (ICT si hay), descripción (`ERROR_DESC`, la más frecuente), modelo, línea y fechas, y muestra KPIs, tasa contra las entradas del TCQS de la base (día × modelo × estación), resumen y acciones sugeridas, Paretos por P/N, descripción y línea, categorías por prefijo del P/N, mapas de calor P/N × periodo, línea × periodo y P/N × línea, y los P/N principales. Descargas genera el mismo reporte en HTML. Un administrador da el área en Cuentas; la cuenta de prueba ya la tiene.
+
 ## [2.7.0] — 2026-12-16
 
 ### Cambiado

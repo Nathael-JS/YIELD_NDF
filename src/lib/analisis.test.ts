@@ -39,7 +39,7 @@ test('validarQm: entradas por estación, la de mayor diferencia primero', () => 
 });
 
 test('cruzarDfan: serial + estación repetido cuenta una vez', () => {
-  const d = (serial: string) => ({ date: '2026-01-01', serial, model: 'M', mo: 'O1', group: 'FT', code: 'E1', desc: '', location: 'U1', qty: 1 });
+  const d = (serial: string) => ({ date: '2026-01-01', serial, model: 'M', mo: 'O1', group: 'FT', code: 'E1', desc: '', location: 'U1', qty: 1, line: '' });
   const f = { date: '2026-01-01', model: 'M', mo: 'O1', group: 'FT', tester: 't', serial: 'S1', code: 'c', desc: '' };
   assert.equal(cruzarDfan([d('S1'), d('S1')], [f]).conFalla.length, 1);
 });

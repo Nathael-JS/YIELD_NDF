@@ -27,6 +27,8 @@ const Wip = lazy(() => import('./areas/wip/Wip.tsx'));
 const Descargas = lazy(() => import('./pages/Descargas.tsx'));
 const PisoWip = lazy(() => import('./areas/wip/Piso.tsx'));
 const HistorialWip = lazy(() => import('./areas/wip/Historial.tsx'));
+const ReporteFallas = lazy(() => import('./areas/fallas/Reporte.tsx'));
+const HistorialFallas = lazy(() => import('./areas/fallas/Historial.tsx'));
 const DashboardWip = lazy(() => import('./areas/wip/Dashboard.tsx'));
 const HorasWip = lazy(() => import('./areas/wip/Horas.tsx'));
 const GraficosWip = lazy(() => import('./areas/wip/Graficos.tsx'));
@@ -69,8 +71,11 @@ const router = createBrowserRouter([
       { path: '/wip/comparativas', element: <ComparativasWip /> },
       { path: '/wip/historial', element: <HistorialWip /> },
       { path: '/wip/piso', element: <PisoWip /> },
+      // FALLAS
+      { path: '/fallas', element: <ReporteFallas /> },
+      { path: '/fallas/historial', element: <HistorialFallas /> },
       // compartidas: cada una muestra lo de su área
-      ...['yield', 'wip'].flatMap((a) => [
+      ...['yield', 'wip', 'fallas'].flatMap((a) => [
         { path: `/${a}/carga`, element: <Carga /> }, { path: `/${a}/validacion`, element: <Validacion /> }, { path: `/${a}/descargas`, element: <Descargas /> },
       ]),
       { path: '/cuentas', element: <Cuentas /> },

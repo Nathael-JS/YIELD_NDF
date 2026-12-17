@@ -346,6 +346,8 @@ export const MAS: Record<string, string> = {
   'Hazmat': 'Hazmat',
   'Histograma': 'Histogram',
   'Historial · WIP': 'History · WIP',
+  // FALLAS (2.8)
+  'Reporte de fallas': 'Failure report', 'Historial · Fallas': 'History · Failures', 'Validación · Fallas': 'Validation · Failures', 'Acciones sugeridas': 'Suggested actions', 'Tasa de falla': 'Failure rate', 'P/N de componente': 'Component P/N', 'Pareto por P/N': 'Pareto by P/N', 'Pareto por descripción': 'Pareto by description', 'Pareto por línea': 'Pareto by line', 'Por categoría': 'By category', 'Fallas por periodo': 'Failures by period', 'Tasa de falla por periodo': 'Failure rate by period', 'P/N principales': 'Top P/N', 'Descripción (ERROR_DESC)': 'Description (ERROR_DESC)',
   'Lunes a domingo': 'Monday to Sunday',
   'Menos de 20 h': 'Under 20 h',
   'Mes calendario': 'Calendar month',

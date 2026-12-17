@@ -4,7 +4,8 @@ import { useArea } from '../areas.ts';
 import { Badge, Button, KpiTile, type Tone } from '../components/ui.tsx';
 import { by, congruence, modelKey, pctText } from '../lib/tcqs.ts';
 import { useApp, useData } from '../store.ts';
-import { readQm } from '../lib/analisis.ts';
+import { readDfan, readQm } from '../lib/analisis.ts';
+import { deDfan } from '../lib/fallas.ts';
 import { NeedTcqs, PageHead } from './Layout.tsx';
 import { useWip } from '../areas/wip/wipParts.tsx';
 
@@ -14,8 +15,38 @@ const CHECK: Partial<Record<Tone, string>> = { ok: 'OK', warn: 'Revisar', info: 
 /** Cada área valida lo suyo: Yield el TCQS, WIP su reporte. */
 export default function Validacion() {
   const area = useArea();
+  if (area.id === 'fallas') return <ValidacionFallas />;
   if (area.id === 'wip') return <><PageHead title="Validación · WIP" /><WipCheck empty /></>;
   return <ValidacionYield />;
+}
+
+/** FALLAS: el DATA ANALYSIS trae sus columnas, cuántas filas se usan y cuántas no traen P/N (LOCATION). */
+function ValidacionFallas() {
+  const file = useApp((s) => s.files.DFAN), go = useNavigate();
+  const r = useMemo(() => file && readDfan(file), [file]), fs = useMemo(() => (r ? deDfan(r.rows) : []), [r]);
+  if (!file || !r) return <><PageHead title="Validación · Fallas" /><p className="yc-card app-empty">Carga el DATA ANALYSIS en <Link to="/fallas/carga">Carga de datos</Link>.</p></>;
+  if (r.missing.length) return <><PageHead title="Validación · Fallas" /><p className="yc-card app-empty"><Badge tone="bad">Faltan columnas</Badge> El archivo no trae <span className="app-mono">{r.missing.join(', ')}</span>.</p></>;
+  const sinPn = fs.filter((f) => !f.pn).length, sinLinea = fs.filter((f) => !f.linea).length;
+  const checks: [Tone, string, string][] = [
+    [r.bad.length ? 'warn' : 'ok', `${n(r.bad.length)} filas sin serial o estación`, r.bad.length ? `No se usan: filas ${r.bad.slice(0, 15).join(', ')}${r.bad.length > 15 ? '…' : ''}.` : 'Todas traen serial y estación.'],
+    [sinPn ? 'info' : 'ok', `${n(sinPn)} fallas sin P/N`, 'LOCATION vacío: cuentan en el total, pero no en el Pareto por P/N.'],
+    [sinLinea ? 'info' : 'ok', `${n(sinLinea)} fallas sin línea`, 'TEST_LINE vacío o sin la columna: van como «(sin línea)».'],
+  ];
+  return (
+    <>
+      <PageHead title="Validación · Fallas" sub="Qué filas del DATA ANALYSIS se usan en el Reporte de fallas.">
+        <Button variant="primary" disabled={!fs.length} onClick={() => go('/fallas')}>Ver reporte</Button>
+      </PageHead>
+      <div className="yc-grid-kpi">
+        <KpiTile label="Filas del archivo" value={n(file.rows.length)} />
+        <KpiTile label="Fallas" value={n(fs.length)} />
+        <KpiTile label="Estaciones" value={n(new Set(fs.map((f) => f.estacion)).size)} />
+      </div>
+      <section className="yc-card yc-pad app-checks" aria-label="Comprobaciones">
+        <ul>{checks.map(([tone, t, d]) => <li key={t}><Badge tone={tone}>{CHECK[tone]}</Badge><div><b>{t}</b><p className="app-muted">{d}</p></div></li>)}</ul>
+      </section>
+    </>
+  );
 }
 
 function ValidacionYield() {

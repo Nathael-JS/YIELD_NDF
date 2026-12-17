@@ -190,3 +190,9 @@ export const enlacePantalla = (nombre: string) => post<{ k: string }>('/api/pant
 /** La TV entra con el enlace: queda una sesión de solo lectura para esa pantalla. */
 export const entrarPantalla = (nombre: string, k: string, q?: boolean) => post<{ nombre: string }>('/api/pantallas/entrar', q ? { nombre, q: k } : { nombre, k });
 export const qrPantalla = (nombre: string, modo: QrPantalla | null, nuevo?: boolean) => post('/api/pantallas', { accion: 'qr', nombre, modo, nuevo });
+
+// Reporte de fallas (2.8): las fallas del DFAN guardadas y las entradas del TCQS del mismo rango (para la tasa)
+export type FallaDb = import('./fallas.ts').Falla & { archivo: string; dueno: string };
+export const loadFallas = () => call<{ filas: FallaDb[]; entradas: import('./fallas.ts').Entrada[] }>('/api/fallas');
+export const saveFallas = (archivo: string, filas: import('./fallas.ts').Falla[]) => post<{ filas: number }>('/api/fallas', { archivo, filas });
+export const borrarFallas = (archivo: string) => call<{ borradas: number }>(`/api/fallas?archivo=${encodeURIComponent(archivo)}`, { method: 'DELETE' });

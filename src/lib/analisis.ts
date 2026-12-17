@@ -28,14 +28,14 @@ export function readQm(f: ParsedFile) {
   return { recs, missing, bad };
 }
 
-export interface Dfan { date: string; serial: string; model: string; mo: string; group: string; code: string; desc: string; location: string; qty: number }
+export interface Dfan { date: string; serial: string; model: string; mo: string; group: string; code: string; desc: string; location: string; qty: number; line: string }
 export function readDfan(f: ParsedFile) {
-  const { at, missing } = cols(f, DFAN_REQUIRED), rows: Dfan[] = [], bad: number[] = [], q = f.headers.findIndex((h) => h.trim().toUpperCase() === 'QTY');
+  const { at, missing } = cols(f, DFAN_REQUIRED), rows: Dfan[] = [], bad: number[] = [], q = f.headers.findIndex((h) => h.trim().toUpperCase() === 'QTY'), ln = f.headers.findIndex((h) => h.trim().toUpperCase() === 'TEST_LINE'); // línea: opcional (Reporte de fallas)
   if (missing.length) return { rows, missing, bad };
   f.rows.forEach((r, i) => {
     const n = q < 0 ? 1 : qty(r[q]);
     const x: Dfan = { date: day(r[at.WORK_DATE]), serial: text(r[at.SERIAL_NUMBER]).trim(), model: text(r[at.MODEL_NAME]), mo: text(r[at.MO_NUMBER]), group: text(r[at.GROUP_NAME]),
-      code: text(r[at.TEST_CODE]).trim() || '(sin código)', desc: text(r[at.ERROR_DESC]), location: text(r[at.LOCATION]).trim() || '(sin location)', qty: Number.isNaN(n) ? 1 : n };
+      code: text(r[at.TEST_CODE]).trim() || '(sin código)', desc: text(r[at.ERROR_DESC]), location: text(r[at.LOCATION]).trim() || '(sin location)', qty: Number.isNaN(n) ? 1 : n, line: ln < 0 ? '' : text(r[ln]).trim() };
     if (!x.serial || !x.group) bad.push(i + 2); else rows.push(x);
   });
   return { rows, missing, bad };
