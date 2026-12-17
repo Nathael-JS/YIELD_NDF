@@ -12,7 +12,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 
 ### Cambiado
 
-- **Reporte de fallas: gráficas en carrusel** — en la página las 11 gráficas (principales y «más detalle») van en un carrusel de una gráfica a la vez, grande y centrada; se cambia con arrastre, clic a un lado o ← →. El HTML y el PDF descargables siguen en cuadrícula.
+- **Reporte de fallas en carrusel** — en la página todo el reporte va en un carrusel de una sección a la vez: indicadores, resumen, gráficas, mapas de calor y tablas (hasta 21 láminas); se cambia con arrastre, clic a un lado o ← →. El HTML y el PDF descargables siguen como documento seguido.
 - **Animación líquida del carrusel** (Componentes) — la gráfica entra estirada, inclinada y desenfocada, rebota un poco y se aclara; al arrastrar se inclina y desenfoca según la distancia. Aplica también a los carruseles de Yield y WIP; sin animación con «reducir movimiento».
 
 ## [2.10.2] — 2026-12-17

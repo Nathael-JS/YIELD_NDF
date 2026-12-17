@@ -91,7 +91,7 @@ const Renglon = ({ k, v }: { k: string; v: string }) => (
 );
 
 /** El cuerpo del reporte: lo usa la página y el HTML de Descargas. */
-/** `carrusel`: en la página las gráficas van en un carrusel; el HTML descargado las deja en cuadrícula (se imprimen todas). */
+/** `carrusel`: en la página todo el reporte va en un carrusel; el HTML descargado lo deja seguido (se imprimen todas). */
 export function CuerpoFallas({ r, rr, sinTasa, carrusel }: { r: Reporte; rr: ReporteRep; sinTasa?: string; carrusel?: boolean }) {
   const { resumen, acciones } = frases(r), labels = r.periodos.map((p) => p.label), datos = (xs: [string, number][]) => xs.map(([label, value]) => ({ label, value }));
   const est = r.estacion ? ` ${r.estacion}` : '';
@@ -111,7 +111,42 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel }: { r: Reporte; rr: Rep
     { kind: 'Pareto', title: "Pareto por descripción", content: <ParetoChart title="Pareto por descripción" subtitle="ERROR_DESC con los filtros de arriba" data={datos(r.paretoDesc)} limit={10} /> },
     { kind: 'Pareto', title: "Pareto por línea", content: <ParetoChart title="Pareto por línea" subtitle="TEST_LINE del QC" data={datos(r.paretoLinea)} limit={12} /> },
   ] as (CarouselSlide | false)[]).filter(ok);
-  return (
+  const calor = (titulo: string, fila: string, m: Reporte['lineaPeriodo'], cols?: string[]): CarouselSlide | false =>
+    m.filas.length > 0 && m.cols.length > 0 && { kind: 'Mapa de calor', title: titulo, content: <Calor titulo={titulo} fila={fila} m={m} cols={cols} /> };
+  const calores = [calor(`Top ${r.tops.disc} P/N discretos × periodo`, 'P/N', r.discPeriodo, labels), calor('Posición (RefDes) × periodo', 'RefDes', r.refdesPeriodo, labels),
+    calor('Posición × tester', 'RefDes', r.refdesTester), calor('Tester × periodo', 'Tester', r.testerPeriodo, labels)].filter(ok);
+  const caloresFin = [calor('Línea × periodo', 'Línea', r.lineaPeriodo, labels), calor('P/N × línea', 'P/N', r.pnLinea)].filter(ok);
+  const tablas = ([
+    r.tablaRefdes.length > 0 && { kind: 'Tabla', title: `Top ${r.tops.hot} posiciones con más fallas`, content: (
+        <section className="yc-card yc-pad app-sec" aria-label="Posiciones con más fallas">
+          <h2 className="app-h3">Top {r.tops.hot} posiciones con más fallas</h2>
+          <div className="yc-table-wrap">
+            <table className="yc-table">
+              <thead><tr><th>RefDes</th><th className="yc-num">Registros</th><th className="yc-num">%</th><th className="yc-num">% acum.</th><th>P/N principal</th><th>Tester principal</th><th>RC principal</th><th className="yc-num">Modelos</th></tr></thead>
+              <tbody>{r.tablaRefdes.map((x) => (
+                <tr key={x.refdes}><td className="app-mono">{x.refdes}</td><td className="yc-num">{n(x.n)}</td><td className="yc-num">{pct(x.share)}</td><td className="yc-num">{pct(x.acum)}</td>
+                  <td className="app-mono">{x.pn || '—'}</td><td>{x.tester || '—'}</td><td>{x.rc || '—'}</td><td className="yc-num">{n(x.modelos)}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </section>
+      ) },
+    r.tablaPn.length > 0 && { kind: 'Tabla', title: `Top ${r.tops.disc} P/N discretos`, content: (
+        <section className="yc-card yc-pad app-sec" aria-label="P/N discretos">
+          <h2 className="app-h3">Top {r.tops.disc} P/N discretos</h2>
+          <div className="yc-table-wrap">
+            <table className="yc-table">
+              <thead><tr><th>P/N</th><th>Categoría</th><th className="yc-num">Fallas</th><th className="yc-num">% discretos</th><th className="yc-num">Seriales</th><th className="yc-num">Líneas</th><th>Modelo principal</th><th>RefDes principal</th><th>Tester principal</th><th>RC principal</th><th>Descripción principal</th></tr></thead>
+              <tbody>{r.tablaPn.map((x) => (
+                <tr key={x.pn}><td className="app-mono">{x.pn}</td><td>{x.categoria}</td><td className="yc-num">{n(x.n)}</td><td className="yc-num">{pct(x.share)}</td><td className="yc-num">{n(x.seriales)}</td>
+                  <td className="yc-num">{n(x.lineas)}</td><td>{x.modelo}</td><td className="app-mono">{x.refdes || '—'}</td><td>{x.tester || '—'}</td><td>{x.rc || '—'}</td><td>{x.descripcion}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </section>
+      ) },
+  ] as (CarouselSlide | false)[]).filter(ok);
+  const kpis = (
     <>
       {/* como el reporte original: fallas, P/N, modelo, tasa de daño del modelo, TOP1 discreto y seriales repetidos */}
       <div className="yc-grid-kpi">
@@ -129,6 +164,9 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel }: { r: Reporte; rr: Rep
         <KpiTile label={`Más de ${MAS_DE} h`} value={n(rr.lentas)} sub={`${pct(rr.lentas / Math.max(1, rr.reparadas))} % de las reparadas`} />
         <KpiTile label="Con RefDes" value={n(rr.conRefdes)} sub={`${pct(rr.conRefdes / Math.max(1, rr.total))} % de las fallas`} />
       </div>
+    </>
+  );
+  const resumenSec = (
       <section className="yc-card yc-pad app-sec app-sum" aria-label="Resumen del análisis">
         <h2 className="app-h3">Resumen del análisis</h2>
         <ul>{resumen.map(([k, v]) => <Renglon key={k} k={k} v={v} />)}</ul>
@@ -136,42 +174,25 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel }: { r: Reporte; rr: Rep
         <p className="app-muted">Por prioridad, con los datos de arriba</p>
         <ul>{acciones.map(([k, v]) => <Renglon key={k} k={k} v={v} />)}{accionesRep(rr).map(([k, v]) => <Renglon key={k} k={k} v={v} />)}</ul>
       </section>
-      {carrusel ? <div className="app-fallas-car"><ChartCarousel label="Gráficas de fallas" slides={[...principales, ...detalle]} /></div> : <div className="app-charts">{principales.map((x) => <Fragment key={x.title}>{x.content}</Fragment>)}</div>}
-      <Calor titulo={`Top ${r.tops.disc} P/N discretos × periodo`} fila="P/N" m={r.discPeriodo} cols={labels} />
-      <Calor titulo="Posición (RefDes) × periodo" fila="RefDes" m={r.refdesPeriodo} cols={labels} />
-      <Calor titulo="Posición × tester" fila="RefDes" m={r.refdesTester} />
-      <Calor titulo="Tester × periodo" fila="Tester" m={r.testerPeriodo} cols={labels} />
-      {r.tablaRefdes.length > 0 && (
-        <section className="yc-card yc-pad app-sec" aria-label="Posiciones con más fallas">
-          <h2 className="app-h3">Top {r.tops.hot} posiciones con más fallas</h2>
-          <div className="yc-table-wrap">
-            <table className="yc-table">
-              <thead><tr><th>RefDes</th><th className="yc-num">Registros</th><th className="yc-num">%</th><th className="yc-num">% acum.</th><th>P/N principal</th><th>Tester principal</th><th>RC principal</th><th className="yc-num">Modelos</th></tr></thead>
-              <tbody>{r.tablaRefdes.map((x) => (
-                <tr key={x.refdes}><td className="app-mono">{x.refdes}</td><td className="yc-num">{n(x.n)}</td><td className="yc-num">{pct(x.share)}</td><td className="yc-num">{pct(x.acum)}</td>
-                  <td className="app-mono">{x.pn || '—'}</td><td>{x.tester || '—'}</td><td>{x.rc || '—'}</td><td className="yc-num">{n(x.modelos)}</td></tr>
-              ))}</tbody>
-            </table>
-          </div>
-        </section>
-      )}
-      {r.tablaPn.length > 0 && (
-        <section className="yc-card yc-pad app-sec" aria-label="P/N discretos">
-          <h2 className="app-h3">Top {r.tops.disc} P/N discretos</h2>
-          <div className="yc-table-wrap">
-            <table className="yc-table">
-              <thead><tr><th>P/N</th><th>Categoría</th><th className="yc-num">Fallas</th><th className="yc-num">% discretos</th><th className="yc-num">Seriales</th><th className="yc-num">Líneas</th><th>Modelo principal</th><th>RefDes principal</th><th>Tester principal</th><th>RC principal</th><th>Descripción principal</th></tr></thead>
-              <tbody>{r.tablaPn.map((x) => (
-                <tr key={x.pn}><td className="app-mono">{x.pn}</td><td>{x.categoria}</td><td className="yc-num">{n(x.n)}</td><td className="yc-num">{pct(x.share)}</td><td className="yc-num">{n(x.seriales)}</td>
-                  <td className="yc-num">{n(x.lineas)}</td><td>{x.modelo}</td><td className="app-mono">{x.refdes || '—'}</td><td>{x.tester || '—'}</td><td>{x.rc || '—'}</td><td>{x.descripcion}</td></tr>
-              ))}</tbody>
-            </table>
-          </div>
-        </section>
-      )}
-      {!carrusel && <><h2 className="app-h3">Más detalle</h2><div className="app-charts">{detalle.map((x) => <Fragment key={x.title}>{x.content}</Fragment>)}</div></>}
-      <Calor titulo="Línea × periodo" fila="Línea" m={r.lineaPeriodo} cols={labels} />
-      <Calor titulo="P/N × línea" fila="P/N" m={r.pnLinea} />
+  );
+  const lista = (xs: CarouselSlide[]) => xs.map((x) => <Fragment key={x.title}>{x.content}</Fragment>);
+  // en la página todo el documento va en un carrusel, una sección a la vez; el HTML descargado lo deja seguido
+  if (carrusel) return (
+    <div className="app-fallas-car">
+      <ChartCarousel label="Reporte de fallas" slides={[{ kind: 'Indicadores', title: 'Indicadores', content: kpis }, { kind: 'Resumen', title: 'Resumen del análisis', content: resumenSec },
+        ...principales, ...calores, ...tablas, ...detalle, ...caloresFin]} />
+    </div>
+  );
+  return (
+    <>
+      {kpis}
+      {resumenSec}
+      <div className="app-charts">{lista(principales)}</div>
+      {lista(calores)}
+      {lista(tablas)}
+      <h2 className="app-h3">Más detalle</h2>
+      <div className="app-charts">{lista(detalle)}</div>
+      {lista(caloresFin)}
     </>
   );
 }
