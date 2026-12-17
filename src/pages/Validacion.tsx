@@ -6,6 +6,7 @@ import { by, congruence, modelKey, pctText } from '../lib/tcqs.ts';
 import { useApp, useData } from '../store.ts';
 import { readDfan, readQm } from '../lib/analisis.ts';
 import { deDfan } from '../lib/fallas.ts';
+import { readQc } from '../lib/reparaciones.ts';
 import { NeedTcqs, PageHead } from './Layout.tsx';
 import { useWip } from '../areas/wip/wipParts.tsx';
 
@@ -22,29 +23,41 @@ export default function Validacion() {
 
 /** FALLAS: el DATA ANALYSIS trae sus columnas, cuántas filas se usan y cuántas no traen P/N (LOCATION). */
 function ValidacionFallas() {
-  const file = useApp((s) => s.files.DFAN), go = useNavigate();
-  const r = useMemo(() => file && readDfan(file), [file]), fs = useMemo(() => (r ? deDfan(r.rows) : []), [r]);
-  if (!file || !r) return <><PageHead title="Validación · Fallas" /><p className="yc-card app-empty">Carga el DATA ANALYSIS en <Link to="/fallas/carga">Carga de datos</Link>.</p></>;
-  if (r.missing.length) return <><PageHead title="Validación · Fallas" /><p className="yc-card app-empty"><Badge tone="bad">Faltan columnas</Badge> El archivo no trae <span className="app-mono">{r.missing.join(', ')}</span>.</p></>;
+  const dfan = useApp((s) => s.files.DFAN), qc = useApp((s) => s.files.QC), go = useNavigate();
+  const r = useMemo(() => dfan && readDfan(dfan), [dfan]), fs = useMemo(() => (r ? deDfan(r.rows) : []), [r]);
+  const q = useMemo(() => qc && readQc(qc), [qc]);
+  const lista = (titulo: string, checks: [Tone, string, string][]) => (
+    <section className="yc-card yc-pad app-checks" aria-label={titulo}>
+      <h2 className="app-h3">{titulo}</h2>
+      <ul>{checks.map(([tone, t, d]) => <li key={t}><Badge tone={tone}>{CHECK[tone]}</Badge><div><b>{t}</b><p className="app-muted">{d}</p></div></li>)}</ul>
+    </section>
+  );
+  const malas = (bad: number[]) => (bad.length ? `No se usan: filas ${bad.slice(0, 15).join(', ')}${bad.length > 15 ? '…' : ''}.` : 'Todas se usan.');
+  const faltan = (xs: readonly string[]): [Tone, string, string][] => [['bad', 'Faltan columnas', xs.join(', ')]];
   const sinPn = fs.filter((f) => !f.pn).length, sinLinea = fs.filter((f) => !f.linea).length;
-  const checks: [Tone, string, string][] = [
-    [r.bad.length ? 'warn' : 'ok', `${n(r.bad.length)} filas sin serial o estación`, r.bad.length ? `No se usan: filas ${r.bad.slice(0, 15).join(', ')}${r.bad.length > 15 ? '…' : ''}.` : 'Todas traen serial y estación.'],
-    [sinPn ? 'info' : 'ok', `${n(sinPn)} fallas sin P/N`, 'LOCATION vacío: cuentan en el total, pero no en el Pareto por P/N.'],
-    [sinLinea ? 'info' : 'ok', `${n(sinLinea)} fallas sin línea`, 'TEST_LINE vacío o sin la columna: van como «(sin línea)».'],
-  ];
+  const rs = q?.rows ?? [], pend = rs.filter((x) => !x.reparada).length, sinRef = rs.filter((x) => !x.refdes).length;
   return (
     <>
-      <PageHead title="Validación · Fallas" sub="Qué filas del DATA ANALYSIS se usan en el Reporte de fallas.">
-        <Button variant="primary" disabled={!fs.length} onClick={() => go('/fallas')}>Ver reporte</Button>
+      <PageHead title="Validación · Fallas" sub="Qué filas del DATA ANALYSIS y del QC se usan en el Reporte de fallas.">
+        <Button variant="primary" disabled={!fs.length && !rs.length} onClick={() => go('/fallas')}>Ver reporte</Button>
       </PageHead>
-      <div className="yc-grid-kpi">
-        <KpiTile label="Filas del archivo" value={n(file.rows.length)} />
-        <KpiTile label="Fallas" value={n(fs.length)} />
-        <KpiTile label="Estaciones" value={n(new Set(fs.map((f) => f.estacion)).size)} />
-      </div>
-      <section className="yc-card yc-pad app-checks" aria-label="Comprobaciones">
-        <ul>{checks.map(([tone, t, d]) => <li key={t}><Badge tone={tone}>{CHECK[tone]}</Badge><div><b>{t}</b><p className="app-muted">{d}</p></div></li>)}</ul>
-      </section>
+      {!r && !q && <p className="yc-card app-empty">Carga el DATA ANALYSIS o el QC en <Link to="/fallas/carga">Carga de datos</Link>.</p>}
+      {(r || q) && <div className="yc-grid-kpi">
+        {r && <KpiTile label="Fallas (DATA ANALYSIS)" value={n(fs.reduce((s, f) => s + f.qty, 0))} />}
+        {q && <KpiTile label="Fallas del QC" value={n(rs.length)} sub={`${n(rs.length - pend)} reparadas`} />}
+        <KpiTile label="Estaciones" value={n(new Set([...fs.map((f) => f.estacion), ...rs.map((x) => x.estacion)]).size)} />
+      </div>}
+      {r && lista('DATA ANALYSIS', r.missing.length ? faltan(r.missing) : [
+        [r.bad.length ? 'warn' : 'ok', `${n(r.bad.length)} filas sin serial o estación`, malas(r.bad)],
+        [sinPn ? 'info' : 'ok', `${n(sinPn)} fallas sin P/N`, 'LOCATION vacío: cuentan en el total, pero no en el Pareto por P/N.'],
+        [sinLinea ? 'info' : 'ok', `${n(sinLinea)} fallas sin línea`, 'TEST_LINE vacío o sin la columna: van como «(sin línea)».'],
+      ])}
+      {q && lista('QC (reparaciones)', q.missing.length ? faltan(q.missing) : [
+        [q.bad.length ? 'warn' : 'ok', `${n(q.bad.length)} filas sin serial, hora de prueba o estación`, malas(q.bad)],
+        [pend ? 'info' : 'ok', `${n(pend)} sin reparación`, 'REPAIR_TIME vacío (o antes de la prueba): cuentan como pendientes.'],
+        [sinRef ? 'info' : 'ok', `${n(sinRef)} sin RefDes`, 'LOCATION_CODE vacío o N/A: no entran al Pareto por RefDes.'],
+        ['ok', 'Sin datos personales ni de proveedor', 'No se guardan REPAIRER, SUPPLIER, DATE_CODE ni LOT_CODE.'],
+      ])}
     </>
   );
 }

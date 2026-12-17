@@ -348,6 +348,7 @@ export const MAS: Record<string, string> = {
   'Historial · WIP': 'History · WIP',
   // FALLAS (2.8)
   'Reporte de fallas': 'Failure report', 'Historial · Fallas': 'History · Failures', 'Validación · Fallas': 'Validation · Failures', 'Acciones sugeridas': 'Suggested actions', 'Tasa de falla': 'Failure rate', 'P/N de componente': 'Component P/N', 'Pareto por P/N': 'Pareto by P/N', 'Pareto por descripción': 'Pareto by description', 'Pareto por línea': 'Pareto by line', 'Por categoría': 'By category', 'Fallas por periodo': 'Failures by period', 'Tasa de falla por periodo': 'Failure rate by period', 'P/N principales': 'Top P/N', 'Descripción (ERROR_DESC)': 'Description (ERROR_DESC)',
+  'Reparaciones (QC)': 'Repairs (QC)', 'Fallas en el QC': 'Failures in QC', 'Sin reparación': 'Not repaired', 'Mediana a reparar': 'Median time to repair', 'Pareto por RefDes': 'Pareto by RefDes', 'Pareto por tester': 'Pareto by tester', 'Por código RC': 'By RC code', 'RefDes × tester': 'RefDes × tester', 'Código RC (QC)': 'RC code (QC)', 'Tester (QC)': 'Tester (QC)',
   'Lunes a domingo': 'Monday to Sunday',
   'Menos de 20 h': 'Under 20 h',
   'Mes calendario': 'Calendar month',

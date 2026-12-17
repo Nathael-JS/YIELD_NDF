@@ -128,3 +128,23 @@ export function validateFallas(b) {
   }
   return { archivo: b.archivo.trim(), filas };
 }
+
+// Reparaciones (2.9): filas del QC ya sin repetidas. Sin quién reparó, proveedor ni lote.
+const HORA = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
+export function validateReparaciones(b) {
+  if (!b || !corto(b.archivo, 300) || !b.archivo.trim()) return { error: 'Nombre de archivo inválido' };
+  if (!Array.isArray(b.filas) || !b.filas.length || b.filas.length > MAX_FALLAS) return { error: `Entre 1 y ${MAX_FALLAS} reparaciones` };
+  const filas = [], llaves = new Set();
+  for (const [i, f] of b.filas.entries()) {
+    const ok = f && HORA.test(f.prueba) && !Number.isNaN(Date.parse(f.prueba.replace(' ', 'T'))) && (f.reparada === '' || (HORA.test(f.reparada) && f.reparada >= f.prueba))
+      && texto(f.serial) && texto(f.estacion) && ['modelo', 'mo', 'tester', 'linea', 'rc', 'refdes', 'pn'].every((k) => corto(f[k], 80))
+      && corto(f.codigo, 120) && corto(f.descripcion, 300) && corto(f.rcDesc, 200);
+    if (!ok) return { error: `Reparación ${i + 1} inválida` };
+    const k = [f.serial, f.prueba, f.codigo, f.refdes, f.pn, f.rc].join('\u0000');
+    if (llaves.has(k)) return { error: `Reparación ${i + 1} repetida` };
+    llaves.add(k);
+    filas.push({ prueba: f.prueba, serial: f.serial, modelo: f.modelo, mo: f.mo, estacion: f.estacion, tester: f.tester, linea: f.linea, codigo: f.codigo,
+      descripcion: f.descripcion, rc: f.rc, rc_desc: f.rcDesc, refdes: f.refdes, pn: f.pn, reparada: f.reparada || null });
+  }
+  return { archivo: b.archivo.trim(), filas };
+}

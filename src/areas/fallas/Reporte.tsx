@@ -1,13 +1,15 @@
 // Reporte de fallas (2.8): fallas del DATA ANALYSIS por P/N, descripción (ERROR_DESC), línea y periodo, con la tasa contra el TCQS.
-// Los datos vienen de la base (se guardan al cargar el DFAN en esta área); sin base, del archivo cargado en este equipo.
+// 2.9: bloque «Reparaciones» con el QC: RefDes, tester, código RC y tiempo a reparar.
+// Los datos vienen de la base (se guardan al cargar en esta área); sin base, de los archivos cargados en este equipo.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart, ParetoChart, PieChart, TrendChart } from '../../components/charts.tsx';
 import { Badge, Esqueleto, KpiTile, Select } from '../../components/ui.tsx';
 import { readDfan } from '../../lib/analisis.ts';
-import { loadFallas, type FallaDb } from '../../lib/db.ts';
+import { loadFallas, loadReparaciones, type FallaDb, type ReparacionDb } from '../../lib/db.ts';
 import { deDfan, frases, grano, reporte, type Entrada, type Falla, type Reporte } from '../../lib/fallas.ts';
 import { useFiltro } from '../../lib/filtro.ts';
+import { accionesRep, MAS_DE, readQc, reporteRep, type Reparacion, type ReporteRep } from '../../lib/reparaciones.ts';
 import { useApp } from '../../store.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 
@@ -21,44 +23,56 @@ export function useFallas() {
   useEffect(() => { loadFallas().then(setDb, (e) => setDb(e.message)); }, [file]);
   const local = useMemo(() => (file ? deDfan(readDfan(file).rows) : []), [file]);
   const base = typeof db === 'object' && db.filas.length ? db : undefined;
-  return { fs: (base?.filas ?? local) as Falla[], entradas: base?.entradas ?? [], err: typeof db === 'string' ? db : undefined, cargando: db === undefined, deBase: !!base };
+  // reparaciones del QC: igual, de la base o del archivo
+  const qc = useApp((s) => s.files.QC);
+  const [rdb, setRdb] = useState<ReparacionDb[] | string>();
+  useEffect(() => { loadReparaciones().then((b) => setRdb(b.filas), (e) => setRdb(e.message)); }, [qc]);
+  const rlocal = useMemo(() => (qc ? readQc(qc).rows : []), [qc]);
+  const rbase = typeof rdb === 'object' && rdb.length ? rdb : undefined;
+  return { fs: (base?.filas ?? local) as Falla[], entradas: base?.entradas ?? [], rs: (rbase ?? rlocal) as Reparacion[], err: typeof db === 'string' ? db : undefined,
+    cargando: db === undefined || rdb === undefined, deBase: !!base || !!rbase };
 }
 
-type F = { est?: string; desc?: string; modelo: string; linea: string; desde: string; hasta: string };
+type F = { est?: string; desc?: string; modelo: string; linea: string; desde: string; hasta: string; rc: string; tester: string };
 /** Filtros del reporte: estación (ICT si hay), descripción (la más frecuente), modelo, línea y fechas. `undefined` = el valor automático. */
-export function useFiltrosFallas(fs: Falla[], entradas: Entrada[]) {
-  const [f, setF] = useFiltro<F>('fallas-reporte', { modelo: '', linea: '', desde: '', hasta: '' });
+export function useFiltrosFallas(fs: Falla[], entradas: Entrada[], rs: Reparacion[] = []) {
+  const [f, setF] = useFiltro<F>('fallas-reporte', { modelo: '', linea: '', desde: '', hasta: '', rc: '', tester: '' });
   const ops = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort();
-  const estaciones = ops(fs.map((x) => x.estacion));
+  const estaciones = ops([...fs.map((x) => x.estacion), ...rs.map((x) => x.estacion)]);
   const est = f.est ?? (estaciones.includes('ICT') ? 'ICT' : '');
   const enEst = fs.filter((x) => !est || x.estacion === est);
   const cuenta = new Map<string, number>();
   for (const x of enEst) cuenta.set(x.descripcion, (cuenta.get(x.descripcion) ?? 0) + x.qty);
   const descs = [...cuenta].sort((a, b) => b[1] - a[1]).map(([d]) => d);
   const desc = f.desc ?? descs[0] ?? '';
-  const fechas = fs.map((x) => x.fecha).sort(), desde = f.desde || fechas[0] || '', hasta = f.hasta || fechas.at(-1) || '';
+  const fechas = [...fs.map((x) => x.fecha), ...rs.map((x) => x.prueba.slice(0, 10))].sort(), desde = f.desde || fechas[0] || '', hasta = f.hasta || fechas.at(-1) || '';
   const filtradas = enEst.filter((x) => (!desc || x.descripcion === desc) && (!f.modelo || x.modelo === f.modelo) && (!f.linea || x.linea === f.linea) && x.fecha >= desde && x.fecha <= hasta);
+  // reparaciones: los mismos filtros (menos la descripción, que el QC escribe distinto) y además código RC y tester
+  const repEnEst = rs.filter((x) => (!est || x.estacion === est) && (!f.modelo || x.modelo === f.modelo) && (!f.linea || x.linea === f.linea) && x.prueba.slice(0, 10) >= desde && x.prueba.slice(0, 10) <= hasta);
+  const reps = repEnEst.filter((x) => (!f.rc || x.rc === f.rc) && (!f.tester || x.tester === f.tester));
   const set = (p: Partial<F>) => setF({ ...f, ...p });
   const todos = (xs: string[], label = 'Todas') => [{ value: '', label }, ...xs.map((x) => ({ value: x, label: x }))];
   const controles = (
     <div className="app-wip-filters">
       <Select label="Estación" value={est} onChange={(v) => set({ est: v, desc: undefined })} options={todos(estaciones)} />
       <Select label="Descripción (ERROR_DESC)" value={desc} onChange={(v) => set({ desc: v })} options={todos(descs).map((o) => (o.value ? { ...o, label: `${o.label} (${n(cuenta.get(o.value)!)})` } : o))} />
-      <Select label="Modelo" value={f.modelo} onChange={(v) => set({ modelo: v })} options={todos(ops(fs.map((x) => x.modelo)), 'Todos')} />
-      <Select label="Línea" value={f.linea} onChange={(v) => set({ linea: v })} options={todos(ops(fs.map((x) => x.linea)))} />
+      <Select label="Modelo" value={f.modelo} onChange={(v) => set({ modelo: v })} options={todos(ops([...fs, ...rs].map((x) => x.modelo)), 'Todos')} />
+      <Select label="Línea" value={f.linea} onChange={(v) => set({ linea: v })} options={todos(ops([...fs, ...rs].map((x) => x.linea)))} />
+      {rs.length > 0 && <Select label="Código RC (QC)" value={f.rc} onChange={(v) => set({ rc: v })} options={todos(ops(repEnEst.map((x) => x.rc)), 'Todos')} />}
+      {rs.length > 0 && <Select label="Tester (QC)" value={f.tester} onChange={(v) => set({ tester: v })} options={todos(ops(repEnEst.map((x) => x.tester)), 'Todos')} />}
       <label className="yc-field">Desde<input className="yc-input" type="date" value={desde} onChange={(e) => set({ desde: e.target.value })} /></label>
       <label className="yc-field">Hasta<input className="yc-input" type="date" value={hasta} onChange={(e) => set({ hasta: e.target.value })} /></label>
     </div>
   );
-  const alcance = [est || 'todas las estaciones', desc || 'todas las descripciones', f.modelo, f.linea && `línea ${f.linea}`].filter(Boolean).join(' · ');
+  const alcance = [est || 'todas las estaciones', desc || 'todas las descripciones', f.modelo, f.linea && `línea ${f.linea}`, f.rc && `RC ${f.rc}`, f.tester && `tester ${f.tester}`].filter(Boolean).join(' · ');
   // la tasa: entradas del mismo rango; el TCQS no trae línea, así que con una línea elegida no hay tasa
   const ent = f.linea ? [] : entradas.filter((e) => e.fecha >= desde && e.fecha <= hasta);
   const sinTasa = f.linea ? 'el TCQS no trae línea: quita el filtro de línea para ver la tasa' : undefined;
-  return { filtradas, ent, sinTasa, desde, hasta, controles, alcance, g: grano(desde, hasta) };
+  return { filtradas, reps, ent, sinTasa, desde, hasta, controles, alcance, g: grano(desde, hasta) };
 }
 
 /** Matriz con celdas coloreadas por cantidad (mapa de calor), sin librería. */
-function Calor({ titulo, m, fila, cols }: { titulo: string; m: Reporte['pnPeriodo']; fila: string; cols?: string[] }) {
+export function Calor({ titulo, m, fila, cols }: { titulo: string; m: Reporte['pnPeriodo']; fila: string; cols?: string[] }) {
   if (!m.filas.length || !m.cols.length) return null;
   const max = Math.max(1, ...m.celdas.flat());
   return (
@@ -124,18 +138,43 @@ export function CuerpoFallas({ r, sinTasa }: { r: Reporte; sinTasa?: string }) {
   );
 }
 
+const horasTxt = (h?: number) => (h === undefined ? '—' : h < 1 ? `${Math.round(h * 60)} min` : `${(Math.round(h * 10) / 10).toLocaleString('es-MX')} h`);
+/** Bloque «Reparaciones» del QC: lo usa la página y el HTML de Descargas. */
+export function CuerpoReparaciones({ r }: { r: ReporteRep }) {
+  const acciones = accionesRep(r), datos = (xs: [string, number][]) => xs.map(([label, value]) => ({ label, value }));
+  return (
+    <>
+      <h2 className="app-h3">Reparaciones (QC)</h2>
+      <div className="yc-grid-kpi">
+        <KpiTile label="Fallas en el QC" value={n(r.total)} sub={`${n(r.reparadas)} reparadas`} />
+        <KpiTile label="Sin reparación" value={n(r.pendientes)} sub={`${pct(r.pendientes / Math.max(1, r.total))} %`} />
+        <KpiTile label="Mediana a reparar" value={horasTxt(r.mediana)} sub="de la prueba a la reparación" />
+        <KpiTile label={`Más de ${MAS_DE} h`} value={n(r.lentas)} sub={`${pct(r.lentas / Math.max(1, r.reparadas))} % de las reparadas`} />
+      </div>
+      {acciones.length > 0 && <section className="yc-card yc-pad app-sec" aria-label="Acciones de reparación"><h2 className="app-h3">Acciones sugeridas</h2><ul>{acciones.map((x) => <li key={x}>{x}</li>)}</ul></section>}
+      <div className="app-charts">
+        {r.paretoRefdes.length > 0 && <ParetoChart title="Pareto por RefDes" subtitle="LOCATION_CODE del QC; sin N/A" data={datos(r.paretoRefdes)} limit={15} />}
+        <ParetoChart title="Pareto por tester" subtitle="TEST_STATION del QC" data={datos(r.paretoTester)} limit={12} />
+        {r.paretoRc.length > 0 && <ParetoChart title="Por código RC" subtitle="REASON_CODE: causa o responsabilidad" data={datos(r.paretoRc)} limit={12} />}
+      </div>
+      <Calor titulo="RefDes × tester" fila="RefDes" m={r.refdesTester} />
+    </>
+  );
+}
+
 export default function ReporteFallas() {
-  const { fs, entradas, err, cargando, deBase } = useFallas();
-  const { filtradas, ent, sinTasa, controles, alcance, g } = useFiltrosFallas(fs, entradas);
-  const r = useMemo(() => reporte(filtradas, ent, g), [filtradas, ent, g]);
+  const { fs, entradas, rs, err, cargando, deBase } = useFallas();
+  const { filtradas, reps, ent, sinTasa, controles, alcance, g } = useFiltrosFallas(fs, entradas, rs);
+  const r = useMemo(() => reporte(filtradas, ent, g), [filtradas, ent, g]), rr = useMemo(() => reporteRep(reps), [reps]);
   return (
     <>
       <PageHead title="Reporte de fallas" sub="Fallas del DATA ANALYSIS por P/N (LOCATION), descripción (ERROR_DESC), línea y periodo. La tasa usa las entradas del TCQS guardadas en la base para el mismo día, modelo y estación." />
       {err && <p className="app-muted" role="status"><Badge tone="warn">Base</Badge> Sin conexión con la base: {err}. Se usa el archivo cargado.</p>}
-      {cargando ? <Esqueleto /> : !fs.length ? <p className="yc-card app-empty">Aún no hay fallas. Carga el DATA ANALYSIS en <Link to="/fallas/carga">Carga de datos</Link>.</p> : <>
+      {cargando ? <Esqueleto /> : !fs.length && !rs.length ? <p className="yc-card app-empty">Aún no hay fallas. Carga el DATA ANALYSIS o el QC en <Link to="/fallas/carga">Carga de datos</Link>.</p> : <>
         <p className="app-muted">{deBase ? 'Datos de la base' : 'Datos del archivo cargado (no están en la base)'} · {alcance}</p>
         {controles}
-        {filtradas.length ? <CuerpoFallas r={r} sinTasa={sinTasa} /> : <p className="yc-card app-empty">Ninguna falla con estos filtros.</p>}
+        {fs.length > 0 && (filtradas.length ? <CuerpoFallas r={r} sinTasa={sinTasa} /> : <p className="yc-card app-empty">Ninguna falla del DATA ANALYSIS con estos filtros.</p>)}
+        {rs.length > 0 && (reps.length ? <CuerpoReparaciones r={rr} /> : <p className="yc-card app-empty">Ninguna reparación del QC con estos filtros.</p>)}
       </>}
     </>
   );

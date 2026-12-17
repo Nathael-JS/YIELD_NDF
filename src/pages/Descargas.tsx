@@ -14,6 +14,7 @@ import { criticas, useWip } from '../areas/wip/wipParts.tsx';
 import { ALL, GRAINS, view, WHOLE } from '../areas/yield/Yield.tsx';
 import { useFallas, useFiltrosFallas } from '../areas/fallas/Reporte.tsx';
 import { reporte } from '../lib/fallas.ts';
+import { reporteRep } from '../lib/reparaciones.ts';
 
 const slug = (t: string) => t.replace(/\s+/g, '-').toLowerCase();
 
@@ -112,17 +113,17 @@ function WipCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: Rea
 }
 
 function FallasCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: React.ReactNode }) {
-  const { fs, entradas } = useFallas(), { filtradas, ent, sinTasa, controles, alcance, desde, hasta, g } = useFiltrosFallas(fs, entradas);
+  const { fs, entradas, rs } = useFallas(), { filtradas, reps, ent, sinTasa, controles, alcance, desde, hasta, g } = useFiltrosFallas(fs, entradas, rs);
   const { busy, fail, run } = useJob();
-  if (!fs.length) return <Card title="Fallas" empty={<>Carga el DATA ANALYSIS en <Link to="/fallas/carga">Carga de datos</Link>.</>} />;
+  if (!fs.length && !rs.length) return <Card title="Fallas" empty={<>Carga el DATA ANALYSIS o el QC en <Link to="/fallas/carga">Carga de datos</Link>.</>} />;
   const title = `Reporte de fallas · ${shortDay(desde)} – ${shortDay(hasta)}`;
   const html = run('el HTML', async () => {
     const { fallasHtml } = await import('../areas/fallas/fallasReport.tsx');
-    const h = fallasHtml({ title, sub: alcance, r: reporte(filtradas, ent, g), sinTasa });
+    const h = fallasHtml({ title, sub: alcance, r: filtradas.length ? reporte(filtradas, ent, g) : undefined, rr: reps.length ? reporteRep(reps) : undefined, sinTasa });
     download(`fallas-${slug(alcance).slice(0, 60)}-${hasta}.html`, new Blob([en ? conIngles(h) : h], { type: 'text/html' }));
   });
   return (
-    <Card title="Fallas" what="KPIs, resumen y acciones, Paretos por P/N, descripción y línea, mapas de calor y P/N principales. Con los mismos filtros del Reporte de fallas." busy={busy} fail={fail} onHtml={html}
+    <Card title="Fallas" what="KPIs, resumen y acciones, Paretos por P/N, descripción y línea, mapas de calor, P/N principales y reparaciones del QC (RefDes, tester, código RC y tiempos). Con los mismos filtros del Reporte de fallas." busy={busy} fail={fail} onHtml={html}
       frase={<>Fallas de <em>{alcance}</em> · {filtradas.reduce((s, f) => s + f.qty, 0).toLocaleString('es-MX')} fallas{otro ? (en ? ' · en inglés' : ' · en español') : ''}</>} activos={otro ? 1 : 0}>
       {controles}
       {idioma}
