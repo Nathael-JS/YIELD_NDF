@@ -403,7 +403,7 @@ const PIE = ['c1', 'c2', 'c3', 'c4', 'c5']; // yc.css: naranja, azul, verde y su
 /** Pastel (dona) con el total al centro: las `max` partes más grandes y el resto en «Otros». Sin `onFilter`, un clic en una rebanada llama
  * a `onPick` (la página debe ofrecer lo mismo con teclado, p. ej. con una tabla); con `onFilter`, el clic en una rebanada o fila abre un menú
  * «Ver piezas / Filtrar por esta» (las filas también con teclado). */
-export function PieChart({ data, title, subtitle, onPick, onFilter, max = 5 }: Frame & { data: PieDatum[]; onPick?: (label: string) => void; onFilter?: (label: string) => void; max?: number }) {
+export function PieChart({ data, title, subtitle, onPick, onFilter, max = 5, centro = 'total' }: Frame & { data: PieDatum[]; onPick?: (label: string) => void; onFilter?: (label: string) => void; max?: number; centro?: string }) {
   const sorted = data.filter((d) => d.value > 0).sort((a, b) => b.value - a.value), resto = sorted.slice(max).reduce((t, d) => t + d.value, 0);
   const xs = [...sorted.slice(0, max).map((d, i) => ({ ...d, tone: PIE[i % PIE.length], otros: false })), ...(resto ? [{ label: `Otros (${sorted.length - max})`, value: resto, tone: 'otros', otros: true }] : [])];
   const [sel, setSel] = useState<number | null>(null), en = (i: number) => ({ onPointerEnter: () => setSel(i), onPointerLeave: () => setSel(null) });
@@ -453,7 +453,7 @@ export function PieChart({ data, title, subtitle, onPick, onFilter, max = 5 }: F
           {/* el centro muestra la rebanada o la fila de la leyenda bajo el cursor (o la del menú) */}
           {(() => { const k0 = sel ?? menu?.i ?? null, k = k0 !== null && k0 < xs.length ? k0 : null; return <>
             <text className="yc-pie-n" x={100} y={102} textAnchor="middle">{k === null ? fmt(cuenta) : fmt(xs[k].value)}</text>
-            <text className="yc-pie-k" x={100} y={122} textAnchor="middle">{k === null ? 'total' : `${cut(xs[k].label).slice(0, 16)} · ${pct(xs[k].value)}`}</text>
+            <text className="yc-pie-k" x={100} y={122} textAnchor="middle">{k === null ? centro : `${cut(xs[k].label).slice(0, 16)} · ${pct(xs[k].value)}`}</text>
           </>; })()}
         </svg>
         <ul className={`yc-legend yc-pie-leg${sel === null && !m ? '' : ' is-sel'}`}>

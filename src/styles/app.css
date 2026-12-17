@@ -48,6 +48,7 @@
 /* Seguridad, Cuentas, Base de datos */
 .app-sec { display: grid; gap: var(--space-3); }
 .app-sec .app-muted { max-width: 70ch; }
+.yc-kpi-value .app-kpi-largo { display: block; font-size: 22px; line-height: 28px; overflow-wrap: anywhere; }
 .app-sum ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; line-height: 1.55; }
 .app-sum li { display: grid; grid-template-columns: 13rem minmax(0, 72ch); column-gap: var(--space-4); color: var(--ink-muted); }
 .app-sum li b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
