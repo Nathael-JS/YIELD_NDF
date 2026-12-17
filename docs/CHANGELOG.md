@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.9.0] — 2026-12-17
+
+### Cambiado
+- **Reparaciones (QC) en el Reporte de fallas**: el área FALLAS acepta el reporte QC (prueba y reparación en la misma fila). Se guarda en la tabla `reparaciones` sin quién reparó, proveedor, date code ni lote. El reporte suma el bloque «Reparaciones»: fallas del QC, sin reparación, mediana de la prueba a la reparación y cuántas pasan de 72 h; Paretos por RefDes (`LOCATION_CODE`), tester (`TEST_STATION`) y código RC (`REASON_CODE`); mapa de calor RefDes × tester y acciones sugeridas. Nuevos filtros «Código RC» y «Tester»; los de estación, modelo, línea y fechas se comparten con el bloque de fallas. Validación, Historial y Descargas incluyen el QC.
+
 ## [2.8.0] — 2026-12-17
 
 ### Cambiado

@@ -62,7 +62,7 @@ const pct = (x: number) => `${(Math.round(x * 1000) / 10).toLocaleString('es-MX'
 export function accionesRep(r: ReporteRep) {
   const n = (x: number) => x.toLocaleString('es-MX'), a: string[] = [];
   const [rd] = r.paretoRefdes, [ts] = r.paretoTester;
-  if (rd && rd[1] / r.total >= 0.1) a.push(`RefDes ${rd[0]} concentra ${pct(rd[1] / r.total)} de las reparaciones: revisar huella, pines del fixture y proceso en esa posición.`);
+  if (rd && rd[1] / r.total >= 0.1) a.push(`RefDes ${rd[0]} concentra ${pct(rd[1] / r.total)} de las fallas del QC: revisar huella, pines del fixture y proceso en esa posición.`);
   if (ts && r.paretoTester.length > 1 && ts[1] / r.total >= 1.5 / r.paretoTester.length) a.push(`Tester ${ts[0]} tiene ${pct(ts[1] / r.total)} de las fallas: compararlo con los otros (calibración, pines gastados).`);
   if (r.pendientes) a.push(`${n(r.pendientes)} fallas sin reparación registrada: revisar si siguen en reparación o salieron sin cerrar.`);
   if (r.lentas) a.push(`${n(r.lentas)} reparaciones tardaron más de ${MAS_DE} h desde la prueba: revisar la espera en reparación.`);
