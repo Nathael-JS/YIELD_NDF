@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { tomarParaCargar, type Donde } from '../lib/ml.ts';
 import { useNavigate } from 'react-router-dom';
 import { Badge, Button, FileChip, type Tone } from '../components/ui.tsx';
-import { loadWipCortes, MAX_PIEZAS_CORTE, saveWipCorte } from '../lib/db.ts';
+import { loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveFallas, saveWipCorte } from '../lib/db.ts';
+import { readDfan } from '../lib/analisis.ts';
+import { deDfan } from '../lib/fallas.ts';
 import { mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
 import { cambiosWip, detalleWip, local, readWip, resumenWip, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
 import { shortDate, useApp, type FileType } from '../store.ts';
@@ -28,7 +30,7 @@ const fueraDe = (accept: string, f: File) => !accept.split(',').some((e) => f.na
 function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
   const f = useApp((s) => s.files[type]), err = useApp((s) => s.errors[type]), t = useT();
   const usuario = useApp((s) => s.cuenta.usuario), setFile = useApp((s) => s.setFile), setError = useApp((s) => s.setError), removeFile = useApp((s) => s.removeFile);
-  const pick = useRef<HTMLInputElement>(null), actualizar = useRef<HTMLInputElement>(null);
+  const area = useArea(), pick = useRef<HTMLInputElement>(null), actualizar = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false), [db, setDb] = useState<[Tone, string]>();
   useEffect(() => { const x = tomarParaCargar(type); if (x) load(x.donde, x.file); }, []); // viene de ML: «Cargar en…»
 
@@ -50,6 +52,16 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
       // del WIP solo se guardan en el equipo las columnas que se usan (10 de 19): menos memoria y menos espacio
       const f = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };
       setFile(type, f);
+      // en FALLAS el DATA ANALYSIS se guarda en la base (sin precios ni direcciones): una fila por falla
+      if (type === 'DFAN' && area.id === 'fallas') {
+        const r = readDfan(f), filas = deDfan(r.rows);
+        if (r.missing.length) setDb(['warn', `No se guardó: faltan ${r.missing.join(', ')}`]);
+        else if (filas.length > MAX_FALLAS) setDb(['warn', `No se guardó: ${filas.length.toLocaleString('es-MX')} fallas, la base acepta hasta ${MAX_FALLAS.toLocaleString('es-MX')} por archivo. Divide el rango de fechas.`]);
+        else if (filas.length) {
+          setDb(['info', 'Guardando en la base…']);
+          saveFallas(name.slice(0, 300), filas).then((x) => setDb(['ok', `Guardado en la base: ${x.filas.toLocaleString('es-MX')} fallas.`]), (e) => setDb(['warn', `No se guardó en la base: ${e.message}`]));
+        }
+      }
       // el WIP se guarda en el historial (un resumen por estación × modelo, sin seriales); si falla, se sigue usando en el equipo
       if (type === 'WIP') {
         const r = readWip(f, f.cargado), corte = (r.corte || r.ultimo || f.cargado).slice(0, 16);
@@ -111,13 +123,13 @@ export default function Carga() {
   const go = useNavigate(), area = useArea(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => s.type !== 'WIPMO' && files[s.type]); // el WIP por orden no se valida: se ve en WIP · piezas
   return (
     <>
-      <PageHead title={`Carga de datos · ${area.name}`} sub={area.id === 'yield' ? 'Los archivos se leen en este equipo. El resumen del TCQS por día × modelo × estación se guarda solo en la base, con los modelos de Juliet que se actualizan en Base de datos.' : 'Los archivos se leen en este equipo y se quedan guardados en él hasta que cierres sesión.'} />
+      <PageHead title={`Carga de datos · ${area.name}`} sub={area.id === 'fallas' ? 'El DATA ANALYSIS se lee en este equipo y sus fallas se guardan en la base (fecha, serial, modelo, orden, P/N, estación, código y descripción) para el Reporte de fallas.' : area.id === 'yield' ? 'Los archivos se leen en este equipo. El resumen del TCQS por día × modelo × estación se guarda solo en la base, con los modelos de Juliet que se actualizan en Base de datos.' : 'Los archivos se leen en este equipo y se quedan guardados en él hasta que cierres sesión.'} />
       <section className="app-files app-files-lg" aria-label="Archivos">
         {slots.map((s) => <Slot key={s.type} {...s} />)}
       </section>
       <div className="yc-row">
         <Button variant="primary" disabled={!alguno} onClick={() => go(`/${area.id}/validacion`)}>Validar datos<Icon d="M5 12h14M13 6l6 6-6 6" /></Button>
-        <span className="app-muted">{alguno ? (modelos || area.id === 'wip' ? 'Listo para validar.' : 'Sin lista de modelos se usan todos los modelos.') : `Carga ${slots.map((s) => s.label.toLowerCase()).join(' o ')} para continuar.`}</span>
+        <span className="app-muted">{alguno ? (modelos || area.id !== 'yield' ? 'Listo para validar.' : 'Sin lista de modelos se usan todos los modelos.') : `Carga ${slots.map((s) => s.label.toLowerCase()).join(' o ')} para continuar.`}</span>
       </div>
     </>
   );

@@ -12,6 +12,8 @@ import { PageHead } from './Layout.tsx';
 import { NdfReport, useFails } from '../areas/yield/Ndf.tsx';
 import { criticas, useWip } from '../areas/wip/wipParts.tsx';
 import { ALL, GRAINS, view, WHOLE } from '../areas/yield/Yield.tsx';
+import { useFallas, useFiltrosFallas } from '../areas/fallas/Reporte.tsx';
+import { reporte } from '../lib/fallas.ts';
 
 const slug = (t: string) => t.replace(/\s+/g, '-').toLowerCase();
 
@@ -32,7 +34,7 @@ export default function Descargas() {
     <>
       <PageHead title={`Descargas · ${area.name}`} sub="Reportes en HTML: se abren sin internet, con buscador, y desde el archivo se imprimen o guardan como PDF. Se generan en este equipo con lo que tienes cargado." />
       {/* simple (0.91): una frase con lo que se descarga y los dos botones; modelo, periodo e idioma a pedido */}
-      <div className="app-dl">{area.id === 'yield' ? <YieldCard en={en} otro={otro} idioma={sel} /> : <WipCard en={en} otro={otro} idioma={sel} />}</div>
+      <div className="app-dl">{area.id === 'yield' ? <YieldCard en={en} otro={otro} idioma={sel} /> : area.id === 'fallas' ? <FallasCard en={en} otro={otro} idioma={sel} /> : <WipCard en={en} otro={otro} idioma={sel} />}</div>
     </>
   );
 }
@@ -104,6 +106,25 @@ function WipCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: Rea
       frase={<>WIP del {read.corte.slice(8, 10)}/{read.corte.slice(5, 7)} a las {read.corte.slice(11, 16)} con <em className={ps.some((p) => urgente(p.hours)) ? 'is-warn' : undefined}>{ps.length.toLocaleString('es-MX')} piezas</em>{model || mo ? <> · {scope}</> : ''}{otro ? (en ? ' · en inglés' : ' · en español') : ''}</>} activos={(model ? 1 : 0) + (mo ? 1 : 0) + (otro ? 1 : 0)}>
       <Select label="Modelo" value={model} onChange={(v) => { setModel(v); setMo(''); }} options={[{ value: '', label: 'Todos' }, ...[...new Set(all.map((p) => p.model))].sort()]} />
       <Select label="Orden" value={mo} onChange={setMo} options={[{ value: '', label: 'Todas' }, ...[...new Set(all.filter((p) => !model || p.model === model).map((p) => p.mo))].sort()]} />
+      {idioma}
+    </Card>
+  );
+}
+
+function FallasCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: React.ReactNode }) {
+  const { fs, entradas } = useFallas(), { filtradas, ent, sinTasa, controles, alcance, desde, hasta, g } = useFiltrosFallas(fs, entradas);
+  const { busy, fail, run } = useJob();
+  if (!fs.length) return <Card title="Fallas" empty={<>Carga el DATA ANALYSIS en <Link to="/fallas/carga">Carga de datos</Link>.</>} />;
+  const title = `Reporte de fallas · ${shortDay(desde)} – ${shortDay(hasta)}`;
+  const html = run('el HTML', async () => {
+    const { fallasHtml } = await import('../areas/fallas/fallasReport.tsx');
+    const h = fallasHtml({ title, sub: alcance, r: reporte(filtradas, ent, g), sinTasa });
+    download(`fallas-${slug(alcance).slice(0, 60)}-${hasta}.html`, new Blob([en ? conIngles(h) : h], { type: 'text/html' }));
+  });
+  return (
+    <Card title="Fallas" what="KPIs, resumen y acciones, Paretos por P/N, descripción y línea, mapas de calor y P/N principales. Con los mismos filtros del Reporte de fallas." busy={busy} fail={fail} onHtml={html}
+      frase={<>Fallas de <em>{alcance}</em> · {filtradas.reduce((s, f) => s + f.qty, 0).toLocaleString('es-MX')} fallas{otro ? (en ? ' · en inglés' : ' · en español') : ''}</>} activos={otro ? 1 : 0}>
+      {controles}
       {idioma}
     </Card>
   );

@@ -159,6 +159,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 |---|---|
 | `usuarios` | Cuentas: usuario, nombre, contraseña cifrada, activo, administrador, contraseña temporal y MFA; acceso a ML, **áreas** que usa (WIP y Yield; 0.74) y **departamento** (Calidad, Producto, Pruebas, IT, Producción) |
 | `yield_resumen` | Resumen de Yield por día × modelo × estación (entradas, primer pase, primera falla, segundo pase y órdenes) |
+| `fallas` | Fallas del DATA ANALYSIS (2.8): fecha, línea, serial, modelo, orden, P/N, estación, código, descripción, cantidad, archivo y quién lo subió. Sin precios ni direcciones. Una fila por dueño × fecha × serial × estación × código × descripción × P/N |
 | `yield_cargas` | Cada carga de Yield: quién, cuándo, el rango de fechas, los totales y la congruencia |
 | `yield_respaldos` | Respaldos de 7 días antes de reemplazar datos; se borran solos al vencer |
 | `yield_modelos` | Modelos de Juliet (BOM) |

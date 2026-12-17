@@ -190,3 +190,20 @@ export const enlacePantalla = (nombre: string) => post<{ k: string }>('/api/pant
 /** La TV entra con el enlace: queda una sesión de solo lectura para esa pantalla. */
 export const entrarPantalla = (nombre: string, k: string, q?: boolean) => post<{ nombre: string }>('/api/pantallas/entrar', q ? { nombre, q: k } : { nombre, k });
 export const qrPantalla = (nombre: string, modo: QrPantalla | null, nuevo?: boolean) => post('/api/pantallas', { accion: 'qr', nombre, modo, nuevo });
+
+// Reporte de fallas (2.8): las fallas del DFAN guardadas y las entradas del TCQS del mismo rango (para la tasa)
+export type FallaDb = import('./fallas.ts').Falla & { archivo: string; dueno: string };
+export const MAX_FALLAS = 50000; // el mismo tope que el servidor
+let guardando: Promise<unknown> = Promise.resolve(); // el reporte espera a que termine de guardarse la última carga
+export const loadFallas = () => guardando.catch(() => {}).then(() => call<{ filas: FallaDb[]; entradas: import('./fallas.ts').Entrada[] }>('/api/fallas'));
+/** Va comprimido (gzip) como el corte de WIP: 50 mil fallas pasan de ~15 MB a ~1 MB. */
+export const saveFallas = (archivo: string, filas: import('./fallas.ts').Falla[]) => {
+  const p = (async () => {
+    if (typeof CompressionStream === 'undefined') return post<{ filas: number }>('/api/fallas', { archivo, filas });
+    const body = await new Response(new Blob([JSON.stringify({ archivo, filas })]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+    return call<{ filas: number }>('/api/fallas', { method: 'POST', headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' }, body });
+  })();
+  guardando = p;
+  return p;
+};
+export const borrarFallas = (archivo: string, dueno: string) => call<{ borradas: number }>(`/api/fallas?archivo=${encodeURIComponent(archivo)}&dueno=${encodeURIComponent(dueno)}`, { method: 'DELETE' });
