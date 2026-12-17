@@ -19,8 +19,8 @@ export default function HistorialFallas() {
     const fechas = xs.map((x) => x.fecha).sort();
     return { archivo: xs[0].archivo, dueno: xs[0].dueno, filas: xs.length, fallas: xs.reduce((s, x) => s + x.qty, 0), desde: fechas[0], hasta: fechas.at(-1)! };
   }).sort((a, b) => (a.hasta < b.hasta ? 1 : -1));
-  const borrar = (archivo: string) => confirm(`¿Borrar de la base las fallas de ${archivo}?`)
-    && borrarFallas(archivo).then((r) => { setMsg(`${n(r.borradas)} filas borradas de ${archivo}.`); cargar(); }, (e) => setMsg(`No se borró: ${e.message}`));
+  const borrar = (archivo: string, dueno: string) => confirm(`¿Borrar de la base las fallas de ${archivo}?`)
+    && borrarFallas(archivo, dueno).then((r) => { setMsg(`${n(r.borradas)} filas borradas de ${archivo}.`); cargar(); }, (e) => setMsg(`No se borró: ${e.message}`));
   return (
     <>
       <PageHead title="Historial · Fallas" sub="Cada DATA ANALYSIS cargado en esta área queda en la base, sin precios ni direcciones: fecha, serial, modelo, orden, P/N, estación, código y descripción. La misma falla cargada otra vez se reemplaza." />
@@ -33,7 +33,7 @@ export default function HistorialFallas() {
               <thead><tr><th>Archivo</th><th>Desde</th><th>Hasta</th><th className="yc-num">Filas</th><th className="yc-num">Fallas</th><th>Cuenta</th><th /></tr></thead>
               <tbody>{archivos.map((a) => (
                 <tr key={`${a.dueno}/${a.archivo}`}><td>{a.archivo}</td><td>{a.desde}</td><td>{a.hasta}</td><td className="yc-num">{n(a.filas)}</td><td className="yc-num">{n(a.fallas)}</td><td>{a.dueno || '—'}</td>
-                  <td>{(!usuario || a.dueno === usuario) && <Button variant="quiet" onClick={() => borrar(a.archivo)}>Borrar</Button>}</td></tr>
+                  <td>{(!usuario || a.dueno === usuario) && <Button variant="quiet" onClick={() => borrar(a.archivo, a.dueno)}>Borrar</Button>}</td></tr>
               ))}</tbody>
             </table>
           </div>

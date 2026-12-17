@@ -26,7 +26,7 @@ export function useFallas() {
 
 type F = { est?: string; desc?: string; modelo: string; linea: string; desde: string; hasta: string };
 /** Filtros del reporte: estación (ICT si hay), descripción (la más frecuente), modelo, línea y fechas. `undefined` = el valor automático. */
-export function useFiltrosFallas(fs: Falla[]) {
+export function useFiltrosFallas(fs: Falla[], entradas: Entrada[]) {
   const [f, setF] = useFiltro<F>('fallas-reporte', { modelo: '', linea: '', desde: '', hasta: '' });
   const ops = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort();
   const estaciones = ops(fs.map((x) => x.estacion));
@@ -51,7 +51,10 @@ export function useFiltrosFallas(fs: Falla[]) {
     </div>
   );
   const alcance = [est || 'todas las estaciones', desc || 'todas las descripciones', f.modelo, f.linea && `línea ${f.linea}`].filter(Boolean).join(' · ');
-  return { filtradas, desde, hasta, controles, alcance, g: grano(desde, hasta) };
+  // la tasa: entradas del mismo rango; el TCQS no trae línea, así que con una línea elegida no hay tasa
+  const ent = f.linea ? [] : entradas.filter((e) => e.fecha >= desde && e.fecha <= hasta);
+  const sinTasa = f.linea ? 'el TCQS no trae línea: quita el filtro de línea para ver la tasa' : undefined;
+  return { filtradas, ent, sinTasa, desde, hasta, controles, alcance, g: grano(desde, hasta) };
 }
 
 /** Matriz con celdas coloreadas por cantidad (mapa de calor), sin librería. */
@@ -76,13 +79,13 @@ function Calor({ titulo, m, fila, cols }: { titulo: string; m: Reporte['pnPeriod
 }
 
 /** El cuerpo del reporte: lo usa la página y el HTML de Descargas. */
-export function CuerpoFallas({ r }: { r: Reporte }) {
+export function CuerpoFallas({ r, sinTasa }: { r: Reporte; sinTasa?: string }) {
   const { resumen, acciones } = frases(r), labels = r.periodos.map((p) => p.label);
   return (
     <>
       <div className="yc-grid-kpi">
         <KpiTile label="Fallas" value={n(r.total)} />
-        <KpiTile label="Tasa de falla" value={pct(r.tasa)} unit={r.tasa === undefined ? undefined : '%'} sub={r.entradas ? `de ${n(r.entradas)} entradas del TCQS` : 'sin entradas del TCQS en la base'} />
+        <KpiTile label="Tasa de falla" value={pct(r.tasa)} unit={r.tasa === undefined ? undefined : '%'} sub={r.entradas ? `de ${n(r.entradas)} entradas del TCQS` : sinTasa ?? 'sin entradas del TCQS en la base'} />
         <KpiTile label="Seriales" value={n(r.seriales)} sub={`${n(r.repetidos.length)} con 2 o más fallas`} />
         <KpiTile label="P/N de componente" value={n(r.pns)} sub={`${pct(r.conPn / Math.max(1, r.total))} % de las fallas traen P/N`} />
       </div>
@@ -123,8 +126,8 @@ export function CuerpoFallas({ r }: { r: Reporte }) {
 
 export default function ReporteFallas() {
   const { fs, entradas, err, cargando, deBase } = useFallas();
-  const { filtradas, controles, alcance, g } = useFiltrosFallas(fs);
-  const r = useMemo(() => reporte(filtradas, entradas, g), [filtradas, entradas, g]);
+  const { filtradas, ent, sinTasa, controles, alcance, g } = useFiltrosFallas(fs, entradas);
+  const r = useMemo(() => reporte(filtradas, ent, g), [filtradas, ent, g]);
   return (
     <>
       <PageHead title="Reporte de fallas" sub="Fallas del DATA ANALYSIS por P/N (LOCATION), descripción (ERROR_DESC), línea y periodo. La tasa usa las entradas del TCQS guardadas en la base para el mismo día, modelo y estación." />
@@ -132,7 +135,7 @@ export default function ReporteFallas() {
       {cargando ? <Esqueleto /> : !fs.length ? <p className="yc-card app-empty">Aún no hay fallas. Carga el DATA ANALYSIS en <Link to="/fallas/carga">Carga de datos</Link>.</p> : <>
         <p className="app-muted">{deBase ? 'Datos de la base' : 'Datos del archivo cargado (no están en la base)'} · {alcance}</p>
         {controles}
-        {filtradas.length ? <CuerpoFallas r={r} /> : <p className="yc-card app-empty">Ninguna falla con estos filtros.</p>}
+        {filtradas.length ? <CuerpoFallas r={r} sinTasa={sinTasa} /> : <p className="yc-card app-empty">Ninguna falla con estos filtros.</p>}
       </>}
     </>
   );

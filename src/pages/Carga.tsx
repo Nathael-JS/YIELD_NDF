@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { tomarParaCargar, type Donde } from '../lib/ml.ts';
 import { useNavigate } from 'react-router-dom';
 import { Badge, Button, FileChip, type Tone } from '../components/ui.tsx';
-import { loadWipCortes, MAX_PIEZAS_CORTE, saveFallas, saveWipCorte } from '../lib/db.ts';
+import { loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveFallas, saveWipCorte } from '../lib/db.ts';
 import { readDfan } from '../lib/analisis.ts';
 import { deDfan } from '../lib/fallas.ts';
 import { mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
@@ -56,6 +56,7 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
       if (type === 'DFAN' && area.id === 'fallas') {
         const r = readDfan(f), filas = deDfan(r.rows);
         if (r.missing.length) setDb(['warn', `No se guardó: faltan ${r.missing.join(', ')}`]);
+        else if (filas.length > MAX_FALLAS) setDb(['warn', `No se guardó: ${filas.length.toLocaleString('es-MX')} fallas, la base acepta hasta ${MAX_FALLAS.toLocaleString('es-MX')} por archivo. Divide el rango de fechas.`]);
         else if (filas.length) {
           setDb(['info', 'Guardando en la base…']);
           saveFallas(name.slice(0, 300), filas).then((x) => setDb(['ok', `Guardado en la base: ${x.filas.toLocaleString('es-MX')} fallas.`]), (e) => setDb(['warn', `No se guardó en la base: ${e.message}`]));

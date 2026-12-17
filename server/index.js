@@ -236,8 +236,9 @@ async function fallas(req, res, s, url) {
   if (req.method === 'GET') {
     const desde = url.searchParams.get('desde') ?? '0001-01-01', hasta = url.searchParams.get('hasta') ?? '9999-12-31', ve = await visibles(s);
     if (!DAY.test(desde) || !DAY.test(hasta)) return json(res, 400, { error: 'Fechas inválidas' });
-    const { rows: filas } = await db.query(`select to_char(fecha, 'YYYY-MM-DD') fecha, linea, serial, modelo, mo, pn, estacion, codigo, descripcion, qty, archivo, dueno
-      from fallas where fecha between $1 and $2 and ${VE(3)} order by fecha`, [desde, hasta, ve]);
+    // la misma falla subida por dos cuentas visibles cuenta una vez: la subida más reciente
+    const { rows: filas } = await db.query(`select * from (select distinct on (fecha, serial, estacion, codigo, descripcion, pn) to_char(fecha, 'YYYY-MM-DD') fecha, linea, serial, modelo, mo, pn, estacion, codigo, descripcion, qty, archivo, dueno
+      from fallas where fecha between $1 and $2 and ${VE(3)} order by fecha, serial, estacion, codigo, descripcion, pn, subida desc) x order by fecha`, [desde, hasta, ve]);
     // el mismo TCQS cargado por dos: vale la carga más reciente (como /api/resumen)
     const { rows: entradas } = await db.query(`select distinct on (fecha, modelo, estacion) to_char(fecha, 'YYYY-MM-DD') fecha, modelo, estacion, entradas from yield_resumen
       where fecha between $1 and $2 and ${VE(3)} and estacion in (select distinct estacion from fallas where fecha between $1 and $2 and ${VE(3)})
@@ -247,16 +248,25 @@ async function fallas(req, res, s, url) {
   if (req.method === 'POST') {
     const v = validateFallas(await body(req, 16 * 1024 * 1024));
     if (v.error) return json(res, 400, v);
-    await db.query(`insert into fallas (dueno, fecha, linea, serial, modelo, mo, pn, estacion, codigo, descripcion, qty, archivo, usuario)
+    // recargar = reemplazar: lo de esta cuenta en el rango y las estaciones del archivo se borra antes (lo corregido no queda doble)
+    const fechas = v.filas.map((f) => f.fecha).sort(), estaciones = [...new Set(v.filas.map((f) => f.estacion))];
+    const c = await db.connect();
+    try {
+      await c.query('begin');
+      await c.query(`delete from fallas where dueno = $1 and fecha between $2 and $3 and estacion = any($4)`, [s.usuario, fechas[0], fechas.at(-1), estaciones]);
+      await c.query(`insert into fallas (dueno, fecha, linea, serial, modelo, mo, pn, estacion, codigo, descripcion, qty, archivo, usuario)
       select $1, x.fecha::date, x.linea, x.serial, x.modelo, x.mo, x.pn, x.estacion, x.codigo, x.descripcion, x.qty, $3, $4
       from jsonb_to_recordset($2) x(fecha text, linea text, serial text, modelo text, mo text, pn text, estacion text, codigo text, descripcion text, qty int)
       on conflict (dueno, fecha, serial, estacion, codigo, descripcion, pn) do update set qty = excluded.qty, linea = excluded.linea, modelo = excluded.modelo,
         mo = excluded.mo, archivo = excluded.archivo, usuario = excluded.usuario, subida = now()`, [s.usuario, JSON.stringify(v.filas), v.archivo, s.nombre]);
+      await c.query('commit');
+    } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
     return json(res, 200, { filas: v.filas.length });
   }
   if (req.method === 'DELETE') {
-    const archivo = url.searchParams.get('archivo') ?? '';
-    const r = await db.query(`delete from fallas where archivo = $1 and ($2 or dueno = $3)`, [archivo, !!s.admin, s.usuario]);
+    const archivo = url.searchParams.get('archivo') ?? '', dueno = url.searchParams.get('dueno') ?? '';
+    // solo la carga de ese dueño: el administrador puede borrar la de otro, los demás solo la suya
+    const r = await db.query(`delete from fallas where archivo = $1 and dueno = $2 and ($3 or dueno = $4)`, [archivo, dueno, !!s.admin, s.usuario]);
     return json(res, 200, { borradas: r.rowCount });
   }
   return json(res, 405, { error: 'Método no permitido' });

@@ -112,13 +112,13 @@ function WipCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: Rea
 }
 
 function FallasCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: React.ReactNode }) {
-  const { fs, entradas } = useFallas(), { filtradas, controles, alcance, desde, hasta, g } = useFiltrosFallas(fs);
+  const { fs, entradas } = useFallas(), { filtradas, ent, sinTasa, controles, alcance, desde, hasta, g } = useFiltrosFallas(fs, entradas);
   const { busy, fail, run } = useJob();
   if (!fs.length) return <Card title="Fallas" empty={<>Carga el DATA ANALYSIS en <Link to="/fallas/carga">Carga de datos</Link>.</>} />;
   const title = `Reporte de fallas · ${shortDay(desde)} – ${shortDay(hasta)}`;
   const html = run('el HTML', async () => {
     const { fallasHtml } = await import('../areas/fallas/fallasReport.tsx');
-    const h = fallasHtml({ title, sub: alcance, r: reporte(filtradas, entradas, g) });
+    const h = fallasHtml({ title, sub: alcance, r: reporte(filtradas, ent, g), sinTasa });
     download(`fallas-${slug(alcance).slice(0, 60)}-${hasta}.html`, new Blob([en ? conIngles(h) : h], { type: 'text/html' }));
   });
   return (
