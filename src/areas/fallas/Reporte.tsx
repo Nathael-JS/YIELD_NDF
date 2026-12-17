@@ -13,7 +13,7 @@ import { useApp } from '../../store.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 
 const n = (x: number) => x.toLocaleString('es-MX');
-const pct = (x?: number) => (x === undefined ? '—' : (Math.round(x * 1000) / 10).toLocaleString('es-MX'));
+const pct = (x?: number) => (x === undefined ? '—' : (Math.round(x * 1000) / 10).toLocaleString('es-MX', { minimumFractionDigits: 1 }));
 const horasTxt = (h?: number) => (h === undefined ? '—' : h < 1 ? `${Math.round(h * 60)} min` : `${(Math.round(h * 10) / 10).toLocaleString('es-MX')} h`);
 
 /** Fallas del QC de la base, o del QC cargado si la base no tiene (o no hay conexión). */
@@ -100,10 +100,10 @@ export function CuerpoFallas({ r, rr, sinTasa }: { r: Reporte; rr: ReporteRep; s
       <div className="yc-grid-kpi">
         <KpiTile label="Fallas de componente" value={n(r.total)} sub={r.tasa !== undefined ? `tasa ${pct(r.tasa)} % de ${n(r.entradas)} entradas del TCQS` : sinTasa ?? 'sin entradas del TCQS en la base'} />
         <KpiTile label="P/N de componente" value={n(r.pns)} sub={`${pct(r.conPn / Math.max(1, r.total))} % de las fallas traen P/N`} />
-        <KpiTile label="Modelo" value={r.modelo?.nombre ?? '—'} sub={r.modelo ? `${n(r.modelo.n)} fallas (${pct(r.modelo.n / Math.max(1, r.total))} %)${r.modelos > 1 ? ` · ${n(r.modelos)} modelos` : ''}` : undefined} />
+        <KpiTile label="Modelo" value={<span className="app-kpi-largo">{r.modelo?.nombre ?? '—'}</span>} sub={r.modelo ? `${n(r.modelo.n)} fallas (${pct(r.modelo.n / Math.max(1, r.total))} %)${r.modelos > 1 ? ` · ${n(r.modelos)} modelos` : ''}` : undefined} />
         <KpiTile label="Tasa de daño del modelo" value={pct(r.modelo?.tasa ?? r.modelo?.pRepetir)} unit={r.modelo ? '%' : undefined}
           sub={!r.modelo ? undefined : r.modelo.tasa !== undefined ? `fallas ÷ ${n(r.modelo.entradas)} entradas · repetir: ${pct(r.modelo.pRepetir)} %` : `probabilidad de repetir: ${n(r.modelo.repiten)} de ${n(r.modelo.seriales)} seriales con falla fallaron 2+ veces`} />
-        <KpiTile label="TOP1 P/N discreto" value={r.topDiscreto?.[0] ?? '—'} sub={r.topDiscreto ? `${n(r.topDiscreto[1])} fallas · ${categoria(r.topDiscreto[0])}` : 'sin resistores, capacitores ni diodos'} />
+        <KpiTile label="TOP1 P/N discreto" value={<span className="app-kpi-largo">{r.topDiscreto?.[0] ?? '—'}</span>} sub={r.topDiscreto ? `${n(r.topDiscreto[1])} fallas · ${categoria(r.topDiscreto[0])}` : 'sin resistores, capacitores ni diodos'} />
         <KpiTile label="SN con fallas repetidas" value={n(r.repetidos.length)} sub={`${pct(r.repetidos.length / Math.max(1, r.seriales))} % de ${n(r.seriales)} seriales${r.repetidos[0] ? ` · máx. ${n(r.repetidos[0][1])}` : ''}`} />
       </div>
       <div className="yc-grid-kpi">
@@ -124,7 +124,7 @@ export function CuerpoFallas({ r, rr, sinTasa }: { r: Reporte; rr: ReporteRep; s
         {r.tasa !== undefined && <TrendChart title="Tasa de daño por periodo" subtitle={`Fallas ÷ entradas${est} del TCQS (mismo día × modelo × estación)`} categories={labels} lines={[{ name: 'Tasa %', values: r.periodos.map((p) => (p.tasa === undefined ? 0 : Math.round(p.tasa * 10000) / 100)), tone: 'fail' }]} yLabel="%" />}
         {r.discretos.length > 0 && <ParetoChart title="P/N discretos" subtitle="Resistores, capacitores, diodos, inductores y LEDs" data={datos(r.discretos)} limit={r.tops.disc} />}
         {r.paretoRefdes.length > 0 && <ParetoChart title={`Top ${r.tops.loc} posiciones con falla`} subtitle="LOCATION_CODE (RefDes); sin N/A" data={datos(r.paretoRefdes)} limit={r.tops.loc} />}
-        <PieChart title="Por categoría" subtitle="Por el prefijo del P/N" data={datos(r.cats)} max={6} />
+        <PieChart title="Por categoría" subtitle="Por el prefijo del P/N; una falla con componentes de dos categorías cuenta en las dos" data={datos(r.cats)} max={6} centro="registros" />
         {r.respModelo.cats.length > 0 && <BarChart title="Responsabilidad por modelo" subtitle="Parte o proceso según REASON_DESC" categories={r.respModelo.cats} series={r.respModelo.series.map((x, i) => ({ ...x, tone: (['second', 'fail', 'ndf'] as const)[i] }))} yLabel="Fallas" />}
       </div>
       <Calor titulo={`Top ${r.tops.disc} P/N discretos × periodo`} fila="P/N" m={r.discPeriodo} cols={labels} />

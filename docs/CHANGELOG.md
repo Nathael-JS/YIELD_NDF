@@ -8,6 +8,13 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.10.1] — 2026-12-17
+
+### Corregido
+- **Recuadros con texto largo**: el modelo y el TOP1 P/N discreto ya no se salen del recuadro.
+- **Centro del pastel de categorías**: dice «registros», porque una falla con componentes de dos categorías cuenta en las dos.
+- **Porcentajes del Reporte de fallas con un decimal fijo** (por ejemplo «% acum.»).
+
 ## [2.10.0] — 2026-12-17
 
 ### Cambiado
