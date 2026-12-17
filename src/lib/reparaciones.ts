@@ -60,24 +60,15 @@ export function reporteRep(rs: Reparacion[]) {
     mediana: hs.length ? hs[Math.floor(hs.length / 2)] : undefined, lentas: hs.filter((h) => h > MAS_DE).length,
     paretoRefdes: cuenta(rs, (x) => x.refdes), paretoTester: cuenta(rs, (x) => x.tester), paretoRc: cuenta(rs, (x) => (x.rc ? `${x.rc} ${x.rcDesc}`.trim() : '')),
     refdesTester: { filas: refdes, cols: testers, celdas },
-    /** Por P/N: la RefDes y el tester con más fallas (columnas de «P/N principales»). */
-    porPn: Object.fromEntries([...new Set(rs.map((x) => x.pn).filter(Boolean))].map((pn) => {
-      const xs = rs.filter((x) => x.pn === pn);
-      return [pn, { refdes: cuenta(xs, (x) => x.refdes)[0]?.[0] ?? '', tester: cuenta(xs, (x) => x.tester)[0]?.[0] ?? '' }];
-    })) as Record<string, { refdes: string; tester: string }>,
   };
 }
 export type ReporteRep = ReturnType<typeof reporteRep>;
 
-const pct = (x: number) => `${(Math.round(x * 1000) / 10).toLocaleString('es-MX')} %`;
-/** Acciones por reglas, como las del bloque de fallas. */
+/** Acciones de reparación (las de RefDes y tester están en el resumen de fallas). */
 export function accionesRep(r: ReporteRep) {
-  const n = (x: number) => x.toLocaleString('es-MX'), a: string[] = [];
-  const [rd] = r.paretoRefdes, [ts] = r.paretoTester;
-  if (rd && rd[1] / r.total >= 0.1) a.push(`RefDes ${rd[0]} concentra ${pct(rd[1] / r.total)} de las fallas del QC: revisar huella, pines del fixture y proceso en esa posición.`);
-  if (ts && r.paretoTester.length > 1 && ts[1] / r.total >= 1.5 / r.paretoTester.length) a.push(`Tester ${ts[0]} tiene ${pct(ts[1] / r.total)} de las fallas: compararlo con los otros (calibración, pines gastados).`);
-  if (r.pendientes) a.push(`${n(r.pendientes)} fallas sin reparación registrada: revisar si siguen en reparación o salieron sin cerrar.`);
-  if (r.lentas) a.push(`${n(r.lentas)} reparaciones tardaron más de ${MAS_DE} h desde la prueba: revisar la espera en reparación.`);
-  if (r.total - r.conRefdes > 0) a.push(`${n(r.total - r.conRefdes)} sin RefDes (N/A o vacío): pedir que se registre la posición.`);
+  const n = (x: number) => `**${x.toLocaleString('es-MX')}**`, a: [string, string][] = [];
+  if (r.pendientes) a.push(['Sin reparación', `${n(r.pendientes)} fallas sin reparación registrada: revisar si siguen en reparación o salieron sin cerrar`]);
+  if (r.lentas) a.push(['Reparación lenta', `${n(r.lentas)} reparaciones tardaron más de ${n(MAS_DE)} h desde la prueba: revisar la espera en reparación`]);
+  if (r.total - r.conRefdes > 0) a.push(['Sin RefDes', `${n(r.total - r.conRefdes)} fallas sin posición (N/A o vacío): pedir que se registre`]);
   return a;
 }

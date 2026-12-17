@@ -32,7 +32,7 @@ test('reporteRep: mediana, lentas, Paretos y matriz', () => {
   assert.equal(r.mediana, 96);
   assert.deepEqual(r.paretoRefdes, [['R101', 3]]);
   assert.deepEqual(r.refdesTester.celdas, [[2, 1]]);
-  assert.ok(accionesRep(r).some((a) => a.includes('R101')));
+  assert.ok(accionesRep(r).some(([k]) => k === 'Sin reparación'));
 });
 
 test('una falla con varios componentes cuenta una vez', () => {

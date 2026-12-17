@@ -26,7 +26,7 @@ export function useFallas() {
   return { rs: (base?.filas ?? local) as Reparacion[], entradas: base?.entradas ?? [], err: typeof db === 'string' ? db : undefined, cargando: db === undefined, deBase: !!base };
 }
 
-type F = { est?: string; desc?: string; modelo: string; linea: string; desde: string; hasta: string; rc: string; tester: string };
+type F = { est?: string; desc?: string; modelo: string; linea: string; desde: string; hasta: string; rc: string; tester: string; top?: string };
 /** Filtros: estación (ICT si hay), descripción (la más frecuente), modelo, línea, código RC, tester y fechas. `undefined` = el valor automático. */
 export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
   const [f, setF] = useFiltro<F>('fallas-reporte', { modelo: '', linea: '', desde: '', hasta: '', rc: '', tester: '' });
@@ -51,6 +51,7 @@ export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
       <Select label="Línea" value={f.linea} onChange={(v) => set({ linea: v })} options={todos(ops(rs.map((x) => x.linea)))} />
       <Select label="Código RC" value={f.rc} onChange={(v) => set({ rc: v })} options={todos(ops(enEst.map((x) => x.rc)), 'Todos')} />
       <Select label="Tester" value={f.tester} onChange={(v) => set({ tester: v })} options={todos(ops(enEst.map((x) => x.tester)), 'Todos')} />
+      <Select label="Top N" value={f.top ?? ''} onChange={(v) => set({ top: v })} options={[{ value: '', label: 'Como el reporte (12 · 20 · 15)' }, ...['10', '15', '20', '30'].map((x) => ({ value: x, label: x }))]} />
       <label className="yc-field">Desde<input className="yc-input" type="date" value={desde} onChange={(e) => set({ desde: e.target.value })} /></label>
       <label className="yc-field">Hasta<input className="yc-input" type="date" value={hasta} onChange={(e) => set({ hasta: e.target.value })} /></label>
     </div>
@@ -60,11 +61,11 @@ export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
   const parcial = f.linea ? 'línea' : f.rc ? 'código RC' : f.tester ? 'tester' : '';
   const ent = parcial ? [] : entradas.filter((e) => e.fecha >= desde && e.fecha <= hasta);
   const sinTasa = parcial ? `con filtro de ${parcial} no hay tasa: el TCQS no se separa así` : undefined;
-  return { reps, filtradas: deQc(reps), ent, sinTasa, desde, hasta, controles, alcance, g: grano(desde, hasta) };
+  return { reps, filtradas: deQc(reps), ent, sinTasa, desde, hasta, controles, alcance, g: grano(desde, hasta), top: f.top ? Number(f.top) : undefined };
 }
 
 /** Matriz con celdas coloreadas por cantidad (mapa de calor), sin librería. */
-function Calor({ titulo, m, fila, cols }: { titulo: string; m: Reporte['pnPeriodo']; fila: string; cols?: string[] }) {
+function Calor({ titulo, m, fila, cols }: { titulo: string; m: Reporte['lineaPeriodo']; fila: string; cols?: string[] }) {
   if (!m.filas.length || !m.cols.length) return null;
   const max = Math.max(1, ...m.celdas.flat());
   return (
@@ -84,9 +85,15 @@ function Calor({ titulo, m, fila, cols }: { titulo: string; m: Reporte['pnPeriod
   );
 }
 
+/** Un renglón del summary: etiqueta en su columna y texto con los datos (marcados con **) en negritas. */
+const Renglon = ({ k, v }: { k: string; v: string }) => (
+  <li><span className="app-sum-k">{k}</span><span>{v.split(/\*\*(.+?)\*\*/).map((x, i) => (i % 2 ? <b key={i}>{x}</b> : x))}</span></li>
+);
+
 /** El cuerpo del reporte: lo usa la página y el HTML de Descargas. */
 export function CuerpoFallas({ r, rr, sinTasa }: { r: Reporte; rr: ReporteRep; sinTasa?: string }) {
   const { resumen, acciones } = frases(r), labels = r.periodos.map((p) => p.label), datos = (xs: [string, number][]) => xs.map(([label, value]) => ({ label, value }));
+  const est = r.estacion ? ` ${r.estacion}` : '';
   return (
     <>
       {/* como el reporte original: fallas, P/N, modelo, tasa de daño del modelo, TOP1 discreto y seriales repetidos */}
@@ -105,49 +112,71 @@ export function CuerpoFallas({ r, rr, sinTasa }: { r: Reporte; rr: ReporteRep; s
         <KpiTile label={`Más de ${MAS_DE} h`} value={n(rr.lentas)} sub={`${pct(rr.lentas / Math.max(1, rr.reparadas))} % de las reparadas`} />
         <KpiTile label="Con RefDes" value={n(rr.conRefdes)} sub={`${pct(rr.conRefdes / Math.max(1, rr.total))} % de las fallas`} />
       </div>
-      <section className="yc-card yc-pad app-sec" aria-label="Resumen y acciones">
-        <h2 className="app-h3">Resumen</h2>
-        <ul>{resumen.map((x) => <li key={x}>{x}</li>)}</ul>
-        <h2 className="app-h3">Acciones sugeridas</h2>
-        <ul>{[...acciones, ...accionesRep(rr)].map((x) => <li key={x}>{x}</li>)}</ul>
+      <section className="yc-card yc-pad app-sec app-sum" aria-label="Resumen del análisis">
+        <h2 className="app-h3">Resumen del análisis</h2>
+        <ul>{resumen.map(([k, v]) => <Renglon key={k} k={k} v={v} />)}</ul>
+        <h2 className="app-h3">Acciones de mejora</h2>
+        <p className="app-muted">Por prioridad, con los datos de arriba</p>
+        <ul>{acciones.map(([k, v]) => <Renglon key={k} k={k} v={v} />)}{accionesRep(rr).map(([k, v]) => <Renglon key={k} k={k} v={v} />)}</ul>
       </section>
       <div className="app-charts">
-        <BarChart title="Fallas por periodo" categories={labels} series={[{ name: 'Fallas', values: r.periodos.map((p) => p.n), tone: 'fail' }]} yLabel="Fallas" />
-        {r.tasa !== undefined && <TrendChart title="Tasa de falla por periodo" subtitle="Fallas ÷ entradas del TCQS (mismo día × modelo × estación)" categories={labels} lines={[{ name: 'Tasa %', values: r.periodos.map((p) => (p.tasa === undefined ? 0 : Math.round(p.tasa * 10000) / 100)), tone: 'fail' }]} yLabel="%" />}
-        <ParetoChart title="Pareto por P/N" subtitle="ERROR_ITEM_CODE del QC; sin las fallas sin P/N" data={datos(r.paretoPn)} limit={15} />
+        <BarChart title="Fallas por periodo" subtitle="Fallas de componente distintas" categories={labels} series={[{ name: 'Fallas', values: r.periodos.map((p) => p.n), tone: 'fail' }]} yLabel="Fallas" />
+        {r.tasa !== undefined && <TrendChart title="Tasa de daño por periodo" subtitle={`Fallas ÷ entradas${est} del TCQS (mismo día × modelo × estación)`} categories={labels} lines={[{ name: 'Tasa %', values: r.periodos.map((p) => (p.tasa === undefined ? 0 : Math.round(p.tasa * 10000) / 100)), tone: 'fail' }]} yLabel="%" />}
+        {r.discretos.length > 0 && <ParetoChart title="P/N discretos" subtitle="Resistores, capacitores, diodos, inductores y LEDs" data={datos(r.discretos)} limit={r.tops.disc} />}
+        {r.paretoRefdes.length > 0 && <ParetoChart title={`Top ${r.tops.loc} posiciones con falla`} subtitle="LOCATION_CODE (RefDes); sin N/A" data={datos(r.paretoRefdes)} limit={r.tops.loc} />}
         <PieChart title="Por categoría" subtitle="Por el prefijo del P/N" data={datos(r.cats)} max={6} />
-        {rr.paretoRefdes.length > 0 && <ParetoChart title="Pareto por RefDes" subtitle="LOCATION_CODE del QC; sin N/A" data={datos(rr.paretoRefdes)} limit={15} />}
-        <ParetoChart title="Pareto por tester" subtitle="TEST_STATION del QC" data={datos(rr.paretoTester)} limit={12} />
-        {rr.paretoRc.length > 0 && <ParetoChart title="Por código RC" subtitle="REASON_CODE: causa o responsabilidad" data={datos(rr.paretoRc)} limit={12} />}
-        <ParetoChart title="Pareto por descripción" subtitle="ERROR_DESC con los filtros de arriba" data={datos(r.paretoDesc)} limit={10} />
-        <ParetoChart title="Pareto por línea" subtitle="TEST_LINE del QC" data={datos(r.paretoLinea)} limit={12} />
+        {r.respModelo.cats.length > 0 && <BarChart title="Responsabilidad por modelo" subtitle="Parte o proceso según REASON_DESC" categories={r.respModelo.cats} series={r.respModelo.series.map((x, i) => ({ ...x, tone: (['second', 'fail', 'ndf'] as const)[i] }))} yLabel="Fallas" />}
       </div>
-      <Calor titulo="P/N × periodo" fila="P/N" m={r.pnPeriodo} cols={labels} />
-      <Calor titulo="Línea × periodo" fila="Línea" m={r.lineaPeriodo} cols={labels} />
-      <Calor titulo="P/N × línea" fila="P/N" m={r.pnLinea} />
-      <Calor titulo="RefDes × tester" fila="RefDes" m={rr.refdesTester} />
-      {r.tablaPn.length > 0 && (
-        <section className="yc-card yc-pad app-sec" aria-label="P/N principales">
-          <h2 className="app-h3">P/N principales</h2>
+      <Calor titulo={`Top ${r.tops.disc} P/N discretos × periodo`} fila="P/N" m={r.discPeriodo} cols={labels} />
+      <Calor titulo="Posición (RefDes) × periodo" fila="RefDes" m={r.refdesPeriodo} cols={labels} />
+      <Calor titulo="Posición × tester" fila="RefDes" m={r.refdesTester} />
+      <Calor titulo="Tester × periodo" fila="Tester" m={r.testerPeriodo} cols={labels} />
+      {r.tablaRefdes.length > 0 && (
+        <section className="yc-card yc-pad app-sec" aria-label="Posiciones con más fallas">
+          <h2 className="app-h3">Top {r.tops.hot} posiciones con más fallas</h2>
           <div className="yc-table-wrap">
             <table className="yc-table">
-              <thead><tr><th>P/N</th><th>Categoría</th><th className="yc-num">Fallas</th><th className="yc-num">% con P/N</th><th className="yc-num">Seriales</th><th className="yc-num">Líneas</th><th className="yc-num">Modelos</th><th>RefDes principal</th><th>Tester principal</th><th>Descripción principal</th><th>Línea principal</th></tr></thead>
-              <tbody>{r.tablaPn.map((x) => (
-                <tr key={x.pn}><td className="app-mono">{x.pn}</td><td>{x.categoria}</td><td className="yc-num">{n(x.n)}</td><td className="yc-num">{pct(x.share)}</td><td className="yc-num">{n(x.seriales)}</td>
-                  <td className="yc-num">{n(x.lineas)}</td><td className="yc-num">{n(x.modelos)}</td><td className="app-mono">{rr.porPn[x.pn]?.refdes || '—'}</td><td>{rr.porPn[x.pn]?.tester || '—'}</td><td>{x.descripcion}</td><td>{x.linea}</td></tr>
+              <thead><tr><th>RefDes</th><th className="yc-num">Registros</th><th className="yc-num">%</th><th className="yc-num">% acum.</th><th>P/N principal</th><th>Tester principal</th><th>RC principal</th><th className="yc-num">Modelos</th></tr></thead>
+              <tbody>{r.tablaRefdes.map((x) => (
+                <tr key={x.refdes}><td className="app-mono">{x.refdes}</td><td className="yc-num">{n(x.n)}</td><td className="yc-num">{pct(x.share)}</td><td className="yc-num">{pct(x.acum)}</td>
+                  <td className="app-mono">{x.pn || '—'}</td><td>{x.tester || '—'}</td><td>{x.rc || '—'}</td><td className="yc-num">{n(x.modelos)}</td></tr>
               ))}</tbody>
             </table>
           </div>
         </section>
       )}
+      {r.tablaPn.length > 0 && (
+        <section className="yc-card yc-pad app-sec" aria-label="P/N discretos">
+          <h2 className="app-h3">Top {r.tops.disc} P/N discretos</h2>
+          <div className="yc-table-wrap">
+            <table className="yc-table">
+              <thead><tr><th>P/N</th><th>Categoría</th><th className="yc-num">Fallas</th><th className="yc-num">% discretos</th><th className="yc-num">Seriales</th><th className="yc-num">Líneas</th><th>Modelo principal</th><th>RefDes principal</th><th>Tester principal</th><th>RC principal</th><th>Descripción principal</th></tr></thead>
+              <tbody>{r.tablaPn.map((x) => (
+                <tr key={x.pn}><td className="app-mono">{x.pn}</td><td>{x.categoria}</td><td className="yc-num">{n(x.n)}</td><td className="yc-num">{pct(x.share)}</td><td className="yc-num">{n(x.seriales)}</td>
+                  <td className="yc-num">{n(x.lineas)}</td><td>{x.modelo}</td><td className="app-mono">{x.refdes || '—'}</td><td>{x.tester || '—'}</td><td>{x.rc || '—'}</td><td>{x.descripcion}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      <h2 className="app-h3">Más detalle</h2>
+      <div className="app-charts">
+        <ParetoChart title="Pareto por P/N" subtitle="ERROR_ITEM_CODE del QC; sin las fallas sin P/N" data={datos(r.paretoPn)} limit={15} />
+        <ParetoChart title="Pareto por tester" subtitle="TEST_STATION del QC" data={datos(r.paretoTester)} limit={12} />
+        {rr.paretoRc.length > 0 && <ParetoChart title="Por código RC" subtitle="REASON_CODE: causa o responsabilidad" data={datos(rr.paretoRc)} limit={12} />}
+        <ParetoChart title="Pareto por descripción" subtitle="ERROR_DESC con los filtros de arriba" data={datos(r.paretoDesc)} limit={10} />
+        <ParetoChart title="Pareto por línea" subtitle="TEST_LINE del QC" data={datos(r.paretoLinea)} limit={12} />
+      </div>
+      <Calor titulo="Línea × periodo" fila="Línea" m={r.lineaPeriodo} cols={labels} />
+      <Calor titulo="P/N × línea" fila="P/N" m={r.pnLinea} />
     </>
   );
 }
 
 export default function ReporteFallas() {
   const { rs, entradas, err, cargando, deBase } = useFallas();
-  const { reps, filtradas, ent, sinTasa, controles, alcance, g } = useFiltrosFallas(rs, entradas);
-  const r = useMemo(() => reporte(filtradas, ent, g), [filtradas, ent, g]), rr = useMemo(() => reporteRep(reps), [reps]);
+  const { reps, filtradas, ent, sinTasa, controles, alcance, g, top } = useFiltrosFallas(rs, entradas);
+  const r = useMemo(() => reporte(filtradas, ent, g, top), [filtradas, ent, g, top]), rr = useMemo(() => reporteRep(reps), [reps]);
   return (
     <>
       <PageHead title="Reporte de fallas" sub="Fallas del QC por P/N, descripción (ERROR_DESC), línea, RefDes, tester, código RC y periodo, con la tasa contra el TCQS del mismo día, modelo y estación, y el tiempo de la prueba a la reparación." />
