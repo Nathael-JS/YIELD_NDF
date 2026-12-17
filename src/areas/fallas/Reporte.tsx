@@ -46,7 +46,7 @@ export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
   const controles = (
     <div className="app-wip-filters">
       <Select label="Estación" value={est} onChange={(v) => set({ est: v, desc: undefined })} options={todos(estaciones)} />
-      <Select label="Descripción (ERROR_DESC)" value={desc} onChange={(v) => set({ desc: v })} options={todos(descs).map((o) => (o.value ? { ...o, label: `${o.label} (${n(cuenta.get(o.value)!)})` } : o))} />
+      <Select label="Descripción (ERROR_DESC)" value={desc} onChange={(v) => set({ desc: v })} options={todos(descs).map((o) => (o.value ? { ...o, label: `${o.label.replace(/\\n/g, ' · ')} (${n(cuenta.get(o.value)!)})` } : o))} />
       <Select label="Modelo" value={f.modelo} onChange={(v) => set({ modelo: v })} options={todos(ops(rs.map((x) => x.modelo)), 'Todos')} />
       <Select label="Línea" value={f.linea} onChange={(v) => set({ linea: v })} options={todos(ops(rs.map((x) => x.linea)))} />
       <Select label="Código RC" value={f.rc} onChange={(v) => set({ rc: v })} options={todos(ops(enEst.map((x) => x.rc)), 'Todos')} />
@@ -56,7 +56,7 @@ export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
       <label className="yc-field">Hasta<input className="yc-input" type="date" value={hasta} onChange={(e) => set({ hasta: e.target.value })} /></label>
     </div>
   );
-  const alcance = [est || 'todas las estaciones', desc || 'todas las descripciones', f.modelo, f.linea && `línea ${f.linea}`, f.rc && `RC ${f.rc}`, f.tester && `tester ${f.tester}`].filter(Boolean).join(' · ');
+  const alcance = [est || 'todas las estaciones', desc.replace(/\\n/g, ' · ') || 'todas las descripciones', f.modelo, f.linea && `línea ${f.linea}`, f.rc && `RC ${f.rc}`, f.tester && `tester ${f.tester}`].filter(Boolean).join(' · ');
   // la tasa: entradas del mismo rango; el TCQS no trae línea ni código RC, y por tester no se cruza: con esos filtros no hay tasa
   const parcial = f.linea ? 'línea' : f.rc ? 'código RC' : f.tester ? 'tester' : '';
   const ent = parcial ? [] : entradas.filter((e) => e.fecha >= desde && e.fecha <= hasta);
