@@ -39,5 +39,12 @@ test('reporte: totales, tasa con entradas del TCQS y repetidos', () => {
   assert.equal(r2.total, 1);
   assert.equal(r2.paretoPn.length, 2);
   assert.deepEqual(r2.paretoLinea, [['L1', 1]]);
+  // modelo con más fallas: tasa contra el TCQS y probabilidad de repetir; TOP1 discreto sin contar tarjetas ni ICs
+  assert.equal(r.modelo!.nombre, 'DEMO-A');
+  assert.equal(r.modelo!.tasa, 3 / 150);
+  assert.equal(r.modelo!.pRepetir, 1 / 2); // DEMO1 falló 2 veces, DEMO2 una
+  const r3 = reporte(deQc([d({ pn: 'IC000001' }), d({ pn: 'CAP000001', prueba: '2026-12-01 09:00:00' }), d({ pn: 'IC000001', prueba: '2026-12-01 10:00:00' })]), [], 'dia');
+  assert.deepEqual(r3.topPn, ['IC000001', 2]);
+  assert.deepEqual(r3.topDiscreto, ['CAP000001', 1]);
   assert.equal(grano('2026-06-01', '2026-12-16'), 'mes');
 });

@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { BarChart, ParetoChart, PieChart, TrendChart } from '../../components/charts.tsx';
 import { Badge, Esqueleto, KpiTile, Select } from '../../components/ui.tsx';
 import { loadReparaciones, type ReparacionDb } from '../../lib/db.ts';
-import { deQc, frases, grano, reporte, type Entrada, type Reporte } from '../../lib/fallas.ts';
+import { categoria, deQc, frases, grano, reporte, type Entrada, type Reporte } from '../../lib/fallas.ts';
 import { useFiltro } from '../../lib/filtro.ts';
 import { accionesRep, MAS_DE, readQc, reporteRep, type Reparacion, type ReporteRep } from '../../lib/reparaciones.ts';
 import { useApp } from '../../store.ts';
@@ -89,11 +89,17 @@ export function CuerpoFallas({ r, rr, sinTasa }: { r: Reporte; rr: ReporteRep; s
   const { resumen, acciones } = frases(r), labels = r.periodos.map((p) => p.label), datos = (xs: [string, number][]) => xs.map(([label, value]) => ({ label, value }));
   return (
     <>
+      {/* como el reporte original: fallas, P/N, modelo, tasa de daño del modelo, TOP1 discreto y seriales repetidos */}
       <div className="yc-grid-kpi">
-        <KpiTile label="Fallas" value={n(r.total)} />
-        <KpiTile label="Tasa de falla" value={pct(r.tasa)} unit={r.tasa === undefined ? undefined : '%'} sub={r.entradas ? `de ${n(r.entradas)} entradas del TCQS` : sinTasa ?? 'sin entradas del TCQS en la base'} />
-        <KpiTile label="Seriales" value={n(r.seriales)} sub={`${n(r.repetidos.length)} con 2 o más fallas`} />
+        <KpiTile label="Fallas de componente" value={n(r.total)} sub={r.tasa !== undefined ? `tasa ${pct(r.tasa)} % de ${n(r.entradas)} entradas del TCQS` : sinTasa ?? 'sin entradas del TCQS en la base'} />
         <KpiTile label="P/N de componente" value={n(r.pns)} sub={`${pct(r.conPn / Math.max(1, r.total))} % de las fallas traen P/N`} />
+        <KpiTile label="Modelo" value={r.modelo?.nombre ?? '—'} sub={r.modelo ? `${n(r.modelo.n)} fallas (${pct(r.modelo.n / Math.max(1, r.total))} %)${r.modelos > 1 ? ` · ${n(r.modelos)} modelos` : ''}` : undefined} />
+        <KpiTile label="Tasa de daño del modelo" value={pct(r.modelo?.tasa ?? r.modelo?.pRepetir)} unit={r.modelo ? '%' : undefined}
+          sub={!r.modelo ? undefined : r.modelo.tasa !== undefined ? `fallas ÷ ${n(r.modelo.entradas)} entradas · repetir: ${pct(r.modelo.pRepetir)} %` : `probabilidad de repetir: ${n(r.modelo.repiten)} de ${n(r.modelo.seriales)} seriales con falla fallaron 2+ veces`} />
+        <KpiTile label="TOP1 P/N discreto" value={r.topDiscreto?.[0] ?? '—'} sub={r.topDiscreto ? `${n(r.topDiscreto[1])} fallas · ${categoria(r.topDiscreto[0])}` : 'sin resistores, capacitores ni diodos'} />
+        <KpiTile label="SN con fallas repetidas" value={n(r.repetidos.length)} sub={`${pct(r.repetidos.length / Math.max(1, r.seriales))} % de ${n(r.seriales)} seriales${r.repetidos[0] ? ` · máx. ${n(r.repetidos[0][1])}` : ''}`} />
+      </div>
+      <div className="yc-grid-kpi">
         <KpiTile label="Sin reparación" value={n(rr.pendientes)} sub={`${pct(rr.pendientes / Math.max(1, rr.total))} % de las fallas`} />
         <KpiTile label="Mediana a reparar" value={horasTxt(rr.mediana)} sub="de la prueba a la reparación" />
         <KpiTile label={`Más de ${MAS_DE} h`} value={n(rr.lentas)} sub={`${pct(rr.lentas / Math.max(1, rr.reparadas))} % de las reparadas`} />

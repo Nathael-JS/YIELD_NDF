@@ -37,6 +37,9 @@ const sumaPor = <T>(xs: Falla[], k: (f: Falla) => T) => {
 };
 const tope = <T>(m: Map<T, number>) => [...m].sort((a, b) => b[1] - a[1])[0]?.[0];
 
+/** Componentes discretos (el «TOP1 discrete P/N» del reporte original): sin tarjetas, ICs, conectores ni códigos genéricos. */
+const DISCRETOS = new Set(['Resistor', 'Capacitor', 'Diodo / transistor', 'Inductor', 'Discreto', 'LED']);
+
 /** Todo lo del reporte con las fallas ya filtradas. `entradas`: las del TCQS del mismo rango (se cruzan por día × modelo × estación). */
 export function reporte(fs: Falla[], entradas: Entrada[], g: Period) {
   const unicas = (xs: Falla[]) => new Set(xs.map((f) => f.id)).size, total = unicas(fs);
@@ -57,6 +60,12 @@ export function reporte(fs: Falla[], entradas: Entrada[], g: Period) {
     const celdas = filas.map((r) => cols.map((c) => unicas(fs.filter((f) => fila(f) === r && col(f) === c))));
     return { filas, cols, celdas };
   };
+  // el modelo con más fallas: su tasa de daño contra el TCQS y la probabilidad de que un serial suyo con falla vuelva a fallar
+  const [mt] = sumaPor(fs, (f) => f.modelo), modelo = mt && (() => {
+    const xs = fs.filter((f) => f.modelo === mt[0]), e = ent.filter((x) => x.modelo === mt[0]).reduce((s, x) => s + x.entradas, 0);
+    const ser = sumaPor(xs, (f) => f.serial), rep = ser.filter(([, n]) => n >= 2).length;
+    return { nombre: mt[0], n: mt[1], entradas: e, tasa: e ? mt[1] / e : undefined, seriales: ser.length, repiten: rep, pRepetir: ser.length ? rep / ser.length : 0 };
+  })();
   const lineas = sumaPor(fs, (f) => f.linea).filter(([k]) => k).map(([k]) => k).slice(0, 12);
   const tablaPn = pns.slice(0, 15).map(([pn, n]) => {
     const xs = conPn.filter((f) => f.pn === pn), d = new Map<string, number>(), l = new Map<string, number>();
@@ -66,7 +75,8 @@ export function reporte(fs: Falla[], entradas: Entrada[], g: Period) {
   });
   return {
     total, seriales: porSerial.length, repetidos, pns: pns.length, conPn: unicas(conPn),
-    entradas: entTotal, tasa: entTotal ? total / entTotal : undefined, topPn: pns[0], cats,
+    entradas: entTotal, tasa: entTotal ? total / entTotal : undefined, topPn: pns[0], cats, modelo, modelos: modelos.size,
+    topDiscreto: pns.find(([pn]) => DISCRETOS.has(categoria(pn))),
     periodos: periodos.map(([k, label]) => ({ k, label, n: enPer(k), ent: entPer(k), tasa: entPer(k) ? enPer(k) / entPer(k) : undefined })),
     paretoPn: pns, paretoDesc: sumaPor(fs, (f) => f.descripcion), paretoLinea: sumaPor(fs, (f) => f.linea || '(sin línea)'),
     pnPeriodo: matriz((f) => f.pn, (f) => per(f.fecha)[0], periodos.map(([k]) => k)),
