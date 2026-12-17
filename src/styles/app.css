@@ -262,7 +262,7 @@
 /* Reporte de fallas: una sección a la vez, grande; el título va en la sección (el carrusel solo dice el tipo) */
 .app-fallas-car .yc-carousel-title { display: none; }
 /* altura fija: la página no salta al cambiar de lámina; la lámina larga (resumen, tablas) se recorre dentro */
-.app-fallas-car .yc-carousel-body { display: grid; align-content: safe center; min-width: 0; height: max(440px, calc(100dvh - 340px)); overflow-y: auto; overscroll-behavior: contain; }
+.app-fallas-car .yc-carousel-body { display: grid; align-content: safe center; min-width: 0; height: max(440px, calc(100dvh - 340px)); overflow-y: auto; }
 /* cada sección del reporte es una lámina: sin tarjeta dentro de la tarjeta del carrusel */
 .app-fallas-car .yc-carousel-body > :is(.yc-chart, .yc-pareto, .yc-card) { padding: 0; margin: 0; border: 0; background: none; box-shadow: none; }
 .app-fallas-car .yc-carousel-body > .yc-grid-kpi + .yc-grid-kpi { margin-top: var(--space-4); }
