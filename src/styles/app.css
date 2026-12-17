@@ -54,6 +54,7 @@
 .app-sum li b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .app-sum-k { color: var(--ink); font-weight: 500; }
 .app-sum ul + .app-h3 { margin-top: var(--space-4); }
+@media print { .yc-card.app-sum { break-inside: auto; } .app-sum li { break-inside: avoid; } } /* el resumen es largo: se parte por renglón, no deja media hoja en blanco */
 @media (max-width: 640px) { .app-sum li { grid-template-columns: 1fr; } }
 .app-form { display: grid; gap: var(--space-3); max-width: 360px; }
 .app-form-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); max-width: none; }

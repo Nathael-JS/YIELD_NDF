@@ -8,6 +8,16 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.10.2] — 2026-12-17
+
+### Corregido
+- **Campos y selectores con su estilo otra vez**: la 2.5.0 borró sin querer el estilo de `.yc-input` (y de `.yc-link`) junto con el login viejo; los filtros, fechas y enlaces se veían nativos del navegador. Ahora miden 36 px, con borde, fondo del tema y cambio de borde al pasar el cursor.
+- **Descripciones con «\n»** en el filtro y en el alcance del reporte se muestran separadas con «·».
+- **PDF del Reporte de fallas sin media hoja en blanco**: el resumen se parte por renglón al imprimir.
+
+### Cambiado
+- **Reporte de fallas en inglés completo**: resumen, acciones, recuadros, títulos, subtítulos, categorías y fechas de los periodos («2 dic» → «Dec 2», «Sem 49» → «Wk 49») en el HTML descargado y en la app.
+
 ## [2.10.1] — 2026-12-17
 
 ### Corregido
