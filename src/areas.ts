@@ -35,7 +35,7 @@ export const AREAS: Area[] = [
     flow: [...base('yield'), { label: 'Yield por estación', to: '/yield/estaciones', icon: I.yield }],
     views: [{ label: 'Inicio', to: '/yield', icon: I.inicio }, { label: 'Gráficos', to: '/yield/graficos', icon: I.graf }, { label: 'Comparativas', to: '/yield/comparativas', icon: I.comp },
       { label: 'NDF', to: '/yield/ndf', icon: I.ndf }, ...consulta('yield')] },
-  { id: 'fallas', name: 'FALLAS', hint: 'Reporte de fallas del DATA ANALYSIS y reparaciones del QC: P/N, RefDes, tester, código RC y tasa contra el TCQS.', icon: I.falla, files: ['DFAN', 'QC'],
+  { id: 'fallas', name: 'FALLAS', hint: 'Reporte de fallas del QC: P/N, RefDes, tester, código RC, tiempo a reparar y tasa contra el TCQS.', icon: I.falla, files: ['QC'],
     flow: [...base('fallas'), { label: 'Reporte de fallas', to: '/fallas', icon: I.falla }], views: consulta('fallas') },
 ];
 

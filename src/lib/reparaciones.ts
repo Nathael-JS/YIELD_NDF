@@ -53,6 +53,11 @@ export function reporteRep(rs: Reparacion[]) {
     mediana: hs.length ? hs[Math.floor(hs.length / 2)] : undefined, lentas: hs.filter((h) => h > MAS_DE).length,
     paretoRefdes: cuenta(rs, (x) => x.refdes), paretoTester: cuenta(rs, (x) => x.tester), paretoRc: cuenta(rs, (x) => (x.rc ? `${x.rc} ${x.rcDesc}`.trim() : '')),
     refdesTester: { filas: refdes, cols: testers, celdas },
+    /** Por P/N: la RefDes y el tester con más fallas (columnas de «P/N principales»). */
+    porPn: Object.fromEntries([...new Set(rs.map((x) => x.pn).filter(Boolean))].map((pn) => {
+      const xs = rs.filter((x) => x.pn === pn);
+      return [pn, { refdes: cuenta(xs, (x) => x.refdes)[0]?.[0] ?? '', tester: cuenta(xs, (x) => x.tester)[0]?.[0] ?? '' }];
+    })) as Record<string, { refdes: string; tester: string }>,
   };
 }
 export type ReporteRep = ReturnType<typeof reporteRep>;

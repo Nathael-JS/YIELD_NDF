@@ -113,17 +113,17 @@ function WipCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: Rea
 }
 
 function FallasCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: React.ReactNode }) {
-  const { fs, entradas, rs } = useFallas(), { filtradas, reps, ent, sinTasa, controles, alcance, desde, hasta, g } = useFiltrosFallas(fs, entradas, rs);
+  const { rs, entradas } = useFallas(), { filtradas, reps, ent, sinTasa, controles, alcance, desde, hasta, g } = useFiltrosFallas(rs, entradas);
   const { busy, fail, run } = useJob();
-  if (!fs.length && !rs.length) return <Card title="Fallas" empty={<>Carga el DATA ANALYSIS o el QC en <Link to="/fallas/carga">Carga de datos</Link>.</>} />;
+  if (!rs.length) return <Card title="Fallas" empty={<>Carga el QC en <Link to="/fallas/carga">Carga de datos</Link>.</>} />;
   const title = `Reporte de fallas · ${shortDay(desde)} – ${shortDay(hasta)}`;
   const html = run('el HTML', async () => {
     const { fallasHtml } = await import('../areas/fallas/fallasReport.tsx');
-    const h = fallasHtml({ title, sub: alcance, r: filtradas.length ? reporte(filtradas, ent, g) : undefined, rr: reps.length ? reporteRep(reps) : undefined, sinTasa });
+    const h = fallasHtml({ title, sub: alcance, r: reporte(filtradas, ent, g), rr: reporteRep(reps), sinTasa });
     download(`fallas-${slug(alcance).slice(0, 60)}-${hasta}.html`, new Blob([en ? conIngles(h) : h], { type: 'text/html' }));
   });
   return (
-    <Card title="Fallas" what="KPIs, resumen y acciones, Paretos por P/N, descripción y línea, mapas de calor, P/N principales y reparaciones del QC (RefDes, tester, código RC y tiempos). Con los mismos filtros del Reporte de fallas." busy={busy} fail={fail} onHtml={html}
+    <Card title="Fallas" what="KPIs, resumen y acciones, Paretos por P/N, RefDes, tester, código RC, descripción y línea, categorías, mapas de calor, P/N principales y tiempos de reparación. Con los mismos filtros del Reporte de fallas." busy={busy} fail={fail} onHtml={html}
       frase={<>Fallas de <em>{alcance}</em> · {filtradas.reduce((s, f) => s + f.qty, 0).toLocaleString('es-MX')} fallas{otro ? (en ? ' · en inglés' : ' · en español') : ''}</>} activos={otro ? 1 : 0}>
       {controles}
       {idioma}

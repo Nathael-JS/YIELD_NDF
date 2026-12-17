@@ -111,24 +111,7 @@ export function validateFeedback(b) {
   return { tipo: b.tipo, texto, archivos };
 }
 
-// Reporte de fallas (2.8): filas del DFAN ya agrupadas por la llave (fecha, serial, estación, código, descripción, P/N).
 const MAX_FALLAS = 50000;
-export function validateFallas(b) {
-  if (!b || !corto(b.archivo, 300) || !b.archivo.trim()) return { error: 'Nombre de archivo inválido' };
-  if (!Array.isArray(b.filas) || !b.filas.length || b.filas.length > MAX_FALLAS) return { error: `Entre 1 y ${MAX_FALLAS} fallas` };
-  const filas = [], llaves = new Set();
-  for (const [i, f] of b.filas.entries()) {
-    const ok = f && /^\d{4}-\d{2}-\d{2}$/.test(f.fecha) && !Number.isNaN(Date.parse(f.fecha)) && texto(f.serial) && texto(f.estacion)
-      && ['linea', 'modelo', 'mo', 'pn'].every((k) => corto(f[k], 80)) && corto(f.codigo, 120) && corto(f.descripcion, 300) && Number.isInteger(f.qty) && f.qty >= 1 && f.qty <= 1e6;
-    if (!ok) return { error: `Falla ${i + 1} inválida` };
-    const k = [f.fecha, f.serial, f.estacion, f.codigo, f.descripcion, f.pn].join('\u0000');
-    if (llaves.has(k)) return { error: `Falla ${i + 1} repetida` }; // el navegador las agrupa; repetidas romperían el insert
-    llaves.add(k);
-    filas.push({ fecha: f.fecha, linea: f.linea, serial: f.serial, modelo: f.modelo, mo: f.mo, pn: f.pn, estacion: f.estacion, codigo: f.codigo, descripcion: f.descripcion, qty: f.qty });
-  }
-  return { archivo: b.archivo.trim(), filas };
-}
-
 // Reparaciones (2.9): filas del QC ya sin repetidas. Sin quién reparó, proveedor ni lote.
 const HORA = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 export function validateReparaciones(b) {

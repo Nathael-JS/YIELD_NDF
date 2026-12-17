@@ -2,9 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { tomarParaCargar, type Donde } from '../lib/ml.ts';
 import { useNavigate } from 'react-router-dom';
 import { Badge, Button, FileChip, type Tone } from '../components/ui.tsx';
-import { loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveFallas, saveReparaciones, saveWipCorte } from '../lib/db.ts';
-import { readDfan } from '../lib/analisis.ts';
-import { deDfan } from '../lib/fallas.ts';
+import { loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveReparaciones, saveWipCorte } from '../lib/db.ts';
 import { readQc } from '../lib/reparaciones.ts';
 import { mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
 import { cambiosWip, detalleWip, local, readWip, resumenWip, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
@@ -20,7 +18,7 @@ const SLOTS: { type: FileType; label: string; accept: string; hint: string; mult
   { type: 'QM', label: 'QM', accept: '.csv,.xlsx,.xls', hint: 'Yield por día, línea, orden y estación (.csv, .xlsx o .xls): se valida contra el TCQS' },
   { type: 'DFAN', label: 'DATA ANALYSIS', accept: '.csv,.xlsx,.xls', hint: 'Unidades analizadas con su código y location (.csv, .xlsx o .xls): cruce con las primeras fallas y Pareto de 2do nivel' },
   { type: 'WIP', label: 'WIP', accept: '.xlsx,.csv,.xls', hint: 'Reporte WIP del MES por pieza, general o de una o varias órdenes (.xlsx): dónde está cada una y desde hace cuánto', multiple: true },
-  { type: 'QC', label: 'QC (REPARACIONES)', accept: '.csv,.xlsx,.xls', hint: 'Prueba y reparación de cada falla con tester, RefDes y código RC (.csv, .xlsx o .xls): para el Reporte de fallas' },
+  { type: 'QC', label: 'QC', accept: '.csv,.xlsx,.xls', hint: 'Cada falla con su prueba y reparación: P/N, RefDes, tester y código RC (.csv, .xlsx o .xls). Para el Reporte de fallas' },
   { type: 'WIPMO', label: 'WIP POR ORDEN', accept: '.xls,.xlsx,.csv', hint: 'Resumen del MES por orden (.xls): piezas de cada MO en cada estación. Se ve en WIP · piezas' },
 ];
 
@@ -32,7 +30,7 @@ const fueraDe = (accept: string, f: File) => !accept.split(',').some((e) => f.na
 function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
   const f = useApp((s) => s.files[type]), err = useApp((s) => s.errors[type]), t = useT();
   const usuario = useApp((s) => s.cuenta.usuario), setFile = useApp((s) => s.setFile), setError = useApp((s) => s.setError), removeFile = useApp((s) => s.removeFile);
-  const area = useArea(), pick = useRef<HTMLInputElement>(null), actualizar = useRef<HTMLInputElement>(null);
+  const pick = useRef<HTMLInputElement>(null), actualizar = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false), [db, setDb] = useState<[Tone, string]>();
   useEffect(() => { const x = tomarParaCargar(type); if (x) load(x.donde, x.file); }, []); // viene de ML: «Cargar en…»
 
@@ -62,16 +60,6 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
         else if (r.rows.length) {
           setDb(['info', 'Guardando en la base…']);
           saveReparaciones(name.slice(0, 300), r.rows).then((x) => setDb(['ok', `Guardado en la base: ${x.filas.toLocaleString('es-MX')} reparaciones.`]), (e) => setDb(['warn', `No se guardó en la base: ${e.message}`]));
-        }
-      }
-      // en FALLAS el DATA ANALYSIS se guarda en la base (sin precios ni direcciones): una fila por falla
-      if (type === 'DFAN' && area.id === 'fallas') {
-        const r = readDfan(f), filas = deDfan(r.rows);
-        if (r.missing.length) setDb(['warn', `No se guardó: faltan ${r.missing.join(', ')}`]);
-        else if (filas.length > MAX_FALLAS) setDb(['warn', `No se guardó: ${filas.length.toLocaleString('es-MX')} fallas, la base acepta hasta ${MAX_FALLAS.toLocaleString('es-MX')} por archivo. Divide el rango de fechas.`]);
-        else if (filas.length) {
-          setDb(['info', 'Guardando en la base…']);
-          saveFallas(name.slice(0, 300), filas).then((x) => setDb(['ok', `Guardado en la base: ${x.filas.toLocaleString('es-MX')} fallas.`]), (e) => setDb(['warn', `No se guardó en la base: ${e.message}`]));
         }
       }
       // el WIP se guarda en el historial (un resumen por estación × modelo, sin seriales); si falla, se sigue usando en el equipo
@@ -135,7 +123,7 @@ export default function Carga() {
   const go = useNavigate(), area = useArea(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => s.type !== 'WIPMO' && files[s.type]); // el WIP por orden no se valida: se ve en WIP · piezas
   return (
     <>
-      <PageHead title={`Carga de datos · ${area.name}`} sub={area.id === 'fallas' ? 'Los archivos se leen en este equipo. Las fallas del DATA ANALYSIS y las reparaciones del QC se guardan en la base para el Reporte de fallas, sin quién reparó, proveedor ni lote.' : area.id === 'yield' ? 'Los archivos se leen en este equipo. El resumen del TCQS por día × modelo × estación se guarda solo en la base, con los modelos de Juliet que se actualizan en Base de datos.' : 'Los archivos se leen en este equipo y se quedan guardados en él hasta que cierres sesión.'} />
+      <PageHead title={`Carga de datos · ${area.name}`} sub={area.id === 'fallas' ? 'El QC se lee en este equipo y sus fallas se guardan en la base para el Reporte de fallas, sin quién reparó, proveedor ni lote.' : area.id === 'yield' ? 'Los archivos se leen en este equipo. El resumen del TCQS por día × modelo × estación se guarda solo en la base, con los modelos de Juliet que se actualizan en Base de datos.' : 'Los archivos se leen en este equipo y se quedan guardados en él hasta que cierres sesión.'} />
       <section className="app-files app-files-lg" aria-label="Archivos">
         {slots.map((s) => <Slot key={s.type} {...s} />)}
       </section>

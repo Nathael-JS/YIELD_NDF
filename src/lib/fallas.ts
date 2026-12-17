@@ -1,26 +1,15 @@
-// Reporte de fallas (2.8): fallas del DATA ANALYSIS (DFAN) por P/N (LOCATION), descripción (ERROR_DESC), línea y periodo,
+// Reporte de fallas: fallas del QC por P/N (ERROR_ITEM_CODE), descripción (ERROR_DESC), línea y periodo,
 // con la tasa contra las entradas del TCQS (mismo día × modelo × estación).
-import type { Dfan } from './analisis.ts';
+import type { Reparacion } from './reparaciones.ts';
 import { periodOf } from './tcqs.ts';
 import type { Period } from '../components/ui.tsx';
 
 export interface Falla { fecha: string; linea: string; serial: string; modelo: string; mo: string; pn: string; estacion: string; codigo: string; descripcion: string; qty: number }
 export interface Entrada { fecha: string; modelo: string; estacion: string; entradas: number }
 
-const llave = (f: Falla) => [f.fecha, f.serial, f.estacion, f.codigo, f.descripcion, f.pn].join('\u0000');
-/** Filas del DFAN → fallas, una por llave (la misma falla repetida en el archivo suma su cantidad). */
-export function deDfan(rows: Dfan[]): Falla[] {
-  const m = new Map<string, Falla>();
-  for (const r of rows) {
-    const f: Falla = { fecha: r.date, linea: r.line.slice(0, 80), serial: r.serial.slice(0, 80), modelo: r.model.slice(0, 80), mo: r.mo.slice(0, 80),
-      pn: r.location === '(sin location)' ? '' : r.location.slice(0, 80), estacion: r.group.slice(0, 80), codigo: r.code.slice(0, 120),
-      descripcion: (r.desc.replace(/\s+/g, ' ').trim() || '(sin descripción)').slice(0, 300), qty: Math.max(1, Math.round(r.qty)) };
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.fecha)) continue;
-    const k = llave(f), ya = m.get(k);
-    if (ya) ya.qty += f.qty; else m.set(k, f);
-  }
-  return [...m.values()];
-}
+/** Cada falla del QC cuenta una vez, en el día de su prueba. */
+export const deQc = (rs: Reparacion[]): Falla[] => rs.map((x) => ({ fecha: x.prueba.slice(0, 10), linea: x.linea, serial: x.serial, modelo: x.modelo, mo: x.mo,
+  pn: x.pn, estacion: x.estacion, codigo: x.codigo, descripcion: x.descripcion || '(sin descripción)', qty: 1 }));
 
 /** Categoría del componente por el prefijo del P/N. */
 export function categoria(pn: string) {
@@ -105,7 +94,7 @@ export function frases(r: Reporte) {
   }
   if (top3[0] && top3[0][0] !== '(sin línea)') acciones.push(`Línea ${top3[0][0]}: revisar fixture y manejo, que concentra ${pct(top3[0][1] / r.total)} de las fallas.`);
   if (r.repetidos.length) acciones.push(`Seriales repetidos: revisión visual después de reparar, con causa registrada; no cerrar hasta que bajen.`);
-  if (r.total - r.conPn > 0) acciones.push(`${n(r.total - r.conPn)} fallas sin P/N (LOCATION vacío): completar el registro antes de ordenar por componente.`);
+  if (r.total - r.conPn > 0) acciones.push(`${n(r.total - r.conPn)} fallas sin P/N: completar el registro antes de ordenar por componente.`);
   if (r.tasa !== undefined) acciones.push(`Seguimiento: medir la tasa cada semana con la misma definición y comparar 2 semanas antes y después.`);
   return { resumen, acciones };
 }

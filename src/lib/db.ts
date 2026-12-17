@@ -191,11 +191,9 @@ export const enlacePantalla = (nombre: string) => post<{ k: string }>('/api/pant
 export const entrarPantalla = (nombre: string, k: string, q?: boolean) => post<{ nombre: string }>('/api/pantallas/entrar', q ? { nombre, q: k } : { nombre, k });
 export const qrPantalla = (nombre: string, modo: QrPantalla | null, nuevo?: boolean) => post('/api/pantallas', { accion: 'qr', nombre, modo, nuevo });
 
-// Reporte de fallas (2.8): las fallas del DFAN guardadas y las entradas del TCQS del mismo rango (para la tasa)
-export type FallaDb = import('./fallas.ts').Falla & { archivo: string; dueno: string };
+// Reporte de fallas (2.9): las fallas del QC y las entradas del TCQS (para la tasa)
 export const MAX_FALLAS = 50000; // el mismo tope que el servidor
 let guardando: Promise<unknown> = Promise.resolve(); // el reporte espera a que termine de guardarse la última carga
-export const loadFallas = () => guardando.catch(() => {}).then(() => call<{ filas: FallaDb[]; entradas: import('./fallas.ts').Entrada[] }>('/api/fallas'));
 /** Va comprimido (gzip) como el corte de WIP: 50 mil fallas pasan de ~15 MB a ~1 MB. */
 const enviar = (path: string, archivo: string, filas: unknown[]) => {
   const p = (async () => {
@@ -206,11 +204,7 @@ const enviar = (path: string, archivo: string, filas: unknown[]) => {
   guardando = p;
   return p;
 };
-export const saveFallas = (archivo: string, filas: import('./fallas.ts').Falla[]) => enviar('/api/fallas', archivo, filas);
-const borrar = (path: string) => (archivo: string, dueno: string) => call<{ borradas: number }>(`${path}?archivo=${encodeURIComponent(archivo)}&dueno=${encodeURIComponent(dueno)}`, { method: 'DELETE' });
-export const borrarFallas = borrar('/api/fallas');
-// Reparaciones del QC (2.9)
+export const borrarReparaciones = (archivo: string, dueno: string) => call<{ borradas: number }>(`/api/reparaciones?archivo=${encodeURIComponent(archivo)}&dueno=${encodeURIComponent(dueno)}`, { method: 'DELETE' });
 export type ReparacionDb = import('./reparaciones.ts').Reparacion & { archivo: string; dueno: string };
-export const loadReparaciones = () => guardando.catch(() => {}).then(() => call<{ filas: ReparacionDb[] }>('/api/reparaciones'));
+export const loadReparaciones = () => guardando.catch(() => {}).then(() => call<{ filas: ReparacionDb[]; entradas: import('./fallas.ts').Entrada[] }>('/api/reparaciones'));
 export const saveReparaciones = (archivo: string, filas: import('./reparaciones.ts').Reparacion[]) => enviar('/api/reparaciones', archivo, filas);
-export const borrarReparaciones = borrar('/api/reparaciones');

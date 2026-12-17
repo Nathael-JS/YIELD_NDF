@@ -9,7 +9,7 @@ import pg from 'pg';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
 import { aplicarCambios, movimientos, termina } from './hxh.js';
-import { validate, validateCorte, validateRuta, validateFeedback, validateFallas, validateReparaciones } from './validate.js';
+import { validate, validateCorte, validateRuta, validateFeedback, validateReparaciones } from './validate.js';
 
 const DIST = resolve('dist');
 const TYPES = { '.ico': 'image/x-icon', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json' };
@@ -70,7 +70,7 @@ create table if not exists wip_rutas (modelo text primary key, ruta jsonb not nu
 -- 0.60: HxH, lo que cambió de un corte al siguiente (server/hxh.js): una fila por serial que se movió, entró o salió
 create table if not exists wip_hxh (corte text not null, serial text not null, modelo text not null, orden text not null, desde text not null, hacia text not null, llego text not null, dueno text not null default '', primary key (dueno, corte, serial));
 create index if not exists wip_hxh_llego on wip_hxh (llego);
--- 2.8: Reporte de fallas, una fila por falla del DATA ANALYSIS (DFAN); la llave evita duplicar al recargar el mismo rango
+-- 2.8: fallas del DATA ANALYSIS. Sin uso desde 2.9 (el QC es el archivo de FALLAS): se queda por los datos ya guardados; borrarla en producción es decisión del usuario
 create table if not exists fallas (dueno text not null default '', fecha date not null, linea text not null, serial text not null, modelo text not null,
   mo text not null, pn text not null, estacion text not null, codigo text not null, descripcion text not null, qty int not null, archivo text not null,
   usuario text not null, subida timestamptz not null default now(), primary key (dueno, fecha, serial, estacion, codigo, descripcion, pn));
@@ -236,56 +236,18 @@ async function current(req) {
   return { ...s, usuario: u.usuario, admin: u.admin, ml: u.admin || u.ml, areas: u.admin ? AREAS : u.areas, depto: u.depto, principal: u.usuario === PRINCIPAL, mfa: !!u.mfa, debeCambiar, mfaPendiente, limitado: debeCambiar || mfaPendiente };
 }
 
-/** Reporte de fallas (2.8): las fallas del DFAN y, para la tasa, las entradas del TCQS guardado (mismo día × modelo × estación).
- * shortcut: GET devuelve todo el rango pedido de una vez; si pasa de ~100 mil filas, agregar en SQL. */
-async function fallas(req, res, s, url) {
-  if (req.method === 'GET') {
-    const desde = url.searchParams.get('desde') ?? '0001-01-01', hasta = url.searchParams.get('hasta') ?? '9999-12-31', ve = await visibles(s);
-    if (!DAY.test(desde) || !DAY.test(hasta)) return json(res, 400, { error: 'Fechas inválidas' });
-    // la misma falla subida por dos cuentas visibles cuenta una vez: la subida más reciente
-    const { rows: filas } = await db.query(`select * from (select distinct on (fecha, serial, estacion, codigo, descripcion, pn) to_char(fecha, 'YYYY-MM-DD') fecha, linea, serial, modelo, mo, pn, estacion, codigo, descripcion, qty, archivo, dueno
-      from fallas where fecha between $1 and $2 and ${VE(3)} order by fecha, serial, estacion, codigo, descripcion, pn, subida desc) x order by fecha`, [desde, hasta, ve]);
-    // el mismo TCQS cargado por dos: vale la carga más reciente (como /api/resumen)
-    const { rows: entradas } = await db.query(`select distinct on (fecha, modelo, estacion) to_char(fecha, 'YYYY-MM-DD') fecha, modelo, estacion, entradas from yield_resumen
-      where fecha between $1 and $2 and ${VE(3)} and estacion in (select distinct estacion from fallas where fecha between $1 and $2 and ${VE(3)})
-      order by fecha, modelo, estacion, guardado_en desc`, [desde, hasta, ve]);
-    return json(res, 200, { filas, entradas });
-  }
-  if (req.method === 'POST') {
-    const v = validateFallas(await body(req, 16 * 1024 * 1024));
-    if (v.error) return json(res, 400, v);
-    // recargar = reemplazar: lo de esta cuenta en el rango y las estaciones del archivo se borra antes (lo corregido no queda doble)
-    const fechas = v.filas.map((f) => f.fecha).sort(), estaciones = [...new Set(v.filas.map((f) => f.estacion))];
-    const c = await db.connect();
-    try {
-      await c.query('begin');
-      await c.query(`delete from fallas where dueno = $1 and fecha between $2 and $3 and estacion = any($4)`, [s.usuario, fechas[0], fechas.at(-1), estaciones]);
-      await c.query(`insert into fallas (dueno, fecha, linea, serial, modelo, mo, pn, estacion, codigo, descripcion, qty, archivo, usuario)
-      select $1, x.fecha::date, x.linea, x.serial, x.modelo, x.mo, x.pn, x.estacion, x.codigo, x.descripcion, x.qty, $3, $4
-      from jsonb_to_recordset($2) x(fecha text, linea text, serial text, modelo text, mo text, pn text, estacion text, codigo text, descripcion text, qty int)
-      on conflict (dueno, fecha, serial, estacion, codigo, descripcion, pn) do update set qty = excluded.qty, linea = excluded.linea, modelo = excluded.modelo,
-        mo = excluded.mo, archivo = excluded.archivo, usuario = excluded.usuario, subida = now()`, [s.usuario, JSON.stringify(v.filas), v.archivo, s.nombre]);
-      await c.query('commit');
-    } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
-    return json(res, 200, { filas: v.filas.length });
-  }
-  if (req.method === 'DELETE') {
-    const archivo = url.searchParams.get('archivo') ?? '', dueno = url.searchParams.get('dueno') ?? '';
-    // solo la carga de ese dueño: el administrador puede borrar la de otro, los demás solo la suya
-    const r = await db.query(`delete from fallas where archivo = $1 and dueno = $2 and ($3 or dueno = $4)`, [archivo, dueno, !!s.admin, s.usuario]);
-    return json(res, 200, { borradas: r.rowCount });
-  }
-  return json(res, 405, { error: 'Método no permitido' });
-}
-
-/** Reparaciones (2.9): como /api/fallas, por hora de prueba. Recargar reemplaza lo de la cuenta en el rango y las estaciones del archivo. */
+/** Reporte de fallas (2.9): las fallas del QC con su reparación y, para la tasa, las entradas del TCQS guardado (mismo día × modelo × estación).
+ * Recargar reemplaza lo de la cuenta en el rango y las estaciones del archivo. shortcut: GET devuelve todo de una vez; si pasa de ~100 mil filas, filtrar por fechas en SQL. */
 async function reparaciones(req, res, s, url) {
   if (req.method === 'GET') {
     const ve = await visibles(s);
     const { rows: filas } = await db.query(`select * from (select distinct on (serial, prueba, codigo, refdes, pn, rc) to_char(prueba, 'YYYY-MM-DD HH24:MI:SS') prueba, serial, modelo, mo,
       estacion, tester, linea, codigo, descripcion, rc, rc_desc "rcDesc", refdes, pn, coalesce(to_char(reparada, 'YYYY-MM-DD HH24:MI:SS'), '') reparada, archivo, dueno
       from reparaciones where ${VE(1)} order by serial, prueba, codigo, refdes, pn, rc, subida desc) x order by prueba`, [ve]);
-    return json(res, 200, { filas });
+    // el mismo TCQS cargado por dos: vale la carga más reciente (como /api/resumen)
+    const { rows: entradas } = await db.query(`select distinct on (fecha, modelo, estacion) to_char(fecha, 'YYYY-MM-DD') fecha, modelo, estacion, entradas from yield_resumen
+      where ${VE(1)} and estacion in (select distinct estacion from reparaciones where ${VE(1)}) order by fecha, modelo, estacion, guardado_en desc`, [ve]);
+    return json(res, 200, { filas, entradas });
   }
   if (req.method === 'POST') {
     const v = validateReparaciones(await body(req, 16 * 1024 * 1024));
@@ -1113,7 +1075,7 @@ async function api(req, res) {
   if (url.pathname.startsWith('/api/seguridad/')) return req.method === 'POST' ? security(req, res, s, url.pathname) : json(res, 405, { error: 'Método no permitido' });
   if (s.limitado) return json(res, 403, { error: 'Completa la seguridad de tu cuenta', seguridad: true });
   // cada área solo para las cuentas que la tienen (el administrador, todas; la pantalla ya está limitada arriba)
-  const area = url.pathname.startsWith('/api/wip/') ? 'wip' : ['/api/cargas', '/api/resumen', '/api/respaldos'].includes(url.pathname) ? 'yield' : ['/api/fallas', '/api/reparaciones'].includes(url.pathname) ? 'fallas' : null;
+  const area = url.pathname.startsWith('/api/wip/') ? 'wip' : ['/api/cargas', '/api/resumen', '/api/respaldos'].includes(url.pathname) ? 'yield' : url.pathname === '/api/reparaciones' ? 'fallas' : null;
   if (area && !s.pantalla && !s.areas?.includes(area)) return json(res, 403, { error: `Tu cuenta no tiene el área ${area.toUpperCase()}: pídela a un administrador` });
   if (url.pathname === '/api/usuarios') return accounts(req, res, s);
   if (url.pathname === '/api/base') return database(req, res, s);
@@ -1128,7 +1090,6 @@ async function api(req, res) {
   if (url.pathname === '/api/ml/ejemplos') return mlEjemplos(req, res, s);
   if (url.pathname === '/api/feedback') return feedback(req, res, s, url);
   if (url.pathname.startsWith('/api/wip/')) return wip(req, res, s, url);
-  if (url.pathname === '/api/fallas') return fallas(req, res, s, url);
   if (url.pathname === '/api/reparaciones') return reparaciones(req, res, s, url);
   if (req.method === 'GET' && url.pathname === '/api/cargas') {
     const { rows } = await db.query(`select id, sesion, usuario, archivo, filas, entradas, primer_pase, primera_falla, segundo_pase,

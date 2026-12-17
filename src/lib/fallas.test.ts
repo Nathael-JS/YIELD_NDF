@@ -1,15 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { categoria, deDfan, frases, grano, reporte } from './fallas.ts';
-import type { Dfan } from './analisis.ts';
+import { categoria, deQc, frases, grano, reporte } from './fallas.ts';
+import type { Reparacion } from './reparaciones.ts';
 
-const d = (x: Partial<Dfan>): Dfan => ({ date: '2026-12-01', serial: 'DEMO1', model: 'DEMO-A', mo: 'MO1', group: 'ICT', code: 'T1', desc: 'demo open', location: 'RES000001', qty: 1, line: 'L1', ...x });
+const d = (x: Partial<Reparacion>): Reparacion => ({ prueba: '2026-12-01 08:00:00', serial: 'DEMO1', modelo: 'DEMO-A', mo: 'MO1', estacion: 'ICT', tester: 'ICT-DEMO-01', linea: 'L1',
+  codigo: 'T1', descripcion: 'demo open', rc: 'RC01', rcDesc: '', refdes: 'R101', pn: 'RES000001', reparada: '', ...x });
 
-test('deDfan agrupa la misma falla y limpia P/N vacío', () => {
-  const fs = deDfan([d({}), d({}), d({ location: '(sin location)', serial: 'DEMO2' })]);
-  assert.equal(fs.length, 2);
-  assert.equal(fs.find((f) => f.serial === 'DEMO1')!.qty, 2);
-  assert.equal(fs.find((f) => f.serial === 'DEMO2')!.pn, '');
+test('deQc: una falla por fila, en el día de la prueba', () => {
+  const fs = deQc([d({}), d({ descripcion: '', prueba: '2026-12-02 23:59:00' })]);
+  assert.deepEqual(fs.map((f) => [f.fecha, f.qty, f.descripcion]), [['2026-12-01', 1, 'demo open'], ['2026-12-02', 1, '(sin descripción)']]);
 });
 
 test('categoria por prefijo', () => {
@@ -22,7 +21,7 @@ test('categoria por prefijo', () => {
 });
 
 test('reporte: totales, tasa con entradas del TCQS y repetidos', () => {
-  const fs = deDfan([d({}), d({ serial: 'DEMO1', desc: 'demo short' }), d({ serial: 'DEMO2', date: '2026-12-02', location: 'CAP000001', line: 'L2' })]);
+  const fs = deQc([d({}), d({ serial: 'DEMO1', descripcion: 'demo short' }), d({ serial: 'DEMO2', prueba: '2026-12-02 09:00:00', pn: 'CAP000001', linea: 'L2' })]);
   const r = reporte(fs, [{ fecha: '2026-12-01', modelo: 'DEMO-A', estacion: 'ICT', entradas: 100 }, { fecha: '2026-12-02', modelo: 'DEMO-A', estacion: 'ICT', entradas: 50 },
     { fecha: '2026-12-01', modelo: 'OTRO', estacion: 'ICT', entradas: 999 }], 'dia');
   assert.equal(r.total, 3);
