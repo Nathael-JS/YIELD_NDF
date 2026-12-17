@@ -8,6 +8,16 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.11.1] — 2026-12-17
+
+### Cambiado
+
+- **Altura fija del carrusel del Reporte de fallas** — todas las láminas miden lo mismo (alto de la pantalla menos el encabezado, mínimo 440 px), así que la página ya no salta al cambiarlas; el resumen y las tablas largas se recorren dentro de la lámina.
+
+### Corregido
+
+- **Texto y tablas dentro del carrusel** — el resumen y las tablas se pueden seleccionar y copiar, y arrastrar una tabla ya no cambia de lámina.
+
 ## [2.11.0] — 2026-12-17
 
 ### Cambiado
