@@ -259,6 +259,10 @@
 .app-graficos .yc-carousel-body { display: grid; align-content: center; min-height: calc(100dvh - 340px); }
 .app-graficos .yc-carousel-body :is(.yc-chart, .yc-pareto) > svg { max-height: calc(100dvh - 400px); }
 .app-graficos .yc-chart-sub, .app-graficos .yc-pareto-level { display: block; }
+/* Reporte de fallas: una gráfica a la vez, grande; el título va en la gráfica (el carrusel solo dice el tipo) */
+.app-fallas-car .yc-carousel-title { display: none; }
+.app-fallas-car .yc-carousel-body { display: grid; align-content: center; min-height: 440px; }
+.app-fallas-car .yc-carousel-body :is(.yc-chart, .yc-pareto) { padding: 0; border: 0; background: none; box-shadow: none; }
 
 /* Profundidad sutil: las páginas entran escalonadas y las tarjetas marcan el borde con el mouse */
 @media (prefers-reduced-motion: no-preference) {

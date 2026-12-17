@@ -1,10 +1,10 @@
 // Reporte de fallas: las fallas del QC por P/N, descripción (ERROR_DESC), línea y periodo, con la tasa contra el TCQS,
 // y de la misma fuente RefDes, tester, código RC y tiempo a reparar (2.9).
 // Los datos vienen de la base (se guardan al cargar el QC en esta área); sin base, del archivo cargado en este equipo.
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart, ParetoChart, PieChart, TrendChart } from '../../components/charts.tsx';
-import { Badge, Esqueleto, KpiTile, Select } from '../../components/ui.tsx';
+import { Badge, ChartCarousel, Esqueleto, KpiTile, Select, type CarouselSlide } from '../../components/ui.tsx';
 import { loadReparaciones, type ReparacionDb } from '../../lib/db.ts';
 import { categoria, deQc, frases, grano, reporte, type Entrada, type Reporte } from '../../lib/fallas.ts';
 import { useFiltro } from '../../lib/filtro.ts';
@@ -91,9 +91,26 @@ const Renglon = ({ k, v }: { k: string; v: string }) => (
 );
 
 /** El cuerpo del reporte: lo usa la página y el HTML de Descargas. */
-export function CuerpoFallas({ r, rr, sinTasa }: { r: Reporte; rr: ReporteRep; sinTasa?: string }) {
+/** `carrusel`: en la página las gráficas van en un carrusel; el HTML descargado las deja en cuadrícula (se imprimen todas). */
+export function CuerpoFallas({ r, rr, sinTasa, carrusel }: { r: Reporte; rr: ReporteRep; sinTasa?: string; carrusel?: boolean }) {
   const { resumen, acciones } = frases(r), labels = r.periodos.map((p) => p.label), datos = (xs: [string, number][]) => xs.map(([label, value]) => ({ label, value }));
   const est = r.estacion ? ` ${r.estacion}` : '';
+  const ok = (x: CarouselSlide | false): x is CarouselSlide => !!x;
+  const principales = ([
+    { kind: 'Barras', title: "Fallas por periodo", content: <BarChart title="Fallas por periodo" subtitle="Fallas de componente distintas" categories={labels} series={[{ name: 'Fallas', values: r.periodos.map((p) => p.n), tone: 'fail' }]} yLabel="Fallas" /> },
+    r.tasa !== undefined && { kind: 'Línea', title: "Tasa de daño por periodo", content: <TrendChart title="Tasa de daño por periodo" subtitle={`Fallas ÷ entradas${est} del TCQS (mismo día × modelo × estación)`} categories={labels} lines={[{ name: 'Tasa %', values: r.periodos.map((p) => (p.tasa === undefined ? 0 : Math.round(p.tasa * 10000) / 100)), tone: 'fail' }]} yLabel="%" /> },
+    r.discretos.length > 0 && { kind: 'Pareto', title: "P/N discretos", content: <ParetoChart title="P/N discretos" subtitle="Resistores, capacitores, diodos, inductores y LEDs" data={datos(r.discretos)} limit={r.tops.disc} /> },
+    r.paretoRefdes.length > 0 && { kind: 'Pareto', title: `Top ${r.tops.loc} posiciones con falla`, content: <ParetoChart title={`Top ${r.tops.loc} posiciones con falla`} subtitle="LOCATION_CODE (RefDes); sin N/A" data={datos(r.paretoRefdes)} limit={r.tops.loc} /> },
+    { kind: 'Pastel', title: "Por categoría", content: <PieChart title="Por categoría" subtitle="Por el prefijo del P/N; una falla con componentes de dos categorías cuenta en las dos" data={datos(r.cats)} max={6} centro="registros" /> },
+    r.respModelo.cats.length > 0 && { kind: 'Barras', title: "Responsabilidad por modelo", content: <BarChart title="Responsabilidad por modelo" subtitle="Parte o proceso según REASON_DESC" categories={r.respModelo.cats} series={r.respModelo.series.map((x, i) => ({ ...x, tone: (['second', 'fail', 'ndf'] as const)[i] }))} yLabel="Fallas" /> },
+  ] as (CarouselSlide | false)[]).filter(ok);
+  const detalle = ([
+    { kind: 'Pareto', title: "Pareto por P/N", content: <ParetoChart title="Pareto por P/N" subtitle="ERROR_ITEM_CODE del QC; sin las fallas sin P/N" data={datos(r.paretoPn)} limit={15} /> },
+    { kind: 'Pareto', title: "Pareto por tester", content: <ParetoChart title="Pareto por tester" subtitle="TEST_STATION del QC" data={datos(r.paretoTester)} limit={12} /> },
+    rr.paretoRc.length > 0 && { kind: 'Pareto', title: "Por código RC", content: <ParetoChart title="Por código RC" subtitle="REASON_CODE: causa o responsabilidad" data={datos(rr.paretoRc)} limit={12} /> },
+    { kind: 'Pareto', title: "Pareto por descripción", content: <ParetoChart title="Pareto por descripción" subtitle="ERROR_DESC con los filtros de arriba" data={datos(r.paretoDesc)} limit={10} /> },
+    { kind: 'Pareto', title: "Pareto por línea", content: <ParetoChart title="Pareto por línea" subtitle="TEST_LINE del QC" data={datos(r.paretoLinea)} limit={12} /> },
+  ] as (CarouselSlide | false)[]).filter(ok);
   return (
     <>
       {/* como el reporte original: fallas, P/N, modelo, tasa de daño del modelo, TOP1 discreto y seriales repetidos */}
@@ -119,14 +136,7 @@ export function CuerpoFallas({ r, rr, sinTasa }: { r: Reporte; rr: ReporteRep; s
         <p className="app-muted">Por prioridad, con los datos de arriba</p>
         <ul>{acciones.map(([k, v]) => <Renglon key={k} k={k} v={v} />)}{accionesRep(rr).map(([k, v]) => <Renglon key={k} k={k} v={v} />)}</ul>
       </section>
-      <div className="app-charts">
-        <BarChart title="Fallas por periodo" subtitle="Fallas de componente distintas" categories={labels} series={[{ name: 'Fallas', values: r.periodos.map((p) => p.n), tone: 'fail' }]} yLabel="Fallas" />
-        {r.tasa !== undefined && <TrendChart title="Tasa de daño por periodo" subtitle={`Fallas ÷ entradas${est} del TCQS (mismo día × modelo × estación)`} categories={labels} lines={[{ name: 'Tasa %', values: r.periodos.map((p) => (p.tasa === undefined ? 0 : Math.round(p.tasa * 10000) / 100)), tone: 'fail' }]} yLabel="%" />}
-        {r.discretos.length > 0 && <ParetoChart title="P/N discretos" subtitle="Resistores, capacitores, diodos, inductores y LEDs" data={datos(r.discretos)} limit={r.tops.disc} />}
-        {r.paretoRefdes.length > 0 && <ParetoChart title={`Top ${r.tops.loc} posiciones con falla`} subtitle="LOCATION_CODE (RefDes); sin N/A" data={datos(r.paretoRefdes)} limit={r.tops.loc} />}
-        <PieChart title="Por categoría" subtitle="Por el prefijo del P/N; una falla con componentes de dos categorías cuenta en las dos" data={datos(r.cats)} max={6} centro="registros" />
-        {r.respModelo.cats.length > 0 && <BarChart title="Responsabilidad por modelo" subtitle="Parte o proceso según REASON_DESC" categories={r.respModelo.cats} series={r.respModelo.series.map((x, i) => ({ ...x, tone: (['second', 'fail', 'ndf'] as const)[i] }))} yLabel="Fallas" />}
-      </div>
+      {carrusel ? <div className="app-fallas-car"><ChartCarousel label="Gráficas de fallas" slides={[...principales, ...detalle]} /></div> : <div className="app-charts">{principales.map((x) => <Fragment key={x.title}>{x.content}</Fragment>)}</div>}
       <Calor titulo={`Top ${r.tops.disc} P/N discretos × periodo`} fila="P/N" m={r.discPeriodo} cols={labels} />
       <Calor titulo="Posición (RefDes) × periodo" fila="RefDes" m={r.refdesPeriodo} cols={labels} />
       <Calor titulo="Posición × tester" fila="RefDes" m={r.refdesTester} />
@@ -159,14 +169,7 @@ export function CuerpoFallas({ r, rr, sinTasa }: { r: Reporte; rr: ReporteRep; s
           </div>
         </section>
       )}
-      <h2 className="app-h3">Más detalle</h2>
-      <div className="app-charts">
-        <ParetoChart title="Pareto por P/N" subtitle="ERROR_ITEM_CODE del QC; sin las fallas sin P/N" data={datos(r.paretoPn)} limit={15} />
-        <ParetoChart title="Pareto por tester" subtitle="TEST_STATION del QC" data={datos(r.paretoTester)} limit={12} />
-        {rr.paretoRc.length > 0 && <ParetoChart title="Por código RC" subtitle="REASON_CODE: causa o responsabilidad" data={datos(rr.paretoRc)} limit={12} />}
-        <ParetoChart title="Pareto por descripción" subtitle="ERROR_DESC con los filtros de arriba" data={datos(r.paretoDesc)} limit={10} />
-        <ParetoChart title="Pareto por línea" subtitle="TEST_LINE del QC" data={datos(r.paretoLinea)} limit={12} />
-      </div>
+      {!carrusel && <><h2 className="app-h3">Más detalle</h2><div className="app-charts">{detalle.map((x) => <Fragment key={x.title}>{x.content}</Fragment>)}</div></>}
       <Calor titulo="Línea × periodo" fila="Línea" m={r.lineaPeriodo} cols={labels} />
       <Calor titulo="P/N × línea" fila="P/N" m={r.pnLinea} />
     </>
@@ -184,7 +187,7 @@ export default function ReporteFallas() {
       {cargando ? <Esqueleto /> : !rs.length ? <p className="yc-card app-empty">Aún no hay fallas. Carga el QC en <Link to="/fallas/carga">Carga de datos</Link>.</p> : <>
         <p className="app-muted">{deBase ? 'Datos de la base' : 'Datos del archivo cargado (no están en la base)'} · {alcance}</p>
         {controles}
-        {reps.length ? <CuerpoFallas r={r} rr={rr} sinTasa={sinTasa} /> : <p className="yc-card app-empty">Ninguna falla con estos filtros.</p>}
+        {reps.length ? <CuerpoFallas r={r} rr={rr} sinTasa={sinTasa} carrusel /> : <p className="yc-card app-empty">Ninguna falla con estos filtros.</p>}
       </>}
     </>
   );

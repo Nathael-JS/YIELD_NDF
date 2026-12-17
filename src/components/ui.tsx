@@ -200,7 +200,7 @@ export function ChartCarousel({ slides, label = 'Gráficas', auto }: { slides: C
       </header>
       <div className="yc-carousel-track" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { from.current = null; setDx(0); }}>
         <div key={i} className={cx('yc-carousel-body', `is-${dir}`, dx !== 0 && 'is-dragging', settle && 'is-settling')} onTransitionEnd={() => setSettle(false)}
-          style={dx ? { transform: `translateX(${dx}px)`, opacity: 1 - Math.min(Math.abs(dx) / 600, 0.5) } : undefined}>
+          style={dx ? { transform: `translateX(${dx}px) skewX(${Math.max(-4, Math.min(4, -dx / 60))}deg)`, opacity: 1 - Math.min(Math.abs(dx) / 600, 0.5), filter: `blur(${Math.min(Math.abs(dx) / 40, 6)}px)` } : undefined}>
           {slides[i].content}
         </div>
       </div>

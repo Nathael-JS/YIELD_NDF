@@ -247,15 +247,16 @@ svg:has(.yc-col:hover, .yc-col.is-on) :is(.yc-col:hover, .yc-col.is-on) :is(.yc-
 
 /* ChartCarousel: la gráfica entra del lado al que se navega, las barras crecen y las líneas se dibujan */
 @media (prefers-reduced-motion: no-preference) {
-  .yc-carousel-body.is-next { animation: yc-in-next .28s cubic-bezier(.2, .7, .2, 1) both; }
-  .yc-carousel-body.is-prev { animation: yc-in-prev .28s cubic-bezier(.2, .7, .2, 1) both; }
+  /* entrada líquida: llega estirada, inclinada y desenfocada; rebota un poco y se aclara */
+  .yc-carousel-body.is-next { animation: yc-in-next .55s cubic-bezier(.22, 1, .36, 1) both; }
+  .yc-carousel-body.is-prev { animation: yc-in-prev .55s cubic-bezier(.22, 1, .36, 1) both; }
   .yc-carousel-body :is(.yc-bar, .yc-pareto-bar) { transform-box: fill-box; transform-origin: bottom; animation: yc-grow-y .45s .08s cubic-bezier(.2, .7, .2, 1) both; }
   .yc-carousel-body .yc-bar-h { transform-origin: left; animation-name: yc-grow-x; }
   .yc-carousel-body [role="img"] polyline:not(.is-dash) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: yc-draw .6s .2s ease-out forwards; }
   .yc-carousel-body [role="img"] :is(.yc-pareto-dot, .yc-line-dot, .yc-mark) { animation: yc-fade .3s .5s both; }
 }
-@keyframes yc-in-next { from { opacity: 0; transform: translateX(24px); } }
-@keyframes yc-in-prev { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes yc-in-next { 0% { opacity: 0; transform: translateX(56px) scaleX(1.05) skewX(-5deg); filter: blur(12px); } 60% { opacity: 1; transform: translateX(-4px) scaleX(.995) skewX(.6deg); filter: blur(1px); } }
+@keyframes yc-in-prev { 0% { opacity: 0; transform: translateX(-56px) scaleX(1.05) skewX(5deg); filter: blur(12px); } 60% { opacity: 1; transform: translateX(4px) scaleX(.995) skewX(-.6deg); filter: blur(1px); } }
 @keyframes yc-grow-y { from { transform: scaleY(0); } }
 @keyframes yc-grow-x { from { transform: scaleX(0); } }
 @keyframes yc-draw { to { stroke-dashoffset: 0; } }
@@ -267,7 +268,7 @@ svg:has(.yc-col:hover, .yc-col.is-on) :is(.yc-col:hover, .yc-col.is-on) :is(.yc-
 .yc-carousel-body.is-dragging { animation: none; transition: none; }
 /* arrastre corto: regresa con un rebote (sin volver a reproducir la entrada) */
 .yc-carousel-body.is-settling { animation: none; }
-@media (prefers-reduced-motion: no-preference) { .yc-carousel-body.is-settling { transition: transform .45s cubic-bezier(.34, 1.56, .64, 1), opacity .3s; } }
+@media (prefers-reduced-motion: no-preference) { .yc-carousel-body.is-settling { transition: transform .45s cubic-bezier(.34, 1.56, .64, 1), opacity .3s, filter .3s; } }
 .yc-carousel-hint { font-size: 12px; color: var(--ink-muted); }
 @media (max-width: 640px) { .yc-carousel-hint { display: none; } }
 

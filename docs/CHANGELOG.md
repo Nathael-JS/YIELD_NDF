@@ -8,6 +8,13 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.11.0] — 2026-12-17
+
+### Cambiado
+
+- **Reporte de fallas: gráficas en carrusel** — en la página las 11 gráficas (principales y «más detalle») van en un carrusel de una gráfica a la vez, grande y centrada; se cambia con arrastre, clic a un lado o ← →. El HTML y el PDF descargables siguen en cuadrícula.
+- **Animación líquida del carrusel** (Componentes) — la gráfica entra estirada, inclinada y desenfocada, rebota un poco y se aclara; al arrastrar se inclina y desenfoca según la distancia. Aplica también a los carruseles de Yield y WIP; sin animación con «reducir movimiento».
+
 ## [2.10.2] — 2026-12-17
 
 ### Corregido
