@@ -366,6 +366,8 @@ export const MAS: Record<string, string> = {
   'Pantalla eliminada.': 'Screen deleted.',
   'Pareto': 'Pareto',
   'Pareto 1er nivel': '1st level Pareto',
+  'Mapa de calor': 'Heatmap',
+  'Indicadores': 'Indicators',
   'Pastel': 'Pie',
   'Pedido': 'Requested',
   'Pedir acceso': 'Request access',
