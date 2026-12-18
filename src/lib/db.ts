@@ -208,3 +208,10 @@ export const borrarReparaciones = (archivo: string, dueno: string) => call<{ bor
 export type ReparacionDb = import('./reparaciones.ts').Reparacion & { archivo: string; dueno: string };
 export const loadReparaciones = () => guardando.catch(() => {}).then(() => call<{ filas: ReparacionDb[]; entradas: import('./fallas.ts').Entrada[] }>('/api/reparaciones'));
 export const saveReparaciones = (archivo: string, filas: import('./reparaciones.ts').Reparacion[]) => enviar('/api/reparaciones', archivo, filas);
+
+// Robot del sitio externo (corre en la laptop de planta): tareas, corridas y credencial (el servidor solo dice si hay; la clave nunca vuelve)
+export interface RobotTarea { id: number; nombre: string; tipo: 'descarga' | 'carga'; desde: string; hasta: string; cada_min: number; activa: boolean; pedida: string | null }
+export interface RobotCorrida { id: number; tarea: number | null; nombre: string; inicio: string; fin: string; estado: 'ok' | 'error'; detalle: string; archivo: string | null; bytes: number | null; sha256: string | null }
+export interface RobotEstado { tareas: RobotTarea[]; corridas: RobotCorrida[]; credencial: { usuario?: string; por?: string; actualizada: string } | null; llave: boolean; token: boolean }
+export const loadRobot = () => call<RobotEstado>('/api/robot');
+export const robotAccion = (a: { accion: 'tarea'; tarea: Omit<RobotTarea, 'id' | 'pedida'> & { id?: number } } | { accion: 'borrar' | 'ahora'; id: number } | { accion: 'credencial'; usuario: string; clave: string }) => post('/api/robot', a);

@@ -170,7 +170,7 @@ export default function Layout() {
   const opciones = (q: string): Opcion[] => {
     const paginas: Opcion[] = [
       ...disponibles.flatMap((a) => [...a.flow, ...a.views].map((it) => ({ grupo: t('Páginas'), label: `${a.name} › ${t(it.label)}`, run: () => go(it.to) }))),
-      ...[{ label: 'Comentarios', to: '/comentarios' }, { label: 'Pantallas', to: '/pantallas' }, { label: 'Seguridad de tu cuenta', to: '/seguridad' }, ...(admin || ml ? [{ label: 'ML (experimental)', to: '/ml' }] : []), ...(admin ? ADMIN : [])]
+      ...[{ label: 'Comentarios', to: '/comentarios' }, { label: 'Pantallas', to: '/pantallas' }, { label: 'Robot', to: '/robot' }, { label: 'Seguridad de tu cuenta', to: '/seguridad' }, ...(admin || ml ? [{ label: 'ML (experimental)', to: '/ml' }] : []), ...(admin ? ADMIN : [])]
         .map((it) => ({ grupo: t('Páginas'), label: t(it.label), run: () => go(it.to) })),
     ];
     // órdenes solo al escribir: con miles, la lista sin filtro no sirve

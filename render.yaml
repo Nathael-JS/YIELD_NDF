@@ -26,3 +26,9 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      # 2.18, robot del sitio externo (corre en la laptop de planta): la llave de las credenciales (32 bytes en base64) y el token del robot (32+ caracteres).
+      # Los mismos valores van en robot/.env de la laptop; nunca en el repositorio
+      - key: CREDENTIALS_KEY
+        sync: false
+      - key: ROBOT_TOKEN
+        sync: false

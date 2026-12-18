@@ -8,6 +8,14 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.18.0] — 2026-12-18
+
+### Cambiado
+
+- **Robot del sitio externo (esqueleto)** — un worker en `robot/` corre en la laptop de planta. Cada minuto pregunta a Line Control qué tareas tocan según su horario (rango que puede cruzar la medianoche, cada N minutos, o «Correr ahora»). Abre un Chromium sin ventana con Playwright, entra, descarga o carga, cierra sesión y anota la corrida. Los pasos del sitio (`robot/sitio.mjs`) quedan por programar.
+- **Página Robot** — todos ven las tareas, la última corrida y los movimientos (archivo, tamaño, SHA-256, error). Solo un administrador crea, edita, borra o pide una tarea y guarda la credencial del sitio.
+- **Credencial cifrada** — AES-256-GCM con `CREDENTIALS_KEY`, en el entorno del servidor y de la laptop. El servidor solo la cifra, no la devuelve nunca, y el usuario del sitio solo lo ve un administrador. El robot entra a la API con `ROBOT_TOKEN`, no con una cuenta. Si la contraseña aparece en un error, sale como `***` en la bitácora.
+
 ## [2.17.0] — 2026-12-18
 
 ### Cambiado
