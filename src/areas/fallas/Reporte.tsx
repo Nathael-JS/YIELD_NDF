@@ -8,7 +8,7 @@ import { Badge, ChartCarousel, Esqueleto, KpiTile, Select, type CarouselSlide } 
 import ChartZoom from '../yield/ChartZoom.tsx';
 import type { Slide } from '../yield/slides.tsx';
 import { loadReparaciones, type ReparacionDb } from '../../lib/db.ts';
-import { cambios, categoria, deQc, frases, grano, reporte, type Entrada, type Reporte } from '../../lib/fallas.ts';
+import { cambios, categoria, deQc, frases, grano, picos, reporte, type Entrada, type Reporte } from '../../lib/fallas.ts';
 import { useFiltro } from '../../lib/filtro.ts';
 import { accionesRep, MAS_DE, readQc, reporteRep, type Reparacion, type ReporteRep } from '../../lib/reparaciones.ts';
 import { useApp } from '../../store.ts';
@@ -216,10 +216,12 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom, pick }
       </div>
     </>
   );
+  const pk = ra ? picos(r, ra) : [];
+  const pico = pk.length > 0 && `${pk.map(([k, p, x]) => `**${k}** **${n(p)} → ${n(x)}**`).join(', ')}: al doble o más contra ${rango}`;
   const resumenSec = (
       <section className="yc-card yc-pad app-sec app-sum" aria-label="Resumen del análisis">
         <h2 className="app-h3">Resumen del análisis</h2>
-        <ul>{resumen.map(([k, v]) => <Renglon key={k} k={k} v={v} />)}</ul>
+        <ul>{pico && <Renglon k="Alerta de pico" v={pico} />}{resumen.map(([k, v]) => <Renglon key={k} k={k} v={v} />)}</ul>
         <h2 className="app-h3">Acciones de mejora</h2>
         <p className="app-muted">Por prioridad, con los datos de arriba</p>
         <ul>{acciones.map(([k, v]) => <Renglon key={k} k={k} v={v} />)}{accionesRep(rr).map(([k, v]) => <Renglon key={k} k={k} v={v} />)}</ul>
