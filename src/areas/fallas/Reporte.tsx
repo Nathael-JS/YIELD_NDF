@@ -5,6 +5,8 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart, ParetoChart, PieChart, TrendChart } from '../../components/charts.tsx';
 import { Badge, ChartCarousel, Esqueleto, KpiTile, Select, type CarouselSlide } from '../../components/ui.tsx';
+import ChartZoom from '../yield/ChartZoom.tsx';
+import type { Slide } from '../yield/slides.tsx';
 import { loadReparaciones, type ReparacionDb } from '../../lib/db.ts';
 import { cambios, categoria, deQc, frases, grano, reporte, type Entrada, type Reporte } from '../../lib/fallas.ts';
 import { useFiltro } from '../../lib/filtro.ts';
@@ -15,6 +17,8 @@ import { PageHead } from '../../pages/Layout.tsx';
 const n = (x: number) => x.toLocaleString('es-MX');
 const pct = (x?: number) => (x === undefined ? '—' : (Math.round(x * 1000) / 10).toLocaleString('es-MX', { minimumFractionDigits: 1 }));
 const corto = (s: string) => new Date(`${s}T12:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '');
+// los comentarios van por gráfica, fechas y filtros; los filtros como código corto (la clave cabe en 200 caracteres)
+const huella = (s: string) => { let h = 5381; for (const c of s) h = (h * 33 + c.codePointAt(0)!) >>> 0; return h.toString(36); };
 const horasTxt = (h?: number) => (h === undefined ? '—' : h < 1 ? `${Math.round(h * 60)} min` : `${(Math.round(h * 10) / 10).toLocaleString('es-MX')} h`);
 
 /** Fallas del QC de la base, o del QC cargado si la base no tiene (o no hay conexión). */
@@ -108,27 +112,35 @@ const Renglon = ({ k, v }: { k: string; v: string }) => (
 /** El cuerpo del reporte: lo usa la página y el HTML de Descargas. */
 /** `carrusel`: en la página todo el reporte va en un carrusel; el HTML descargado lo deja seguido (se imprimen todas). */
 /** `ra`/`rango`: el reporte del periodo anterior, para los cambios y la lámina «Qué cambió». */
-export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango }: { r: Reporte; rr: ReporteRep; sinTasa?: string; carrusel?: boolean; ra?: Reporte; rango?: string }) {
+/** `zoom`: el rango del filtro; con él, cada gráfica del carrusel tiene «Ampliar» (datos, comentarios e imagen). */
+export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom }: { r: Reporte; rr: ReporteRep; sinTasa?: string; carrusel?: boolean; ra?: Reporte; rango?: string; zoom?: { desde: string; hasta: string; alcance: string } }) {
+  const [open, setOpen] = useState<Slide>();
   const { resumen, acciones } = frases(r), labels = r.periodos.map((p) => p.label), datos = (xs: [string, number][]) => xs.map(([label, value]) => ({ label, value }));
   const est = r.estacion ? ` ${r.estacion}` : '';
   // más fallas es peor: el cambio va en rojo si sube
   const dif = (a: number, b?: number) => (b === undefined ? {} : { delta: a - b, good: a <= b, deltaLabel: `vs. ${rango}` });
-  const ok = (x: CarouselSlide | false): x is CarouselSlide => !!x;
+  const ok = <T,>(x: T | false): x is T => !!x;
+  // para «Ampliar»: la tabla de cada gráfica, con su % y % acumulado
+  const filas = (que: string, xs: [string, number][]) => {
+    const tot = xs.reduce((a, [, v]) => a + v, 0) || 1;
+    let acum = 0;
+    return { head: [que, 'Fallas', '%', '% acum.'], rows: xs.map(([k, v]) => [k, v, pct(v / tot), pct((acum += v) / tot)]) };
+  };
   const principales = ([
-    { kind: 'Barras', title: "Fallas por periodo", content: <BarChart title="Fallas por periodo" subtitle="Fallas de componente distintas" categories={labels} series={[{ name: 'Fallas', values: r.periodos.map((p) => p.n), tone: 'fail' }]} yLabel="Fallas" /> },
-    r.tasa !== undefined && { kind: 'Línea', title: "Tasa de daño por periodo", content: <TrendChart title="Tasa de daño por periodo" subtitle={`Fallas ÷ entradas${est} del TCQS (mismo día × modelo × estación)`} categories={labels} lines={[{ name: 'Tasa %', values: r.periodos.map((p) => (p.tasa === undefined ? 0 : Math.round(p.tasa * 10000) / 100)), tone: 'fail' }]} yLabel="%" /> },
-    r.discretos.length > 0 && { kind: 'Pareto', title: "P/N discretos", content: <ParetoChart title="P/N discretos" subtitle="Resistores, capacitores, diodos, inductores y LEDs" data={datos(r.discretos)} limit={r.tops.disc} /> },
-    r.paretoRefdes.length > 0 && { kind: 'Pareto', title: `Top ${r.tops.loc} posiciones con falla`, content: <ParetoChart title={`Top ${r.tops.loc} posiciones con falla`} subtitle="LOCATION_CODE (RefDes); sin N/A" data={datos(r.paretoRefdes)} limit={r.tops.loc} /> },
-    { kind: 'Pastel', title: "Por categoría", content: <PieChart title="Por categoría" subtitle="Por el prefijo del P/N; una falla con componentes de dos categorías cuenta en las dos" data={datos(r.cats)} max={6} centro="registros" /> },
-    r.respModelo.cats.length > 0 && { kind: 'Barras', title: "Responsabilidad por modelo", content: <BarChart title="Responsabilidad por modelo" subtitle="Parte o proceso según REASON_DESC" categories={r.respModelo.cats} series={r.respModelo.series.map((x, i) => ({ ...x, tone: (['second', 'fail', 'ndf'] as const)[i] }))} yLabel="Fallas" /> },
-  ] as (CarouselSlide | false)[]).filter(ok);
+    { id: 'periodo', summary: { head: ['Periodo', 'Fallas'], rows: r.periodos.map((p) => [p.label, p.n]) }, kind: 'Barras', title: "Fallas por periodo", content: <BarChart title="Fallas por periodo" subtitle="Fallas de componente distintas" categories={labels} series={[{ name: 'Fallas', values: r.periodos.map((p) => p.n), tone: 'fail' }]} yLabel="Fallas" /> },
+    r.tasa !== undefined && { id: 'tasa', summary: { head: ['Periodo', 'Fallas', 'Entradas', 'Tasa %'], rows: r.periodos.map((p) => [p.label, p.n, p.ent, pct(p.tasa)]) }, kind: 'Línea', title: "Tasa de daño por periodo", content: <TrendChart title="Tasa de daño por periodo" subtitle={`Fallas ÷ entradas${est} del TCQS (mismo día × modelo × estación)`} categories={labels} lines={[{ name: 'Tasa %', values: r.periodos.map((p) => (p.tasa === undefined ? 0 : Math.round(p.tasa * 10000) / 100)), tone: 'fail' }]} yLabel="%" /> },
+    r.discretos.length > 0 && { id: 'discretos', summary: filas('P/N', r.discretos), kind: 'Pareto', title: "P/N discretos", content: <ParetoChart title="P/N discretos" subtitle="Resistores, capacitores, diodos, inductores y LEDs" data={datos(r.discretos)} limit={r.tops.disc} /> },
+    r.paretoRefdes.length > 0 && { id: 'refdes', summary: filas('RefDes', r.paretoRefdes), kind: 'Pareto', title: `Top ${r.tops.loc} posiciones con falla`, content: <ParetoChart title={`Top ${r.tops.loc} posiciones con falla`} subtitle="LOCATION_CODE (RefDes); sin N/A" data={datos(r.paretoRefdes)} limit={r.tops.loc} /> },
+    { id: 'categoria', summary: filas('Categoría', r.cats), kind: 'Pastel', title: "Por categoría", content: <PieChart title="Por categoría" subtitle="Por el prefijo del P/N; una falla con componentes de dos categorías cuenta en las dos" data={datos(r.cats)} max={6} centro="registros" /> },
+    r.respModelo.cats.length > 0 && { id: 'responsabilidad', summary: { head: ['Modelo', ...r.respModelo.series.map((x) => x.name)], rows: r.respModelo.cats.map((c, i) => [c, ...r.respModelo.series.map((x) => x.values[i])]) }, kind: 'Barras', title: "Responsabilidad por modelo", content: <BarChart title="Responsabilidad por modelo" subtitle="Parte o proceso según REASON_DESC" categories={r.respModelo.cats} series={r.respModelo.series.map((x, i) => ({ ...x, tone: (['second', 'fail', 'ndf'] as const)[i] }))} yLabel="Fallas" /> },
+  ] as (Slide | false)[]).filter(ok);
   const detalle = ([
-    { kind: 'Pareto', title: "Pareto por P/N", content: <ParetoChart title="Pareto por P/N" subtitle="ERROR_ITEM_CODE del QC; sin las fallas sin P/N" data={datos(r.paretoPn)} limit={15} /> },
-    { kind: 'Pareto', title: "Pareto por tester", content: <ParetoChart title="Pareto por tester" subtitle="TEST_STATION del QC" data={datos(r.paretoTester)} limit={12} /> },
-    rr.paretoRc.length > 0 && { kind: 'Pareto', title: "Por código RC", content: <ParetoChart title="Por código RC" subtitle="REASON_CODE: causa o responsabilidad" data={datos(rr.paretoRc)} limit={12} /> },
-    { kind: 'Pareto', title: "Pareto por descripción", content: <ParetoChart title="Pareto por descripción" subtitle="ERROR_DESC con los filtros de arriba" data={datos(r.paretoDesc)} limit={10} /> },
-    { kind: 'Pareto', title: "Pareto por línea", content: <ParetoChart title="Pareto por línea" subtitle="TEST_LINE del QC" data={datos(r.paretoLinea)} limit={12} /> },
-  ] as (CarouselSlide | false)[]).filter(ok);
+    { id: 'pn', summary: filas('P/N', r.paretoPn), kind: 'Pareto', title: "Pareto por P/N", content: <ParetoChart title="Pareto por P/N" subtitle="ERROR_ITEM_CODE del QC; sin las fallas sin P/N" data={datos(r.paretoPn)} limit={15} /> },
+    { id: 'tester', summary: filas('Tester', r.paretoTester), kind: 'Pareto', title: "Pareto por tester", content: <ParetoChart title="Pareto por tester" subtitle="TEST_STATION del QC" data={datos(r.paretoTester)} limit={12} /> },
+    rr.paretoRc.length > 0 && { id: 'rc', summary: filas('Código RC', rr.paretoRc), kind: 'Pareto', title: "Por código RC", content: <ParetoChart title="Por código RC" subtitle="REASON_CODE: causa o responsabilidad" data={datos(rr.paretoRc)} limit={12} /> },
+    { id: 'descripcion', summary: filas('Descripción', r.paretoDesc), kind: 'Pareto', title: "Pareto por descripción", content: <ParetoChart title="Pareto por descripción" subtitle="ERROR_DESC con los filtros de arriba" data={datos(r.paretoDesc)} limit={10} /> },
+    { id: 'linea', summary: filas('Línea', r.paretoLinea), kind: 'Pareto', title: "Pareto por línea", content: <ParetoChart title="Pareto por línea" subtitle="TEST_LINE del QC" data={datos(r.paretoLinea)} limit={12} /> },
+  ] as (Slide | false)[]).filter(ok);
   const calor = (titulo: string, fila: string, m: Reporte['lineaPeriodo'], cols?: string[]): CarouselSlide | false =>
     m.filas.length > 0 && m.cols.length > 0 && { kind: 'Mapa de calor', title: titulo, content: <Calor titulo={titulo} fila={fila} m={m} cols={cols} /> };
   const calores = [calor(`Top ${r.tops.disc} P/N discretos × periodo`, 'P/N', r.discPeriodo, labels), calor('Posición (RefDes) × periodo', 'RefDes', r.refdesPeriodo, labels),
@@ -212,10 +224,18 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango }: { r: Repor
   );
   const lista = (xs: CarouselSlide[]) => xs.map((x) => <Fragment key={x.title}>{x.content}</Fragment>);
   // en la página todo el documento va en un carrusel, una sección a la vez; el HTML descargado lo deja seguido
+  const ampliable = (xs: Slide[]) => (!zoom ? xs : xs.map((x) => ({ ...x, content: (
+    <div className="app-zoomable">
+      {x.content}
+      <button type="button" className="yc-btn yc-btn-secondary app-zoom-btn" onClick={() => setOpen(x)} aria-label={`Ampliar: ${x.title}`}>⤢ Ampliar</button>
+    </div>
+  ) })));
   if (carrusel) return (
     <div className="app-fallas-car">
       <ChartCarousel label="Reporte de fallas" slides={[{ kind: 'Indicadores', title: 'Indicadores', content: kpis }, { kind: 'Resumen', title: 'Resumen del análisis', content: resumenSec },
-        ...(cambio ? [{ kind: 'Comparación', title: 'Qué cambió', content: cambio }] : []), ...principales, ...calores, ...tablas, ...detalle, ...caloresFin]} />
+        ...(cambio ? [{ kind: 'Comparación', title: 'Qué cambió', content: cambio }] : []), ...ampliable(principales), ...calores, ...tablas, ...ampliable(detalle), ...caloresFin]} />
+      {/* comentarios por gráfica y rango de fechas, como en Gráficos de Yield */}
+      {open && zoom && <ChartZoom slide={open} origen="Reporte de fallas" range={`${corto(zoom.desde)} – ${corto(zoom.hasta)}`} grafica={`fallas|${open.id}|${zoom.desde}|${zoom.hasta}|${huella(zoom.alcance)}`} onClose={() => setOpen(undefined)} />}
     </div>
   );
   return (
@@ -235,7 +255,7 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango }: { r: Repor
 
 export default function ReporteFallas() {
   const { rs, entradas, err, cargando, deBase } = useFallas();
-  const { reps, filtradas, ent, sinTasa, controles, alcance, g, top, antes, comparado } = useFiltrosFallas(rs, entradas);
+  const { reps, filtradas, ent, sinTasa, controles, alcance, g, top, antes, comparado, desde, hasta } = useFiltrosFallas(rs, entradas);
   const r = useMemo(() => reporte(filtradas, ent, g, top), [filtradas, ent, g, top]), rr = useMemo(() => reporteRep(reps), [reps]);
   const ra = useMemo(() => antes && reporte(antes.filtradas, antes.ent, g, top), [antes, g, top]);
   return (
@@ -246,7 +266,7 @@ export default function ReporteFallas() {
         <p className="app-muted">{deBase ? 'Datos de la base' : 'Datos del archivo cargado (no están en la base)'} · {alcance}</p>
         {controles}
         {comparado && <p className="app-muted">{comparado}</p>}
-        {reps.length ? <CuerpoFallas r={r} rr={rr} sinTasa={sinTasa} carrusel ra={ra} rango={antes?.rango} /> : <p className="yc-card app-empty">Ninguna falla con estos filtros.</p>}
+        {reps.length ? <CuerpoFallas r={r} rr={rr} sinTasa={sinTasa} carrusel ra={ra} rango={antes?.rango} zoom={{ desde, hasta, alcance }} /> : <p className="yc-card app-empty">Ninguna falla con estos filtros.</p>}
       </>}
     </>
   );

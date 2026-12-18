@@ -265,7 +265,7 @@
 /* altura fija: la página no salta al cambiar de lámina; la lámina larga (resumen, tablas) se recorre dentro */
 .app-fallas-car .yc-carousel-body { display: grid; align-content: safe center; min-width: 0; height: max(440px, calc(100dvh - 340px)); overflow-y: auto; }
 /* cada sección del reporte es una lámina: sin tarjeta dentro de la tarjeta del carrusel */
-.app-fallas-car .yc-carousel-body > :is(.yc-chart, .yc-pareto, .yc-card) { padding: 0; margin: 0; border: 0; background: none; box-shadow: none; }
+.app-fallas-car .yc-carousel-body > :is(.yc-chart, .yc-pareto, .yc-card), .app-fallas-car .app-zoomable > :is(.yc-chart, .yc-pareto) { padding: 0; margin: 0; border: 0; background: none; box-shadow: none; }
 .app-fallas-car .yc-carousel-body > .yc-grid-kpi + .yc-grid-kpi { margin-top: var(--space-4); }
 /* tablas y resumen: se seleccionan y copian, y la tabla se recorre de lado (no arrastran el carrusel) */
 .app-fallas-car :is(.yc-table-wrap, .app-sum) { user-select: text; cursor: auto; }
@@ -279,7 +279,7 @@
   :is(.yc-kpi, .yc-file:not(.yc-file-drop)):hover { border-color: var(--line-strong); }
 }
 /* en el carrusel la gráfica no tiene padding de tarjeta: «Ampliar» va a la altura del título */
-.app-graficos .app-zoom-btn { top: 0; right: 0; }
+:is(.app-graficos, .app-fallas-car) .app-zoom-btn { top: 0; right: 0; }
 
 /* WIP: filtros en una fila, flujo por estación agrupado por sección; color por tiempo en la estación */
 .app-wip-filters > * { min-width: 0; }
