@@ -8,6 +8,40 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.23.0] — 2026-12-18
+
+### Cambiado
+
+- **Robot sin variables en el servidor** — se quitan `CREDENTIALS_KEY` y `ROBOT_TOKEN`. El usuario y la contraseña del sitio van solo en `robot/.env` de la laptop (`SITIO_USUARIO`, `SITIO_CLAVE`) y nunca pasan por el servidor.
+- **Vínculo del robot** — el primer robot que se conecta recibe un token al azar, que guarda en la laptop; el servidor guarda solo su huella. Nadie más se vincula mientras exista, y no entra hasta que un administrador lo **aprueba** en **Acceso al sitio** (con su fecha e IP). «Desvincular» deja que se vincule el siguiente.
+
+### Corregido
+
+- **Inglés de la vista en vivo** — las claves de la 2.22 no habían entrado al diccionario, y unas de la 2.18 quedaron comentadas.
+- **Revisión de la vista en vivo** — el Enter ya no se adelanta al texto escrito; cada vista tiene su id, así que un robot con una vista ya cerrada no alimenta la nueva; un cambio de página ya no cierra la vista; la IP del vínculo es la que pone el proxy.
+
+### Quitado
+
+- **Credencial en el panel** — el formulario, la tabla `robot_credencial` (se borra al arrancar) y `server/cifra.js`.
+
+## [2.22.0] — 2026-12-18
+
+### Cambiado
+
+- **Vista en vivo** — en Robot, un administrador abre una dirección (con o sin sesión) y el navegador del robot se ve en el panel como una pestaña: clic, rueda y teclado sobre la imagen. «Escribir usuario» y «Escribir contraseña» llenan el campo con la credencial guardada sin que pase por el panel.
+- **Grabar la ruta** — cada acción queda como paso (ir, clic, escribir, usuario, contraseña, tecla); un clic que baja un archivo queda como «Descargar» y un clic en un campo de archivo como «Subir». Los pasos se pasan a la tarea o a «Entrar» con un botón.
+- **Paneles por estado** — arriba, el robot (en línea o desconectado), las tareas y la vista (cerrada, en espera, en vivo, cerrando sesión). «Cerrar sesión» corre los pasos de salir y cierra el navegador. Después: tareas, acceso al sitio, movimientos y auditoría.
+- **Paso «Tecla»** — Enter, Tab, Escape, flechas y página arriba o abajo.
+
+### Corregido
+
+- **Cerrar una vista que el robot no atiende** — con la laptop apagada, «Cerrar sesión» la cierra en el servidor y deja abrir otra.
+- **Una vista, un robot** — con dos robots encendidos, solo uno toma la vista; otro la toma si el primero deja de mandar cuadros 15 s.
+
+### Quitado
+
+- **Chequeo con captura** — lo reemplaza la vista en vivo. Los cuadros viven en la memoria del servidor y nunca en la base; la última captura guardada (`robot_mapa`) se borra al arrancar.
+
 ## [2.21.0] — 2026-12-18
 
 ### Cambiado
