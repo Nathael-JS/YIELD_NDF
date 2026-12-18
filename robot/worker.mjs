@@ -20,20 +20,22 @@ const api = async (init) => {
 const hora = () => new Date().toLocaleTimeString('es-MX');
 
 async function correr(t, cred) {
-  const inicio = new Date().toISOString(), clave = descifrar(cred.cifrada, K);
-  const dir = join(ROBOT_DIR, t.tipo === 'descarga' ? 'descargas' : 'salida', String(t.id));
-  await mkdir(dir, { recursive: true });
-  const browser = await chromium.launch();
-  let archivo = null, error = null;
+  const inicio = new Date().toISOString();
+  // todo dentro del try: cualquier falla (llave distinta, sin Chromium, sin disco) queda anotada y la tarea no se repite cada minuto
+  let clave = '', browser, archivo = null, datos = null, error = null;
   try {
+    try { clave = descifrar(cred.cifrada, K); } catch { throw new Error('No se pudo descifrar la credencial: la CREDENTIALS_KEY de la laptop no es la del servidor'); }
+    const dir = join(ROBOT_DIR, t.tipo === 'descarga' ? 'descargas' : 'salida', String(t.id));
+    await mkdir(dir, { recursive: true });
+    browser = await chromium.launch();
     const page = await (await browser.newContext({ acceptDownloads: true })).newPage();
     await sitio.login(page, { usuario: cred.usuario, clave });
     try { archivo = await (t.tipo === 'descarga' ? sitio.descargar : sitio.cargar)(page, t, dir); }
     finally { await sitio.logout(page).catch(() => {}); } // cerrar sesión aunque falle el paso
-  } catch (e) { error = e; } finally { await browser.close(); }
+    datos = archivo ? await readFile(archivo) : null;
+  } catch (e) { error = e; } finally { await browser?.close(); }
   // el detalle va a la bitácora: sin la contraseña aunque el sitio la repita en un mensaje
-  const detalle = error ? String(error.message ?? error).split(clave).join('***') : '';
-  const datos = archivo ? await readFile(archivo) : null;
+  const msg = error ? String(error.message ?? error) : '', detalle = clave ? msg.split(clave).join('***') : msg;
   await api({ method: 'POST', body: JSON.stringify({ tarea: t.id, inicio, estado: error ? 'error' : 'ok', detalle,
     archivo: archivo?.split(/[\\/]/).pop() ?? null, bytes: datos?.length ?? null, sha256: datos ? createHash('sha256').update(datos).digest('hex') : null }) });
   console.log(`${hora()} ${t.nombre}: ${error ? `error (${detalle})` : 'ok'}`);
