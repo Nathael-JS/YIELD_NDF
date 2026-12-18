@@ -1187,5 +1187,11 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-robot-dias { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: end; }
 .app-robot-dias legend { padding: 0; margin-bottom: var(--space-1); }
 .app-robot-dias .yc-btn { min-width: 36px; padding-inline: 0; justify-content: center; }
+.app-wip-filters > .app-robot-pasos { flex-basis: 100%; max-width: none; }
+.app-robot-pasos { border: 0; padding: 0; margin: 0 0 var(--space-3); display: grid; gap: var(--space-2); }
+.app-robot-pasos legend { padding: 0; margin-bottom: var(--space-1); }
+.app-robot-paso { display: grid; grid-template-columns: 24px 180px minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; }
+@media (max-width: 700px) { .app-robot-paso { grid-template-columns: 24px minmax(0, 1fr) auto; } }
+.app-robot-captura { display: block; max-width: 100%; margin: var(--space-3) 0; border: 1px solid var(--line); border-radius: var(--radius-md); }
 .yc-table td.app-robot-largo { white-space: normal; min-width: 240px; overflow-wrap: anywhere; }
 .app-robot-dias .yc-btn[aria-pressed="true"] { background: var(--brand-tint); color: var(--brand); border-color: var(--brand); }

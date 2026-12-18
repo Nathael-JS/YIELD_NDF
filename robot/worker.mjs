@@ -10,12 +10,12 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { descifrar, llave } from '../server/cifra.js';
 import { toca } from './horario.mjs';
-import { controles, destino } from './mapa.mjs';
-import * as sitio from './sitio.mjs';
+import { controles } from './mapa.mjs';
+import { ejecutar, url } from './pasos.mjs';
 import { encabezados } from './vista.mjs';
 
 const { LINE_CONTROL_URL: URL_LC, ROBOT_TOKEN, ROBOT_DIR = 'trabajo' } = process.env;
-if (!URL_LC || !ROBOT_TOKEN || !process.env.SITIO_URL) throw new Error('Faltan LINE_CONTROL_URL, ROBOT_TOKEN o SITIO_URL en robot/.env');
+if (!URL_LC || !ROBOT_TOKEN) throw new Error('Faltan LINE_CONTROL_URL o ROBOT_TOKEN en robot/.env');
 const K = llave(); // falla al arrancar si CREDENTIALS_KEY no sirve
 const INICIO = new Date().toISOString(), PLAYWRIGHT = createRequire(import.meta.url)('playwright/package.json').version;
 const api = async (init) => {
@@ -28,8 +28,8 @@ const hora = () => new Date().toLocaleTimeString('es-MX');
 /** «us***@dominio.com»: así va la cuenta a la bitácora. */
 export const enmascarar = (u) => { const [a, d] = u.split('@'); return `${a.slice(0, 2)}***${d ? `@${d}` : ''}`; };
 
-/** Un intento: login → paso → logout, cada uno con su duración. Si falla, la captura y la URL (sin parámetros) quedan en failures/ de la laptop. */
-async function intento(t, cred, clave, pasos) {
+/** Un intento: entrar → pasos de la tarea → salir (los pasos que se arman en Robot), cada uno con su duración. Si falla, la captura y la URL (sin parámetros) quedan en failures/ de la laptop. */
+async function intento(t, cred, clave, pasos, sesion) {
   const paso = async (nombre, f) => {
     const t0 = Date.now();
     try { const x = await f(); pasos.push({ paso: nombre, ok: true, ms: Date.now() - t0 }); return x; }
@@ -47,15 +47,17 @@ async function intento(t, cred, clave, pasos) {
     await mkdir(dir, { recursive: true });
     browser = await chromium.launch();
     page = await (await browser.newContext({ acceptDownloads: true })).newPage();
-    await paso('login', () => sitio.login(page, { usuario: cred.usuario, clave }));
-    try { archivo = await paso(t.tipo, () => (t.tipo === 'descarga' ? sitio.descargar : sitio.cargar)(page, t, dir)); }
+    const ctx = { usuario: cred.usuario, clave, dir };
+    if (!t.pasos?.length) throw new Error('La tarea no tiene pasos: ármalos en Line Control → Robot');
+    await paso('login', () => ejecutar(page, sesion?.entrar ?? [], ctx));
+    try { archivo = await paso(t.tipo, () => ejecutar(page, t.pasos, ctx)); }
     catch (e) { await evidencia(e); throw e; }
-    finally { await paso('logout', () => sitio.logout(page)).catch(() => {}); } // cerrar sesión aunque falle el paso; si falla, queda en los pasos
+    finally { await paso('logout', () => ejecutar(page, sesion?.salir ?? [], ctx)).catch(() => {}); } // cerrar sesión aunque falle el paso; si falla, queda en los pasos
     return { archivo };
   } catch (e) { await evidencia(e); throw e; } finally { await browser?.close(); }
 }
 
-async function correr(t, cred) {
+async function correr(t, cred, sesion) {
   const inicio = new Date().toISOString(), pasos = [];
   let clave = '', r = null, error = null, intentos = 0;
   await latido(t.id).catch(() => {});
@@ -63,7 +65,7 @@ async function correr(t, cred) {
     try { clave = descifrar(cred.cifrada, K); } catch { throw new Error('No se pudo descifrar la credencial: la CREDENTIALS_KEY de la laptop no es la del servidor'); }
     // reintentos: cada uno con un navegador nuevo (sin esperas fijas: Playwright espera solo a cada selector)
     for (intentos = 1; ; intentos++) {
-      try { r = await intento(t, cred, clave, pasos); error = null; break; }
+      try { r = await intento(t, cred, clave, pasos, sesion); error = null; break; }
       catch (e) { error = e; pasos.push({ paso: 'reintento', ok: false, ms: 0 }); if (intentos > (t.reintentos ?? 2)) break; }
     }
     if (error) pasos.pop(); // el último «reintento» no ocurrió
@@ -79,26 +81,35 @@ async function correr(t, cred) {
   console.log(`${hora()} ${t.nombre}: ${error ? `error tras ${intentos} intento(s) (${detalle})` : 'ok'}`);
 }
 
-/** Mapa pedido desde el panel: abre la ruta sin iniciar sesión y manda solo sus controles (sin valores ni capturas). */
-async function explorar({ ruta, pedido }) {
-  let browser, mapa;
+/** Chequeo pedido desde el panel: abre la dirección (con sesión si se pidió) y manda sus controles (sin valores) y una captura de lo visible. */
+async function explorar({ url: dir, sesion: conSesion, pedido }, cred, sesion) {
+  let browser, page, mapa, clave = '';
   try {
-    const page = await (browser = await chromium.launch()).newPage();
-    await page.goto(destino(ruta, process.env.SITIO_URL), { waitUntil: 'load', timeout: 30e3 });
+    page = await (browser = await chromium.launch()).newPage({ viewport: { width: 1366, height: 768 } });
+    if (conSesion) {
+      if (!cred) throw new Error('Falta la credencial del sitio');
+      clave = descifrar(cred.cifrada, K);
+      await ejecutar(page, sesion?.entrar ?? [], { usuario: cred.usuario, clave, dir: ROBOT_DIR });
+    }
+    await page.goto(url(dir), { waitUntil: 'load', timeout: 30e3 });
     await page.waitForLoadState('networkidle', { timeout: 10e3 }).catch(() => {}); // un sitio que consulta sin parar nunca queda quieto
-    mapa = { titulo: await page.title(), url: page.url().split('?')[0], elementos: await page.evaluate(controles) };
-  } catch (e) { mapa = { error: String(e.message ?? e) }; } finally { await browser?.close(); }
+    // solo lo visible, en JPEG: la imagen viaja al servidor, que la guarda 24 h
+    mapa = { titulo: await page.title(), url: page.url().split('?')[0], elementos: await page.evaluate(controles), captura: (await page.screenshot({ type: 'jpeg', quality: 60 })).toString('base64') };
+  } catch (e) { const m = String(e.message ?? e); mapa = { error: clave ? m.split(clave).join('***') : m }; } finally {
+    if (conSesion && clave) await ejecutar(page, sesion?.salir ?? [], { usuario: cred.usuario, clave, dir: ROBOT_DIR }).catch(() => {});
+    await browser?.close();
+  }
   await api({ method: 'POST', body: JSON.stringify({ mapa: { ...mapa, pedido } }) });
-  console.log(`${hora()} mapa de «${ruta}»: ${mapa.error ?? `${mapa.elementos.length} controles`}`);
+  console.log(`${hora()} chequeo de «${dir}»: ${mapa.error ?? `${mapa.elementos.length} controles`}`);
 }
 
 async function ciclo() {
   await latido();
-  const { tareas, credencial, explorar: pedido } = await api();
-  if (pedido) await explorar(pedido).catch((e) => console.log(`${hora()} no se anotó el mapa (${e.message})`));
+  const { tareas, credencial, sesion, explorar: pedido } = await api();
+  if (pedido) await explorar(pedido, credencial, sesion).catch((e) => console.log(`${hora()} no se anotó el mapa (${e.message})`));
   const tocan = tareas.filter((t) => toca(t));
   if (tocan.length && !credencial) return console.log(`${hora()} hay tareas pero falta la credencial del sitio (Line Control → Robot)`);
-  for (const t of tocan) await correr(t, credencial).catch((e) => console.log(`${hora()} ${t.nombre}: no se anotó la corrida (${e.message})`));
+  for (const t of tocan) await correr(t, credencial, sesion).catch((e) => console.log(`${hora()} ${t.nombre}: no se anotó la corrida (${e.message})`));
 }
 
 console.log(`${hora()} robot en marcha contra ${URL_LC} (Playwright ${PLAYWRIGHT})`);

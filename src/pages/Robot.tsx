@@ -3,30 +3,31 @@
 // El robot corre en una laptop de planta (robot/), no en el servidor.
 import { useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button, type Tone } from '../components/ui.tsx';
-import { loadRobot, loadSaludRobot, robotAccion, type RobotEstado, type RobotEstadoTarea, type RobotFiltro, type RobotSalud, type RobotTarea, type RobotTareaNueva } from '../lib/db.ts';
+import { loadRobot, loadSaludRobot, robotAccion, type RobotEstado, type RobotEstadoTarea, type RobotFiltro, type RobotPasoMapeo, type RobotSalud, type RobotTarea, type RobotTareaNueva } from '../lib/db.ts';
 import { useApp } from '../store.ts';
 
 const fecha = (s: string | null | undefined) => (s ? new Date(s).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 const seg = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 const DIAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'], AREAS = [['yield', 'YIELD'], ['wip', 'WIP'], ['fallas', 'FALLAS']] as const;
 const ESTADO: Record<RobotEstadoTarea, [Tone, string]> = { running: ['info', 'Corriendo'], idle: ['ok', 'En espera'], paused: ['neutral', 'Pausada'], failed: ['bad', 'Con falla'], skipped: ['warn', 'Fuera de horario'] };
-const nueva: RobotTareaNueva = { nombre: '', tipo: 'descarga', area: 'yield', desde: '08:00', hasta: '20:00', cada_min: 60, dias: [1, 2, 3, 4, 5], zona: 'America/Mexico_City', reintentos: 2, activa: true };
+const nueva: RobotTareaNueva = { nombre: '', tipo: 'descarga', area: 'yield', desde: '08:00', hasta: '20:00', cada_min: 60, dias: [1, 2, 3, 4, 5], zona: 'America/Mexico_City', reintentos: 2, activa: true, pasos: [] };
 const diasTxt = (ds: number[] = []) => (ds.length === 7 ? 'Todos' : ds.map((d) => DIAS[d - 1]).join(' '));
 const detalleTxt = (d: Record<string, unknown>) => Object.entries(d).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(',') : String(v)}`).join(' · ');
 
 export default function Robot() {
   const admin = useApp((s) => s.admin);
   const [e, setE] = useState<RobotEstado>(), [salud, setSalud] = useState<RobotSalud>(), [msg, setMsg] = useState<['ok' | 'bad' | 'warn', string]>();
-  const [f, setF] = useState<RobotFiltro>({}), [t, setT] = useState<RobotTareaNueva>(nueva), [cred, setCred] = useState({ usuario: '', clave: '' }), [ruta, setRuta] = useState('');
+  const [f, setF] = useState<RobotFiltro>({}), [t, setT] = useState<RobotTareaNueva>(nueva), [cred, setCred] = useState({ usuario: '', clave: '' }), [chequeo, setChequeo] = useState({ url: '', sesion: false }), [ses, setSes] = useState<{ entrar: RobotPasoMapeo[]; salir: RobotPasoMapeo[] }>();
   const recargar = (x = f) => { loadRobot(x).then(setE, (err) => setMsg(['bad', err.message])); loadSaludRobot().then(setSalud, () => {}); };
   useEffect(() => { recargar(f); const i = setInterval(() => document.hidden || recargar(f), 30e3); return () => clearInterval(i); }, [f]); // cada 30 s, con los filtros puestos
   const filtrar = (p: RobotFiltro) => setF({ ...f, ...p, pagina: p.pagina ?? 0 });
   const act = (a: Parameters<typeof robotAccion>[0], ok: string) => robotAccion(a).then((r) => { setMsg(r.aviso ? ['warn', `${ok} ${r.aviso}`] : ['ok', ok]); recargar(); return true; }, (err) => { setMsg(['bad', err.message]); return false; });
   const guardar = (ev: FormEvent) => { ev.preventDefault(); act({ accion: 'tarea', tarea: t }, t.id ? 'Tarea guardada.' : 'Tarea creada.').then((ok) => ok && setT(nueva)); };
   const guardarCred = (ev: FormEvent) => { ev.preventDefault(); act({ accion: 'credencial', ...cred }, 'Credencial guardada (cifrada).').then((ok) => ok && setCred({ usuario: '', clave: '' })); };
-  const explorar = (ev: FormEvent) => { ev.preventDefault(); act({ accion: 'explorar', ruta }, 'Mapa pedido: el robot lo hace en el siguiente minuto.'); };
-  const mapa = e?.mapa;
-  const editar = (x: RobotTarea) => setT({ id: x.id, nombre: x.nombre, tipo: x.tipo, area: x.area, desde: x.desde ?? '08:00', hasta: x.hasta ?? '20:00', cada_min: x.cada_min ?? 60, dias: x.dias ?? [], zona: x.zona ?? nueva.zona, reintentos: x.reintentos ?? 2, activa: x.activa });
+  const explorar = (ev: FormEvent) => { ev.preventDefault(); act({ accion: 'explorar', ...chequeo }, 'Chequeo pedido: el robot lo hace en el siguiente minuto.'); };
+  const mapa = e?.mapa, sesion = ses ?? e?.sesion ?? { entrar: [], salir: [] }; // lo editado manda sobre lo guardado hasta guardar
+  const guardarSes = (ev: FormEvent) => { ev.preventDefault(); act({ accion: 'sesion', ...sesion }, 'Pasos de sesión guardados.').then((ok) => ok && setSes(undefined)); };
+  const editar = (x: RobotTarea) => setT({ id: x.id, nombre: x.nombre, tipo: x.tipo, area: x.area, desde: x.desde ?? '08:00', hasta: x.hasta ?? '20:00', cada_min: x.cada_min ?? 60, dias: x.dias ?? [], zona: x.zona ?? nueva.zona, reintentos: x.reintentos ?? 2, activa: x.activa, pasos: x.pasos ?? [] });
   const sc = salud?.scheduler, paginas = e ? Math.max(1, Math.ceil(e.total / 50)) : 1, pagina = f.pagina ?? 0;
   return (
     <>
@@ -85,6 +86,7 @@ export default function Robot() {
               ))}
             </fieldset>
             <label className="yc-field">Activa<input type="checkbox" checked={t.activa} onChange={(x) => setT({ ...t, activa: x.target.checked })} /></label>
+            <Pasos titulo={t.tipo === 'descarga' ? 'Pasos para descargar' : 'Pasos para subir'} pasos={t.pasos} cambiar={(pasos) => setT({ ...t, pasos })} />
             <Button type="submit">{t.id ? 'Guardar' : 'Crear tarea'}</Button>
             {t.id && <Button variant="quiet" onClick={() => setT(nueva)}>Cancelar</Button>}
           </form>
@@ -96,23 +98,34 @@ export default function Robot() {
             <label className="yc-field">Contraseña<input className="yc-input" type="password" required autoComplete="new-password" value={cred.clave} onChange={(x) => setCred({ ...cred, clave: x.target.value })} /></label>
             <Button type="submit">Guardar credencial</Button>
           </form>
-          <h2 className="app-h3">Mapa del sitio</h2>
-          <p className="app-muted">El robot abre una pantalla del sitio, sin iniciar sesión, y manda solo sus controles: tipo, texto visible y selector. Ni lo escrito en ellos ni capturas salen de la laptop.</p>
-          <form className="app-wip-filters" onSubmit={explorar}>
-            <label className="yc-field">Ruta dentro del sitio<input className="yc-input app-mono" maxLength={200} placeholder="#/Login" value={ruta} onChange={(x) => setRuta(x.target.value)} /></label>
-            <Button type="submit">Explorar</Button>
+          <h2 className="app-h3">Sesión del sitio</h2>
+          <p className="app-muted">Pasos para entrar y salir, los mismos para todas las tareas. «Usuario» y «Contraseña» escriben la credencial guardada. «Escribir» guarda su texto sin cifrar: nunca pongas ahí una contraseña.</p>
+          <form onSubmit={guardarSes}>
+            <Pasos titulo="Entrar" pasos={sesion.entrar} cambiar={(entrar) => setSes({ ...sesion, entrar })} />
+            <Pasos titulo="Salir" pasos={sesion.salir} cambiar={(salir) => setSes({ ...sesion, salir })} />
+            <Button type="submit">Guardar pasos de sesión</Button>
           </form>
-          {mapa && !mapa.visto && <p className="app-muted">{`Pedido ${fecha(mapa.pedido)} · ruta `}<span className="app-mono">{mapa.ruta || '/'}</span>{' · esperando al robot'}</p>}
+          <h2 className="app-h3">Chequeo de una página</h2>
+          <p className="app-muted">El robot abre la dirección (http o https), con sesión si la marcas, y manda sus controles con un selector y una captura de lo que se ve. La captura se borra del servidor 24 h después.</p>
+          <form className="app-wip-filters" onSubmit={explorar}>
+            <label className="yc-field app-wip-win">Dirección<input className="yc-input app-mono" required maxLength={500} placeholder="https://" value={chequeo.url} onChange={(x) => setChequeo({ ...chequeo, url: x.target.value })} /></label>
+            <label className="yc-field">Con sesión<input type="checkbox" checked={chequeo.sesion} onChange={(x) => setChequeo({ ...chequeo, sesion: x.target.checked })} /></label>
+            <Button type="submit">Chequear</Button>
+          </form>
+          {mapa && !mapa.visto && <p className="app-muted">{`Pedido ${fecha(mapa.pedido)} · `}<span className="app-mono">{mapa.url}</span>{' · esperando al robot'}</p>}
           {mapa?.visto && (
             <>
-              <p className="app-muted">{`Visto ${fecha(mapa.visto)} · ruta `}<span className="app-mono">{mapa.ruta || '/'}</span>{mapa.titulo ? ` · ${mapa.titulo}` : ''}</p>
+              <p className="app-muted">{`Visto ${fecha(mapa.visto)} · `}<span className="app-mono">{mapa.url}</span>{mapa.titulo ? ` · ${mapa.titulo}` : ''}</p>
               {mapa.error ? <p><Badge tone="bad">Error</Badge> {mapa.error}</p> : (
-                <div className="yc-table-wrap">
-                  <table className="yc-table">
-                    <thead><tr><th>Tipo</th><th>Texto</th><th>Selector</th></tr></thead>
-                    <tbody>{(mapa.elementos ?? []).map((x, i) => <tr key={i}><td className="app-mono">{x.tipo}</td><td>{x.texto || '—'}</td><td className="app-mono app-robot-largo">{x.selector || '—'}</td></tr>)}</tbody>
-                  </table>
-                </div>
+                <>
+                  {mapa.captura && <img className="app-robot-captura" src={`data:image/jpeg;base64,${mapa.captura}`} alt="Vista previa de la página" />}
+                  <div className="yc-table-wrap">
+                    <table className="yc-table">
+                      <thead><tr><th>Tipo</th><th>Texto</th><th>Selector</th></tr></thead>
+                      <tbody>{(mapa.elementos ?? []).map((x, i) => <tr key={i}><td className="app-mono">{x.tipo}</td><td>{x.texto || '—'}</td><td className="app-mono app-robot-largo">{x.selector || '—'}</td></tr>)}</tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </>
           )}
@@ -169,5 +182,26 @@ export default function Robot() {
         </section>
       )}
     </>
+  );
+}
+
+const ACCIONES: [RobotPasoMapeo['accion'], string][] = [['ir', 'Ir a dirección'], ['clic', 'Clic'], ['escribir', 'Escribir'], ['usuario', 'Usuario'], ['clave', 'Contraseña'], ['esperar', 'Esperar'], ['descargar', 'Descargar'], ['subir', 'Subir archivo']];
+/** Lista de pasos del mapeo: acción, selector (del chequeo) y valor si la acción lo usa. */
+function Pasos({ titulo, pasos, cambiar }: { titulo: string; pasos: RobotPasoMapeo[]; cambiar: (p: RobotPasoMapeo[]) => void }) {
+  const set = (i: number, p: Partial<RobotPasoMapeo>) => cambiar(pasos.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  return (
+    <fieldset className="yc-field app-robot-pasos"><legend>{titulo}</legend>
+      {pasos.map((p, i) => (
+        <div key={i} className="app-robot-paso">
+          <span className="app-muted app-mono">{i + 1}</span>
+          <select className="yc-input" aria-label="Acción" value={p.accion} onChange={(x) => set(i, { accion: x.target.value as RobotPasoMapeo['accion'] })}>{ACCIONES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          {p.accion !== 'ir' && <input className="yc-input app-mono" aria-label="Selector" required maxLength={300} placeholder="Selector" value={p.selector} onChange={(x) => set(i, { selector: x.target.value })} />}
+          {['ir', 'escribir', 'subir'].includes(p.accion) && <input className="yc-input app-mono" aria-label="Valor" required={p.accion !== 'subir'} maxLength={500} value={p.valor}
+            placeholder={p.accion === 'ir' ? 'https://' : p.accion === 'subir' ? 'Archivo (vacío: el más nuevo)' : 'Texto'} onChange={(x) => set(i, { valor: x.target.value })} />}
+          <Button variant="quiet" onClick={() => cambiar(pasos.filter((_, j) => j !== i))}>Quitar</Button>
+        </div>
+      ))}
+      <Button variant="quiet" onClick={() => cambiar([...pasos, { accion: 'clic', selector: '', valor: '' }])}>Agregar paso</Button>
+    </fieldset>
   );
 }

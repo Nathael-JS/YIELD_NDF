@@ -1,12 +1,5 @@
 // Mapa del sitio sin datos: de una pantalla salen solo sus controles (tipo, texto visible y un selector), nunca lo escrito en ellos.
-// Sirve para programar sitio.mjs sin que nadie fuera de la planta vea el sitio.
-
-/** La dirección a explorar: la ruta (p. ej. «#/Login») dentro de SITIO_URL; cualquier otra dirección se rechaza. */
-export function destino(ruta, base) {
-  const b = new URL(base), u = new URL(ruta, b);
-  if (u.origin !== b.origin) throw new Error('La ruta sale del sitio');
-  return u.href;
-}
+// Con esos selectores se arman los pasos de Robot.
 
 /** Corre dentro de la página (page.evaluate): controles visibles, máximo 300. De los campos solo su etiqueta, no su contenido. */
 export function controles() {

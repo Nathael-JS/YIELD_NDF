@@ -8,6 +8,18 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.21.0] — 2026-12-18
+
+### Cambiado
+
+- **Pasos del robot desde el panel (mapeo)** — cada tarea tiene su lista de pasos: ir a una dirección, clic, escribir, usuario, contraseña, esperar, descargar y subir archivo. Se arman en Robot con los selectores del chequeo, sin tocar código. «Usuario» y «Contraseña» escriben la credencial cifrada, que solo el robot descifra.
+- **Sesión del sitio** — una lista «Entrar» y otra «Salir», comunes a todas las tareas. Cada corrida entra, hace sus pasos y sale.
+- **Chequeo de cualquier página** — en lugar de una ruta dentro del sitio, cualquier dirección `http://` o `https://`, con sesión si se marca. Llegan sus controles con un selector y una **vista previa**: una captura de lo visible. El servidor guarda solo la última y la borra a las 24 h.
+
+### Quitado
+
+- **`robot/sitio.mjs` y `SITIO_URL`** — los pasos ya no se programan: se arman en el panel.
+
 ## [2.20.1] — 2026-12-18
 
 ### Cambiado

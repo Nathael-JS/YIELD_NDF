@@ -5,7 +5,7 @@ Corre en la laptop de planta, no en el servidor. Cada minuto le pregunta a Line 
 ## Qué guarda cada lado
 
 - **Servidor:** las tareas, la bitácora (nombre, tamaño y SHA-256 del archivo) y la credencial cifrada con AES-256-GCM. El servidor nunca la descifra.
-- **Laptop:** los archivos, en `descargas/<tarea>` y `salida/<tarea>` dentro de `ROBOT_DIR` (`trabajo` por omisión, fuera del repositorio), y las capturas de las fallas en `failures/`. Al servidor solo van el nombre de la captura y, de cada descarga, las filas y el nombre y tipo de cada columna, sin valores.
+- **Laptop:** los archivos, en `descargas/<tarea>` y `salida/<tarea>` dentro de `ROBOT_DIR` (`trabajo` por omisión, fuera del repositorio), y las capturas de las fallas en `failures/`. Al servidor solo van el nombre de la captura y, de cada descarga, las filas y el nombre y tipo de cada columna, sin valores. La captura del chequeo de una página sí va al servidor, que la borra a las 24 h.
 - **Reintentos:** si una corrida falla, se repite hasta los reintentos de la tarea (2 por omisión). Cada intento entra y cierra sesión.
 - **Salud:** el robot avisa al servidor cada minuto. `GET /api/health/scheduler` dice si está en marcha.
 - **Contraseña:** solo existe descifrada en memoria durante la corrida. Si aparece en un mensaje de error, se cambia por `***` antes de anotarlo.
@@ -27,8 +27,9 @@ cp .env.example .env
    - Para generar la llave: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
    - Para generar el token: `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`.
 2. En Line Control → **Robot**, un administrador guarda la credencial del sitio y crea las tareas, cada una con su horario, días, zona horaria, área y cada cuántos minutos corre.
-3. Para saber qué hay en cada pantalla, en **Robot → Mapa del sitio** escribe la ruta (por ejemplo `#/Login`) y pulsa «Explorar». En el siguiente minuto aparecen sus controles con un selector, sin ningún valor.
-4. Programa los pasos del sitio en `sitio.mjs`: `login`, `descargar`, `cargar` y `logout`. Mientras falte alguno, la corrida queda como error con el nombre del paso.
+3. En **Robot → Sesión del sitio**, arma los pasos para entrar y salir (por ejemplo: ir a la dirección del login, usuario, contraseña, clic en «Entrar»).
+4. En **Robot → Chequeo de una página**, escribe una dirección (http o https) y, si hace falta, marca «Con sesión». En el siguiente minuto aparecen sus controles con un selector y una vista previa (la captura se borra del servidor a las 24 h).
+5. Con esos selectores arma los pasos de cada tarea: descargar (clic en el botón que baja el archivo) o subir (el archivo más nuevo de `salida/<tarea>` o uno por nombre).
 
 ## Correr
 
