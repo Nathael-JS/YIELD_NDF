@@ -261,6 +261,7 @@
 .app-graficos .yc-chart-sub, .app-graficos .yc-pareto-level { display: block; }
 /* Reporte de fallas: una sección a la vez, grande; el título va en la sección (el carrusel solo dice el tipo) */
 .app-fallas-car .yc-carousel-title { display: none; }
+.app-lineas td { white-space: pre-line; vertical-align: top; }
 /* altura fija: la página no salta al cambiar de lámina; la lámina larga (resumen, tablas) se recorre dentro */
 .app-fallas-car .yc-carousel-body { display: grid; align-content: safe center; min-width: 0; height: max(440px, calc(100dvh - 340px)); overflow-y: auto; }
 /* cada sección del reporte es una lámina: sin tarjeta dentro de la tarjeta del carrusel */

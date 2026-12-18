@@ -177,3 +177,15 @@ export function frases(r: Reporte) {
     : `**${pct(r.modelo.pRepetir)}** de los SN de **${r.modelo.nombre}** con falla volvieron a fallar; medirlo cada semana y comparar 2 semanas antes y después`]);
   return { resumen, acciones };
 }
+
+/** Qué cambió contra el periodo anterior (mismo largo, mismos filtros): por P/N discreto, posición y tester,
+ * los que entran o salen del top y los que más subieron o bajaron en fallas. */
+export function cambios(a: Reporte, b: Reporte) {
+  const dim = (nombre: string, cur: [string, number][], prev: [string, number][], k: number) => {
+    const cm = new Map(cur), pm = new Map(prev), topC = cur.slice(0, k).map(([x]) => x), topP = prev.slice(0, k).map(([x]) => x);
+    const mov = [...new Set([...cm.keys(), ...pm.keys()])].map((x): [string, number] => [x, (cm.get(x) ?? 0) - (pm.get(x) ?? 0)]);
+    return { nombre, entran: topC.filter((x) => !topP.includes(x)), salen: topP.filter((x) => !topC.includes(x)),
+      suben: mov.filter(([, d]) => d > 0).sort((x, y) => y[1] - x[1]).slice(0, 3), bajan: mov.filter(([, d]) => d < 0).sort((x, y) => x[1] - y[1]).slice(0, 3) };
+  };
+  return [dim('P/N discretos', a.discretos, b.discretos, a.tops.disc), dim('Posiciones (RefDes)', a.paretoRefdes, b.paretoRefdes, a.tops.loc), dim('Testers', a.paretoTester, b.paretoTester, a.tops.loc)];
+}

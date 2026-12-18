@@ -8,6 +8,13 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.12.0] — 2026-12-18
+
+### Cambiado
+
+- **Reporte de fallas: comparación con el periodo anterior** — con un rango de fechas, el reporte se compara con los mismos días justo antes y con los mismos filtros. Fallas, P/N y SN repetidos muestran el cambio (en rojo si sube). La lámina nueva «Qué cambió» dice qué P/N discretos, posiciones y testers entran o salen del top y cuáles suben o bajan más. Sale también en el HTML descargable.
+- **Solo con el periodo anterior completo** — si el periodo anterior empieza antes que los datos cargados, no se compara y se dice por qué (antes daba una subida falsa). Los filtros y la comparación solo se recalculan cuando cambia un filtro o los datos.
+
 ## [2.11.1] — 2026-12-17
 
 ### Cambiado
