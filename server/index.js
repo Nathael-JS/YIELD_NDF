@@ -967,7 +967,7 @@ async function robot(req, res, me, url) {
 /** Salud del robot: el administrador ve todo; el estándar, solo el estado y el conteo de tareas. */
 async function saludRobot(res, me) {
   let tareas = [], lat = null, dbOk = 'ok';
-  try { [tareas, lat] = await Promise.all([tareasRobot(null), latidoRobot()]); } catch { dbOk = 'error'; }
+  try { [tareas, lat] = await Promise.all([tareasRobot(me.admin ? null : me.areas ?? []), latidoRobot()]); } catch { dbOk = 'error'; }
   const vivo = lat && Date.now() - Date.parse(lat.visto) < 150e3;
   const scheduler = { state: vivo ? 'running' : 'stopped', jobs: { active: tareas.filter((t) => t.activa).length, paused: tareas.filter((t) => !t.activa).length, failed: tareas.filter((t) => t.estado === 'failed').length } };
   const status = dbOk === 'ok' && vivo ? 'ok' : 'degraded';
