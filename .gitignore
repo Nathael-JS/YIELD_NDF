@@ -6,3 +6,5 @@ public/ocr
 .env
 .env.*
 !.env.example
+# lo que baja y sube el robot (datos del sitio): no va al repositorio
+robot/trabajo

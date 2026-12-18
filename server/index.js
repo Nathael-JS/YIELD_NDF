@@ -9,6 +9,7 @@ import pg from 'pg';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
 import { aplicarCambios, movimientos, termina } from './hxh.js';
+import { cifrar } from './cifra.js';
 import { validate, validateCorte, validateRuta, validateFeedback, validateReparaciones } from './validate.js';
 
 const DIST = resolve('dist');
@@ -81,6 +82,13 @@ create table if not exists reparaciones (dueno text not null default '', prueba 
   refdes text not null, pn text not null, reparada timestamp, archivo text not null, usuario text not null, subida timestamptz not null default now(),
   primary key (dueno, serial, prueba, codigo, refdes, pn, rc));
 create index if not exists reparaciones_prueba on reparaciones (prueba);
+-- 2.18: robot del sitio externo (corre en una laptop de planta): tareas con rango horario, su bitácora y la credencial cifrada (AES-256-GCM, server/cifra.js)
+create table if not exists robot_tareas (id serial primary key, nombre text not null, tipo text not null check (tipo in ('descarga', 'carga')),
+  desde time not null, hasta time not null, cada_min int not null default 60 check (cada_min >= 5), activa boolean not null default true, pedida timestamptz);
+create table if not exists robot_corridas (id bigserial primary key, tarea int references robot_tareas on delete set null, nombre text not null, inicio timestamptz not null,
+  fin timestamptz not null default now(), estado text not null check (estado in ('ok', 'error')), detalle text not null default '', archivo text, bytes bigint, sha256 text);
+create index if not exists robot_corridas_inicio on robot_corridas (inicio);
+create table if not exists robot_credencial (id int primary key check (id = 1), usuario text not null, cifrada text not null, por text not null, actualizada timestamptz not null default now());
 -- quién puede ver lo de quién: lo pide el lector (pedido) y lo da un administrador (dado)
 create table if not exists accesos (dueno text not null, lector text not null, estado text not null default 'pedido', creado timestamptz not null default now(), primary key (dueno, lector));
 -- ajustes del sistema (recordatorio de carga…) y avisos a todos (vaciado programado); avisos_limpios: hasta cuándo vació su campana
@@ -858,6 +866,65 @@ async function sesionesApi(req, res, me) {
   return json(res, 400, { error: 'Acción inválida' });
 }
 
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Robot (panel): todos ven tareas, estado y corridas; solo el administrador las cambia y pone la credencial (que nunca se devuelve). */
+async function robot(req, res, me) {
+  if (req.method === 'GET') {
+    const [t, c, k] = await Promise.all([db.query('select * from robot_tareas order by id'),
+      db.query('select id, tarea, nombre, inicio, fin, estado, detalle, archivo, bytes, sha256 from robot_corridas order by inicio desc limit 200'),
+      db.query('select usuario, por, actualizada from robot_credencial')]);
+    // el usuario del sitio solo lo ve el administrador
+    const cred = k.rows[0] && (me.admin ? k.rows[0] : { actualizada: k.rows[0].actualizada });
+    return json(res, 200, { tareas: t.rows, corridas: c.rows, credencial: cred ?? null, llave: !!process.env.CREDENTIALS_KEY, token: !!process.env.ROBOT_TOKEN });
+  }
+  if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
+  if (!me.admin) return json(res, 403, { error: 'Solo un administrador cambia el robot' });
+  const b = await body(req, 64 * 1024);
+  if (b.accion === 'tarea') {
+    const t = b.tarea ?? {}, nombre = String(t.nombre ?? '').trim().slice(0, 80), cada = Number(t.cada_min);
+    if (!nombre || !['descarga', 'carga'].includes(t.tipo) || !HORA.test(t.desde) || !HORA.test(t.hasta) || !Number.isInteger(cada) || cada < 5 || cada > 1440)
+      return json(res, 400, { error: 'Tarea inválida: nombre, tipo (descarga o carga), desde y hasta (HH:MM) y cada cuántos minutos (5 a 1440)' });
+    const v = [nombre, t.tipo, t.desde, t.hasta, cada, t.activa !== false];
+    const r = t.id ? await db.query('update robot_tareas set nombre = $1, tipo = $2, desde = $3, hasta = $4, cada_min = $5, activa = $6 where id = $7', [...v, t.id])
+      : await db.query('insert into robot_tareas (nombre, tipo, desde, hasta, cada_min, activa) values ($1, $2, $3, $4, $5, $6)', v);
+    return r.rowCount ? json(res, 200, {}) : json(res, 404, { error: 'Esa tarea ya no está' });
+  }
+  if (b.accion === 'borrar' || b.accion === 'ahora') {
+    const r = await db.query(b.accion === 'borrar' ? 'delete from robot_tareas where id = $1' : 'update robot_tareas set pedida = now() where id = $1', [Number(b.id)]);
+    return r.rowCount ? json(res, 200, {}) : json(res, 404, { error: 'Esa tarea ya no está' });
+  }
+  if (b.accion === 'credencial') {
+    const usuario = String(b.usuario ?? '').trim(), clave = String(b.clave ?? '');
+    if (!usuario || !clave || usuario.length > 200 || clave.length > 200) return json(res, 400, { error: 'Escribe el usuario y la contraseña del sitio' });
+    let cifrada;
+    try { cifrada = cifrar(clave); } catch (e) { return json(res, 503, { error: e.message }); } // sin CREDENTIALS_KEY no se guarda nada
+    await db.query(`insert into robot_credencial (id, usuario, cifrada, por) values (1, $1, $2, $3)
+      on conflict (id) do update set usuario = excluded.usuario, cifrada = excluded.cifrada, por = excluded.por, actualizada = now()`, [usuario, cifrada, me.usuario]);
+    return json(res, 200, {});
+  }
+  return json(res, 400, { error: 'Acción inválida' });
+}
+
+/** El robot de la laptop: entra con ROBOT_TOKEN (no con una cuenta). GET: tareas activas, su última corrida y la credencial cifrada; POST: una corrida. */
+async function robotWorker(req, res) {
+  const t = process.env.ROBOT_TOKEN, dado = (req.headers.authorization ?? '').replace(/^Bearer /, '');
+  if (!t || t.length < 32 || !timingSafeEqual(huella(dado), huella(t))) return json(res, 401, { error: 'Token del robot inválido' });
+  if (req.method === 'GET') {
+    const [x, k] = await Promise.all([db.query(`select t.id, t.nombre, t.tipo, to_char(t.desde, 'HH24:MI') desde, to_char(t.hasta, 'HH24:MI') hasta, t.cada_min, t.pedida,
+      (select max(inicio) from robot_corridas c where c.tarea = t.id) ultima from robot_tareas t where t.activa`), db.query('select usuario, cifrada from robot_credencial')]);
+    return json(res, 200, { tareas: x.rows, credencial: k.rows[0] ?? null });
+  }
+  if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
+  const b = await body(req, 64 * 1024), id = Number(b.tarea);
+  if (!Number.isInteger(id) || !['ok', 'error'].includes(b.estado) || Number.isNaN(Date.parse(b.inicio))) return json(res, 400, { error: 'Corrida inválida' });
+  const { rows: [tarea] } = await db.query('update robot_tareas set pedida = null where id = $1 returning nombre', [id]);
+  if (!tarea) return json(res, 404, { error: 'Esa tarea ya no está' });
+  const txt = (x, n) => (typeof x === 'string' ? x.slice(0, n) : null);
+  await db.query('insert into robot_corridas (tarea, nombre, inicio, estado, detalle, archivo, bytes, sha256) values ($1, $2, $3, $4, $5, $6, $7, $8)',
+    [id, tarea.nombre, b.inicio, b.estado, txt(b.detalle, 2000) ?? '', txt(b.archivo, 255), Number.isSafeInteger(b.bytes) ? b.bytes : null, txt(b.sha256, 64)]);
+  return json(res, 200, {});
+}
+
 const VISTAS_PANTALLA = ['piso', 'dashboard', 'horas', 'reproducir', 'graficos', 'comparativas'];
 const MAX_PANTALLAS = 8; // cada una pregunta cada 15 s y recarga sus datos al cambiar: con más, conviene pasar a un aviso por WebSocket
 const SOLO_PANTALLA = ['/api/wip/cortes', '/api/wip/hxh', '/api/wip/dias', '/api/wip/flujo', '/api/wip/rutas'];
@@ -1067,6 +1134,7 @@ async function api(req, res) {
     return account(req, res, url.pathname);
   }
   if (url.pathname === '/api/pantallas/entrar') return entrarPantalla(req, res);
+  if (url.pathname === '/api/robot/worker') return robotWorker(req, res);
   const s = await current(req);
   if (!s) return json(res, 401, { error: 'Inicia sesión' });
   // una pantalla sin inicio de sesión solo lee el WIP de su dueño y su propia configuración
@@ -1086,6 +1154,7 @@ async function api(req, res) {
   if (url.pathname === '/api/avisos') return avisos(req, res, s);
   if (url.pathname === '/api/chat') return chat(req, res, s, url);
   if (url.pathname === '/api/sesiones') return sesionesApi(req, res, s);
+  if (url.pathname === '/api/robot') return robot(req, res, s);
   if (url.pathname === '/api/pantallas') return pantallas(req, res, s, url);
   if (url.pathname === '/api/ml/ejemplos') return mlEjemplos(req, res, s);
   if (url.pathname === '/api/feedback') return feedback(req, res, s, url);

@@ -2,6 +2,20 @@
 // `{}` es un dato (número, nombre, palabra) que también se traduce si está en el diccionario. En el inglés, `{}` va en el
 // mismo orden y `{1}`, `{2}`… si cambia de orden.
 export const MAS: Record<string, string> = {
+  // Robot (2.18)
+  'Robot': 'Robot', 'Robot del sitio externo': 'External site robot', 'Falta configurar': 'Not configured', ' en el entorno del servidor': ' in the server environment',
+  'Corre en la laptop de planta: entra al sitio, descarga o carga en el horario de cada tarea y cierra sesión. Aquí se ve qué hizo.': 'It runs on the plant laptop: it signs in to the site, downloads or uploads within each task\'s hours and signs out. This shows what it did.',
+  'Credencial del sitio: ': 'Site credential: ', 'guardada ': 'saved ', ' · usuario ': ' · user ', ' · por ': ' · by ', 'sin guardar': 'not saved',
+  'Tarea': 'Task', 'Horario': 'Hours', 'Cada': 'Every', 'Última corrida': 'Last run', 'Correr ahora': 'Run now', 'Pausada': 'Paused', 'Pedida': 'Requested',
+  'Descarga': 'Download', 'Carga': 'Upload', '{#} min': '{} min', '{#} s': '{} s', 'Sin tareas todavía.': 'No tasks yet.',
+  'Nueva tarea': 'New task', 'Editar «{}»': 'Edit «{}»', 'Cada (min)': 'Every (min)', 'Crear tarea': 'Create task',
+  'Si «Desde» es mayor que «Hasta», el rango cruza la medianoche. La hora es la de la laptop.': 'If «From» is later than «To», the range crosses midnight. Times are the laptop\'s.',
+  'Credencial del sitio': 'Site credential', 'Guardar credencial': 'Save credential',
+  'Se cifra en el servidor (AES-256-GCM) y solo la descifra el robot. Nadie la puede volver a ver: para cambiarla, escríbela de nuevo.': 'It is encrypted on the server (AES-256-GCM) and only the robot decrypts it. Nobody can see it again: to change it, type it again.',
+  'Movimientos': 'Activity', 'Duración': 'Duration', 'Empezó': 'Started',
+  'Las últimas 200 corridas. El archivo se queda en la laptop; aquí va su nombre, tamaño y huella (SHA-256).': 'The last 200 runs. The file stays on the laptop; here are its name, size and fingerprint (SHA-256).',
+  'Tarea guardada.': 'Task saved.', 'Tarea creada.': 'Task created.', 'Tarea borrada.': 'Task deleted.', 'Credencial guardada (cifrada).': 'Credential saved (encrypted).',
+  '«{}» corre en el siguiente minuto.': '«{}» runs within the next minute.', 'Solo un administrador cambia el robot': 'Only an administrator can change the robot',
   // generales
   'Abrir': 'Open', 'Acceso': 'Access', 'Acceso compartido': 'Shared access', 'Acciones': 'Actions', 'Activa': 'Active', 'Activo': 'Active', 'Actualizado': 'Up to date',
   'Actualizar': 'Refresh', 'Agregar': 'Add', 'Anterior': 'Previous', 'Antes': 'Before', 'Aprobar': 'Approve', 'Archivo': 'File', 'Aviso': 'Notice', 'Base': 'Database',

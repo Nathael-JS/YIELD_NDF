@@ -161,6 +161,9 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `yield_resumen` | Resumen de Yield por día × modelo × estación (entradas, primer pase, primera falla, segundo pase y órdenes) |
 | `fallas` | Sin uso desde 2.9 (queda por los datos guardados). Fallas del DATA ANALYSIS (2.8): fecha, línea, serial, modelo, orden, P/N, estación, código, descripción, cantidad, archivo y quién lo subió. Sin precios ni direcciones. Una fila por dueño × fecha × serial × estación × código × descripción × P/N |
 | `reparaciones` | Fallas del reporte QC para el Reporte de fallas (2.9): hora de prueba y de reparación, serial, modelo, orden, estación, tester, línea, código, descripción, código RC, RefDes, P/N, archivo y quién lo subió. Sin quién reparó, proveedor, date code ni lote |
+| `robot_corridas` | Bitácora del robot (2.18): tarea, inicio, fin, ok o error con su detalle, y del archivo solo nombre, tamaño y SHA-256 (el archivo se queda en la laptop) |
+| `robot_credencial` | Una sola fila: usuario del sitio y contraseña cifrada (AES-256-GCM, `iv.tag.datos` en base64), quién la guardó y cuándo |
+| `robot_tareas` | Tareas del robot: nombre, descarga o carga, horario (desde, hasta), cada cuántos minutos, activa y `pedida` («Correr ahora») |
 | `yield_cargas` | Cada carga de Yield: quién, cuándo, el rango de fechas, los totales y la congruencia |
 | `yield_respaldos` | Respaldos de 7 días antes de reemplazar datos; se borran solos al vencer |
 | `yield_modelos` | Modelos de Juliet (BOM) |
