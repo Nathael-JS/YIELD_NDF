@@ -2,10 +2,7 @@
 // `{}` es un dato (número, nombre, palabra) que también se traduce si está en el diccionario. En el inglés, `{}` va en el
 // mismo orden y `{1}`, `{2}`… si cambia de orden.
 export const MAS: Record<string, string> = {
-  // Robot (2.18)
-  'En marcha': 'Running', 'Detenido': 'Stopped', '{#} activas · {#} pausadas · {#} con falla': '{} active · {} paused · {} failing', '· encendido hace {}': '· up for {}',
-  '· último aviso {}': '· last seen {}', '· Playwright {} · Chromium listo': '· Playwright {} · Chromium ready', '· Playwright {} · sin Chromium': '· Playwright {} · no Chromium',
-  '· base con error': '· database error', '{} en el entorno del servidor': '{} in the server environment', 'guardada {} · usuario': 'saved {} · user', '· por {}': '· by {}',
+  // Robot (2.18) '{#} activas · {#} pausadas · {#} con falla': '{} active · {} paused · {} failing', '{} en el entorno del servidor': '{} in the server environment', 'guardada {} · usuario': 'saved {} · user', '· por {}': '· by {}',
   'Área': 'Area', 'Último éxito': 'Last success', 'Última falla': 'Last failure', 'Próxima': 'Next', 'Pausar': 'Pause', 'Reanudar': 'Resume',
   'Corriendo': 'Running', 'En espera': 'Idle', 'Con falla': 'Failing', 'Fuera de horario': 'Off hours', 'fuera de horario': 'off hours', 'día no permitido': 'day not allowed',
   'Ninguna tarea de tus áreas.': 'No tasks in your areas.', 'Reintentos': 'Retries', 'Zona horaria': 'Time zone',
@@ -13,23 +10,14 @@ export const MAS: Record<string, string> = {
   'Cada corrida con sus pasos (login, descarga o carga, logout y reintentos). El archivo se queda en la laptop: aquí van su nombre, tamaño, huella (SHA-256) y sus columnas, sin datos.': 'Each run with its steps (login, download or upload, logout and retries). The file stays on the laptop: here are its name, size, fingerprint (SHA-256) and columns, without data.',
   'Resultado': 'Result', 'Pasos': 'Steps', 'Sin movimientos con estos filtros.': 'No activity with these filters.', '{#} intentos': '{} attempts',
   'Captura en la laptop:': 'Screenshot on the laptop:', '{#} filas · {#} columnas': '{} rows · {} columns', 'Página {#} de {#}': 'Page {} of {}',
-  
   'Quién cambió tareas o la credencial y quién pidió corridas. Con el filtro de fechas de arriba; las últimas 200.': 'Who changed tasks or the credential and who requested runs. Uses the date filter above; the last 200.',
   'Auditoría': 'Audit', 'Acción': 'Action', 'Tarea pausada.': 'Task paused.', 'Tarea reanudada.': 'Task resumed.', 'Se cruza en horario con: {}. El robot las corre una tras otra.': 'Overlaps with: {}. The robot runs them one after the other.',
   'Robot': 'Robot', 'Robot del sitio externo': 'External site robot', 'Falta configurar': 'Not configured',
-  'Corre en la laptop de planta: entra al sitio, descarga o carga en el horario de cada tarea y cierra sesión. Aquí se ve qué hizo.': 'It runs on the plant laptop: it signs in to the site, downloads or uploads within each task\'s hours and signs out. This shows what it did.',
   'Credencial del sitio:': 'Site credential:', 'sin guardar': 'not saved',
   'Tarea': 'Task', 'Horario': 'Hours', 'Cada': 'Every', 'Última corrida': 'Last run', 'Correr ahora': 'Run now', 'Pausada': 'Paused', 'Pedida': 'Requested',
   'Descarga': 'Download', 'Carga': 'Upload', '{#} min': '{} min', '{#} s': '{} s', 'Sin tareas todavía.': 'No tasks yet.',
   'Nueva tarea': 'New task', 'Editar «{}»': 'Edit «{}»', 'Cada (min)': 'Every (min)', 'Crear tarea': 'Create task',
-  'Si «Desde» es mayor que «Hasta», el rango cruza la medianoche. La hora es la de la laptop.': 'If «From» is later than «To», the range crosses midnight. Times are the laptop\'s.',
-  'Credencial del sitio': 'Site credential', 'Guardar credencial': 'Save credential',
-  'Sesión del sitio': 'Site session', 'Guardar pasos de sesión': 'Save session steps', 'Texto': 'Text', 'Selector': 'Selector', 'Valor': 'Value',
-  'Pasos para entrar y salir, los mismos para todas las tareas. «Usuario» y «Contraseña» escriben la credencial guardada. «Escribir» guarda su texto sin cifrar: nunca pongas ahí una contraseña.': 'Steps to sign in and out, shared by every task. «Username» and «Password» type the saved credential. «Type» stores its text unencrypted: never put a password there.',
-  'Chequeo de una página': 'Page check', 'Dirección': 'Address', 'Con sesión': 'Signed in', 'Chequear': 'Check', 'Vista previa de la página': 'Page preview',
-  'El robot abre la dirección (http o https), con sesión si la marcas, y manda sus controles con un selector y una captura de lo que se ve. La captura se borra del servidor 24 h después.': 'The robot opens the address (http or https), signed in if you tick it, and sends its controls with a selector and a screenshot of what is visible. The screenshot is deleted from the server after 24 h.',
-  'Pedido {} ·': 'Requested {} ·', '· esperando al robot': '· waiting for the robot', 'Visto {} ·': 'Seen {} ·',
-  'Chequeo pedido: el robot lo hace en el siguiente minuto.': 'Check requested: the robot does it within the next minute.', 'Pasos de sesión guardados.': 'Session steps saved.',
+  'Si «Desde» es mayor que «Hasta», el rango cruza la medianoche. La hora es la de la laptop.': 'If «From» is later than «To», the range crosses midnight. Times are the laptop\'s.', 'Guardar credencial': 'Save credential', 'Guardar pasos de sesión': 'Save session steps', 'Texto': 'Text', 'Selector': 'Selector', 'Valor': 'Value', 'Dirección': 'Address', 'Con sesión': 'Signed in', 'Pasos de sesión guardados.': 'Session steps saved.',
   'Pasos para descargar': 'Download steps', 'Pasos para subir': 'Upload steps', 'Agregar paso': 'Add step',
   'Ir a dirección': 'Go to address', 'Clic': 'Click', 'Escribir': 'Type', 'Esperar': 'Wait', 'Subir archivo': 'Upload file', 'Archivo (vacío: el más nuevo)': 'File (empty: the newest)',
   'Se cifra en el servidor (AES-256-GCM) y solo la descifra el robot. Nadie la puede volver a ver: para cambiarla, escríbela de nuevo.': 'It is encrypted on the server (AES-256-GCM) and only the robot decrypts it. Nobody can see it again: to change it, type it again.',

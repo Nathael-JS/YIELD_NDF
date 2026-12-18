@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { ejecutar, limpiar, url } from './pasos.mjs';
+import { ejecutar, limpiar, orden, url } from './pasos.mjs';
 
 test('url: solo http y https', () => {
   assert.equal(url('https://sitio.prueba/x'), 'https://sitio.prueba/x');
@@ -29,4 +29,14 @@ test('ejecutar: llena usuario y clave del contexto y sube el archivo más nuevo'
     assert.deepEqual(hechos, [['#u', 'usuario.prueba'], ['#c', 'x'], ['#f', join(d, 'nuevo.csv')]]);
     assert.equal(f, join(d, 'nuevo.csv'));
   } finally { await rm(d, { recursive: true }); }
+});
+
+test('orden: solo órdenes válidas de la vista en vivo', () => {
+  assert.deepEqual(orden({ tipo: 'clic', x: 10.4, y: 700 }), { tipo: 'clic', x: 10, y: 700 });
+  assert.equal(orden({ tipo: 'clic', x: 2000, y: 1 }), null);
+  assert.equal(orden({ tipo: 'tecla', tecla: 'Control+A' }), null);
+  assert.equal(orden({ tipo: 'ir', url: 'file:///etc/passwd' }), null);
+  assert.deepEqual(orden({ tipo: 'cred', campo: 'clave' }), { tipo: 'cred', campo: 'clave' });
+  assert.equal(orden({ tipo: 'texto', texto: 'x'.repeat(501) }), null);
+  assert.throws(() => limpiar([{ accion: 'tecla', valor: 'F12' }]), /tecla inválida/);
 });

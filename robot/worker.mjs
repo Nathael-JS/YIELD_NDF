@@ -1,25 +1,25 @@
 // Robot de Line Control: cada minuto pregunta al servidor qué tareas hay, corre las que tocan en un Chromium sin ventana
-// (login → descargar o cargar → logout) y anota cada corrida con sus pasos. Una a la vez: no hay dos navegadores con la misma cuenta.
+// (entrar → pasos de la tarea → salir) y anota cada corrida con sus pasos; entre tanto atiende la vista en vivo del panel. Una a la vez: no hay dos navegadores con la misma cuenta.
 // shortcut: un solo robot (una laptop); con dos o más, cada corrida necesitaría un candado en el servidor.
 // Sin storageState: cada corrida entra y sale, así no queda una sesión del sitio guardada en disco.
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { chromium } from 'playwright';
 import { descifrar, llave } from '../server/cifra.js';
 import { toca } from './horario.mjs';
-import { controles } from './mapa.mjs';
-import { ejecutar, url } from './pasos.mjs';
+import { objetivo } from './mapa.mjs';
+import { ejecutar, url, VISTA } from './pasos.mjs';
 import { encabezados } from './vista.mjs';
 
 const { LINE_CONTROL_URL: URL_LC, ROBOT_TOKEN, ROBOT_DIR = 'trabajo' } = process.env;
 if (!URL_LC || !ROBOT_TOKEN) throw new Error('Faltan LINE_CONTROL_URL o ROBOT_TOKEN en robot/.env');
 const K = llave(); // falla al arrancar si CREDENTIALS_KEY no sirve
 const INICIO = new Date().toISOString(), PLAYWRIGHT = createRequire(import.meta.url)('playwright/package.json').version;
-const api = async (init) => {
-  const r = await fetch(`${URL_LC}/api/robot/worker`, { ...init, headers: { authorization: `Bearer ${ROBOT_TOKEN}`, 'content-type': 'application/json' } });
+const api = async (init, ruta = '') => {
+  const r = await fetch(`${URL_LC}/api/robot/worker${ruta}`, { ...init, headers: { authorization: `Bearer ${ROBOT_TOKEN}`, 'content-type': 'application/json' } });
   if (!r.ok) throw new Error(`Line Control respondió ${r.status}`);
   return r.json();
 };
@@ -81,39 +81,75 @@ async function correr(t, cred, sesion) {
   console.log(`${hora()} ${t.nombre}: ${error ? `error tras ${intentos} intento(s) (${detalle})` : 'ok'}`);
 }
 
-/** Chequeo pedido desde el panel: abre la dirección (con sesión si se pidió) y manda sus controles (sin valores) y una captura de lo visible. */
-async function explorar({ url: dir, sesion: conSesion, pedido }, cred, sesion) {
-  let browser, page, mapa, clave = '';
+/** Una orden del panel sobre la página en vivo; graba el paso equivalente (sin el texto de los campos de contraseña). */
+async function aplicar(page, o, grabar, credencial) {
+  if (o.tipo === 'clic') {
+    const x = await page.evaluate(objetivo, [o.x, o.y]);
+    if (x.tipo === 'file') return x.selector && grabar({ accion: 'subir', selector: x.selector, valor: '' }); // no abre el selector de archivos: solo se graba
+    await page.mouse.click(o.x, o.y);
+    if (x.selector) grabar({ accion: 'clic', selector: x.selector, valor: '' });
+  } else if (o.tipo === 'texto') {
+    await page.keyboard.type(o.texto);
+    const x = await page.evaluate(objetivo, null);
+    if (x.selector && x.campo) grabar(x.tipo === 'password' ? { accion: 'clave', selector: x.selector, valor: '' } : { accion: 'escribir', selector: x.selector, valor: o.texto });
+  } else if (o.tipo === 'cred') {
+    // la credencial guardada se escribe aquí: la contraseña nunca pasa por el panel
+    const x = await page.evaluate(objetivo, null);
+    await page.locator('*:focus').fill(o.campo === 'usuario' ? credencial().usuario : credencial().clave);
+    if (x.selector) grabar({ accion: o.campo, selector: x.selector, valor: '' });
+  } else if (o.tipo === 'tecla') { await page.keyboard.press(o.tecla); grabar({ accion: 'tecla', selector: '', valor: o.tecla }); }
+  else if (o.tipo === 'rueda') await page.mouse.wheel(0, o.dy);
+  else if (o.tipo === 'ir') { await page.goto(url(o.url), { waitUntil: 'load' }); grabar({ accion: 'ir', selector: '', valor: o.url }); }
+}
+
+/** Vista en vivo: un Chromium que el panel ve (un cuadro JPEG cada ~0.5 s) y maneja con órdenes, mientras se graban los pasos.
+ * Mientras dura, las tareas esperan (el robot hace una cosa a la vez). */
+async function enVivo({ url: dir, sesion: conSesion }, cred, sesion) {
+  let browser, page, clave = '', error = null;
+  const grabados = [], carpeta = join(ROBOT_DIR, 'vivo');
+  const credencial = () => {
+    if (!cred) throw new Error('Falta la credencial del sitio');
+    return { usuario: cred.usuario, clave: clave ||= descifrar(cred.cifrada, K) };
+  };
+  const grabar = (p) => grabados.length < 40 && grabados.push(p);
   try {
-    page = await (browser = await chromium.launch()).newPage({ viewport: { width: 1366, height: 768 } });
-    if (conSesion) {
-      if (!cred) throw new Error('Falta la credencial del sitio');
-      clave = descifrar(cred.cifrada, K);
-      await ejecutar(page, sesion?.entrar ?? [], { usuario: cred.usuario, clave, dir: ROBOT_DIR });
+    await mkdir(carpeta, { recursive: true });
+    page = await (await (browser = await chromium.launch()).newContext({ viewport: VISTA, acceptDownloads: true })).newPage();
+    // un clic que baja un archivo se graba como «descargar»; el archivo se queda en vivo/ de la laptop
+    page.on('download', (d) => { const u = grabados.at(-1); if (u?.accion === 'clic') u.accion = 'descargar'; d.saveAs(join(carpeta, `${Date.now()}-${basename(d.suggestedFilename())}`)).catch(() => {}); });
+    if (conSesion) await ejecutar(page, sesion?.entrar ?? [], { ...credencial(), dir: carpeta });
+    if (dir) { await page.goto(url(dir), { waitUntil: 'load', timeout: 30e3 }); grabar({ accion: 'ir', selector: '', valor: url(dir) }); }
+    console.log(`${hora()} vista en vivo abierta`);
+    for (;;) {
+      // a veces la captura se traba mientras la página navega: se salta ese cuadro en vez de cerrar la vista
+      const cuadro = await page.screenshot({ type: 'jpeg', quality: 50, timeout: 5e3 }).then((b) => b.toString('base64'), () => null);
+      const r = await api({ method: 'POST', body: JSON.stringify({ cuadro, url: page.url().split('?')[0], titulo: await page.title(), grabados }) }, '/vivo');
+      if (r.cerrar) break;
+      for (const o of r.ordenes) await aplicar(page, o, grabar, credencial).catch((e) => console.log(`${hora()} orden ${o.tipo}: ${e.message}`));
+      if (!r.ordenes.length) await new Promise((res) => setTimeout(res, 400));
     }
-    await page.goto(url(dir), { waitUntil: 'load', timeout: 30e3 });
-    await page.waitForLoadState('networkidle', { timeout: 10e3 }).catch(() => {}); // un sitio que consulta sin parar nunca queda quieto
-    // solo lo visible, en JPEG: la imagen viaja al servidor, que la guarda 24 h
-    mapa = { titulo: await page.title(), url: page.url().split('?')[0], elementos: await page.evaluate(controles), captura: (await page.screenshot({ type: 'jpeg', quality: 60 })).toString('base64') };
-  } catch (e) { const m = String(e.message ?? e); mapa = { error: clave ? m.split(clave).join('***') : m }; } finally {
-    if (conSesion && clave) await ejecutar(page, sesion?.salir ?? [], { usuario: cred.usuario, clave, dir: ROBOT_DIR }).catch(() => {});
+  } catch (e) { error = String(e.message ?? e); } finally {
+    if (conSesion && clave) await ejecutar(page, sesion?.salir ?? [], { ...credencial(), dir: carpeta }).catch(() => {});
     await browser?.close();
+    if (error && clave) error = error.split(clave).join('***'); // sin la contraseña aunque el sitio la repita
+    await api({ method: 'POST', body: JSON.stringify({ fin: true, error }) }, '/vivo').catch(() => {});
+    console.log(`${hora()} vista en vivo cerrada${error ? ` (${error})` : ''}`);
   }
-  await api({ method: 'POST', body: JSON.stringify({ mapa: { ...mapa, pedido } }) });
-  console.log(`${hora()} chequeo de «${dir}»: ${mapa.error ?? `${mapa.elementos.length} controles`}`);
 }
 
 async function ciclo() {
   await latido();
-  const { tareas, credencial, sesion, explorar: pedido } = await api();
-  if (pedido) await explorar(pedido, credencial, sesion).catch((e) => console.log(`${hora()} no se anotó el mapa (${e.message})`));
+  const { tareas, credencial, sesion } = await api();
   const tocan = tareas.filter((t) => toca(t));
   if (tocan.length && !credencial) return console.log(`${hora()} hay tareas pero falta la credencial del sitio (Line Control → Robot)`);
   for (const t of tocan) await correr(t, credencial, sesion).catch((e) => console.log(`${hora()} ${t.nombre}: no se anotó la corrida (${e.message})`));
 }
 
 console.log(`${hora()} robot en marcha contra ${URL_LC} (Playwright ${PLAYWRIGHT})`);
-for (;;) {
-  await ciclo().catch((e) => console.log(`${hora()} ${e.message}`));
-  await new Promise((r) => setTimeout(r, 60e3));
+// las tareas cada minuto; entre tanto, cada 3 s, si alguien abrió la vista en vivo
+for (let ultimo = 0; ;) {
+  if (Date.now() - ultimo >= 60e3) { ultimo = Date.now(); await ciclo().catch((e) => console.log(`${hora()} ${e.message}`)); }
+  const v = await api(undefined, '/vivo').catch(() => null);
+  if (v?.vivo) await enVivo(v.vivo, v.credencial, v.sesion);
+  else await new Promise((r) => setTimeout(r, 3e3));
 }

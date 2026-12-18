@@ -1,21 +1,14 @@
-// Mapa del sitio sin datos: de una pantalla salen solo sus controles (tipo, texto visible y un selector), nunca lo escrito en ellos.
-// Con esos selectores se arman los pasos de Robot.
-
-/** Corre dentro de la página (page.evaluate): controles visibles, máximo 300. De los campos solo su etiqueta, no su contenido. */
-export function controles() {
-  const campo = (el) => ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName);
-  const limpio = (s) => (s ?? '').trim().replace(/\s+/g, ' ').slice(0, 80);
-  const selector = (el) => {
-    const tag = el.tagName.toLowerCase();
-    if (el.id) return `#${CSS.escape(el.id)}`;
-    for (const a of ['name', 'formcontrolname', 'placeholder', 'aria-label']) if (el.getAttribute(a)) return `${tag}[${a}=${JSON.stringify(el.getAttribute(a))}]`;
-    return campo(el) ? '' : `${tag}:has-text(${JSON.stringify(limpio(el.innerText))})`;
-  };
-  // la etiqueta sin los controles que tenga adentro (si no, un select anidado aportaría sus opciones)
-  const etiqueta = (l) => { if (!l) return ''; const c = l.cloneNode(true); c.querySelectorAll('input, select, textarea').forEach((x) => x.remove()); return c.textContent; };
-  const texto = (el) => limpio(etiqueta(el.labels?.[0]) || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('title') || (campo(el) ? '' : el.innerText));
-  return [...document.querySelectorAll('input, select, textarea, button, a[href], [role=button], [role=tab], [role=menuitem], [role=link]')]
-    .filter((el) => el.type !== 'hidden' && (el.offsetParent !== null || el.type === 'file'))
-    .slice(0, 300)
-    .map((el) => ({ tipo: el.tagName === 'INPUT' ? `input:${el.type}` : el.getAttribute('role') || el.tagName.toLowerCase(), texto: texto(el), selector: selector(el) }));
+// Corre dentro de la página (page.evaluate): el elemento en un punto (clic de la vista en vivo) o el que tiene el foco (texto),
+// con un selector para grabarlo como paso. Nunca lee lo escrito en el elemento.
+export function objetivo(p) {
+  const base = p ? document.elementFromPoint(p[0], p[1]) : document.activeElement;
+  const el = base?.closest('input, select, textarea, button, a[href], label, [role=button], [role=tab], [role=menuitem], [role=link], [onclick]') ?? base;
+  if (!el || el === document.body || el === document.documentElement) return { selector: '', tipo: '' };
+  const tag = el.tagName.toLowerCase(), texto = (el.innerText ?? '').trim().replace(/\s+/g, ' ').slice(0, 60);
+  const campo = ['input', 'select', 'textarea'].includes(tag);
+  let selector = '';
+  if (el.id) selector = `#${CSS.escape(el.id)}`;
+  else for (const a of ['name', 'formcontrolname', 'placeholder', 'aria-label', 'title']) if (!selector && el.getAttribute(a)) selector = `${tag}[${a}=${JSON.stringify(el.getAttribute(a))}]`;
+  if (!selector && !campo && texto) selector = `${tag}:has-text(${JSON.stringify(texto)})`;
+  return { selector, tipo: tag === 'input' ? el.type : tag, campo: campo || el.isContentEditable };
 }
