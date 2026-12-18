@@ -25,7 +25,7 @@ export const MAS: Record<string, string> = {
   'Si «Desde» es mayor que «Hasta», el rango cruza la medianoche. La hora es la de la laptop.': 'If «From» is later than «To», the range crosses midnight. Times are the laptop\'s.',
   'Credencial del sitio': 'Site credential', 'Guardar credencial': 'Save credential',
   'Sesión del sitio': 'Site session', 'Guardar pasos de sesión': 'Save session steps', 'Texto': 'Text', 'Selector': 'Selector', 'Valor': 'Value',
-  'Pasos para entrar y salir, los mismos para todas las tareas. «Usuario» y «Contraseña» escriben la credencial guardada.': 'Steps to sign in and out, shared by every task. «Username» and «Password» type the saved credential.',
+  'Pasos para entrar y salir, los mismos para todas las tareas. «Usuario» y «Contraseña» escriben la credencial guardada. «Escribir» guarda su texto sin cifrar: nunca pongas ahí una contraseña.': 'Steps to sign in and out, shared by every task. «Username» and «Password» type the saved credential. «Type» stores its text unencrypted: never put a password there.',
   'Chequeo de una página': 'Page check', 'Dirección': 'Address', 'Con sesión': 'Signed in', 'Chequear': 'Check', 'Vista previa de la página': 'Page preview',
   'El robot abre la dirección (http o https), con sesión si la marcas, y manda sus controles con un selector y una captura de lo que se ve. La captura se borra del servidor 24 h después.': 'The robot opens the address (http or https), signed in if you tick it, and sends its controls with a selector and a screenshot of what is visible. The screenshot is deleted from the server after 24 h.',
   'Pedido {} ·': 'Requested {} ·', '· esperando al robot': '· waiting for the robot', 'Visto {} ·': 'Seen {} ·',

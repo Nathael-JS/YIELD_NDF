@@ -10,6 +10,7 @@ const CON_SELECTOR = ['clic', 'escribir', 'usuario', 'clave', 'esperar', 'descar
 export function url(x, base) {
   const u = new URL(x, base || undefined);
   if (!['http:', 'https:'].includes(u.protocol)) throw new Error('Solo direcciones http o https');
+  if (u.username || u.password) throw new Error('Sin usuario ni contraseña en la dirección: usa los pasos de sesión');
   return u.href;
 }
 

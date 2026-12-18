@@ -9,6 +9,7 @@ test('url: solo http y https', () => {
   assert.equal(url('https://sitio.prueba/x'), 'https://sitio.prueba/x');
   assert.equal(url('#/Login', 'http://sitio.prueba/app/'), 'http://sitio.prueba/app/#/Login');
   for (const x of ['javascript:alert(1)', 'file:///etc/passwd', 'ftp://sitio.prueba/']) assert.throws(() => url(x), /http o https/);
+  assert.throws(() => url('http://u:p@sitio.prueba/'), /Sin usuario/);
 });
 
 test('limpiar: valida acción, selector, largo e ir', () => {

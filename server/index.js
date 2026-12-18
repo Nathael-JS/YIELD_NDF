@@ -966,7 +966,7 @@ async function robot(req, res, me, url) {
   if (b.accion === 'explorar') {
     // cualquier dirección http o https; con sesión, el robot entra antes con los pasos de «Entrar»
     let dir;
-    try { dir = urlWeb(String(b.url ?? '').trim()); } catch { return json(res, 400, { error: 'Escribe una dirección completa que empiece con http:// o https://' }); }
+    try { dir = urlWeb(String(b.url ?? '').trim()); } catch (x) { return json(res, 400, { error: /Sin usuario/.test(x.message) ? x.message : 'Escribe una dirección completa que empiece con http:// o https://' }); }
     if (dir.length > 500) return json(res, 400, { error: 'Dirección demasiado larga' });
     await guardarAjuste('robot_mapa', { url: dir, sesion: !!b.sesion, pedido: new Date().toISOString(), por: me.usuario }, me.usuario);
     await auditar('chequear página', { url: dir.split('?')[0], sesion: !!b.sesion });

@@ -99,7 +99,7 @@ export default function Robot() {
             <Button type="submit">Guardar credencial</Button>
           </form>
           <h2 className="app-h3">Sesión del sitio</h2>
-          <p className="app-muted">Pasos para entrar y salir, los mismos para todas las tareas. «Usuario» y «Contraseña» escriben la credencial guardada.</p>
+          <p className="app-muted">Pasos para entrar y salir, los mismos para todas las tareas. «Usuario» y «Contraseña» escriben la credencial guardada. «Escribir» guarda su texto sin cifrar: nunca pongas ahí una contraseña.</p>
           <form onSubmit={guardarSes}>
             <Pasos titulo="Entrar" pasos={sesion.entrar} cambiar={(entrar) => setSes({ ...sesion, entrar })} />
             <Pasos titulo="Salir" pasos={sesion.salir} cambiar={(salir) => setSes({ ...sesion, salir })} />
