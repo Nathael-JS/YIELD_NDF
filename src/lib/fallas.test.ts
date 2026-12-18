@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { categoria, deQc, frases, grano, reporte, responsable } from './fallas.ts';
+import { cambios, categoria, deQc, frases, grano, reporte, responsable } from './fallas.ts';
 import type { Reparacion } from './reparaciones.ts';
 
 const d = (x: Partial<Reparacion>): Reparacion => ({ prueba: '2026-12-01 08:00:00', serial: 'DEMO1', modelo: 'DEMO-A', mo: 'MO1', estacion: 'ICT', tester: 'ICT-DEMO-01', linea: 'L1',
@@ -65,4 +65,14 @@ test('summary: responsabilidad, posiciones, top N y periodo incompleto', () => {
   const { resumen, acciones } = frases(r);
   assert.ok(resumen.some(([k, v]) => k === 'Responsabilidad' && v.includes('parte **1** contra proceso **1**')));
   assert.ok(acciones.some(([k]) => k === 'Trazabilidad del tester'));
+});
+
+test('cambios: entran, salen, suben y bajan contra el periodo anterior', () => {
+  const antes = reporte(deQc([d({ refdes: 'R1' }), d({ serial: 'DEMO2', refdes: 'R1' }), d({ serial: 'DEMO3', refdes: 'R2' })]), [], 'dia', 1);
+  const ahora = reporte(deQc([d({ refdes: 'R2' }), d({ serial: 'DEMO2', refdes: 'R2' }), d({ serial: 'DEMO3', refdes: 'R3' })]), [], 'dia', 1);
+  const pos = cambios(ahora, antes).find((x) => x.nombre.startsWith('Posiciones'))!;
+  assert.deepEqual(pos.entran, ['R2']);
+  assert.deepEqual(pos.salen, ['R1']);
+  assert.deepEqual(pos.suben, [['R2', 1], ['R3', 1]]);
+  assert.deepEqual(pos.bajan, [['R1', -2]]);
 });
