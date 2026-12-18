@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.13.0] — 2026-12-18
+
+### Cambiado
+
+- **«Ampliar» en las gráficas del Reporte de fallas** — cada gráfica del carrusel abre, como en Gráficos de Yield, la vista dividida: la gráfica grande, su tabla (valor, fallas, % y % acumulado), comentarios guardados por gráfica y rango de fechas, y «Descargar imagen». Los mapas de calor y las tablas no lo llevan: ya son tablas.
+
 ## [2.12.0] — 2026-12-18
 
 ### Cambiado

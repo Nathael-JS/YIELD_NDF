@@ -7,7 +7,7 @@ import type { Slide } from './slides.tsx';
 
 /** Gráfica ampliada en pantalla dividida: la gráfica, la tabla con sus datos y comentarios guardados en la base.
  * «Descargar imagen» toma este mismo panel (sin botones ni formulario) como PNG. */
-export default function ChartZoom({ slide, range, grafica, onClose }: { slide: Slide; range: string; grafica: string; onClose: () => void }) {
+export default function ChartZoom({ slide, range, grafica, onClose, origen = 'Juliet' }: { slide: Slide; range: string; grafica: string; onClose: () => void; origen?: string }) {
   const dialog = useRef<HTMLDialogElement>(null), shot = useRef<HTMLDivElement>(null);
   const [list, setList] = useState<Comentario[]>([]);
   const [msg, setMsg] = useState<['ok' | 'bad', string]>();
@@ -47,7 +47,7 @@ export default function ChartZoom({ slide, range, grafica, onClose }: { slide: S
     <dialog ref={dialog} className="app-zoom" onCancel={(e) => { e.preventDefault(); onClose(); }} aria-labelledby="zoom-title">
       <div className="app-zoom-shot" ref={shot}>
         <header className="app-zoom-head">
-          <div><span className="yc-carousel-kind">{slide.kind}</span><h2 id="zoom-title">{slide.title}</h2><p className="app-muted">Juliet · {range}</p></div>
+          <div><span className="yc-carousel-kind">{slide.kind}</span><h2 id="zoom-title">{slide.title}</h2><p className="app-muted">{origen} · {range}</p></div>
           <div className="yc-row" data-noshot>
             <Button onClick={image} disabled={busy}>{busy ? 'Creando imagen…' : 'Descargar imagen'}</Button>
             <Button variant="quiet" onClick={onClose}>Cerrar</Button>
