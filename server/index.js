@@ -11,6 +11,7 @@ import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otp
 import { aplicarCambios, movimientos, termina } from './hxh.js';
 import { cifrar } from './cifra.js';
 import { motivo, proxima } from '../robot/horario.mjs';
+import { limpiar as limpiarPasos, url as urlWeb } from '../robot/pasos.mjs';
 import { validate, validateCorte, validateRuta, validateFeedback, validateReparaciones } from './validate.js';
 
 const DIST = resolve('dist');
@@ -102,6 +103,8 @@ alter table robot_corridas add column if not exists url text;
 alter table robot_corridas add column if not exists captura text;
 alter table robot_corridas add column if not exists encabezados jsonb;
 create table if not exists robot_auditoria (id bigserial primary key, usuario text not null, accion text not null, detalle jsonb not null default '{}', creado timestamptz not null default now());
+-- 2.21: los pasos de cada tarea (el «mapeo»: ir, clic, escribir, usuario, clave, esperar, descargar, subir)
+alter table robot_tareas add column if not exists pasos jsonb not null default '[]';
 -- quién puede ver lo de quién: lo pide el lector (pedido) y lo da un administrador (dado)
 create table if not exists accesos (dueno text not null, lector text not null, estado text not null default 'pedido', creado timestamptz not null default now(), primary key (dueno, lector));
 -- ajustes del sistema (recordatorio de carga…) y avisos a todos (vaciado programado); avisos_limpios: hasta cuándo vació su campana
@@ -884,12 +887,15 @@ const ZONAS = new Set(Intl.supportedValuesOf('timeZone'));
 const enmascarar = (u) => { const [a, d] = String(u).split('@'); return `${a.slice(0, 2)}***${d ? `@${d}` : ''}`; };
 const ajuste = async (clave) => (await db.query('select valor from ajustes where clave = $1', [clave])).rows[0]?.valor ?? null;
 const latidoRobot = () => ajuste('robot_latido');
+// la captura del chequeo puede traer datos internos: se borra a las 24 h (al abrir el panel y cada hora)
+const borrarCaptura = () => db.query(`update ajustes set valor = valor - 'captura' where clave = 'robot_mapa' and valor ? 'captura' and (valor->>'visto')::timestamptz < now() - interval '24 hours'`);
+setInterval(() => borrarCaptura().catch(() => {}), 3600e3).unref();
 const guardarAjuste = (clave, valor, usuario) => db.query(`insert into ajustes (clave, valor, usuario) values ($1, $2, $3)
   on conflict (clave) do update set valor = excluded.valor, usuario = excluded.usuario, guardado = now()`, [clave, JSON.stringify(valor), usuario]);
 /** Las tareas con su estado (corriendo, en espera, pausada, con falla o fuera de horario y por qué), su último éxito y falla y la próxima corrida. */
 async function tareasRobot(areas) {
   const [{ rows }, lat] = await Promise.all([db.query(`select t.id, t.nombre, t.tipo, t.area, to_char(t.desde, 'HH24:MI') desde, to_char(t.hasta, 'HH24:MI') hasta, t.cada_min, t.dias, t.zona,
-    t.reintentos, t.activa, t.pedida, (select max(inicio) from robot_corridas c where c.tarea = t.id) ultima,
+    t.reintentos, t.pasos, t.activa, t.pedida, (select max(inicio) from robot_corridas c where c.tarea = t.id) ultima,
     (select max(inicio) from robot_corridas c where c.tarea = t.id and estado = 'ok') ultimo_ok, (select max(inicio) from robot_corridas c where c.tarea = t.id and estado = 'error') ultimo_error
     from robot_tareas t where $1::text[] is null or t.area = any($1) order by t.id`, [areas]), latidoRobot()]);
   const vivo = lat && Date.now() - Date.parse(lat.visto) < 150e3, ahora = new Date();
@@ -921,7 +927,8 @@ async function robot(req, res, me, url) {
       const visibles = tareas.map(({ id, nombre, tipo, area, activa, estado, ultimo_ok, ultimo_error, proxima }) => ({ id, nombre, tipo, area, activa, estado, ultimo_ok, ultimo_error, proxima }));
       return json(res, 200, { tareas: visibles, corridas, total, pagina });
     }
-    return json(res, 200, { tareas, corridas, total, pagina, credencial: k.rows[0] ?? null, auditoria: a.rows, mapa: await ajuste('robot_mapa'), llave: !!process.env.CREDENTIALS_KEY, token: !!process.env.ROBOT_TOKEN });
+    await borrarCaptura();
+    return json(res, 200, { tareas, corridas, total, pagina, credencial: k.rows[0] ?? null, auditoria: a.rows, mapa: await ajuste('robot_mapa'), sesion: await ajuste('robot_login'), llave: !!process.env.CREDENTIALS_KEY, token: !!process.env.ROBOT_TOKEN });
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
   if (!me.admin) return json(res, 403, { error: 'Solo un administrador cambia el robot' });
@@ -934,11 +941,13 @@ async function robot(req, res, me, url) {
       || !dias.length || !dias.every((d) => Number.isInteger(d) && d >= 1 && d <= 7) || !ZONAS.has(zona) || !AREAS.includes(t.area) || !Number.isInteger(rein) || rein < 0 || rein > 5
       || (id !== null && !Number.isInteger(id)))
       return json(res, 400, { error: 'Tarea inválida: nombre, tipo, área, desde y hasta (HH:MM), al menos un día, zona horaria, cada cuántos minutos (5 a 1440) y reintentos (0 a 5)' });
-    const v = [nombre, t.tipo, t.desde, t.hasta, cada, t.activa !== false, dias, zona, t.area, rein];
-    const r = id !== null ? await db.query('update robot_tareas set nombre = $1, tipo = $2, desde = $3, hasta = $4, cada_min = $5, activa = $6, dias = $7, zona = $8, area = $9, reintentos = $10 where id = $11 returning id', [...v, id])
-      : await db.query('insert into robot_tareas (nombre, tipo, desde, hasta, cada_min, activa, dias, zona, area, reintentos) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning id', v);
+    let pasos;
+    try { pasos = limpiarPasos(t.pasos ?? []); } catch (e) { return json(res, 400, { error: e.message }); }
+    const v = [nombre, t.tipo, t.desde, t.hasta, cada, t.activa !== false, dias, zona, t.area, rein, JSON.stringify(pasos)];
+    const r = id !== null ? await db.query('update robot_tareas set nombre = $1, tipo = $2, desde = $3, hasta = $4, cada_min = $5, activa = $6, dias = $7, zona = $8, area = $9, reintentos = $10, pasos = $11 where id = $12 returning id', [...v, id])
+      : await db.query('insert into robot_tareas (nombre, tipo, desde, hasta, cada_min, activa, dias, zona, area, reintentos, pasos) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id', v);
     if (!r.rowCount) return json(res, 404, { error: 'Esa tarea ya no está' });
-    await auditar(id !== null ? 'editar tarea' : 'crear tarea', { id: r.rows[0].id, nombre, tipo: t.tipo, area: t.area, desde: t.desde, hasta: t.hasta, cada_min: cada, dias, zona, reintentos: rein, activa: t.activa !== false });
+    await auditar(id !== null ? 'editar tarea' : 'crear tarea', { id: r.rows[0].id, nombre, tipo: t.tipo, area: t.area, desde: t.desde, hasta: t.hasta, cada_min: cada, dias, zona, reintentos: rein, activa: t.activa !== false, pasos: pasos.length });
     // solapamiento: no se bloquea (el robot corre una a la vez), pero se avisa
     const { rows: choca } = await db.query(`select nombre from robot_tareas where id <> $1 and activa and tipo = $2 and dias && $3::int[]
       and (case when desde <= hasta then (desde, hasta) overlaps ($4::time, $5::time) else true end)`, [r.rows[0].id, t.tipo, dias, t.desde, t.hasta]);
@@ -955,11 +964,19 @@ async function robot(req, res, me, url) {
     return json(res, 200, {});
   }
   if (b.accion === 'explorar') {
-    const ruta = String(b.ruta ?? '').trim();
-    // solo una ruta dentro del sitio (#/Login, /sfc/...): el robot también la revisa contra SITIO_URL
-    if (ruta.length > 200 || /^[a-z][a-z0-9+.-]*:|^\/\//i.test(ruta)) return json(res, 400, { error: 'Escribe solo la ruta dentro del sitio, por ejemplo #/Login' });
-    await guardarAjuste('robot_mapa', { ruta, pedido: new Date().toISOString(), por: me.usuario }, me.usuario);
-    await auditar('explorar sitio', { ruta });
+    // cualquier dirección http o https; con sesión, el robot entra antes con los pasos de «Entrar»
+    let dir;
+    try { dir = urlWeb(String(b.url ?? '').trim()); } catch { return json(res, 400, { error: 'Escribe una dirección completa que empiece con http:// o https://' }); }
+    if (dir.length > 500) return json(res, 400, { error: 'Dirección demasiado larga' });
+    await guardarAjuste('robot_mapa', { url: dir, sesion: !!b.sesion, pedido: new Date().toISOString(), por: me.usuario }, me.usuario);
+    await auditar('chequear página', { url: dir.split('?')[0], sesion: !!b.sesion });
+    return json(res, 200, {});
+  }
+  if (b.accion === 'sesion') {
+    let entrar, salir;
+    try { entrar = limpiarPasos(b.entrar ?? []); salir = limpiarPasos(b.salir ?? []); } catch (x) { return json(res, 400, { error: x.message }); }
+    await guardarAjuste('robot_login', { entrar, salir }, me.usuario);
+    await auditar('cambiar pasos de sesión', { entrar: entrar.length, salir: salir.length });
     return json(res, 200, {});
   }
   if (b.accion === 'credencial') {
@@ -994,12 +1011,12 @@ async function robotWorker(req, res) {
   if (!t || t.length < 32 || !timingSafeEqual(huella(dado), huella(t))) return json(res, 401, { error: 'Token del robot inválido' });
   if (req.method === 'GET') {
     const [x, k] = await Promise.all([db.query(`select t.id, t.nombre, t.tipo, to_char(t.desde, 'HH24:MI') desde, to_char(t.hasta, 'HH24:MI') hasta, t.cada_min, t.dias, t.zona, t.reintentos,
-      t.activa, t.pedida, (select max(inicio) from robot_corridas c where c.tarea = t.id) ultima from robot_tareas t`), db.query('select usuario, cifrada from robot_credencial')]);
-    const m = await ajuste('robot_mapa');
-    return json(res, 200, { tareas: x.rows, credencial: k.rows[0] ?? null, explorar: m?.pedido && !m.visto ? { ruta: m.ruta, pedido: m.pedido } : null });
+      t.pasos, t.activa, t.pedida, (select max(inicio) from robot_corridas c where c.tarea = t.id) ultima from robot_tareas t`), db.query('select usuario, cifrada from robot_credencial')]);
+    const [m, sesion] = await Promise.all([ajuste('robot_mapa'), ajuste('robot_login')]);
+    return json(res, 200, { tareas: x.rows, credencial: k.rows[0] ?? null, sesion, explorar: m?.pedido && !m.visto ? { url: m.url, sesion: !!m.sesion, pedido: m.pedido } : null });
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-  const b = await body(req, 256 * 1024), txt = (x, n) => (typeof x === 'string' ? x.slice(0, n) : null);
+  const b = await body(req, 3 * 1024 * 1024), txt = (x, n) => (typeof x === 'string' ? x.slice(0, n) : null);
   if (b.latido) {
     const l = b.latido, valor = { visto: new Date().toISOString(), inicio: Number.isNaN(Date.parse(l.inicio)) ? new Date().toISOString() : l.inicio,
       playwright: txt(l.playwright, 20), chromium: !!l.chromium, corriendo: Number.isInteger(l.corriendo) ? l.corriendo : null };
@@ -1007,13 +1024,14 @@ async function robotWorker(req, res) {
     return json(res, 200, {});
   }
   if (b.mapa) {
-    // solo controles: tipo, texto visible y selector, con tope de largo y cantidad
+    // controles (tipo, texto visible y selector, con tope) y la captura en JPEG, que se borra a las 24 h
     const m = b.mapa, previo = await ajuste('robot_mapa');
     // si mientras tanto pidieron otra ruta, este mapa ya no cuenta
     if (!previo || previo.pedido !== m.pedido) return json(res, 409, { error: 'Ese mapa ya no es el pedido' });
     const elementos = (Array.isArray(m.elementos) ? m.elementos : []).slice(0, 300).map((e) => ({ tipo: txt(e?.tipo, 30) ?? '', texto: txt(e?.texto, 80) ?? '', selector: txt(e?.selector, 200) ?? '' }));
-    await guardarAjuste('robot_mapa', { ruta: previo.ruta, pedido: previo.pedido, por: previo.por, visto: new Date().toISOString(),
-      titulo: txt(m.titulo, 120), url: txt(m.url, 300)?.split('?')[0] ?? null, error: txt(m.error, 500), elementos }, 'robot');
+    const captura = typeof m.captura === 'string' && m.captura.length < 2.5e6 && m.captura.startsWith('/9j/') && /^[A-Za-z0-9+/]+=*$/.test(m.captura) ? m.captura : null;
+    await guardarAjuste('robot_mapa', { url: previo.url, sesion: previo.sesion, pedido: previo.pedido, por: previo.por, visto: new Date().toISOString(),
+      titulo: txt(m.titulo, 120), final: txt(m.url, 300)?.split('?')[0] ?? null, error: txt(m.error, 500), elementos, captura }, 'robot');
     return json(res, 200, {});
   }
   const id = Number(b.tarea);
