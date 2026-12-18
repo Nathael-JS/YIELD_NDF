@@ -27,7 +27,8 @@ cp .env.example .env
    - Para generar la llave: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
    - Para generar el token: `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`.
 2. En Line Control → **Robot**, un administrador guarda la credencial del sitio y crea las tareas, cada una con su horario, días, zona horaria, área y cada cuántos minutos corre.
-3. Programa los pasos del sitio en `sitio.mjs`: `login`, `descargar`, `cargar` y `logout`. Mientras falte alguno, la corrida queda como error con el nombre del paso.
+3. Para saber qué hay en cada pantalla, en **Robot → Mapa del sitio** escribe la ruta (por ejemplo `#/Login`) y pulsa «Explorar». En el siguiente minuto aparecen sus controles con un selector, sin ningún valor.
+4. Programa los pasos del sitio en `sitio.mjs`: `login`, `descargar`, `cargar` y `logout`. Mientras falte alguno, la corrida queda como error con el nombre del paso.
 
 ## Correr
 

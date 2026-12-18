@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.20.0] — 2026-12-18
+
+### Cambiado
+
+- **Mapa del sitio sin datos** — en Robot, un administrador escribe una ruta del sitio (por ejemplo `#/Login`) y pide «Explorar». El robot de la laptop abre esa pantalla sin iniciar sesión y manda solo sus controles visibles: tipo, texto visible (etiqueta, nombre del botón o enlace) y un selector para programar `sitio.mjs`. No manda lo escrito en los campos, las opciones de las listas ni capturas. La ruta no puede salir del sitio de `SITIO_URL`: el servidor rechaza direcciones completas y el robot lo vuelve a revisar. Queda en la auditoría.
+
 ## [2.19.0] — 2026-12-18
 
 ### Cambiado

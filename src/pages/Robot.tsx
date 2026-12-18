@@ -17,13 +17,15 @@ const detalleTxt = (d: Record<string, unknown>) => Object.entries(d).map(([k, v]
 export default function Robot() {
   const admin = useApp((s) => s.admin);
   const [e, setE] = useState<RobotEstado>(), [salud, setSalud] = useState<RobotSalud>(), [msg, setMsg] = useState<['ok' | 'bad' | 'warn', string]>();
-  const [f, setF] = useState<RobotFiltro>({}), [t, setT] = useState<RobotTareaNueva>(nueva), [cred, setCred] = useState({ usuario: '', clave: '' });
+  const [f, setF] = useState<RobotFiltro>({}), [t, setT] = useState<RobotTareaNueva>(nueva), [cred, setCred] = useState({ usuario: '', clave: '' }), [ruta, setRuta] = useState('');
   const recargar = (x = f) => { loadRobot(x).then(setE, (err) => setMsg(['bad', err.message])); loadSaludRobot().then(setSalud, () => {}); };
   useEffect(() => { recargar(f); const i = setInterval(() => document.hidden || recargar(f), 30e3); return () => clearInterval(i); }, [f]); // cada 30 s, con los filtros puestos
   const filtrar = (p: RobotFiltro) => setF({ ...f, ...p, pagina: p.pagina ?? 0 });
   const act = (a: Parameters<typeof robotAccion>[0], ok: string) => robotAccion(a).then((r) => { setMsg(r.aviso ? ['warn', `${ok} ${r.aviso}`] : ['ok', ok]); recargar(); return true; }, (err) => { setMsg(['bad', err.message]); return false; });
   const guardar = (ev: FormEvent) => { ev.preventDefault(); act({ accion: 'tarea', tarea: t }, t.id ? 'Tarea guardada.' : 'Tarea creada.').then((ok) => ok && setT(nueva)); };
   const guardarCred = (ev: FormEvent) => { ev.preventDefault(); act({ accion: 'credencial', ...cred }, 'Credencial guardada (cifrada).').then((ok) => ok && setCred({ usuario: '', clave: '' })); };
+  const explorar = (ev: FormEvent) => { ev.preventDefault(); act({ accion: 'explorar', ruta }, 'Mapa pedido: el robot lo hace en el siguiente minuto.'); };
+  const mapa = e?.mapa;
   const editar = (x: RobotTarea) => setT({ id: x.id, nombre: x.nombre, tipo: x.tipo, area: x.area, desde: x.desde ?? '08:00', hasta: x.hasta ?? '20:00', cada_min: x.cada_min ?? 60, dias: x.dias ?? [], zona: x.zona ?? nueva.zona, reintentos: x.reintentos ?? 2, activa: x.activa });
   const sc = salud?.scheduler, paginas = e ? Math.max(1, Math.ceil(e.total / 50)) : 1, pagina = f.pagina ?? 0;
   return (
@@ -94,6 +96,26 @@ export default function Robot() {
             <label className="yc-field">Contraseña<input className="yc-input" type="password" required autoComplete="new-password" value={cred.clave} onChange={(x) => setCred({ ...cred, clave: x.target.value })} /></label>
             <Button type="submit">Guardar credencial</Button>
           </form>
+          <h2 className="app-h3">Mapa del sitio</h2>
+          <p className="app-muted">El robot abre una pantalla del sitio, sin iniciar sesión, y manda solo sus controles: tipo, texto visible y selector. Ni lo escrito en ellos ni capturas salen de la laptop.</p>
+          <form className="app-wip-filters" onSubmit={explorar}>
+            <label className="yc-field">Ruta dentro del sitio<input className="yc-input app-mono" maxLength={200} placeholder="#/Login" value={ruta} onChange={(x) => setRuta(x.target.value)} /></label>
+            <Button type="submit">Explorar</Button>
+          </form>
+          {mapa && !mapa.visto && <p className="app-muted">{`Pedido ${fecha(mapa.pedido)} · ruta `}<span className="app-mono">{mapa.ruta || '/'}</span>{' · esperando al robot'}</p>}
+          {mapa?.visto && (
+            <>
+              <p className="app-muted">{`Visto ${fecha(mapa.visto)} · ruta `}<span className="app-mono">{mapa.ruta || '/'}</span>{mapa.titulo ? ` · ${mapa.titulo}` : ''}</p>
+              {mapa.error ? <p><Badge tone="bad">Error</Badge> {mapa.error}</p> : (
+                <div className="yc-table-wrap">
+                  <table className="yc-table">
+                    <thead><tr><th>Tipo</th><th>Texto</th><th>Selector</th></tr></thead>
+                    <tbody>{(mapa.elementos ?? []).map((x, i) => <tr key={i}><td className="app-mono">{x.tipo}</td><td>{x.texto || '—'}</td><td className="app-mono app-robot-largo">{x.selector || '—'}</td></tr>)}</tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
         </section>
       )}
       {e && (
