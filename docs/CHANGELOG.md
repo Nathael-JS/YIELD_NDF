@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.14.0] — 2026-12-18
+
+### Cambiado
+
+- **HTML de fallas con todas las estaciones** — en Descargas, «Estaciones: Todas, una sección por estación» arma un solo HTML con un índice arriba (cada estación con sus fallas y un enlace) y el reporte completo de cada estación, con los mismos filtros de modelo, línea, código RC, tester y fechas, y todas sus descripciones. Al imprimir, cada estación empieza en hoja nueva. También en inglés.
+
 ## [2.13.0] — 2026-12-18
 
 ### Cambiado
