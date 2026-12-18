@@ -262,6 +262,9 @@
 /* Reporte de fallas: una sección a la vez, grande; el título va en la sección (el carrusel solo dice el tipo) */
 .app-fallas-car .yc-carousel-title { display: none; }
 .app-lineas td { white-space: pre-line; vertical-align: top; }
+/* valor de tabla que filtra el reporte con un clic */
+.app-pick { font-size: inherit; color: inherit; text-decoration-style: dotted; }
+.app-pick:hover { color: var(--nav-active-ink); }
 /* HTML de todas las estaciones: índice arriba y una sección por estación (en el PDF, cada una en hoja nueva) */
 .app-indice ol { margin: 0; padding-left: var(--space-6); columns: 3 12rem; }
 .app-parte { margin-top: var(--space-8); padding-top: var(--space-6); border-top: 1px solid var(--line); }
