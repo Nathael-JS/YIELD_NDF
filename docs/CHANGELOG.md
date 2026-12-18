@@ -13,11 +13,12 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 ### Cambiado
 
 - **Robot sin variables en el servidor** — se quitan `CREDENTIALS_KEY` y `ROBOT_TOKEN`. El usuario y la contraseña del sitio van solo en `robot/.env` de la laptop (`SITIO_USUARIO`, `SITIO_CLAVE`) y nunca pasan por el servidor.
-- **Vínculo del robot** — el primer robot que se conecta recibe un token al azar, que guarda en la laptop; el servidor guarda solo su huella. Nadie más entra mientras siga vinculado. En **Acceso al sitio** se ve la fecha y la IP del vínculo, y «Desvincular» deja que se vincule el siguiente.
+- **Vínculo del robot** — el primer robot que se conecta recibe un token al azar, que guarda en la laptop; el servidor guarda solo su huella. Nadie más se vincula mientras exista, y no entra hasta que un administrador lo **aprueba** en **Acceso al sitio** (con su fecha e IP). «Desvincular» deja que se vincule el siguiente.
 
 ### Corregido
 
 - **Inglés de la vista en vivo** — las claves de la 2.22 no habían entrado al diccionario, y unas de la 2.18 quedaron comentadas.
+- **Revisión de la vista en vivo** — el Enter ya no se adelanta al texto escrito; cada vista tiene su id, así que un robot con una vista ya cerrada no alimenta la nueva; un cambio de página ya no cierra la vista; la IP del vínculo es la que pone el proxy.
 
 ### Quitado
 

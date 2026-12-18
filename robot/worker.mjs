@@ -20,7 +20,7 @@ const CRED = SITIO_USUARIO && SITIO_CLAVE ? { usuario: SITIO_USUARIO, clave: SIT
 const INICIO = new Date().toISOString(), PLAYWRIGHT = createRequire(import.meta.url)('playwright/package.json').version;
 // el token del vínculo: lo da el servidor la primera vez y se queda en la laptop (fuera del repositorio)
 const ARCHIVO_TOKEN = join(ROBOT_DIR, '.token');
-let token = await readFile(ARCHIVO_TOKEN, 'utf8').catch(() => '');
+let token = (await readFile(ARCHIVO_TOKEN, 'utf8').catch(() => '')).trim();
 async function vincular() {
   const r = await fetch(`${URL_LC}/api/robot/worker/vincular`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? `Line Control respondió ${r.status}`);
@@ -33,7 +33,7 @@ const api = async (init, ruta = '') => {
   if (!token) await vincular();
   const r = await fetch(`${URL_LC}/api/robot/worker${ruta}`, { ...init, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' } });
   if (r.status === 401) { token = ''; await rm(ARCHIVO_TOKEN, { force: true }); } // lo desvincularon: pide otro en la siguiente vuelta
-  if (!r.ok) throw new Error(`Line Control respondió ${r.status}`);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? `Line Control respondió ${r.status}`);
   return r.json();
 };
 const latido = (corriendo = null) => api({ method: 'POST', body: JSON.stringify({ latido: { inicio: INICIO, playwright: PLAYWRIGHT, chromium: existsSync(chromium.executablePath()), corriendo } }) });
@@ -117,7 +117,7 @@ async function aplicar(page, o, grabar) {
 
 /** Vista en vivo: un Chromium que el panel ve (un cuadro JPEG cada ~0.5 s) y maneja con órdenes, mientras se graban los pasos.
  * Mientras dura, las tareas esperan (el robot hace una cosa a la vez). */
-async function enVivo({ url: dir, sesion: conSesion }, sesion) {
+async function enVivo({ id, url: dir, sesion: conSesion }, sesion) {
   let browser, page, error = null;
   const grabados = [], carpeta = join(ROBOT_DIR, 'vivo');
   const grabar = (p) => grabados.length < 40 && grabados.push(p);
@@ -133,7 +133,7 @@ async function enVivo({ url: dir, sesion: conSesion }, sesion) {
     for (;;) {
       // a veces la captura se traba mientras la página navega: se salta ese cuadro en vez de cerrar la vista
       const cuadro = await page.screenshot({ type: 'jpeg', quality: 50, timeout: 5e3 }).then((b) => b.toString('base64'), () => null);
-      const r = await api({ method: 'POST', body: JSON.stringify({ cuadro, url: page.url().split('?')[0], titulo: await page.title(), grabados }) }, '/vivo');
+      const r = await api({ method: 'POST', body: JSON.stringify({ id, cuadro, url: page.url().split('?')[0], titulo: await page.title().catch(() => ''), grabados }) }, '/vivo');
       if (r.cerrar) break;
       for (const o of r.ordenes) await aplicar(page, o, grabar).catch((e) => console.log(`${hora()} orden ${o.tipo}: ${e.message}`));
       if (!r.ordenes.length) await new Promise((res) => setTimeout(res, 400));
@@ -142,7 +142,7 @@ async function enVivo({ url: dir, sesion: conSesion }, sesion) {
     if (conSesion && CRED) await ejecutar(page, sesion?.salir ?? [], { ...CRED, dir: carpeta }).catch(() => {});
     await browser?.close();
     if (error && CRED) error = error.split(CRED.clave).join('***'); // sin la contraseña aunque el sitio la repita
-    await api({ method: 'POST', body: JSON.stringify({ fin: true, error }) }, '/vivo').catch(() => {});
+    await api({ method: 'POST', body: JSON.stringify({ id, fin: true, error }) }, '/vivo').catch(() => {});
     console.log(`${hora()} vista en vivo cerrada${error ? ` (${error})` : ''}`);
   }
 }

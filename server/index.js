@@ -907,7 +907,7 @@ async function robotVivo(req, res, me) {
     if (abierta) return json(res, 409, { error: `Ya hay una vista abierta por ${vivo.por}: ciérrala primero` });
     let dir = '';
     try { if (b.url || !b.sesion) dir = urlWeb(String(b.url ?? '').trim()); } catch (x) { return json(res, 400, { error: /Sin usuario/.test(x.message) ? x.message : 'Escribe una dirección completa que empiece con http:// o https://' }); }
-    vivo = { url: dir, sesion: !!b.sesion, por: me.usuario, desde: Date.now(), visto: Date.now(), recibido: 0, cerrar: false, fin: false, error: null, cuadro: null, pagina: '', titulo: '', grabados: [], ordenes: [] };
+    vivo = { id: randomUUID(), url: dir, sesion: !!b.sesion, por: me.usuario, desde: Date.now(), visto: Date.now(), recibido: 0, cerrar: false, fin: false, error: null, cuadro: null, pagina: '', titulo: '', grabados: [], ordenes: [] };
     await db.query('insert into robot_auditoria (usuario, accion, detalle) values ($1, $2, $3)', [me.usuario, 'abrir vista en vivo', JSON.stringify({ url: dir.split('?')[0], sesion: !!b.sesion })]);
     return json(res, 200, {});
   }
@@ -1001,6 +1001,12 @@ async function robot(req, res, me, url) {
     await auditar('cambiar pasos de sesión', { entrar: entrar.length, salir: salir.length });
     return json(res, 200, {});
   }
+  if (b.accion === 'aprobar') {
+    const { rowCount } = await db.query(`update ajustes set valor = valor || '{"aprobado": true}', usuario = $1, guardado = now() where clave = 'robot_vinculo'`, [me.usuario]);
+    if (!rowCount) return json(res, 409, { error: 'No hay un robot por aprobar' });
+    await auditar('aprobar robot', {});
+    return json(res, 200, {});
+  }
   if (b.accion === 'desvincular') {
     await db.query("delete from ajustes where clave = 'robot_vinculo'");
     await auditar('desvincular robot', {});
@@ -1031,25 +1037,28 @@ async function robotWorkerVivo(req, res) {
     // a un solo robot: otro la toma solo si el primero dejó de mandar cuadros 15 s
     if (!vivo || vivo.fin || vivo.cerrar || Date.now() - (vivo.recibido || vivo.tomada || 0) < 15e3) return json(res, 200, { vivo: null });
     vivo.tomada = Date.now();
-    return json(res, 200, { vivo: { url: vivo.url, sesion: vivo.sesion }, sesion: await ajuste('robot_login') });
+    return json(res, 200, { vivo: { id: vivo.id, url: vivo.url, sesion: vivo.sesion }, sesion: await ajuste('robot_login') });
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
   const b = await body(req, 3 * 1024 * 1024), txt = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
-  if (!vivo || vivo.fin) return json(res, 200, { ordenes: [], cerrar: true });
+  // un robot con una vista ya cerrada no alimenta la nueva
+  if (!vivo || vivo.fin || b.id !== vivo.id) return json(res, 200, { ordenes: [], cerrar: true });
   if (b.fin) { Object.assign(vivo, { fin: true, cerrar: true, cuadro: null, error: txt(b.error, 500) || null }); return json(res, 200, {}); }
   if (jpeg(b.cuadro)) Object.assign(vivo, { cuadro: b.cuadro, recibido: Date.now(), pagina: txt(b.url, 300).split('?')[0], titulo: txt(b.titulo, 120) });
   try { vivo.grabados = limpiarPasos(b.grabados ?? []); } catch { /* se queda lo último válido */ }
   return json(res, 200, { ordenes: vivo.ordenes.splice(0), cerrar: vivo.cerrar });
 }
 
-const vinculoPublico = (v) => v && { desde: v.desde, ip: v.ip };
+const vinculoPublico = (v) => v && { desde: v.desde, ip: v.ip, aprobado: !!v.aprobado };
 /** Vínculo del robot (sin variables de entorno): el primer robot que lo pide recibe un token al azar; se guarda solo su huella.
- * Mientras haya uno, nadie más se vincula: un administrador lo quita en Robot para cambiar de laptop. */
+ * No entra hasta que un administrador lo aprueba en Robot (con su fecha e IP). Mientras haya uno, nadie más se vincula. */
 async function robotVincular(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
   if (await ajuste('robot_vinculo')) return json(res, 409, { error: 'Ya hay un robot vinculado: desvincúlalo en Line Control → Robot' });
   const token = randomBytes(32).toString('base64url');
-  await guardarAjuste('robot_vinculo', { huella: huella(token).toString('hex'), desde: new Date().toISOString(), ip: String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',')[0].trim().slice(0, 45) }, 'robot');
+  await guardarAjuste('robot_vinculo', { huella: huella(token).toString('hex'), desde: new Date().toISOString(), aprobado: false,
+    // la última IP de x-forwarded-for la pone el proxy de Render; la primera la puede escribir el cliente
+    ip: String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',').pop().trim().slice(0, 45) }, 'robot');
   return json(res, 200, { token });
 }
 
@@ -1057,6 +1066,7 @@ async function robotVincular(req, res) {
 async function robotWorker(req, res, enVivo) {
   const v = await ajuste('robot_vinculo'), dado = (req.headers.authorization ?? '').replace(/^Bearer /, '');
   if (!v?.huella || !dado || !timingSafeEqual(huella(dado), Buffer.from(v.huella, 'hex'))) return json(res, 401, { error: 'Robot sin vincular' });
+  if (!v.aprobado) return json(res, 403, { error: 'Robot vinculado sin aprobar: apruébalo en Line Control → Robot' });
   if (enVivo) return robotWorkerVivo(req, res);
   if (req.method === 'GET') {
     const [x, k] = await Promise.all([db.query(`select t.id, t.nombre, t.tipo, to_char(t.desde, 'HH24:MI') desde, to_char(t.hasta, 'HH24:MI') hasta, t.cada_min, t.dias, t.zona, t.reintentos,

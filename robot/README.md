@@ -24,8 +24,8 @@ cp .env.example .env
 ## Configurar
 
 1. Llena `robot/.env`: `LINE_CONTROL_URL` y el usuario y la contraseña del sitio (`SITIO_USUARIO`, `SITIO_CLAVE`). El servidor no necesita ninguna variable para el robot.
-   - **Vínculo:** la primera vez que arranca, el robot pide un token al servidor y lo guarda en `ROBOT_DIR/.token`. Desde ese momento solo ese robot entra. Para cambiar de laptop, un administrador pulsa «Desvincular» en **Robot → Acceso al sitio** y el siguiente robot que se conecte queda vinculado.
-   - Revisa en **Acceso al sitio** que la fecha y la IP del vínculo sean las de la laptop. Si no, desvincúlalo y reinicia el robot.
+   - **Vínculo:** la primera vez que arranca, el robot pide un token al servidor y lo guarda en `ROBOT_DIR/.token`. Queda **por aprobar**: en **Robot → Acceso al sitio**, un administrador revisa que la fecha y la IP sean las de la laptop y pulsa «Aprobar». Hasta entonces el robot no ve nada.
+   - Si el vínculo no es de la laptop, pulsa «Desvincular» y reinicia el robot. Para cambiar de laptop, lo mismo.
 2. En Line Control → **Robot**, un administrador crea las tareas, cada una con su horario, días, zona horaria, área y cada cuántos minutos corre.
 3. En **Robot → Vista en vivo**, abre la dirección del login sin sesión. El navegador del robot se ve en el panel: haz clic, escribe y usa «Escribir usuario» y «Escribir contraseña». Cada acción queda como paso; pásalos a «Entrar» y guarda. Arma igual «Cerrar sesión» en **Acceso al sitio**.
 4. Abre otra vista, ahora con sesión, y haz lo que hará la tarea: un clic que baja un archivo queda como «Descargar»; un clic en un campo de archivo queda como «Subir» (sin abrir el diálogo). Pasa los pasos a la tarea y guárdala.

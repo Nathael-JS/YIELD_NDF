@@ -110,8 +110,9 @@ export default function Robot() {
         <section className="yc-card yc-pad app-sec" aria-labelledby="rb-cf">
           <h2 id="rb-cf" className="app-h3">Acceso al sitio</h2>
           <p className="app-muted">El usuario y la contraseña del sitio van solo en <span className="app-mono">robot/.env</span> de la laptop (<span className="app-mono">SITIO_USUARIO</span>, <span className="app-mono">SITIO_CLAVE</span>): nunca pasan por el servidor.</p>
-          <p>{e?.vinculo ? <>{`Robot vinculado ${fecha(e.vinculo.desde)} · IP `}<span className="app-mono">{e.vinculo.ip || '—'}</span>{' '}
-            <Button variant="quiet" onClick={() => confirm('¿Desvincular el robot? El siguiente que se conecte queda vinculado.') && act({ accion: 'desvincular' }, 'Robot desvinculado.')}>Desvincular</Button></> : 'Sin robot vinculado: el primero que se conecte queda vinculado.'}</p>
+          <p>{e?.vinculo ? <>{e.vinculo.aprobado ? <Badge tone="ok">Aprobado</Badge> : <Badge tone="warn">Por aprobar</Badge>}{` Robot vinculado ${fecha(e.vinculo.desde)} · IP `}<span className="app-mono">{e.vinculo.ip || '—'}</span>{' '}
+            {!e.vinculo.aprobado && <Button variant="quiet" onClick={() => act({ accion: 'aprobar' }, 'Robot aprobado.')}>Aprobar</Button>}
+            <Button variant="quiet" onClick={() => confirm('¿Desvincular el robot? El siguiente que se conecte queda por aprobar.') && act({ accion: 'desvincular' }, 'Robot desvinculado.')}>Desvincular</Button></> : 'Sin robot vinculado: el primero que se conecte queda por aprobar.'}</p>
           <h3 className="app-h3">Entrar y cerrar sesión</h3>
           <p className="app-muted">Los mismos pasos para todas las tareas y para la vista en vivo con sesión. «Usuario» y «Contraseña» escriben la credencial de la laptop. «Escribir» guarda su texto sin cifrar: nunca pongas ahí una contraseña.</p>
           <form onSubmit={guardarSes}>
@@ -203,10 +204,11 @@ function Vivo({ vivo, abierta, enLinea, vAct, pasar }: { vivo: RobotVivo | null 
   const [form, setForm] = useState({ url: '', sesion: true }), [ir, setIr] = useState(''), buf = useRef(''), tm = useRef(0), rueda = useRef(0);
   const orden = (o: RobotOrden) => vAct({ accion: 'orden', orden: o });
   const clic = (ev: MouseEvent<HTMLImageElement>) => { const r = ev.currentTarget.getBoundingClientRect(); orden({ tipo: 'clic', x: (ev.clientX - r.left) * VISTA.width / r.width, y: (ev.clientY - r.top) * VISTA.height / r.height }); };
-  const tecla = (ev: KeyboardEvent) => { // las letras se juntan y van en una sola orden; las teclas especiales, solas
+  const soltar = () => { clearTimeout(tm.current); if (buf.current) orden({ tipo: 'texto', texto: buf.current }); buf.current = ''; };
+  const tecla = (ev: KeyboardEvent) => { // las letras se juntan y van en una sola orden (hasta 500); las teclas especiales, solas y después del texto
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    if (ev.key.length === 1) { buf.current += ev.key; clearTimeout(tm.current); tm.current = window.setTimeout(() => { orden({ tipo: 'texto', texto: buf.current }); buf.current = ''; }, 300); }
-    else if (TECLAS.includes(ev.key)) orden({ tipo: 'tecla', tecla: ev.key });
+    if (ev.key.length === 1) { buf.current += ev.key; clearTimeout(tm.current); if (buf.current.length >= 500) soltar(); else tm.current = window.setTimeout(soltar, 300); }
+    else if (TECLAS.includes(ev.key)) { soltar(); orden({ tipo: 'tecla', tecla: ev.key }); }
     else return;
     ev.preventDefault();
   };

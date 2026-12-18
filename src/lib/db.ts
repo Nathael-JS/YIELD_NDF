@@ -220,7 +220,7 @@ export interface RobotCorrida { id: number; tarea: number | null; nombre: string
   sha256: string | null; encabezados: RobotEncabezados | null; detalle?: string; cuenta?: string | null; url?: string | null; captura?: string | null }
 export interface RobotAuditoria { id: number; usuario: string; accion: string; detalle: Record<string, unknown>; creado: string }
 export interface RobotEstado { tareas: RobotTarea[]; corridas: RobotCorrida[]; total: number; pagina: number;
-  auditoria?: RobotAuditoria[]; sesion?: RobotSesion | null; vinculo?: { desde: string; ip: string } | null }
+  auditoria?: RobotAuditoria[]; sesion?: RobotSesion | null; vinculo?: { desde: string; ip: string; aprobado: boolean } | null }
 export type RobotAccion = 'ir' | 'clic' | 'escribir' | 'usuario' | 'clave' | 'esperar' | 'tecla' | 'descargar' | 'subir';
 export interface RobotPasoMapeo { accion: RobotAccion; selector: string; valor: string }
 export interface RobotSesion { entrar: RobotPasoMapeo[]; salir: RobotPasoMapeo[] }
@@ -230,7 +230,7 @@ export interface RobotSalud { status: 'ok' | 'degraded'; scheduler: { state: 'ru
 export type RobotTareaNueva = { id?: number; nombre: string; tipo: 'descarga' | 'carga'; area: RobotArea; desde: string; hasta: string; cada_min: number; dias: number[]; zona: string; reintentos: number; activa: boolean; pasos: RobotPasoMapeo[] };
 export const loadRobot = (f: RobotFiltro = {}) => call<RobotEstado>(`/api/robot?${new URLSearchParams(Object.entries(f).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))}`);
 export const loadSaludRobot = () => call<RobotSalud>('/api/health/scheduler');
-export const robotAccion = (a: { accion: 'tarea'; tarea: RobotTareaNueva } | { accion: 'borrar' | 'ahora' | 'pausar' | 'reanudar'; id: number } | { accion: 'desvincular' } | ({ accion: 'sesion' } & RobotSesion)) =>
+export const robotAccion = (a: { accion: 'tarea'; tarea: RobotTareaNueva } | { accion: 'borrar' | 'ahora' | 'pausar' | 'reanudar'; id: number } | { accion: 'desvincular' | 'aprobar' } | ({ accion: 'sesion' } & RobotSesion)) =>
   post<{ aviso?: string }>('/api/robot', a);
 /** Vista en vivo: el robot manda un cuadro JPEG cada ~0.4 s y recibe las órdenes. Nada se guarda en la base. */
 export interface RobotVivo { url: string; sesion: boolean; por: string; desde: number; hace: number | null; cerrar: boolean; fin: boolean; error: string | null; cuadro: string | null; pagina: string; titulo: string; grabados: RobotPasoMapeo[] }
