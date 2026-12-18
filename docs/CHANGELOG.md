@@ -8,6 +8,21 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.23.0] — 2026-12-18
+
+### Cambiado
+
+- **Robot sin variables en el servidor** — se quitan `CREDENTIALS_KEY` y `ROBOT_TOKEN`. El usuario y la contraseña del sitio van solo en `robot/.env` de la laptop (`SITIO_USUARIO`, `SITIO_CLAVE`) y nunca pasan por el servidor.
+- **Vínculo del robot** — el primer robot que se conecta recibe un token al azar, que guarda en la laptop; el servidor guarda solo su huella. Nadie más entra mientras siga vinculado. En **Acceso al sitio** se ve la fecha y la IP del vínculo, y «Desvincular» deja que se vincule el siguiente.
+
+### Corregido
+
+- **Inglés de la vista en vivo** — las claves de la 2.22 no habían entrado al diccionario, y unas de la 2.18 quedaron comentadas.
+
+### Quitado
+
+- **Credencial en el panel** — el formulario, la tabla `robot_credencial` (se borra al arrancar) y `server/cifra.js`.
+
 ## [2.22.0] — 2026-12-18
 
 ### Cambiado

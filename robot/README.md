@@ -4,11 +4,11 @@ Corre en la laptop de planta, no en el servidor. Cada minuto le pregunta a Line 
 
 ## Qué guarda cada lado
 
-- **Servidor:** las tareas, la bitácora (nombre, tamaño y SHA-256 del archivo) y la credencial cifrada con AES-256-GCM. El servidor nunca la descifra.
+- **Servidor:** las tareas, los pasos, la bitácora (nombre, tamaño y SHA-256 del archivo) y la huella del token del robot. La credencial del sitio nunca llega al servidor.
 - **Laptop:** los archivos, en `descargas/<tarea>` y `salida/<tarea>` dentro de `ROBOT_DIR` (`trabajo` por omisión, fuera del repositorio), y las capturas de las fallas en `failures/`. Al servidor solo van el nombre de la captura y, de cada descarga, las filas y el nombre y tipo de cada columna, sin valores. Los cuadros de la vista en vivo pasan por la memoria del servidor y no se guardan; los archivos bajados en la vista quedan en `vivo/`.
 - **Reintentos:** si una corrida falla, se repite hasta los reintentos de la tarea (2 por omisión). Cada intento entra y cierra sesión.
 - **Salud:** el robot avisa al servidor cada minuto. `GET /api/health/scheduler` dice si está en marcha.
-- **Contraseña:** solo existe descifrada en memoria durante la corrida. Si aparece en un mensaje de error, se cambia por `***` antes de anotarlo.
+- **Contraseña:** solo está en `robot/.env` de la laptop. Si aparece en un mensaje de error, se cambia por `***` antes de anotarlo.
 
 ## Instalar (una vez)
 
@@ -23,10 +23,10 @@ cp .env.example .env
 
 ## Configurar
 
-1. Llena `robot/.env`. `ROBOT_TOKEN` y `CREDENTIALS_KEY` deben ser los mismos que en el entorno del servidor (Render).
-   - Para generar la llave: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
-   - Para generar el token: `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`.
-2. En Line Control → **Robot**, un administrador guarda la credencial del sitio y crea las tareas, cada una con su horario, días, zona horaria, área y cada cuántos minutos corre.
+1. Llena `robot/.env`: `LINE_CONTROL_URL` y el usuario y la contraseña del sitio (`SITIO_USUARIO`, `SITIO_CLAVE`). El servidor no necesita ninguna variable para el robot.
+   - **Vínculo:** la primera vez que arranca, el robot pide un token al servidor y lo guarda en `ROBOT_DIR/.token`. Desde ese momento solo ese robot entra. Para cambiar de laptop, un administrador pulsa «Desvincular» en **Robot → Acceso al sitio** y el siguiente robot que se conecte queda vinculado.
+   - Revisa en **Acceso al sitio** que la fecha y la IP del vínculo sean las de la laptop. Si no, desvincúlalo y reinicia el robot.
+2. En Line Control → **Robot**, un administrador crea las tareas, cada una con su horario, días, zona horaria, área y cada cuántos minutos corre.
 3. En **Robot → Vista en vivo**, abre la dirección del login sin sesión. El navegador del robot se ve en el panel: haz clic, escribe y usa «Escribir usuario» y «Escribir contraseña». Cada acción queda como paso; pásalos a «Entrar» y guarda. Arma igual «Cerrar sesión» en **Acceso al sitio**.
 4. Abre otra vista, ahora con sesión, y haz lo que hará la tarea: un clic que baja un archivo queda como «Descargar»; un clic en un campo de archivo queda como «Subir» (sin abrir el diálogo). Pasa los pasos a la tarea y guárdala.
 5. «Cerrar sesión» en la vista corre los pasos de salir y cierra el navegador. Si nadie mira la vista por 60 s, o pasan 30 min, se cierra sola. Mientras está abierta, las tareas esperan.

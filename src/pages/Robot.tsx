@@ -21,7 +21,7 @@ const vistaEstado = (v: RobotVivo | null | undefined): [Tone, string] => !v || (
 export default function Robot() {
   const admin = useApp((s) => s.admin);
   const [e, setE] = useState<RobotEstado>(), [salud, setSalud] = useState<RobotSalud>(), [msg, setMsg] = useState<['ok' | 'bad' | 'warn', string]>(), [vivo, setVivo] = useState<RobotVivo | null>();
-  const [f, setF] = useState<RobotFiltro>({}), [t, setT] = useState<RobotTareaNueva>(nueva), [cred, setCred] = useState({ usuario: '', clave: '' }), [ses, setSes] = useState<{ entrar: RobotPasoMapeo[]; salir: RobotPasoMapeo[] }>();
+  const [f, setF] = useState<RobotFiltro>({}), [t, setT] = useState<RobotTareaNueva>(nueva), [ses, setSes] = useState<{ entrar: RobotPasoMapeo[]; salir: RobotPasoMapeo[] }>();
   const recargar = (x = f) => { loadRobot(x).then(setE, (err) => setMsg(['bad', err.message])); loadSaludRobot().then(setSalud, () => {}); };
   useEffect(() => { recargar(f); const i = setInterval(() => document.hidden || recargar(f), 30e3); return () => clearInterval(i); }, [f]); // cada 30 s, con los filtros puestos
   const abierta = !!vivo && !vivo.fin;
@@ -35,7 +35,6 @@ export default function Robot() {
   const act = (a: Parameters<typeof robotAccion>[0], ok: string) => robotAccion(a).then((r) => { setMsg(r.aviso ? ['warn', `${ok} ${r.aviso}`] : ['ok', ok]); recargar(); return true; }, aviso);
   const vAct = (a: Parameters<typeof vivoAccion>[0]) => vivoAccion(a).then(() => loadVivo().then((r) => setVivo(r.vivo)), aviso);
   const guardar = (ev: FormEvent) => { ev.preventDefault(); act({ accion: 'tarea', tarea: t }, t.id ? 'Tarea guardada.' : 'Tarea creada.').then((ok) => ok && setT(nueva)); };
-  const guardarCred = (ev: FormEvent) => { ev.preventDefault(); act({ accion: 'credencial', ...cred }, 'Credencial guardada (cifrada).').then((ok) => ok && setCred({ usuario: '', clave: '' })); };
   const sesion = ses ?? e?.sesion ?? { entrar: [], salir: [] }; // lo editado manda sobre lo guardado hasta guardar
   const guardarSes = (ev: FormEvent) => { ev.preventDefault(); act({ accion: 'sesion', ...sesion }, 'Pasos de sesión guardados.').then((ok) => ok && setSes(undefined)); };
   const editar = (x: RobotTarea) => setT({ id: x.id, nombre: x.nombre, tipo: x.tipo, area: x.area, desde: x.desde ?? '08:00', hasta: x.hasta ?? '20:00', cada_min: x.cada_min ?? 60, dias: x.dias ?? [], zona: x.zona ?? nueva.zona, reintentos: x.reintentos ?? 2, activa: x.activa, pasos: x.pasos ?? [] });
@@ -53,7 +52,6 @@ export default function Robot() {
           {admin && salud?.browser && <div><dt>Navegador</dt><dd className="app-muted">{`Playwright ${salud.browser.playwrightVersion} · ${salud.browser.chromiumAvailable ? 'Chromium listo' : 'sin Chromium'}`}</dd></div>}
         </dl>
         {admin && sc?.db === 'error' && <p><Badge tone="bad">Base con error</Badge></p>}
-        {e && admin && (!e.llave || !e.token) && <p><Badge tone="warn">Falta configurar</Badge> {`${[!e.llave && 'CREDENTIALS_KEY', !e.token && 'ROBOT_TOKEN'].filter(Boolean).join(' y ')} en el entorno del servidor`}</p>}
         {msg && <p className="app-muted" role="status"><Badge tone={msg[0]}>Robot</Badge> {msg[1]}</p>}
       </section>
       {admin && <Vivo vivo={vivo} abierta={abierta} enLinea={enLinea} vAct={vAct}
@@ -111,15 +109,11 @@ export default function Robot() {
       {admin && (
         <section className="yc-card yc-pad app-sec" aria-labelledby="rb-cf">
           <h2 id="rb-cf" className="app-h3">Acceso al sitio</h2>
-          <p>Credencial del sitio: {e?.credencial ? <>{`guardada ${fecha(e.credencial.actualizada)} · usuario `}<span className="app-mono">{e.credencial.usuario}</span>{` · por ${e.credencial.por}`}</> : 'sin guardar'}</p>
-          <p className="app-muted">Se cifra en el servidor (AES-256-GCM) y solo la descifra el robot. Nadie la puede volver a ver: para cambiarla, escríbela de nuevo.</p>
-          <form className="app-wip-filters" onSubmit={guardarCred}>
-            <label className="yc-field">Usuario<input className="yc-input" required autoComplete="off" value={cred.usuario} onChange={(x) => setCred({ ...cred, usuario: x.target.value })} /></label>
-            <label className="yc-field">Contraseña<input className="yc-input" type="password" required autoComplete="new-password" value={cred.clave} onChange={(x) => setCred({ ...cred, clave: x.target.value })} /></label>
-            <Button type="submit">Guardar credencial</Button>
-          </form>
+          <p className="app-muted">El usuario y la contraseña del sitio van solo en <span className="app-mono">robot/.env</span> de la laptop (<span className="app-mono">SITIO_USUARIO</span>, <span className="app-mono">SITIO_CLAVE</span>): nunca pasan por el servidor.</p>
+          <p>{e?.vinculo ? <>{`Robot vinculado ${fecha(e.vinculo.desde)} · IP `}<span className="app-mono">{e.vinculo.ip || '—'}</span>{' '}
+            <Button variant="quiet" onClick={() => confirm('¿Desvincular el robot? El siguiente que se conecte queda vinculado.') && act({ accion: 'desvincular' }, 'Robot desvinculado.')}>Desvincular</Button></> : 'Sin robot vinculado: el primero que se conecte queda vinculado.'}</p>
           <h3 className="app-h3">Entrar y cerrar sesión</h3>
-          <p className="app-muted">Los mismos pasos para todas las tareas y para la vista en vivo con sesión. «Usuario» y «Contraseña» escriben la credencial guardada. «Escribir» guarda su texto sin cifrar: nunca pongas ahí una contraseña.</p>
+          <p className="app-muted">Los mismos pasos para todas las tareas y para la vista en vivo con sesión. «Usuario» y «Contraseña» escriben la credencial de la laptop. «Escribir» guarda su texto sin cifrar: nunca pongas ahí una contraseña.</p>
           <form onSubmit={guardarSes}>
             <Pasos titulo="Entrar" pasos={sesion.entrar} cambiar={(entrar) => setSes({ ...sesion, entrar })} />
             <Pasos titulo="Cerrar sesión" pasos={sesion.salir} cambiar={(salir) => setSes({ ...sesion, salir })} />
@@ -168,7 +162,7 @@ export default function Robot() {
       {admin && e?.auditoria && e.auditoria.length > 0 && (
         <section className="yc-card yc-pad app-sec" aria-labelledby="rb-a">
           <h2 id="rb-a" className="app-h3">Auditoría</h2>
-          <p className="app-muted">Quién cambió tareas o la credencial y quién pidió corridas. Con el filtro de fechas de arriba; las últimas 200.</p>
+          <p className="app-muted">Quién cambió tareas, pasos o el vínculo y quién pidió corridas o abrió la vista en vivo. Con el filtro de fechas de arriba; las últimas 200.</p>
           <div className="yc-table-wrap">
             <table className="yc-table">
               <thead><tr><th>Cuándo</th><th>Quién</th><th>Acción</th><th>Detalle</th></tr></thead>
@@ -250,7 +244,7 @@ function Vivo({ vivo, abierta, enLinea, vAct, pasar }: { vivo: RobotVivo | null 
           {vivo?.cuadro
             ? <img ref={img} className="app-robot-vivo" tabIndex={0} src={`data:image/jpeg;base64,${vivo.cuadro}`} alt={vivo.titulo || 'Página del sitio'} width={VISTA.width} height={VISTA.height} onClick={clic} onKeyDown={tecla} />
             : <div className="app-robot-vivo app-robot-vacio">{vivo?.cerrar ? 'Cerrando sesión…' : 'Esperando al robot…'}</div>}
-          <p className="app-muted">{vivo?.titulo ? `${vivo.titulo} · ` : ''}Clic en la imagen para escribir sobre ella. «Escribir usuario» y «Escribir contraseña» llenan el campo con foco con la credencial guardada.</p>
+          <p className="app-muted">{vivo?.titulo ? `${vivo.titulo} · ` : ''}Clic en la imagen para escribir sobre ella. «Escribir usuario» y «Escribir contraseña» llenan el campo con foco con la credencial de la laptop.</p>
         </>
       )}
       {grabados.length > 0 && (

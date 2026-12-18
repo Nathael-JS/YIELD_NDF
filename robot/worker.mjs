@@ -4,22 +4,35 @@
 // Sin storageState: cada corrida entra y sale, así no queda una sesión del sitio guardada en disco.
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { basename, join } from 'node:path';
 import { chromium } from 'playwright';
-import { descifrar, llave } from '../server/cifra.js';
 import { toca } from './horario.mjs';
 import { objetivo } from './mapa.mjs';
 import { ejecutar, url, VISTA } from './pasos.mjs';
 import { encabezados } from './vista.mjs';
 
-const { LINE_CONTROL_URL: URL_LC, ROBOT_TOKEN, ROBOT_DIR = 'trabajo' } = process.env;
-if (!URL_LC || !ROBOT_TOKEN) throw new Error('Faltan LINE_CONTROL_URL o ROBOT_TOKEN en robot/.env');
-const K = llave(); // falla al arrancar si CREDENTIALS_KEY no sirve
+const { LINE_CONTROL_URL: URL_LC, SITIO_USUARIO, SITIO_CLAVE, ROBOT_DIR = 'trabajo' } = process.env;
+if (!URL_LC) throw new Error('Falta LINE_CONTROL_URL en robot/.env');
+// la credencial del sitio vive solo aquí (robot/.env): nunca va al servidor
+const CRED = SITIO_USUARIO && SITIO_CLAVE ? { usuario: SITIO_USUARIO, clave: SITIO_CLAVE } : null;
 const INICIO = new Date().toISOString(), PLAYWRIGHT = createRequire(import.meta.url)('playwright/package.json').version;
+// el token del vínculo: lo da el servidor la primera vez y se queda en la laptop (fuera del repositorio)
+const ARCHIVO_TOKEN = join(ROBOT_DIR, '.token');
+let token = await readFile(ARCHIVO_TOKEN, 'utf8').catch(() => '');
+async function vincular() {
+  const r = await fetch(`${URL_LC}/api/robot/worker/vincular`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? `Line Control respondió ${r.status}`);
+  token = (await r.json()).token;
+  await mkdir(ROBOT_DIR, { recursive: true });
+  await writeFile(ARCHIVO_TOKEN, token, { mode: 0o600 });
+  console.log(`${hora()} robot vinculado a ${URL_LC}`);
+}
 const api = async (init, ruta = '') => {
-  const r = await fetch(`${URL_LC}/api/robot/worker${ruta}`, { ...init, headers: { authorization: `Bearer ${ROBOT_TOKEN}`, 'content-type': 'application/json' } });
+  if (!token) await vincular();
+  const r = await fetch(`${URL_LC}/api/robot/worker${ruta}`, { ...init, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' } });
+  if (r.status === 401) { token = ''; await rm(ARCHIVO_TOKEN, { force: true }); } // lo desvincularon: pide otro en la siguiente vuelta
   if (!r.ok) throw new Error(`Line Control respondió ${r.status}`);
   return r.json();
 };
@@ -29,7 +42,7 @@ const hora = () => new Date().toLocaleTimeString('es-MX');
 export const enmascarar = (u) => { const [a, d] = u.split('@'); return `${a.slice(0, 2)}***${d ? `@${d}` : ''}`; };
 
 /** Un intento: entrar → pasos de la tarea → salir (los pasos que se arman en Robot), cada uno con su duración. Si falla, la captura y la URL (sin parámetros) quedan en failures/ de la laptop. */
-async function intento(t, cred, clave, pasos, sesion) {
+async function intento(t, pasos, sesion) {
   const paso = async (nombre, f) => {
     const t0 = Date.now();
     try { const x = await f(); pasos.push({ paso: nombre, ok: true, ms: Date.now() - t0 }); return x; }
@@ -47,7 +60,7 @@ async function intento(t, cred, clave, pasos, sesion) {
     await mkdir(dir, { recursive: true });
     browser = await chromium.launch();
     page = await (await browser.newContext({ acceptDownloads: true })).newPage();
-    const ctx = { usuario: cred.usuario, clave, dir };
+    const ctx = { ...CRED, dir };
     if (!t.pasos?.length) throw new Error('La tarea no tiene pasos: ármalos en Line Control → Robot');
     await paso('login', () => ejecutar(page, sesion?.entrar ?? [], ctx));
     try { archivo = await paso(t.tipo, () => ejecutar(page, t.pasos, ctx)); }
@@ -57,24 +70,23 @@ async function intento(t, cred, clave, pasos, sesion) {
   } catch (e) { await evidencia(e); throw e; } finally { await browser?.close(); }
 }
 
-async function correr(t, cred, sesion) {
+async function correr(t, sesion) {
   const inicio = new Date().toISOString(), pasos = [];
-  let clave = '', r = null, error = null, intentos = 0;
+  let r = null, error = null, intentos = 0;
   await latido(t.id).catch(() => {});
   try {
-    try { clave = descifrar(cred.cifrada, K); } catch { throw new Error('No se pudo descifrar la credencial: la CREDENTIALS_KEY de la laptop no es la del servidor'); }
     // reintentos: cada uno con un navegador nuevo (sin esperas fijas: Playwright espera solo a cada selector)
     for (intentos = 1; ; intentos++) {
-      try { r = await intento(t, cred, clave, pasos, sesion); error = null; break; }
+      try { r = await intento(t, pasos, sesion); error = null; break; }
       catch (e) { error = e; pasos.push({ paso: 'reintento', ok: false, ms: 0 }); if (intentos > (t.reintentos ?? 2)) break; }
     }
     if (error) pasos.pop(); // el último «reintento» no ocurrió
   } catch (e) { error = e; }
   // el detalle va a la bitácora: sin la contraseña aunque el sitio la repita en un mensaje
-  const msg = error ? String(error.message ?? error) : '', detalle = clave ? msg.split(clave).join('***') : msg;
+  const msg = error ? String(error.message ?? error) : '', detalle = msg.split(CRED.clave).join('***');
   let datos = null, vista = null;
   if (r?.archivo) { datos = await readFile(r.archivo).catch(() => null); vista = await encabezados(r.archivo).catch(() => null); }
-  await api({ method: 'POST', body: JSON.stringify({ tarea: t.id, inicio, estado: error ? 'error' : 'ok', detalle, intentos, pasos, cuenta: enmascarar(cred.usuario),
+  await api({ method: 'POST', body: JSON.stringify({ tarea: t.id, inicio, estado: error ? 'error' : 'ok', detalle, intentos, pasos, cuenta: enmascarar(CRED.usuario),
     url: error?.url ?? null, captura: error?.captura ?? null, encabezados: vista,
     archivo: r?.archivo?.split(/[\\/]/).pop() ?? null, bytes: datos?.length ?? null, sha256: datos ? createHash('sha256').update(datos).digest('hex') : null }) });
   await latido().catch(() => {});
@@ -82,7 +94,7 @@ async function correr(t, cred, sesion) {
 }
 
 /** Una orden del panel sobre la página en vivo; graba el paso equivalente (sin el texto de los campos de contraseña). */
-async function aplicar(page, o, grabar, credencial) {
+async function aplicar(page, o, grabar) {
   if (o.tipo === 'clic') {
     const x = await page.evaluate(objetivo, [o.x, o.y]);
     if (x.tipo === 'file') return x.selector && grabar({ accion: 'subir', selector: x.selector, valor: '' }); // no abre el selector de archivos: solo se graba
@@ -95,7 +107,8 @@ async function aplicar(page, o, grabar, credencial) {
   } else if (o.tipo === 'cred') {
     // la credencial guardada se escribe aquí: la contraseña nunca pasa por el panel
     const x = await page.evaluate(objetivo, null);
-    await page.locator('*:focus').fill(o.campo === 'usuario' ? credencial().usuario : credencial().clave);
+    if (!CRED) throw new Error('Falta SITIO_USUARIO o SITIO_CLAVE en robot/.env');
+    await page.locator('*:focus').fill(o.campo === 'usuario' ? CRED.usuario : CRED.clave);
     if (x.selector) grabar({ accion: o.campo, selector: x.selector, valor: '' });
   } else if (o.tipo === 'tecla') { await page.keyboard.press(o.tecla); grabar({ accion: 'tecla', selector: '', valor: o.tecla }); }
   else if (o.tipo === 'rueda') await page.mouse.wheel(0, o.dy);
@@ -104,20 +117,17 @@ async function aplicar(page, o, grabar, credencial) {
 
 /** Vista en vivo: un Chromium que el panel ve (un cuadro JPEG cada ~0.5 s) y maneja con órdenes, mientras se graban los pasos.
  * Mientras dura, las tareas esperan (el robot hace una cosa a la vez). */
-async function enVivo({ url: dir, sesion: conSesion }, cred, sesion) {
-  let browser, page, clave = '', error = null;
+async function enVivo({ url: dir, sesion: conSesion }, sesion) {
+  let browser, page, error = null;
   const grabados = [], carpeta = join(ROBOT_DIR, 'vivo');
-  const credencial = () => {
-    if (!cred) throw new Error('Falta la credencial del sitio');
-    return { usuario: cred.usuario, clave: clave ||= descifrar(cred.cifrada, K) };
-  };
   const grabar = (p) => grabados.length < 40 && grabados.push(p);
   try {
     await mkdir(carpeta, { recursive: true });
     page = await (await (browser = await chromium.launch()).newContext({ viewport: VISTA, acceptDownloads: true })).newPage();
     // un clic que baja un archivo se graba como «descargar»; el archivo se queda en vivo/ de la laptop
     page.on('download', (d) => { const u = grabados.at(-1); if (u?.accion === 'clic') u.accion = 'descargar'; d.saveAs(join(carpeta, `${Date.now()}-${basename(d.suggestedFilename())}`)).catch(() => {}); });
-    if (conSesion) await ejecutar(page, sesion?.entrar ?? [], { ...credencial(), dir: carpeta });
+    if (conSesion && !CRED) throw new Error('Falta SITIO_USUARIO o SITIO_CLAVE en robot/.env');
+    if (conSesion) await ejecutar(page, sesion?.entrar ?? [], { ...CRED, dir: carpeta });
     if (dir) { await page.goto(url(dir), { waitUntil: 'load', timeout: 30e3 }); grabar({ accion: 'ir', selector: '', valor: url(dir) }); }
     console.log(`${hora()} vista en vivo abierta`);
     for (;;) {
@@ -125,13 +135,13 @@ async function enVivo({ url: dir, sesion: conSesion }, cred, sesion) {
       const cuadro = await page.screenshot({ type: 'jpeg', quality: 50, timeout: 5e3 }).then((b) => b.toString('base64'), () => null);
       const r = await api({ method: 'POST', body: JSON.stringify({ cuadro, url: page.url().split('?')[0], titulo: await page.title(), grabados }) }, '/vivo');
       if (r.cerrar) break;
-      for (const o of r.ordenes) await aplicar(page, o, grabar, credencial).catch((e) => console.log(`${hora()} orden ${o.tipo}: ${e.message}`));
+      for (const o of r.ordenes) await aplicar(page, o, grabar).catch((e) => console.log(`${hora()} orden ${o.tipo}: ${e.message}`));
       if (!r.ordenes.length) await new Promise((res) => setTimeout(res, 400));
     }
   } catch (e) { error = String(e.message ?? e); } finally {
-    if (conSesion && clave) await ejecutar(page, sesion?.salir ?? [], { ...credencial(), dir: carpeta }).catch(() => {});
+    if (conSesion && CRED) await ejecutar(page, sesion?.salir ?? [], { ...CRED, dir: carpeta }).catch(() => {});
     await browser?.close();
-    if (error && clave) error = error.split(clave).join('***'); // sin la contraseña aunque el sitio la repita
+    if (error && CRED) error = error.split(CRED.clave).join('***'); // sin la contraseña aunque el sitio la repita
     await api({ method: 'POST', body: JSON.stringify({ fin: true, error }) }, '/vivo').catch(() => {});
     console.log(`${hora()} vista en vivo cerrada${error ? ` (${error})` : ''}`);
   }
@@ -139,10 +149,10 @@ async function enVivo({ url: dir, sesion: conSesion }, cred, sesion) {
 
 async function ciclo() {
   await latido();
-  const { tareas, credencial, sesion } = await api();
+  const { tareas, sesion } = await api();
   const tocan = tareas.filter((t) => toca(t));
-  if (tocan.length && !credencial) return console.log(`${hora()} hay tareas pero falta la credencial del sitio (Line Control → Robot)`);
-  for (const t of tocan) await correr(t, credencial, sesion).catch((e) => console.log(`${hora()} ${t.nombre}: no se anotó la corrida (${e.message})`));
+  if (tocan.length && !CRED) return console.log(`${hora()} hay tareas pero falta SITIO_USUARIO o SITIO_CLAVE en robot/.env`);
+  for (const t of tocan) await correr(t, sesion).catch((e) => console.log(`${hora()} ${t.nombre}: no se anotó la corrida (${e.message})`));
 }
 
 console.log(`${hora()} robot en marcha contra ${URL_LC} (Playwright ${PLAYWRIGHT})`);
@@ -150,6 +160,6 @@ console.log(`${hora()} robot en marcha contra ${URL_LC} (Playwright ${PLAYWRIGHT
 for (let ultimo = 0; ;) {
   if (Date.now() - ultimo >= 60e3) { ultimo = Date.now(); await ciclo().catch((e) => console.log(`${hora()} ${e.message}`)); }
   const v = await api(undefined, '/vivo').catch(() => null);
-  if (v?.vivo) await enVivo(v.vivo, v.credencial, v.sesion);
+  if (v?.vivo) await enVivo(v.vivo, v.sesion);
   else await new Promise((r) => setTimeout(r, 3e3));
 }
