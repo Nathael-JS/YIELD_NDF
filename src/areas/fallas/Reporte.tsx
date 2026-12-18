@@ -31,7 +31,9 @@ export function useFallas() {
   return { rs: (base?.filas ?? local) as Reparacion[], entradas: base?.entradas ?? [], err: typeof db === 'string' ? db : undefined, cargando: db === undefined, deBase: !!base };
 }
 
-type F = { est?: string; desc?: string; modelo: string; linea: string; desde: string; hasta: string; rc: string; tester: string; top?: string };
+type F = { est?: string; desc?: string; modelo: string; linea: string; desde: string; hasta: string; rc: string; tester: string; top?: string; pn?: string; refdes?: string };
+/** Lo que se filtra con un clic en las tablas del reporte. */
+export type Clave = 'pn' | 'refdes' | 'tester' | 'rc' | 'modelo';
 /** Filtros: estación (ICT si hay), descripción (la más frecuente), modelo, línea, código RC, tester y fechas. `undefined` = el valor automático. */
 export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
   const [f, setF] = useFiltro<F>('fallas-reporte', { modelo: '', linea: '', desde: '', hasta: '', rc: '', tester: '' });
@@ -46,10 +48,10 @@ export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
   const fechas = rs.map((x) => x.prueba.slice(0, 10)).sort(), desde = f.desde || fechas[0] || '', hasta = f.hasta || fechas.at(-1) || '';
   // la tasa: entradas del mismo rango; el TCQS no trae línea ni código RC, y por tester no se cruza: con esos filtros no hay tasa
   const parcial = f.linea ? 'línea' : f.rc ? 'código RC' : f.tester ? 'tester' : '';
-  const q = { est, desc, modelo: f.modelo, linea: f.linea, rc: f.rc, tester: f.tester, desde, hasta, parcial, inicio: fechas[0] ?? '' };
+  const q = { est, desc, modelo: f.modelo, linea: f.linea, rc: f.rc, tester: f.tester, pn: f.pn ?? '', refdes: f.refdes ?? '', desde, hasta, parcial, inicio: fechas[0] ?? '' };
   // memo: así el reporte (y el del periodo anterior) solo se recalcula cuando cambian los datos o un filtro
   const { reps, filtradas, ent, antes, comparado } = useMemo(() => filtrar(rs, entradas, q),
-    [rs, entradas, est, desc, f.modelo, f.linea, f.rc, f.tester, desde, hasta, parcial, fechas[0]]);
+    [rs, entradas, est, desc, f.modelo, f.linea, f.rc, f.tester, f.pn, f.refdes, desde, hasta, parcial, fechas[0]]);
   // para el HTML de todas las estaciones: los mismos filtros, una estación a la vez y todas sus descripciones
   const porEstacion = () => estaciones.map((e) => ({ est: e, ...filtrar(rs, entradas, { ...q, est: e, desc: '' }) })).filter((x) => x.reps.length);
   const set = (p: Partial<F>) => setF({ ...f, ...p });
@@ -65,21 +67,25 @@ export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
       <Select label="Top N" value={f.top ?? ''} onChange={(v) => set({ top: v })} options={[{ value: '', label: 'Como el reporte (12 · 20 · 15)' }, ...['10', '15', '20', '30'].map((x) => ({ value: x, label: x }))]} />
       <label className="yc-field">Desde<input className="yc-input" type="date" value={desde} onChange={(e) => set({ desde: e.target.value })} /></label>
       <label className="yc-field">Hasta<input className="yc-input" type="date" value={hasta} onChange={(e) => set({ hasta: e.target.value })} /></label>
+      {/* P/N y posición se eligen con un clic en las tablas del reporte; aquí se quitan */}
+      {f.pn && <span className="yc-field">P/N<button type="button" className="yc-btn yc-btn-secondary" onClick={() => set({ pn: '' })} aria-label={`Quitar el filtro de P/N ${f.pn}`}>{f.pn} ✕</button></span>}
+      {f.refdes && <span className="yc-field">Posición<button type="button" className="yc-btn yc-btn-secondary" onClick={() => set({ refdes: '' })} aria-label={`Quitar el filtro de posición ${f.refdes}`}>{f.refdes} ✕</button></span>}
     </div>
   );
-  const resto = [f.modelo, f.linea && `línea ${f.linea}`, f.rc && `RC ${f.rc}`, f.tester && `tester ${f.tester}`];
+  const resto = [f.modelo, f.linea && `línea ${f.linea}`, f.rc && `RC ${f.rc}`, f.tester && `tester ${f.tester}`, f.pn && `P/N ${f.pn}`, f.refdes && `posición ${f.refdes}`];
   const alcanceTodas = ['todas las estaciones (una sección por estación)', 'todas las descripciones', ...resto].filter(Boolean).join(' · ');
-  const alcance = [est || 'todas las estaciones', desc.replace(/\\n/g, ' · ') || 'todas las descripciones', f.modelo, f.linea && `línea ${f.linea}`, f.rc && `RC ${f.rc}`, f.tester && `tester ${f.tester}`].filter(Boolean).join(' · ');
+  const alcance = [est || 'todas las estaciones', desc.replace(/\\n/g, ' · ') || 'todas las descripciones', ...resto].filter(Boolean).join(' · ');
   const sinTasa = parcial ? `con filtro de ${parcial} no hay tasa: el TCQS no se separa así` : undefined;
-  return { reps, filtradas, ent, sinTasa, desde, hasta, controles, alcance, g: grano(desde, hasta), top: f.top ? Number(f.top) : undefined, antes, comparado, porEstacion, alcanceTodas };
+  return { reps, filtradas, ent, sinTasa, desde, hasta, controles, alcance, g: grano(desde, hasta), top: f.top ? Number(f.top) : undefined, antes, comparado, porEstacion, alcanceTodas, pick: (k: Clave, v: string) => set({ [k]: v }) };
 }
 
-type Q = { est: string; desc: string; modelo: string; linea: string; rc: string; tester: string; desde: string; hasta: string; parcial: string; inicio: string };
+type Q = { est: string; desc: string; modelo: string; linea: string; rc: string; tester: string; pn: string; refdes: string; desde: string; hasta: string; parcial: string; inicio: string };
 /** Las fallas con los filtros, sus entradas del TCQS y el periodo anterior del mismo largo (para «qué cambió»). */
 function filtrar(rs: Reparacion[], entradas: Entrada[], q: Q) {
   const { est, desc, desde, hasta, inicio } = q;
   const pasa = (x: Reparacion, de: string, a: string) => (!est || x.estacion === est) && (!desc || x.descripcion === desc) && (!q.modelo || x.modelo === q.modelo)
-    && (!q.linea || x.linea === q.linea) && (!q.rc || x.rc === q.rc) && (!q.tester || x.tester === q.tester) && x.prueba.slice(0, 10) >= de && x.prueba.slice(0, 10) <= a;
+    && (!q.linea || x.linea === q.linea) && (!q.rc || x.rc === q.rc) && (!q.tester || x.tester === q.tester)
+    && (!q.pn || x.pn === q.pn) && (!q.refdes || x.refdes === q.refdes) && x.prueba.slice(0, 10) >= de && x.prueba.slice(0, 10) <= a;
   const entDe = (de: string, a: string) => (q.parcial ? [] : entradas.filter((e) => e.fecha >= de && e.fecha <= a));
   const reps = rs.filter((x) => pasa(x, desde, hasta));
   // periodo anterior: solo si los datos lo cubren completo
@@ -124,7 +130,10 @@ const Renglon = ({ k, v }: { k: string; v: string }) => (
 /** `carrusel`: en la página todo el reporte va en un carrusel; el HTML descargado lo deja seguido (se imprimen todas). */
 /** `ra`/`rango`: el reporte del periodo anterior, para los cambios y la lámina «Qué cambió». */
 /** `zoom`: el rango del filtro; con él, cada gráfica del carrusel tiene «Ampliar» (datos, comentarios e imagen). */
-export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom }: { r: Reporte; rr: ReporteRep; sinTasa?: string; carrusel?: boolean; ra?: Reporte; rango?: string; zoom?: { desde: string; hasta: string; alcance: string } }) {
+/** `pick`: con él, P/N, posición, tester, RC y modelo de las tablas son enlaces que filtran el reporte (solo en la página). */
+export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom, pick }: { r: Reporte; rr: ReporteRep; sinTasa?: string; carrusel?: boolean; ra?: Reporte; rango?: string;
+  zoom?: { desde: string; hasta: string; alcance: string }; pick?: (k: Clave, v: string) => void }) {
+  const val = (k: Clave, v: string) => (!v ? '—' : pick ? <button type="button" className="yc-link app-pick" onClick={() => pick(k, v)} title={`Filtrar el reporte por ${v}`}>{v}</button> : v);
   const [open, setOpen] = useState<Slide>();
   const { resumen, acciones } = frases(r), labels = r.periodos.map((p) => p.label), datos = (xs: [string, number][]) => xs.map(([label, value]) => ({ label, value }));
   const est = r.estacion ? ` ${r.estacion}` : '';
@@ -165,8 +174,8 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom }: { r:
             <table className="yc-table">
               <thead><tr><th>RefDes</th><th className="yc-num">Registros</th><th className="yc-num">%</th><th className="yc-num">% acum.</th><th>P/N principal</th><th>Tester principal</th><th>RC principal</th><th className="yc-num">Modelos</th></tr></thead>
               <tbody>{r.tablaRefdes.map((x) => (
-                <tr key={x.refdes}><td className="app-mono">{x.refdes}</td><td className="yc-num">{n(x.n)}</td><td className="yc-num">{pct(x.share)}</td><td className="yc-num">{pct(x.acum)}</td>
-                  <td className="app-mono">{x.pn || '—'}</td><td>{x.tester || '—'}</td><td>{x.rc || '—'}</td><td className="yc-num">{n(x.modelos)}</td></tr>
+                <tr key={x.refdes}><td className="app-mono">{val('refdes', x.refdes)}</td><td className="yc-num">{n(x.n)}</td><td className="yc-num">{pct(x.share)}</td><td className="yc-num">{pct(x.acum)}</td>
+                  <td className="app-mono">{val('pn', x.pn)}</td><td>{val('tester', x.tester)}</td><td>{val('rc', x.rc)}</td><td className="yc-num">{n(x.modelos)}</td></tr>
               ))}</tbody>
             </table>
           </div>
@@ -179,8 +188,8 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom }: { r:
             <table className="yc-table">
               <thead><tr><th>P/N</th><th>Categoría</th><th className="yc-num">Fallas</th><th className="yc-num">% discretos</th><th className="yc-num">Seriales</th><th className="yc-num">Líneas</th><th>Modelo principal</th><th>RefDes principal</th><th>Tester principal</th><th>RC principal</th><th>Descripción principal</th></tr></thead>
               <tbody>{r.tablaPn.map((x) => (
-                <tr key={x.pn}><td className="app-mono">{x.pn}</td><td>{x.categoria}</td><td className="yc-num">{n(x.n)}</td><td className="yc-num">{pct(x.share)}</td><td className="yc-num">{n(x.seriales)}</td>
-                  <td className="yc-num">{n(x.lineas)}</td><td>{x.modelo}</td><td className="app-mono">{x.refdes || '—'}</td><td>{x.tester || '—'}</td><td>{x.rc || '—'}</td><td>{x.descripcion}</td></tr>
+                <tr key={x.pn}><td className="app-mono">{val('pn', x.pn)}</td><td>{x.categoria}</td><td className="yc-num">{n(x.n)}</td><td className="yc-num">{pct(x.share)}</td><td className="yc-num">{n(x.seriales)}</td>
+                  <td className="yc-num">{n(x.lineas)}</td><td>{val('modelo', x.modelo)}</td><td className="app-mono">{val('refdes', x.refdes)}</td><td>{val('tester', x.tester)}</td><td>{val('rc', x.rc)}</td><td>{x.descripcion}</td></tr>
               ))}</tbody>
             </table>
           </div>
@@ -243,7 +252,7 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom }: { r:
   ) })));
   if (carrusel) return (
     <div className="app-fallas-car">
-      <ChartCarousel label="Reporte de fallas" slides={[{ kind: 'Indicadores', title: 'Indicadores', content: kpis }, { kind: 'Resumen', title: 'Resumen del análisis', content: resumenSec },
+      <ChartCarousel key={zoom?.alcance} label="Reporte de fallas" slides={[{ kind: 'Indicadores', title: 'Indicadores', content: kpis }, { kind: 'Resumen', title: 'Resumen del análisis', content: resumenSec },
         ...(cambio ? [{ kind: 'Comparación', title: 'Qué cambió', content: cambio }] : []), ...ampliable(principales), ...calores, ...tablas, ...ampliable(detalle), ...caloresFin]} />
       {/* comentarios por gráfica y rango de fechas, como en Gráficos de Yield */}
       {open && zoom && <ChartZoom slide={open} origen="Reporte de fallas" range={`${corto(zoom.desde)} – ${corto(zoom.hasta)}`} grafica={`fallas|${open.id}|${zoom.desde}|${zoom.hasta}|${huella(zoom.alcance)}`} onClose={() => setOpen(undefined)} />}
@@ -266,7 +275,7 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom }: { r:
 
 export default function ReporteFallas() {
   const { rs, entradas, err, cargando, deBase } = useFallas();
-  const { reps, filtradas, ent, sinTasa, controles, alcance, g, top, antes, comparado, desde, hasta } = useFiltrosFallas(rs, entradas);
+  const { reps, filtradas, ent, sinTasa, controles, alcance, g, top, antes, comparado, desde, hasta, pick } = useFiltrosFallas(rs, entradas);
   const r = useMemo(() => reporte(filtradas, ent, g, top), [filtradas, ent, g, top]), rr = useMemo(() => reporteRep(reps), [reps]);
   const ra = useMemo(() => antes && reporte(antes.filtradas, antes.ent, g, top), [antes, g, top]);
   return (
@@ -277,7 +286,7 @@ export default function ReporteFallas() {
         <p className="app-muted">{deBase ? 'Datos de la base' : 'Datos del archivo cargado (no están en la base)'} · {alcance}</p>
         {controles}
         {comparado && <p className="app-muted">{comparado}</p>}
-        {reps.length ? <CuerpoFallas r={r} rr={rr} sinTasa={sinTasa} carrusel ra={ra} rango={antes?.rango} zoom={{ desde, hasta, alcance }} /> : <p className="yc-card app-empty">Ninguna falla con estos filtros.</p>}
+        {reps.length ? <CuerpoFallas r={r} rr={rr} sinTasa={sinTasa} carrusel ra={ra} rango={antes?.rango} zoom={{ desde, hasta, alcance }} pick={pick} /> : <p className="yc-card app-empty">Ninguna falla con estos filtros.</p>}
       </>}
     </>
   );

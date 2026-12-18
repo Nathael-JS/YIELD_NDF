@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.15.0] — 2026-12-18
+
+### Cambiado
+
+- **Clic en las tablas para filtrar el Reporte de fallas** — en «Top posiciones» y «Top P/N discretos», el P/N, la posición, el tester, el código RC y el modelo son enlaces: un clic filtra todo el reporte por ese valor y el carrusel vuelve a los indicadores. P/N y posición son filtros nuevos; aparecen junto a las fechas con una ✕ para quitarlos. También cuentan en el HTML descargable.
+
 ## [2.14.0] — 2026-12-18
 
 ### Cambiado

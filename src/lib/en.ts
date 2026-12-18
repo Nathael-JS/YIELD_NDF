@@ -367,6 +367,8 @@ export const MAS: Record<string, string> = {
   'Pareto': 'Pareto',
   'Pareto 1er nivel': '1st level Pareto',
   'Mapa de calor': 'Heatmap',
+  'Quitar el filtro de P/N {}': 'Remove the P/N {} filter', 'Quitar el filtro de posición {}': 'Remove the location {} filter',
+  'Filtrar el reporte por {}': 'Filter the report by {}', 'P/N {}': 'P/N {}', 'posición {}': 'location {}',
   'La del filtro': 'The filtered one', 'Todas, una sección por estación': 'All, one section per station', '· {#} fallas': '· {} failures',
   'todas las estaciones (una sección por estación)': 'all stations (one section per station)', 'todas las descripciones': 'all descriptions',
   'ninguna estación tiene fallas con estos filtros': 'no station has failures with these filters',
