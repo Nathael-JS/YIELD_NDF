@@ -113,19 +113,25 @@ function WipCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: Rea
 }
 
 function FallasCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: React.ReactNode }) {
-  const { rs, entradas } = useFallas(), { filtradas, reps, ent, sinTasa, controles, alcance, desde, hasta, g, top, antes } = useFiltrosFallas(rs, entradas);
+  const { rs, entradas } = useFallas(), { filtradas, reps, ent, sinTasa, controles, alcance, desde, hasta, g, top, antes, porEstacion, alcanceTodas } = useFiltrosFallas(rs, entradas);
   const { busy, fail, run } = useJob();
+  const [cuales, setCuales] = useState<'una' | 'todas'>('una');
+  const todas = cuales === 'todas', sub = todas ? alcanceTodas : alcance;
   if (!rs.length) return <Card title="Fallas" empty={<>Carga el QC en <Link to="/fallas/carga">Carga de datos</Link>.</>} />;
   const title = `Reporte de fallas · ${shortDay(desde)} – ${shortDay(hasta)}`;
   const html = run('el HTML', async () => {
     const { fallasHtml } = await import('../areas/fallas/fallasReport.tsx');
-    const h = fallasHtml({ title, sub: alcance, r: reporte(filtradas, ent, g, top), rr: reporteRep(reps), sinTasa,
-      ra: antes && reporte(antes.filtradas, antes.ent, g, top), rango: antes?.rango });
-    download(`fallas-${slug(alcance).slice(0, 60)}-${hasta}.html`, new Blob([en ? conIngles(h) : h], { type: 'text/html' }));
+    const parte = (x: { filtradas: typeof filtradas; reps: typeof reps; ent: typeof ent; antes: typeof antes }, titulo?: string) => ({ titulo, r: reporte(x.filtradas, x.ent, g, top), rr: reporteRep(x.reps), sinTasa,
+      ra: x.antes && reporte(x.antes.filtradas, x.antes.ent, g, top), rango: x.antes?.rango });
+    const partes = todas ? porEstacion().map((x) => parte(x, x.est)) : [parte({ filtradas, reps, ent, antes })];
+    if (!partes.length) throw new Error('ninguna estación tiene fallas con estos filtros');
+    const h = fallasHtml({ title, sub, partes });
+    download(`fallas-${slug(sub).slice(0, 60)}-${hasta}.html`, new Blob([en ? conIngles(h) : h], { type: 'text/html' }));
   });
   return (
     <Card title="Fallas" what="KPIs, resumen y acciones, Paretos por P/N, RefDes, tester, código RC, descripción y línea, categorías, mapas de calor, P/N principales y tiempos de reparación. Con los mismos filtros del Reporte de fallas." busy={busy} fail={fail} onHtml={html}
-      frase={<>Fallas de <em>{alcance}</em> · {new Set(filtradas.map((f) => f.id)).size.toLocaleString('es-MX')} fallas{otro ? (en ? ' · en inglés' : ' · en español') : ''}</>} activos={otro ? 1 : 0}>
+      frase={<>Fallas de <em>{sub}</em>{todas ? '' : ` · ${new Set(filtradas.map((f) => f.id)).size.toLocaleString('es-MX')} fallas`}{otro ? (en ? ' · en inglés' : ' · en español') : ''}</>} activos={(otro ? 1 : 0) + (todas ? 1 : 0)}>
+      <Segmented label="Estaciones" value={cuales} onChange={setCuales} options={[{ value: 'una', label: 'La del filtro' }, { value: 'todas', label: 'Todas, una sección por estación' }]} />
       {controles}
       {idioma}
     </Card>

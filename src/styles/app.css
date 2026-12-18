@@ -262,6 +262,11 @@
 /* Reporte de fallas: una sección a la vez, grande; el título va en la sección (el carrusel solo dice el tipo) */
 .app-fallas-car .yc-carousel-title { display: none; }
 .app-lineas td { white-space: pre-line; vertical-align: top; }
+/* HTML de todas las estaciones: índice arriba y una sección por estación (en el PDF, cada una en hoja nueva) */
+.app-indice ol { margin: 0; padding-left: var(--space-6); columns: 3 12rem; }
+.app-parte { margin-top: var(--space-8); padding-top: var(--space-6); border-top: 1px solid var(--line); }
+.app-parte-titulo { font-size: 24px; line-height: 32px; margin: 0 0 var(--space-4); }
+@media print { .app-parte { break-before: page; border-top: 0; } }
 /* altura fija: la página no salta al cambiar de lámina; la lámina larga (resumen, tablas) se recorre dentro */
 .app-fallas-car .yc-carousel-body { display: grid; align-content: safe center; min-width: 0; height: max(440px, calc(100dvh - 340px)); overflow-y: auto; }
 /* cada sección del reporte es una lámina: sin tarjeta dentro de la tarjeta del carrusel */

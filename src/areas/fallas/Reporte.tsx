@@ -46,23 +46,12 @@ export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
   const fechas = rs.map((x) => x.prueba.slice(0, 10)).sort(), desde = f.desde || fechas[0] || '', hasta = f.hasta || fechas.at(-1) || '';
   // la tasa: entradas del mismo rango; el TCQS no trae línea ni código RC, y por tester no se cruza: con esos filtros no hay tasa
   const parcial = f.linea ? 'línea' : f.rc ? 'código RC' : f.tester ? 'tester' : '';
+  const q = { est, desc, modelo: f.modelo, linea: f.linea, rc: f.rc, tester: f.tester, desde, hasta, parcial, inicio: fechas[0] ?? '' };
   // memo: así el reporte (y el del periodo anterior) solo se recalcula cuando cambian los datos o un filtro
-  const { reps, filtradas, ent, antes, comparado } = useMemo(() => {
-    const pasa = (x: Reparacion, de: string, a: string) => (!est || x.estacion === est) && (!desc || x.descripcion === desc) && (!f.modelo || x.modelo === f.modelo)
-      && (!f.linea || x.linea === f.linea) && (!f.rc || x.rc === f.rc) && (!f.tester || x.tester === f.tester) && x.prueba.slice(0, 10) >= de && x.prueba.slice(0, 10) <= a;
-    const entDe = (de: string, a: string) => (parcial ? [] : entradas.filter((e) => e.fecha >= de && e.fecha <= a));
-    const reps = rs.filter((x) => pasa(x, desde, hasta));
-    // periodo anterior del mismo largo, con los mismos filtros (para «qué cambió»); solo si los datos lo cubren completo
-    const dia = (s: string, k: number) => new Date(Date.parse(s) + k * 864e5).toISOString().slice(0, 10);
-    const largo = desde && hasta ? Math.round((Date.parse(hasta) - Date.parse(desde)) / 864e5) + 1 : 0;
-    const aDesde = largo > 0 ? dia(desde, -largo) : '', aHasta = largo > 0 ? dia(desde, -1) : '';
-    const repsAntes = aDesde && aDesde >= fechas[0] ? rs.filter((x) => pasa(x, aDesde, aHasta)) : [];
-    const antes = repsAntes.length ? { filtradas: deQc(repsAntes), ent: entDe(aDesde, aHasta), rango: `${corto(aDesde)} – ${corto(aHasta)}` } : undefined;
-    const comparado = !aDesde ? '' : antes ? `Comparado con ${antes.rango} (${n(largo)} días antes)`
-      : aDesde < fechas[0] ? `Sin comparación: los datos empiezan el ${corto(fechas[0])} y el periodo anterior (${corto(aDesde)} – ${corto(aHasta)}) no está completo`
-      : `Sin fallas del ${corto(aDesde)} al ${corto(aHasta)} para comparar`;
-    return { reps, filtradas: deQc(reps), ent: entDe(desde, hasta), antes, comparado };
-  }, [rs, entradas, est, desc, f.modelo, f.linea, f.rc, f.tester, desde, hasta, parcial, fechas[0]]);
+  const { reps, filtradas, ent, antes, comparado } = useMemo(() => filtrar(rs, entradas, q),
+    [rs, entradas, est, desc, f.modelo, f.linea, f.rc, f.tester, desde, hasta, parcial, fechas[0]]);
+  // para el HTML de todas las estaciones: los mismos filtros, una estación a la vez y todas sus descripciones
+  const porEstacion = () => estaciones.map((e) => ({ est: e, ...filtrar(rs, entradas, { ...q, est: e, desc: '' }) })).filter((x) => x.reps.length);
   const set = (p: Partial<F>) => setF({ ...f, ...p });
   const todos = (xs: string[], label = 'Todas') => [{ value: '', label }, ...xs.map((x) => ({ value: x, label: x }))];
   const controles = (
@@ -78,9 +67,31 @@ export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
       <label className="yc-field">Hasta<input className="yc-input" type="date" value={hasta} onChange={(e) => set({ hasta: e.target.value })} /></label>
     </div>
   );
+  const resto = [f.modelo, f.linea && `línea ${f.linea}`, f.rc && `RC ${f.rc}`, f.tester && `tester ${f.tester}`];
+  const alcanceTodas = ['todas las estaciones (una sección por estación)', 'todas las descripciones', ...resto].filter(Boolean).join(' · ');
   const alcance = [est || 'todas las estaciones', desc.replace(/\\n/g, ' · ') || 'todas las descripciones', f.modelo, f.linea && `línea ${f.linea}`, f.rc && `RC ${f.rc}`, f.tester && `tester ${f.tester}`].filter(Boolean).join(' · ');
   const sinTasa = parcial ? `con filtro de ${parcial} no hay tasa: el TCQS no se separa así` : undefined;
-  return { reps, filtradas, ent, sinTasa, desde, hasta, controles, alcance, g: grano(desde, hasta), top: f.top ? Number(f.top) : undefined, antes, comparado };
+  return { reps, filtradas, ent, sinTasa, desde, hasta, controles, alcance, g: grano(desde, hasta), top: f.top ? Number(f.top) : undefined, antes, comparado, porEstacion, alcanceTodas };
+}
+
+type Q = { est: string; desc: string; modelo: string; linea: string; rc: string; tester: string; desde: string; hasta: string; parcial: string; inicio: string };
+/** Las fallas con los filtros, sus entradas del TCQS y el periodo anterior del mismo largo (para «qué cambió»). */
+function filtrar(rs: Reparacion[], entradas: Entrada[], q: Q) {
+  const { est, desc, desde, hasta, inicio } = q;
+  const pasa = (x: Reparacion, de: string, a: string) => (!est || x.estacion === est) && (!desc || x.descripcion === desc) && (!q.modelo || x.modelo === q.modelo)
+    && (!q.linea || x.linea === q.linea) && (!q.rc || x.rc === q.rc) && (!q.tester || x.tester === q.tester) && x.prueba.slice(0, 10) >= de && x.prueba.slice(0, 10) <= a;
+  const entDe = (de: string, a: string) => (q.parcial ? [] : entradas.filter((e) => e.fecha >= de && e.fecha <= a));
+  const reps = rs.filter((x) => pasa(x, desde, hasta));
+  // periodo anterior: solo si los datos lo cubren completo
+  const dia = (s: string, k: number) => new Date(Date.parse(s) + k * 864e5).toISOString().slice(0, 10);
+  const largo = desde && hasta ? Math.round((Date.parse(hasta) - Date.parse(desde)) / 864e5) + 1 : 0;
+  const aDesde = largo > 0 ? dia(desde, -largo) : '', aHasta = largo > 0 ? dia(desde, -1) : '';
+  const repsAntes = aDesde && aDesde >= inicio ? rs.filter((x) => pasa(x, aDesde, aHasta)) : [];
+  const antes = repsAntes.length ? { filtradas: deQc(repsAntes), ent: entDe(aDesde, aHasta), rango: `${corto(aDesde)} – ${corto(aHasta)}` } : undefined;
+  const comparado = !aDesde ? '' : antes ? `Comparado con ${antes.rango} (${n(largo)} días antes)`
+    : aDesde < inicio ? `Sin comparación: los datos empiezan el ${corto(inicio)} y el periodo anterior (${corto(aDesde)} – ${corto(aHasta)}) no está completo`
+    : `Sin fallas del ${corto(aDesde)} al ${corto(aHasta)} para comparar`;
+  return { reps, filtradas: deQc(reps), ent: entDe(desde, hasta), antes, comparado };
 }
 
 /** Matriz con celdas coloreadas por cantidad (mapa de calor), sin librería. */
