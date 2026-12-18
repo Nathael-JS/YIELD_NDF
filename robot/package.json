@@ -5,8 +5,13 @@
   "description": "Robot del sitio externo: corre en la laptop de planta, no en Render",
   "scripts": {
     "start": "node --env-file=.env worker.mjs",
-    "test": "node --test horario.test.mjs"
+    "test": "node --test horario.test.mjs vista.test.mjs"
   },
-  "engines": { "node": ">=22.9" },
-  "dependencies": { "playwright": "1.56.1" }
+  "engines": {
+    "node": ">=22.9"
+  },
+  "dependencies": {
+    "playwright": "1.56.1",
+    "read-excel-file": "9.3.28"
+  }
 }

@@ -8,6 +8,17 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.19.0] — 2026-12-18
+
+### Cambiado
+
+- **Horario del robot por días y zona** — cada tarea tiene días de la semana, zona horaria (por omisión `America/Mexico_City`, no la hora de la laptop), área (Yield, WIP o Fallas) y reintentos (0 a 5, por omisión 2). Fuera de su horario o en un día no permitido sale como «Omitida» con el motivo, y la tabla muestra el último éxito, la última falla y la próxima corrida. Si dos tareas del mismo tipo se cruzan en horario, el panel lo avisa.
+- **Pasos y evidencia de cada corrida** — los movimientos guardan cada paso con su tiempo (login, descarga o carga, logout, reintento), los intentos y el usuario del sitio enmascarado (`us***@dominio`). Si falla, el robot toma una captura de la página antes de cerrar sesión y la deja solo en la laptop (`failures/`); el panel muestra su nombre y la dirección sin parámetros.
+- **Columnas del archivo, sin datos** — de cada descarga se guardan las filas y el nombre y tipo de cada columna (número, fecha, texto o vacía) de CSV, TXT, XLSX o JSON. Ningún valor sale de la laptop.
+- **Auditoría, filtros y páginas** — quién creó, cambió, borró, pausó o pidió una tarea y quién cambió la credencial. Los movimientos se filtran por fechas, tarea y resultado, de 50 en 50.
+- **Salud del robot** — `GET /api/health/scheduler` dice si el robot está en marcha (avisó hace menos de 150 s) y cuántas tareas están activas, pausadas o con falla. El administrador ve además cada tarea, la base de datos, el último aviso y si Chromium está instalado.
+- **Usuario estándar por área** — ve solo las tareas de sus áreas, sin horario, credencial, cuenta, capturas ni detalle del error.
+
 ## [2.18.0] — 2026-12-18
 
 ### Cambiado

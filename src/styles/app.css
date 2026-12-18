@@ -1182,3 +1182,10 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-area-pie .app-area-files { margin: 0; padding: 0; min-width: 0; }
 .app-area-pie .app-area-go { flex: none; }
 @media (prefers-reduced-motion: reduce) { .app-area-card, .app-area-ico, .app-area-card::before { transition: none; } }
+/* Robot: días de la semana como botones que se prenden */
+.app-wip-filters > .app-robot-dias { flex: 0 0 auto; max-width: none; }
+.app-robot-dias { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: end; }
+.app-robot-dias legend { padding: 0; margin-bottom: var(--space-1); }
+.app-robot-dias .yc-btn { min-width: 36px; padding-inline: 0; justify-content: center; }
+.yc-table td.app-robot-largo { white-space: normal; min-width: 240px; overflow-wrap: anywhere; }
+.app-robot-dias .yc-btn[aria-pressed="true"] { background: var(--brand-tint); color: var(--brand); border-color: var(--brand); }

@@ -1,54 +1,92 @@
 // Robot de Line Control: cada minuto pregunta al servidor qué tareas hay, corre las que tocan en un Chromium sin ventana
-// (login → descargar o cargar → logout) y anota cada corrida. Una a la vez: no hay dos navegadores con la misma cuenta.
+// (login → descargar o cargar → logout) y anota cada corrida con sus pasos. Una a la vez: no hay dos navegadores con la misma cuenta.
 // shortcut: un solo robot (una laptop); con dos o más, cada corrida necesitaría un candado en el servidor.
+// Sin storageState: cada corrida entra y sale, así no queda una sesión del sitio guardada en disco.
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { descifrar, llave } from '../server/cifra.js';
 import { toca } from './horario.mjs';
 import * as sitio from './sitio.mjs';
+import { encabezados } from './vista.mjs';
 
 const { LINE_CONTROL_URL: URL_LC, ROBOT_TOKEN, ROBOT_DIR = 'trabajo' } = process.env;
 if (!URL_LC || !ROBOT_TOKEN || !process.env.SITIO_URL) throw new Error('Faltan LINE_CONTROL_URL, ROBOT_TOKEN o SITIO_URL en robot/.env');
 const K = llave(); // falla al arrancar si CREDENTIALS_KEY no sirve
+const INICIO = new Date().toISOString(), PLAYWRIGHT = createRequire(import.meta.url)('playwright/package.json').version;
 const api = async (init) => {
   const r = await fetch(`${URL_LC}/api/robot/worker`, { ...init, headers: { authorization: `Bearer ${ROBOT_TOKEN}`, 'content-type': 'application/json' } });
   if (!r.ok) throw new Error(`Line Control respondió ${r.status}`);
   return r.json();
 };
+const latido = (corriendo = null) => api({ method: 'POST', body: JSON.stringify({ latido: { inicio: INICIO, playwright: PLAYWRIGHT, chromium: existsSync(chromium.executablePath()), corriendo } }) });
 const hora = () => new Date().toLocaleTimeString('es-MX');
+/** «us***@dominio.com»: así va la cuenta a la bitácora. */
+export const enmascarar = (u) => { const [a, d] = u.split('@'); return `${a.slice(0, 2)}***${d ? `@${d}` : ''}`; };
 
-async function correr(t, cred) {
-  const inicio = new Date().toISOString();
-  // todo dentro del try: cualquier falla (llave distinta, sin Chromium, sin disco) queda anotada y la tarea no se repite cada minuto
-  let clave = '', browser, archivo = null, datos = null, error = null;
+/** Un intento: login → paso → logout, cada uno con su duración. Si falla, la captura y la URL (sin parámetros) quedan en failures/ de la laptop. */
+async function intento(t, cred, clave, pasos) {
+  const paso = async (nombre, f) => {
+    const t0 = Date.now();
+    try { const x = await f(); pasos.push({ paso: nombre, ok: true, ms: Date.now() - t0 }); return x; }
+    catch (e) { pasos.push({ paso: nombre, ok: false, ms: Date.now() - t0 }); throw e; }
+  };
+  let browser, page, archivo = null;
+  // la evidencia se toma en la pantalla que falló, antes del logout
+  const evidencia = async (e) => {
+    if (!page || typeof e !== 'object' || e === null || e.captura !== undefined) return;
+    e.url = page.url().split(/[?#]/)[0]; e.captura = `${new Date().toISOString().replace(/[:.]/g, '-')}-tarea${t.id}.png`;
+    await mkdir(join(ROBOT_DIR, 'failures'), { recursive: true }).then(() => page.screenshot({ path: join(ROBOT_DIR, 'failures', e.captura), fullPage: true })).catch(() => { e.captura = null; });
+  };
   try {
-    try { clave = descifrar(cred.cifrada, K); } catch { throw new Error('No se pudo descifrar la credencial: la CREDENTIALS_KEY de la laptop no es la del servidor'); }
     const dir = join(ROBOT_DIR, t.tipo === 'descarga' ? 'descargas' : 'salida', String(t.id));
     await mkdir(dir, { recursive: true });
     browser = await chromium.launch();
-    const page = await (await browser.newContext({ acceptDownloads: true })).newPage();
-    await sitio.login(page, { usuario: cred.usuario, clave });
-    try { archivo = await (t.tipo === 'descarga' ? sitio.descargar : sitio.cargar)(page, t, dir); }
-    finally { await sitio.logout(page).catch(() => {}); } // cerrar sesión aunque falle el paso
-    datos = archivo ? await readFile(archivo) : null;
-  } catch (e) { error = e; } finally { await browser?.close(); }
+    page = await (await browser.newContext({ acceptDownloads: true })).newPage();
+    await paso('login', () => sitio.login(page, { usuario: cred.usuario, clave }));
+    try { archivo = await paso(t.tipo, () => (t.tipo === 'descarga' ? sitio.descargar : sitio.cargar)(page, t, dir)); }
+    catch (e) { await evidencia(e); throw e; }
+    finally { await paso('logout', () => sitio.logout(page)).catch(() => {}); } // cerrar sesión aunque falle el paso; si falla, queda en los pasos
+    return { archivo };
+  } catch (e) { await evidencia(e); throw e; } finally { await browser?.close(); }
+}
+
+async function correr(t, cred) {
+  const inicio = new Date().toISOString(), pasos = [];
+  let clave = '', r = null, error = null, intentos = 0;
+  await latido(t.id).catch(() => {});
+  try {
+    try { clave = descifrar(cred.cifrada, K); } catch { throw new Error('No se pudo descifrar la credencial: la CREDENTIALS_KEY de la laptop no es la del servidor'); }
+    // reintentos: cada uno con un navegador nuevo (sin esperas fijas: Playwright espera solo a cada selector)
+    for (intentos = 1; ; intentos++) {
+      try { r = await intento(t, cred, clave, pasos); error = null; break; }
+      catch (e) { error = e; pasos.push({ paso: 'reintento', ok: false, ms: 0 }); if (intentos > (t.reintentos ?? 2)) break; }
+    }
+    if (error) pasos.pop(); // el último «reintento» no ocurrió
+  } catch (e) { error = e; }
   // el detalle va a la bitácora: sin la contraseña aunque el sitio la repita en un mensaje
   const msg = error ? String(error.message ?? error) : '', detalle = clave ? msg.split(clave).join('***') : msg;
-  await api({ method: 'POST', body: JSON.stringify({ tarea: t.id, inicio, estado: error ? 'error' : 'ok', detalle,
-    archivo: archivo?.split(/[\\/]/).pop() ?? null, bytes: datos?.length ?? null, sha256: datos ? createHash('sha256').update(datos).digest('hex') : null }) });
-  console.log(`${hora()} ${t.nombre}: ${error ? `error (${detalle})` : 'ok'}`);
+  let datos = null, vista = null;
+  if (r?.archivo) { datos = await readFile(r.archivo).catch(() => null); vista = await encabezados(r.archivo).catch(() => null); }
+  await api({ method: 'POST', body: JSON.stringify({ tarea: t.id, inicio, estado: error ? 'error' : 'ok', detalle, intentos, pasos, cuenta: enmascarar(cred.usuario),
+    url: error?.url ?? null, captura: error?.captura ?? null, encabezados: vista,
+    archivo: r?.archivo?.split(/[\\/]/).pop() ?? null, bytes: datos?.length ?? null, sha256: datos ? createHash('sha256').update(datos).digest('hex') : null }) });
+  await latido().catch(() => {});
+  console.log(`${hora()} ${t.nombre}: ${error ? `error tras ${intentos} intento(s) (${detalle})` : 'ok'}`);
 }
 
 async function ciclo() {
+  await latido();
   const { tareas, credencial } = await api();
   const tocan = tareas.filter((t) => toca(t));
   if (tocan.length && !credencial) return console.log(`${hora()} hay tareas pero falta la credencial del sitio (Line Control → Robot)`);
   for (const t of tocan) await correr(t, credencial).catch((e) => console.log(`${hora()} ${t.nombre}: no se anotó la corrida (${e.message})`));
 }
 
-console.log(`${hora()} robot en marcha contra ${URL_LC}`);
+console.log(`${hora()} robot en marcha contra ${URL_LC} (Playwright ${PLAYWRIGHT})`);
 for (;;) {
   await ciclo().catch((e) => console.log(`${hora()} ${e.message}`));
   await new Promise((r) => setTimeout(r, 60e3));

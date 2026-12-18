@@ -10,6 +10,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
 import { aplicarCambios, movimientos, termina } from './hxh.js';
 import { cifrar } from './cifra.js';
+import { motivo, proxima } from '../robot/horario.mjs';
 import { validate, validateCorte, validateRuta, validateFeedback, validateReparaciones } from './validate.js';
 
 const DIST = resolve('dist');
@@ -89,6 +90,18 @@ create table if not exists robot_corridas (id bigserial primary key, tarea int r
   fin timestamptz not null default now(), estado text not null check (estado in ('ok', 'error')), detalle text not null default '', archivo text, bytes bigint, sha256 text);
 create index if not exists robot_corridas_inicio on robot_corridas (inicio);
 create table if not exists robot_credencial (id int primary key check (id = 1), usuario text not null, cifrada text not null, por text not null, actualizada timestamptz not null default now());
+-- 2.19: días, zona, área (quién la ve) y reintentos por tarea; pasos, intentos, cuenta enmascarada, evidencia y encabezados por corrida; auditoría del panel
+alter table robot_tareas add column if not exists dias int[] not null default '{1,2,3,4,5,6,7}';
+alter table robot_tareas add column if not exists zona text not null default 'America/Mexico_City';
+alter table robot_tareas add column if not exists area text not null default 'yield';
+alter table robot_tareas add column if not exists reintentos int not null default 2;
+alter table robot_corridas add column if not exists intentos int not null default 1;
+alter table robot_corridas add column if not exists pasos jsonb not null default '[]';
+alter table robot_corridas add column if not exists cuenta text;
+alter table robot_corridas add column if not exists url text;
+alter table robot_corridas add column if not exists captura text;
+alter table robot_corridas add column if not exists encabezados jsonb;
+create table if not exists robot_auditoria (id bigserial primary key, usuario text not null, accion text not null, detalle jsonb not null default '{}', creado timestamptz not null default now());
 -- quién puede ver lo de quién: lo pide el lector (pedido) y lo da un administrador (dado)
 create table if not exists accesos (dueno text not null, lector text not null, estado text not null default 'pedido', creado timestamptz not null default now(), primary key (dueno, lector));
 -- ajustes del sistema (recordatorio de carga…) y avisos a todos (vaciado programado); avisos_limpios: hasta cuándo vació su campana
@@ -867,31 +880,76 @@ async function sesionesApi(req, res, me) {
 }
 
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
-/** Robot (panel): todos ven tareas, estado y corridas; solo el administrador las cambia y pone la credencial (que nunca se devuelve). */
-async function robot(req, res, me) {
+const ZONAS = new Set(Intl.supportedValuesOf('timeZone'));
+const enmascarar = (u) => { const [a, d] = String(u).split('@'); return `${a.slice(0, 2)}***${d ? `@${d}` : ''}`; };
+const latidoRobot = async () => (await db.query(`select valor from ajustes where clave = 'robot_latido'`)).rows[0]?.valor ?? null;
+/** Las tareas con su estado (corriendo, en espera, pausada, con falla o fuera de horario y por qué), su último éxito y falla y la próxima corrida. */
+async function tareasRobot(areas) {
+  const [{ rows }, lat] = await Promise.all([db.query(`select t.id, t.nombre, t.tipo, t.area, to_char(t.desde, 'HH24:MI') desde, to_char(t.hasta, 'HH24:MI') hasta, t.cada_min, t.dias, t.zona,
+    t.reintentos, t.activa, t.pedida, (select max(inicio) from robot_corridas c where c.tarea = t.id) ultima,
+    (select max(inicio) from robot_corridas c where c.tarea = t.id and estado = 'ok') ultimo_ok, (select max(inicio) from robot_corridas c where c.tarea = t.id and estado = 'error') ultimo_error
+    from robot_tareas t where $1::text[] is null or t.area = any($1) order by t.id`, [areas]), latidoRobot()]);
+  const vivo = lat && Date.now() - Date.parse(lat.visto) < 150e3, ahora = new Date();
+  return rows.map((t) => {
+    const m = motivo(t, ahora), falla = t.ultimo_error && (!t.ultimo_ok || t.ultimo_error > t.ultimo_ok);
+    const estado = vivo && lat.corriendo === t.id ? 'running' : !t.activa ? 'paused' : falla ? 'failed' : m ? 'skipped' : 'idle';
+    return { ...t, estado, motivo: m, proxima: proxima(t, ahora)?.toISOString() ?? null };
+  });
+}
+
+/** Robot (panel): el administrador ve y cambia todo; el estándar ve solo las tareas de sus áreas, sin horario, credencial ni detalle interno. */
+async function robot(req, res, me, url) {
+  const areas = me.admin ? null : me.areas ?? [];
   if (req.method === 'GET') {
-    const [t, c, k] = await Promise.all([db.query('select * from robot_tareas order by id'),
-      db.query('select id, tarea, nombre, inicio, fin, estado, detalle, archivo, bytes, sha256 from robot_corridas order by inicio desc limit 200'),
-      db.query('select usuario, por, actualizada from robot_credencial')]);
-    // el usuario del sitio solo lo ve el administrador
-    const cred = k.rows[0] && (me.admin ? k.rows[0] : { actualizada: k.rows[0].actualizada });
-    return json(res, 200, { tareas: t.rows, corridas: c.rows, credencial: cred ?? null, llave: !!process.env.CREDENTIALS_KEY, token: !!process.env.ROBOT_TOKEN });
+    // movimientos con filtros y paginación en el servidor (50 por página)
+    const q = url.searchParams, f = { desde: q.get('desde') || null, hasta: q.get('hasta') || null, tarea: Number(q.get('tarea')) || null, estado: ['ok', 'error'].includes(q.get('estado')) ? q.get('estado') : null };
+    const pagina = Math.max(0, Number(q.get('pagina')) || 0);
+    const [tareas, c, k, a] = await Promise.all([tareasRobot(areas),
+      db.query(`select c.id, c.tarea, c.nombre, c.inicio, c.fin, c.estado, c.intentos, c.pasos, c.archivo, c.bytes, c.sha256, c.encabezados${me.admin ? ', c.detalle, c.cuenta, c.url, c.captura' : ''},
+        count(*) over () total from robot_corridas c left join robot_tareas t on t.id = c.tarea
+        where ($1::text[] is null or t.area = any($1)) and ($2::date is null or c.inicio >= $2::date) and ($3::date is null or c.inicio < $3::date + 1)
+        and ($4::int is null or c.tarea = $4) and ($5::text is null or c.estado = $5) order by c.inicio desc limit 50 offset $6`, [areas, f.desde, f.hasta, f.tarea, f.estado, pagina * 50]),
+      me.admin ? db.query('select usuario, por, actualizada from robot_credencial') : { rows: [] },
+      me.admin ? db.query(`select id, usuario, accion, detalle, creado from robot_auditoria where ($1::date is null or creado >= $1::date) and ($2::date is null or creado < $2::date + 1)
+        order by creado desc limit 200`, [f.desde, f.hasta]) : { rows: [] }]);
+    const corridas = c.rows.map(({ total, ...x }) => x), total = Number(c.rows[0]?.total ?? 0);
+    if (!me.admin) {
+      // el estándar no ve la configuración de rangos ni el motivo interno de las fallas
+      const visibles = tareas.map(({ id, nombre, tipo, area, activa, estado, ultimo_ok, ultimo_error, proxima }) => ({ id, nombre, tipo, area, activa, estado, ultimo_ok, ultimo_error, proxima }));
+      return json(res, 200, { tareas: visibles, corridas, total, pagina });
+    }
+    return json(res, 200, { tareas, corridas, total, pagina, credencial: k.rows[0] ?? null, auditoria: a.rows, llave: !!process.env.CREDENTIALS_KEY, token: !!process.env.ROBOT_TOKEN });
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
   if (!me.admin) return json(res, 403, { error: 'Solo un administrador cambia el robot' });
   const b = await body(req, 64 * 1024);
+  const auditar = (accion, detalle) => db.query('insert into robot_auditoria (usuario, accion, detalle) values ($1, $2, $3)', [me.usuario, accion, JSON.stringify(detalle)]);
   if (b.accion === 'tarea') {
-    const t = b.tarea ?? {}, nombre = String(t.nombre ?? '').trim().slice(0, 80), cada = Number(t.cada_min);
-    if (!nombre || !['descarga', 'carga'].includes(t.tipo) || !HORA.test(t.desde) || !HORA.test(t.hasta) || !Number.isInteger(cada) || cada < 5 || cada > 1440)
-      return json(res, 400, { error: 'Tarea inválida: nombre, tipo (descarga o carga), desde y hasta (HH:MM) y cada cuántos minutos (5 a 1440)' });
-    const v = [nombre, t.tipo, t.desde, t.hasta, cada, t.activa !== false];
-    const r = t.id ? await db.query('update robot_tareas set nombre = $1, tipo = $2, desde = $3, hasta = $4, cada_min = $5, activa = $6 where id = $7', [...v, t.id])
-      : await db.query('insert into robot_tareas (nombre, tipo, desde, hasta, cada_min, activa) values ($1, $2, $3, $4, $5, $6)', v);
-    return r.rowCount ? json(res, 200, {}) : json(res, 404, { error: 'Esa tarea ya no está' });
+    const t = b.tarea ?? {}, nombre = String(t.nombre ?? '').trim().slice(0, 80), cada = Number(t.cada_min), rein = Number(t.reintentos ?? 2), id = t.id === undefined ? null : Number(t.id);
+    const dias = Array.isArray(t.dias) ? [...new Set(t.dias.map(Number))].sort() : [], zona = t.zona || 'America/Mexico_City';
+    if (!nombre || !['descarga', 'carga'].includes(t.tipo) || !HORA.test(t.desde) || !HORA.test(t.hasta) || !Number.isInteger(cada) || cada < 5 || cada > 1440
+      || !dias.length || !dias.every((d) => Number.isInteger(d) && d >= 1 && d <= 7) || !ZONAS.has(zona) || !AREAS.includes(t.area) || !Number.isInteger(rein) || rein < 0 || rein > 5
+      || (id !== null && !Number.isInteger(id)))
+      return json(res, 400, { error: 'Tarea inválida: nombre, tipo, área, desde y hasta (HH:MM), al menos un día, zona horaria, cada cuántos minutos (5 a 1440) y reintentos (0 a 5)' });
+    const v = [nombre, t.tipo, t.desde, t.hasta, cada, t.activa !== false, dias, zona, t.area, rein];
+    const r = id !== null ? await db.query('update robot_tareas set nombre = $1, tipo = $2, desde = $3, hasta = $4, cada_min = $5, activa = $6, dias = $7, zona = $8, area = $9, reintentos = $10 where id = $11 returning id', [...v, id])
+      : await db.query('insert into robot_tareas (nombre, tipo, desde, hasta, cada_min, activa, dias, zona, area, reintentos) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning id', v);
+    if (!r.rowCount) return json(res, 404, { error: 'Esa tarea ya no está' });
+    await auditar(id !== null ? 'editar tarea' : 'crear tarea', { id: r.rows[0].id, nombre, tipo: t.tipo, area: t.area, desde: t.desde, hasta: t.hasta, cada_min: cada, dias, zona, reintentos: rein, activa: t.activa !== false });
+    // solapamiento: no se bloquea (el robot corre una a la vez), pero se avisa
+    const { rows: choca } = await db.query(`select nombre from robot_tareas where id <> $1 and activa and tipo = $2 and dias && $3::int[]
+      and (case when desde <= hasta then (desde, hasta) overlaps ($4::time, $5::time) else true end)`, [r.rows[0].id, t.tipo, dias, t.desde, t.hasta]);
+    return json(res, 200, { aviso: choca.length ? `Se cruza en horario con: ${choca.map((x) => x.nombre).join(', ')}. El robot las corre una tras otra.` : undefined });
   }
-  if (b.accion === 'borrar' || b.accion === 'ahora') {
-    const r = await db.query(b.accion === 'borrar' ? 'delete from robot_tareas where id = $1' : 'update robot_tareas set pedida = now() where id = $1', [Number(b.id)]);
-    return r.rowCount ? json(res, 200, {}) : json(res, 404, { error: 'Esa tarea ya no está' });
+  if (['borrar', 'ahora', 'pausar', 'reanudar'].includes(b.accion)) {
+    const id = Number(b.id);
+    if (!Number.isInteger(id)) return json(res, 400, { error: 'Tarea inválida' });
+    const sql = { borrar: 'delete from robot_tareas where id = $1 returning nombre', ahora: 'update robot_tareas set pedida = now() where id = $1 returning nombre',
+      pausar: 'update robot_tareas set activa = false where id = $1 returning nombre', reanudar: 'update robot_tareas set activa = true where id = $1 returning nombre' }[b.accion];
+    const r = await db.query(sql, [id]);
+    if (!r.rowCount) return json(res, 404, { error: 'Esa tarea ya no está' });
+    await auditar({ borrar: 'borrar tarea', ahora: 'correr ahora', pausar: 'pausar tarea', reanudar: 'reanudar tarea' }[b.accion], { id, nombre: r.rows[0].nombre });
+    return json(res, 200, {});
   }
   if (b.accion === 'credencial') {
     const usuario = String(b.usuario ?? '').trim(), clave = String(b.clave ?? '');
@@ -900,28 +958,54 @@ async function robot(req, res, me) {
     try { cifrada = cifrar(clave); } catch (e) { return json(res, 503, { error: e.message }); } // sin CREDENTIALS_KEY no se guarda nada
     await db.query(`insert into robot_credencial (id, usuario, cifrada, por) values (1, $1, $2, $3)
       on conflict (id) do update set usuario = excluded.usuario, cifrada = excluded.cifrada, por = excluded.por, actualizada = now()`, [usuario, cifrada, me.usuario]);
+    await auditar('cambiar credencial', { usuario: enmascarar(usuario) });
     return json(res, 200, {});
   }
   return json(res, 400, { error: 'Acción inválida' });
 }
 
-/** El robot de la laptop: entra con ROBOT_TOKEN (no con una cuenta). GET: tareas activas, su última corrida y la credencial cifrada; POST: una corrida. */
+/** Salud del robot: el administrador ve todo; el estándar, solo el estado y el conteo de tareas. */
+async function saludRobot(res, me) {
+  let tareas = [], lat = null, dbOk = 'ok';
+  try { [tareas, lat] = await Promise.all([tareasRobot(me.admin ? null : me.areas ?? []), latidoRobot()]); } catch { dbOk = 'error'; }
+  const vivo = lat && Date.now() - Date.parse(lat.visto) < 150e3;
+  const scheduler = { state: vivo ? 'running' : 'stopped', jobs: { active: tareas.filter((t) => t.activa).length, paused: tareas.filter((t) => !t.activa).length, failed: tareas.filter((t) => t.estado === 'failed').length } };
+  const status = dbOk === 'ok' && vivo ? 'ok' : 'degraded';
+  if (!me.admin) return json(res, 200, { status, scheduler });
+  return json(res, 200, { status, scheduler: { ...scheduler, uptimeSeconds: vivo ? Math.round((Date.now() - Date.parse(lat.inicio)) / 1000) : 0, db: dbOk, lastSeen: lat?.visto ?? null },
+    jobs: tareas.map((t) => ({ name: t.nombre, state: t.estado, lastRun: t.ultima, lastResult: t.ultima ? (+t.ultima === +t.ultimo_ok ? 'success' : 'failed') : null, nextRun: t.proxima })),
+    browser: lat ? { playwrightVersion: lat.playwright, chromiumAvailable: !!lat.chromium } : null });
+}
+
+/** El robot de la laptop: entra con ROBOT_TOKEN (no con una cuenta). GET: tareas, su última corrida y la credencial cifrada; POST: un latido o una corrida. */
 async function robotWorker(req, res) {
   const t = process.env.ROBOT_TOKEN, dado = (req.headers.authorization ?? '').replace(/^Bearer /, '');
   if (!t || t.length < 32 || !timingSafeEqual(huella(dado), huella(t))) return json(res, 401, { error: 'Token del robot inválido' });
   if (req.method === 'GET') {
-    const [x, k] = await Promise.all([db.query(`select t.id, t.nombre, t.tipo, to_char(t.desde, 'HH24:MI') desde, to_char(t.hasta, 'HH24:MI') hasta, t.cada_min, t.pedida,
-      (select max(inicio) from robot_corridas c where c.tarea = t.id) ultima from robot_tareas t where t.activa`), db.query('select usuario, cifrada from robot_credencial')]);
+    const [x, k] = await Promise.all([db.query(`select t.id, t.nombre, t.tipo, to_char(t.desde, 'HH24:MI') desde, to_char(t.hasta, 'HH24:MI') hasta, t.cada_min, t.dias, t.zona, t.reintentos,
+      t.activa, t.pedida, (select max(inicio) from robot_corridas c where c.tarea = t.id) ultima from robot_tareas t`), db.query('select usuario, cifrada from robot_credencial')]);
     return json(res, 200, { tareas: x.rows, credencial: k.rows[0] ?? null });
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-  const b = await body(req, 64 * 1024), id = Number(b.tarea);
+  const b = await body(req, 256 * 1024), txt = (x, n) => (typeof x === 'string' ? x.slice(0, n) : null);
+  if (b.latido) {
+    const l = b.latido, valor = { visto: new Date().toISOString(), inicio: Number.isNaN(Date.parse(l.inicio)) ? new Date().toISOString() : l.inicio,
+      playwright: txt(l.playwright, 20), chromium: !!l.chromium, corriendo: Number.isInteger(l.corriendo) ? l.corriendo : null };
+    await db.query(`insert into ajustes (clave, valor, usuario) values ('robot_latido', $1, 'robot') on conflict (clave) do update set valor = excluded.valor, guardado = now()`, [JSON.stringify(valor)]);
+    return json(res, 200, {});
+  }
+  const id = Number(b.tarea);
   if (!Number.isInteger(id) || !['ok', 'error'].includes(b.estado) || Number.isNaN(Date.parse(b.inicio))) return json(res, 400, { error: 'Corrida inválida' });
   const { rows: [tarea] } = await db.query('update robot_tareas set pedida = null where id = $1 returning nombre', [id]);
   if (!tarea) return json(res, 404, { error: 'Esa tarea ya no está' });
-  const txt = (x, n) => (typeof x === 'string' ? x.slice(0, n) : null);
-  await db.query('insert into robot_corridas (tarea, nombre, inicio, estado, detalle, archivo, bytes, sha256) values ($1, $2, $3, $4, $5, $6, $7, $8)',
-    [id, tarea.nombre, b.inicio, b.estado, txt(b.detalle, 2000) ?? '', txt(b.archivo, 255), Number.isSafeInteger(b.bytes) ? b.bytes : null, txt(b.sha256, 64)]);
+  // solo la forma de lo que viene: pasos (nombre, ok, ms) y encabezados (columnas y tipos, sin valores)
+  const pasos = (Array.isArray(b.pasos) ? b.pasos : []).slice(0, 50).map((p) => ({ paso: txt(p?.paso, 20) ?? '?', ok: !!p?.ok, ms: Number.isSafeInteger(p?.ms) ? p.ms : 0 }));
+  const enc = b.encabezados && Array.isArray(b.encabezados.columnas) ? { filas: Number.isSafeInteger(b.encabezados.filas) ? b.encabezados.filas : null,
+    columnas: b.encabezados.columnas.slice(0, 200).map((c) => ({ nombre: txt(c?.nombre, 100) ?? '', tipo: ['número', 'fecha', 'texto', 'vacía'].includes(c?.tipo) ? c.tipo : 'texto' })) } : null;
+  await db.query(`insert into robot_corridas (tarea, nombre, inicio, estado, detalle, archivo, bytes, sha256, intentos, pasos, cuenta, url, captura, encabezados)
+    values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+    [id, tarea.nombre, b.inicio, b.estado, txt(b.detalle, 2000) ?? '', txt(b.archivo, 255), Number.isSafeInteger(b.bytes) ? b.bytes : null, txt(b.sha256, 64),
+      Number.isInteger(b.intentos) && b.intentos > 0 ? b.intentos : 1, JSON.stringify(pasos), txt(b.cuenta, 120), txt(b.url, 500), txt(b.captura, 120), enc && JSON.stringify(enc)]);
   return json(res, 200, {});
 }
 
@@ -1154,7 +1238,8 @@ async function api(req, res) {
   if (url.pathname === '/api/avisos') return avisos(req, res, s);
   if (url.pathname === '/api/chat') return chat(req, res, s, url);
   if (url.pathname === '/api/sesiones') return sesionesApi(req, res, s);
-  if (url.pathname === '/api/robot') return robot(req, res, s);
+  if (url.pathname === '/api/robot') return robot(req, res, s, url);
+  if (url.pathname === '/api/health/scheduler') return req.method === 'GET' ? saludRobot(res, s) : json(res, 405, { error: 'Método no permitido' });
   if (url.pathname === '/api/pantallas') return pantallas(req, res, s, url);
   if (url.pathname === '/api/ml/ejemplos') return mlEjemplos(req, res, s);
   if (url.pathname === '/api/feedback') return feedback(req, res, s, url);
