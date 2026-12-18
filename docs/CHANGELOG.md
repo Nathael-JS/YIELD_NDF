@@ -12,7 +12,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 
 ### Cambiado
 
-- **«Ampliar» en las gráficas del Reporte de fallas** — cada gráfica del carrusel abre, como en Gráficos de Yield, la vista dividida: la gráfica grande, su tabla (valor, fallas, % y % acumulado), comentarios guardados por gráfica y rango de fechas, y «Descargar imagen». Los mapas de calor y las tablas no lo llevan: ya son tablas.
+- **«Ampliar» en las gráficas del Reporte de fallas** — cada gráfica del carrusel abre, como en Gráficos de Yield, la vista dividida: la gráfica grande, su tabla (valor, fallas, % y % acumulado), comentarios guardados por gráfica, rango de fechas y filtros, y «Descargar imagen». Los mapas de calor y las tablas no lo llevan: ya son tablas.
 
 ## [2.12.0] — 2026-12-18
 

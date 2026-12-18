@@ -17,6 +17,8 @@ import { PageHead } from '../../pages/Layout.tsx';
 const n = (x: number) => x.toLocaleString('es-MX');
 const pct = (x?: number) => (x === undefined ? '—' : (Math.round(x * 1000) / 10).toLocaleString('es-MX', { minimumFractionDigits: 1 }));
 const corto = (s: string) => new Date(`${s}T12:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '');
+// los comentarios van por gráfica, fechas y filtros; los filtros como código corto (la clave cabe en 200 caracteres)
+const huella = (s: string) => { let h = 5381; for (const c of s) h = (h * 33 + c.codePointAt(0)!) >>> 0; return h.toString(36); };
 const horasTxt = (h?: number) => (h === undefined ? '—' : h < 1 ? `${Math.round(h * 60)} min` : `${(Math.round(h * 10) / 10).toLocaleString('es-MX')} h`);
 
 /** Fallas del QC de la base, o del QC cargado si la base no tiene (o no hay conexión). */
@@ -111,7 +113,7 @@ const Renglon = ({ k, v }: { k: string; v: string }) => (
 /** `carrusel`: en la página todo el reporte va en un carrusel; el HTML descargado lo deja seguido (se imprimen todas). */
 /** `ra`/`rango`: el reporte del periodo anterior, para los cambios y la lámina «Qué cambió». */
 /** `zoom`: el rango del filtro; con él, cada gráfica del carrusel tiene «Ampliar» (datos, comentarios e imagen). */
-export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom }: { r: Reporte; rr: ReporteRep; sinTasa?: string; carrusel?: boolean; ra?: Reporte; rango?: string; zoom?: { desde: string; hasta: string } }) {
+export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom }: { r: Reporte; rr: ReporteRep; sinTasa?: string; carrusel?: boolean; ra?: Reporte; rango?: string; zoom?: { desde: string; hasta: string; alcance: string } }) {
   const [open, setOpen] = useState<Slide>();
   const { resumen, acciones } = frases(r), labels = r.periodos.map((p) => p.label), datos = (xs: [string, number][]) => xs.map(([label, value]) => ({ label, value }));
   const est = r.estacion ? ` ${r.estacion}` : '';
@@ -233,7 +235,7 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom }: { r:
       <ChartCarousel label="Reporte de fallas" slides={[{ kind: 'Indicadores', title: 'Indicadores', content: kpis }, { kind: 'Resumen', title: 'Resumen del análisis', content: resumenSec },
         ...(cambio ? [{ kind: 'Comparación', title: 'Qué cambió', content: cambio }] : []), ...ampliable(principales), ...calores, ...tablas, ...ampliable(detalle), ...caloresFin]} />
       {/* comentarios por gráfica y rango de fechas, como en Gráficos de Yield */}
-      {open && zoom && <ChartZoom slide={open} origen="Reporte de fallas" range={`${corto(zoom.desde)} – ${corto(zoom.hasta)}`} grafica={`fallas|${open.id}|${zoom.desde}|${zoom.hasta}`} onClose={() => setOpen(undefined)} />}
+      {open && zoom && <ChartZoom slide={open} origen="Reporte de fallas" range={`${corto(zoom.desde)} – ${corto(zoom.hasta)}`} grafica={`fallas|${open.id}|${zoom.desde}|${zoom.hasta}|${huella(zoom.alcance)}`} onClose={() => setOpen(undefined)} />}
     </div>
   );
   return (
@@ -264,7 +266,7 @@ export default function ReporteFallas() {
         <p className="app-muted">{deBase ? 'Datos de la base' : 'Datos del archivo cargado (no están en la base)'} · {alcance}</p>
         {controles}
         {comparado && <p className="app-muted">{comparado}</p>}
-        {reps.length ? <CuerpoFallas r={r} rr={rr} sinTasa={sinTasa} carrusel ra={ra} rango={antes?.rango} zoom={{ desde, hasta }} /> : <p className="yc-card app-empty">Ninguna falla con estos filtros.</p>}
+        {reps.length ? <CuerpoFallas r={r} rr={rr} sinTasa={sinTasa} carrusel ra={ra} rango={antes?.rango} zoom={{ desde, hasta, alcance }} /> : <p className="yc-card app-empty">Ninguna falla con estos filtros.</p>}
       </>}
     </>
   );
