@@ -18,7 +18,9 @@ export function controles() {
     for (const a of ['name', 'formcontrolname', 'placeholder', 'aria-label']) if (el.getAttribute(a)) return `${tag}[${a}=${JSON.stringify(el.getAttribute(a))}]`;
     return campo(el) ? '' : `${tag}:has-text(${JSON.stringify(limpio(el.innerText))})`;
   };
-  const texto = (el) => limpio(el.labels?.[0]?.innerText || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('title') || (campo(el) ? '' : el.innerText));
+  // la etiqueta sin los controles que tenga adentro (si no, un select anidado aportaría sus opciones)
+  const etiqueta = (l) => { if (!l) return ''; const c = l.cloneNode(true); c.querySelectorAll('input, select, textarea').forEach((x) => x.remove()); return c.textContent; };
+  const texto = (el) => limpio(etiqueta(el.labels?.[0]) || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('title') || (campo(el) ? '' : el.innerText));
   return [...document.querySelectorAll('input, select, textarea, button, a[href], [role=button], [role=tab], [role=menuitem], [role=link]')]
     .filter((el) => el.type !== 'hidden' && (el.offsetParent !== null || el.type === 'file'))
     .slice(0, 300)

@@ -80,21 +80,22 @@ async function correr(t, cred) {
 }
 
 /** Mapa pedido desde el panel: abre la ruta sin iniciar sesión y manda solo sus controles (sin valores ni capturas). */
-async function explorar(ruta) {
+async function explorar({ ruta, pedido }) {
   let browser, mapa;
   try {
     const page = await (browser = await chromium.launch()).newPage();
-    await page.goto(destino(ruta, process.env.SITIO_URL), { waitUntil: 'networkidle', timeout: 30e3 });
+    await page.goto(destino(ruta, process.env.SITIO_URL), { waitUntil: 'load', timeout: 30e3 });
+    await page.waitForLoadState('networkidle', { timeout: 10e3 }).catch(() => {}); // un sitio que consulta sin parar nunca queda quieto
     mapa = { titulo: await page.title(), url: page.url().split('?')[0], elementos: await page.evaluate(controles) };
   } catch (e) { mapa = { error: String(e.message ?? e) }; } finally { await browser?.close(); }
-  await api({ method: 'POST', body: JSON.stringify({ mapa }) });
+  await api({ method: 'POST', body: JSON.stringify({ mapa: { ...mapa, pedido } }) });
   console.log(`${hora()} mapa de «${ruta}»: ${mapa.error ?? `${mapa.elementos.length} controles`}`);
 }
 
 async function ciclo() {
   await latido();
-  const { tareas, credencial, explorar: ruta } = await api();
-  if (typeof ruta === 'string') await explorar(ruta).catch((e) => console.log(`${hora()} no se anotó el mapa (${e.message})`));
+  const { tareas, credencial, explorar: pedido } = await api();
+  if (pedido) await explorar(pedido).catch((e) => console.log(`${hora()} no se anotó el mapa (${e.message})`));
   const tocan = tareas.filter((t) => toca(t));
   if (tocan.length && !credencial) return console.log(`${hora()} hay tareas pero falta la credencial del sitio (Line Control → Robot)`);
   for (const t of tocan) await correr(t, credencial).catch((e) => console.log(`${hora()} ${t.nombre}: no se anotó la corrida (${e.message})`));

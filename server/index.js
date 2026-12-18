@@ -996,7 +996,7 @@ async function robotWorker(req, res) {
     const [x, k] = await Promise.all([db.query(`select t.id, t.nombre, t.tipo, to_char(t.desde, 'HH24:MI') desde, to_char(t.hasta, 'HH24:MI') hasta, t.cada_min, t.dias, t.zona, t.reintentos,
       t.activa, t.pedida, (select max(inicio) from robot_corridas c where c.tarea = t.id) ultima from robot_tareas t`), db.query('select usuario, cifrada from robot_credencial')]);
     const m = await ajuste('robot_mapa');
-    return json(res, 200, { tareas: x.rows, credencial: k.rows[0] ?? null, explorar: m?.pedido && !m.visto ? m.ruta : null });
+    return json(res, 200, { tareas: x.rows, credencial: k.rows[0] ?? null, explorar: m?.pedido && !m.visto ? { ruta: m.ruta, pedido: m.pedido } : null });
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
   const b = await body(req, 256 * 1024), txt = (x, n) => (typeof x === 'string' ? x.slice(0, n) : null);
@@ -1009,7 +1009,8 @@ async function robotWorker(req, res) {
   if (b.mapa) {
     // solo controles: tipo, texto visible y selector, con tope de largo y cantidad
     const m = b.mapa, previo = await ajuste('robot_mapa');
-    if (!previo) return json(res, 404, { error: 'Nadie pidió un mapa' });
+    // si mientras tanto pidieron otra ruta, este mapa ya no cuenta
+    if (!previo || previo.pedido !== m.pedido) return json(res, 409, { error: 'Ese mapa ya no es el pedido' });
     const elementos = (Array.isArray(m.elementos) ? m.elementos : []).slice(0, 300).map((e) => ({ tipo: txt(e?.tipo, 30) ?? '', texto: txt(e?.texto, 80) ?? '', selector: txt(e?.selector, 200) ?? '' }));
     await guardarAjuste('robot_mapa', { ruta: previo.ruta, pedido: previo.pedido, por: previo.por, visto: new Date().toISOString(),
       titulo: txt(m.titulo, 120), url: txt(m.url, 300)?.split('?')[0] ?? null, error: txt(m.error, 500), elementos }, 'robot');
