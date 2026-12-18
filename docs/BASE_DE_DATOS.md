@@ -161,9 +161,10 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `yield_resumen` | Resumen de Yield por día × modelo × estación (entradas, primer pase, primera falla, segundo pase y órdenes) |
 | `fallas` | Sin uso desde 2.9 (queda por los datos guardados). Fallas del DATA ANALYSIS (2.8): fecha, línea, serial, modelo, orden, P/N, estación, código, descripción, cantidad, archivo y quién lo subió. Sin precios ni direcciones. Una fila por dueño × fecha × serial × estación × código × descripción × P/N |
 | `reparaciones` | Fallas del reporte QC para el Reporte de fallas (2.9): hora de prueba y de reparación, serial, modelo, orden, estación, tester, línea, código, descripción, código RC, RefDes, P/N, archivo y quién lo subió. Sin quién reparó, proveedor, date code ni lote |
-| `robot_corridas` | Bitácora del robot (2.18): tarea, inicio, fin, ok o error con su detalle, y del archivo solo nombre, tamaño y SHA-256 (el archivo se queda en la laptop) |
+| `robot_auditoria` | Quién cambió tareas o la credencial del robot y quién pidió corridas (2.19): usuario, acción, detalle (la credencial con el usuario enmascarado) y cuándo |
+| `robot_corridas` | Bitácora del robot (2.18): tarea, inicio, fin, ok o error con su detalle, y del archivo solo nombre, tamaño y SHA-256 (el archivo se queda en la laptop). Desde 2.19: intentos, pasos con su tiempo, usuario enmascarado, dirección sin parámetros, nombre de la captura (en la laptop) y columnas con su tipo, sin valores |
 | `robot_credencial` | Una sola fila: usuario del sitio y contraseña cifrada (AES-256-GCM, `iv.tag.datos` en base64), quién la guardó y cuándo |
-| `robot_tareas` | Tareas del robot: nombre, descarga o carga, horario (desde, hasta), cada cuántos minutos, activa y `pedida` («Correr ahora») |
+| `robot_tareas` | Tareas del robot: nombre, descarga o carga, horario (desde, hasta), cada cuántos minutos, activa y `pedida` («Correr ahora»); desde 2.19, días de la semana, zona horaria, área y reintentos |
 | `yield_cargas` | Cada carga de Yield: quién, cuándo, el rango de fechas, los totales y la congruencia |
 | `yield_respaldos` | Respaldos de 7 días antes de reemplazar datos; se borran solos al vencer |
 | `yield_modelos` | Modelos de Juliet (BOM) |
@@ -173,7 +174,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `wip_rutas` | Rutas de flujo generales (línea, reparaciones, retornos y saltos). Se siembra con la de SA029400 si está vacía (`server/semilla/rutas.json`); un administrador agrega más desde la imagen del MES |
 | `wip_hxh` | HxH: una fila por serial que cambió entre un corte y el siguiente (de qué estación, a cuál, y a qué hora llegó). Solo se escribe al guardar el corte más reciente ([HxH.md](HxH.md)) |
 | `accesos` | Acceso compartido (0.61): quién (lector) ve los WIP y el Yield de quién (dueño); `pedido` hasta que un administrador lo da |
-| `ajustes` | Ajustes del sistema: el recordatorio de carga del WIP (activo y cada cuántos minutos) y, desde 0.73, `metas` (meta FPY y mínimo de entradas; las cambia un administrador en Base de datos) |
+| `ajustes` | Ajustes del sistema: el recordatorio de carga del WIP (activo y cada cuántos minutos) y, desde 0.73, `metas` (meta FPY y mínimo de entradas; las cambia un administrador en Base de datos) y, desde 2.19, `robot_latido` (último aviso del robot, versión de Playwright y si Chromium está listo) |
 | `avisos` | Avisos a todos (vaciado programado): hacen brillar la campana; `usuarios.avisos_limpios` guarda cuándo vació cada quien la suya |
 | `comentarios` | Caja de comentarios: feedback, recomendaciones y fallos de cada cuenta, con su estado |
 | `comentario_archivos` | Adjuntos de los comentarios (imágenes y Excel, 2 MB c/u, hasta 3): se borran con su comentario y en el vaciado a los 90 días |

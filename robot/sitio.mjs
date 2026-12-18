@@ -8,7 +8,8 @@ export async function login(page, cred) {
   falta('login'); // p. ej.: await page.fill('#usuario', cred.usuario); await page.fill('#clave', cred.clave); await page.click('button[type=submit]');
 }
 
-/** Llega a la opción de la tarea y baja el archivo; devuelve la ruta donde quedó (dentro de `dir`). */
+/** Llega a la opción de la tarea y baja el archivo; devuelve la ruta donde quedó (dentro de `dir`).
+ * Idempotencia: si el archivo de ese periodo ya está en `dir`, devuelve esa ruta sin volver a bajarlo. Sin esperas fijas: usa las de Playwright. */
 export async function descargar(page, tarea, dir) {
   falta(`descarga «${tarea.nombre}»`);
   // p. ej.: const [d] = await Promise.all([page.waitForEvent('download'), page.click('text=Exportar')]);
