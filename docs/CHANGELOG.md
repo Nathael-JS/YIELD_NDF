@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.17.0] — 2026-12-18
+
+### Cambiado
+
+- **CSV de las tablas del Reporte de fallas** — «Top posiciones» y «Top P/N discretos» tienen un botón «Exportar CSV» con la tabla como se ve, pero con los números sin formato para trabajarla en Excel (UTF-8 con BOM, para que se lean los acentos). El nombre del archivo lleva el rango de fechas. Solo en la página.
+
 ## [2.16.0] — 2026-12-18
 
 ### Cambiado

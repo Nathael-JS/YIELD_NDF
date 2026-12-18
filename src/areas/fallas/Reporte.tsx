@@ -9,6 +9,8 @@ import ChartZoom from '../yield/ChartZoom.tsx';
 import type { Slide } from '../yield/slides.tsx';
 import { loadReparaciones, type ReparacionDb } from '../../lib/db.ts';
 import { cambios, categoria, deQc, frases, grano, picos, reporte, type Entrada, type Reporte } from '../../lib/fallas.ts';
+import Papa from 'papaparse';
+import { download } from '../../lib/download.ts';
 import { useFiltro } from '../../lib/filtro.ts';
 import { accionesRep, MAS_DE, readQc, reporteRep, type Reparacion, type ReporteRep } from '../../lib/reparaciones.ts';
 import { useApp } from '../../store.ts';
@@ -166,6 +168,12 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom, pick }
   const calores = [calor(`Top ${r.tops.disc} P/N discretos × periodo`, 'P/N', r.discPeriodo, labels), calor('Posición (RefDes) × periodo', 'RefDes', r.refdesPeriodo, labels),
     calor('Posición × tester', 'RefDes', r.refdesTester), calor('Tester × periodo', 'Tester', r.testerPeriodo, labels)].filter(ok);
   const caloresFin = [calor('Línea × periodo', 'Línea', r.lineaPeriodo, labels), calor('P/N × línea', 'P/N', r.pnLinea)].filter(ok);
+  // CSV de la tabla, con los números sin formato (para Excel); solo en la página, el HTML ya es el documento
+  const r1 = (x: number) => Math.round(x * 1000) / 10;
+  const csv = (nombre: string, filas: (string | number)[][]) => zoom && (
+    <button type="button" className="yc-btn yc-btn-secondary" onClick={() => download(`fallas-${nombre}-${zoom.desde}-${zoom.hasta}.csv`,
+      new Blob(['\ufeff' + Papa.unparse(filas, { escapeFormulae: true })], { type: 'text/csv' }))}>Exportar CSV</button>
+  );
   const tablas = ([
     r.tablaRefdes.length > 0 && { kind: 'Tabla', title: `Top ${r.tops.hot} posiciones con más fallas`, content: (
         <section className="yc-card yc-pad app-sec" aria-label="Posiciones con más fallas">
@@ -179,6 +187,8 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom, pick }
               ))}</tbody>
             </table>
           </div>
+          {csv('posiciones', [['RefDes', 'Registros', '%', '% acum.', 'P/N principal', 'Tester principal', 'RC principal', 'Modelos'],
+            ...r.tablaRefdes.map((x) => [x.refdes, x.n, r1(x.share), r1(x.acum), x.pn, x.tester, x.rc, x.modelos])])}
         </section>
       ) },
     r.tablaPn.length > 0 && { kind: 'Tabla', title: `Top ${r.tops.disc} P/N discretos`, content: (
@@ -193,6 +203,8 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom, pick }
               ))}</tbody>
             </table>
           </div>
+          {csv('pn', [['P/N', 'Categoría', 'Fallas', '% discretos', 'Seriales', 'Líneas', 'Modelo principal', 'RefDes principal', 'Tester principal', 'RC principal', 'Descripción principal'],
+            ...r.tablaPn.map((x) => [x.pn, x.categoria, x.n, r1(x.share), x.seriales, x.lineas, x.modelo, x.refdes, x.tester, x.rc, x.descripcion])])}
         </section>
       ) },
   ] as (CarouselSlide | false)[]).filter(ok);
