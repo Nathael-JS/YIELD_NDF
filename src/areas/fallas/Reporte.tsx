@@ -172,7 +172,7 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom, pick }
   const r1 = (x: number) => Math.round(x * 1000) / 10;
   const csv = (nombre: string, filas: (string | number)[][]) => zoom && (
     <button type="button" className="yc-btn yc-btn-secondary" onClick={() => download(`fallas-${nombre}-${zoom.desde}-${zoom.hasta}.csv`,
-      new Blob(['\ufeff' + Papa.unparse(filas)], { type: 'text/csv' }))}>Exportar CSV</button>
+      new Blob(['\ufeff' + Papa.unparse(filas, { escapeFormulae: true })], { type: 'text/csv' }))}>Exportar CSV</button>
   );
   const tablas = ([
     r.tablaRefdes.length > 0 && { kind: 'Tabla', title: `Top ${r.tops.hot} posiciones con más fallas`, content: (
