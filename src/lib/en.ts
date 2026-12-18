@@ -373,6 +373,7 @@ export const MAS: Record<string, string> = {
   'todas las estaciones (una sección por estación)': 'all stations (one section per station)', 'todas las descripciones': 'all descriptions',
   'ninguna estación tiene fallas con estos filtros': 'no station has failures with these filters',
   'Comparación': 'Comparison', 'Qué cambió': 'What changed', 'Qué cambió contra {}': 'What changed vs. {}', 'Qué': 'What',
+  'Alerta de pico': 'Peak alert', ': al doble o más contra {}': ': doubled or more vs. {}',
   'Entran al top': 'Enter the top', 'Salen del top': 'Leave the top', 'Suben más': 'Up the most', 'Bajan más': 'Down the most',
   'Posiciones (RefDes)': 'Locations (RefDes)', 'y {} más': 'and {} more', 'vs. {}': 'vs. {}', 'tasa': 'rate',
   ' · mismo largo y mismos filtros; el top es el de las gráficas': ' · same length and filters; the top is the one in the charts',

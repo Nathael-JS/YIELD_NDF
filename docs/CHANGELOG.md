@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.16.0] — 2026-12-18
+
+### Cambiado
+
+- **Alerta de pico en el Reporte de fallas** — el resumen empieza con los P/N discretos o posiciones que al menos duplicaron sus fallas contra el periodo anterior (con 5 o más de diferencia, para que 1 → 2 no cuente). Muestra los 3 que más subieron, «antes → ahora». Sale solo cuando hay comparación; también en el HTML y el PDF.
+
 ## [2.15.0] — 2026-12-18
 
 ### Cambiado

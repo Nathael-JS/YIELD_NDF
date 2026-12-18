@@ -189,3 +189,11 @@ export function cambios(a: Reporte, b: Reporte) {
   };
   return [dim('P/N discretos', a.discretos, b.discretos, a.tops.disc), dim('Posiciones (RefDes)', a.paretoRefdes, b.paretoRefdes, a.tops.loc), dim('Testers', a.paretoTester, b.paretoTester, a.tops.loc)];
 }
+
+/** Alerta de pico: P/N discretos y posiciones que al menos duplicaron sus fallas contra el periodo anterior (y con 5 o más de diferencia,
+ * para que 1 → 2 no cuente). Los 3 que más subieron: [qué, antes, ahora]. */
+export function picos(a: Reporte, b: Reporte): [string, number, number][] {
+  const prev = new Map([...b.discretos, ...b.paretoRefdes]);
+  return [...a.discretos, ...a.paretoRefdes].map(([k, x]): [string, number, number] => [k, prev.get(k) ?? 0, x])
+    .filter(([, p, x]) => x >= 2 * p && x - p >= 5).sort((x, y) => y[2] - y[1] - (x[2] - x[1])).slice(0, 3);
+}

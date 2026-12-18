@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cambios, categoria, deQc, frases, grano, reporte, responsable } from './fallas.ts';
+import { cambios, categoria, deQc, frases, grano, picos, reporte, responsable } from './fallas.ts';
 import type { Reparacion } from './reparaciones.ts';
 
 const d = (x: Partial<Reparacion>): Reparacion => ({ prueba: '2026-12-01 08:00:00', serial: 'DEMO1', modelo: 'DEMO-A', mo: 'MO1', estacion: 'ICT', tester: 'ICT-DEMO-01', linea: 'L1',
@@ -75,4 +75,11 @@ test('cambios: entran, salen, suben y bajan contra el periodo anterior', () => {
   assert.deepEqual(pos.salen, ['R1']);
   assert.deepEqual(pos.suben, [['R2', 1], ['R3', 1]]);
   assert.deepEqual(pos.bajan, [['R1', -2]]);
+});
+
+test('picos: al doble o más y con 5 o más de diferencia', () => {
+  const muchas = (refdes: string, k: number) => Array.from({ length: k }, (_, i) => d({ serial: `DEMO${refdes}${i}`, refdes, pn: '' }));
+  const antes = reporte(deQc([...muchas('R1', 3), ...muchas('R2', 10)]), [], 'dia');
+  const ahora = reporte(deQc([...muchas('R1', 9), ...muchas('R2', 15), ...muchas('R3', 5), ...muchas('R4', 4)]), [], 'dia');
+  assert.deepEqual(picos(ahora, antes), [['R1', 3, 9], ['R3', 0, 5]]);
 });
