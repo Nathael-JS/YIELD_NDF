@@ -1,14 +1,12 @@
 # Robot del sitio externo
 
-Corre en la laptop de planta, no en el servidor. Cada minuto le pregunta a Line Control qué tareas hay y corre las que tocan. Cada corrida abre un Chromium sin ventana, entra al sitio, descarga o carga y cierra sesión. El resultado queda en Line Control → **Robot**.
+Corre en la laptop de planta, no en el servidor. Se rehace por partes; esta es la **parte 1**:
 
-## Qué guarda cada lado
-
-- **Servidor:** las tareas, los pasos, la bitácora (nombre, tamaño y SHA-256 del archivo) y la huella del token del robot. La credencial del sitio nunca llega al servidor.
-- **Laptop:** los archivos, en `descargas/<tarea>` y `salida/<tarea>` dentro de `ROBOT_DIR` (`trabajo` por omisión, fuera del repositorio), y las capturas de las fallas en `failures/`. Al servidor solo van el nombre de la captura y, de cada descarga, las filas y el nombre y tipo de cada columna, sin valores. Los cuadros de la vista en vivo pasan por la memoria del servidor y no se guardan; los archivos bajados en la vista quedan en `vivo/`.
-- **Reintentos:** si una corrida falla, se repite hasta los reintentos de la tarea (2 por omisión). Cada intento entra y cierra sesión.
-- **Salud:** el robot avisa al servidor cada minuto. `GET /api/health/scheduler` dice si está en marcha.
-- **Contraseña:** solo está en `robot/.env` de la laptop. Si aparece en un mensaje de error, se cambia por `***` antes de anotarlo.
+- **En línea:** cada 30 s avisa a Line Control que está encendido. En **Robot** se ve «En línea» o «Desconectado» (sin aviso en 150 s).
+- **Vista en vivo:** un administrador escribe una dirección en **Robot → Vista en vivo**. El robot la abre en un Chromium sin ventana y manda lo que ve (un JPEG cada ~0.4 s); el panel manda clics, rueda, teclas y texto. Si la página no se alcanza, el panel dice «No se alcanzó» con el motivo.
+- **Credencial:** el usuario y la contraseña del sitio van solo en `robot/.env` (`SITIO_USUARIO`, `SITIO_CLAVE`). «Escribir usuario» y «Escribir contraseña» los escriben en el campo con foco sin que pasen por el servidor.
+- **Archivos:** lo que se baje en la vista se queda en `vivo/` dentro de `ROBOT_DIR` (`trabajo` por omisión, fuera del repositorio).
+- **Abierto:** el robot no usa token. Cualquiera que conozca la dirección de Line Control podría hacerse pasar por el robot; antes de manejar datos reales hay que volver a cerrarlo.
 
 ## Instalar (una vez)
 
@@ -21,15 +19,7 @@ npx playwright install chromium
 cp .env.example .env
 ```
 
-## Configurar
-
-1. Llena `robot/.env`: `LINE_CONTROL_URL` y el usuario y la contraseña del sitio (`SITIO_USUARIO`, `SITIO_CLAVE`). El servidor no necesita ninguna variable para el robot.
-   - **Vínculo:** la primera vez que arranca, el robot pide un token al servidor y lo guarda en `ROBOT_DIR/.token`. Queda **por aprobar**: en **Robot → Acceso al sitio**, un administrador revisa que la fecha y la IP sean las de la laptop y pulsa «Aprobar». Hasta entonces el robot no ve nada.
-   - Si el vínculo no es de la laptop, pulsa «Desvincular» y reinicia el robot. Para cambiar de laptop, lo mismo.
-2. En Line Control → **Robot**, un administrador crea las tareas, cada una con su horario, días, zona horaria, área y cada cuántos minutos corre.
-3. En **Robot → Vista en vivo**, abre la dirección del login sin sesión. El navegador del robot se ve en el panel: haz clic, escribe y usa «Escribir usuario» y «Escribir contraseña». Cada acción queda como paso; pásalos a «Entrar» y guarda. Arma igual «Cerrar sesión» en **Acceso al sitio**.
-4. Abre otra vista, ahora con sesión, y haz lo que hará la tarea: un clic que baja un archivo queda como «Descargar»; un clic en un campo de archivo queda como «Subir» (sin abrir el diálogo). Pasa los pasos a la tarea y guárdala.
-5. «Cerrar sesión» en la vista corre los pasos de salir y cierra el navegador. Si nadie mira la vista por 60 s, o pasan 30 min, se cierra sola. Mientras está abierta, las tareas esperan.
+Llena `robot/.env` con `LINE_CONTROL_URL` y, si el sitio pide entrar, `SITIO_USUARIO` y `SITIO_CLAVE`.
 
 ## Correr
 
@@ -41,7 +31,5 @@ Para que arranque solo con Windows, usa el Programador de tareas con «Al inicia
 
 ## Límites
 
-- Un solo robot a la vez. Con dos laptops, el servidor tendría que repartir las corridas con un candado.
-- Una sola vista en vivo a la vez, unos 2 cuadros por segundo.
-- Las capturas y descargas se acumulan en la laptop; hay que borrarlas a mano.
-- Los archivos descargados se quedan en la laptop. Mandarlos a un servicio interno es otro paso, que se agrega cuando se sepa cuál es.
+- Una sola vista en vivo a la vez; se cierra sola si nadie la mira en 60 s o a los 30 min.
+- Los archivos bajados se acumulan en la laptop; hay que borrarlos a mano.

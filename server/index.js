@@ -9,8 +9,7 @@ import pg from 'pg';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
 import { aplicarCambios, movimientos, termina } from './hxh.js';
-import { motivo, proxima } from '../robot/horario.mjs';
-import { limpiar as limpiarPasos, orden as ordenVivo, url as urlWeb } from '../robot/pasos.mjs';
+import { orden as ordenVivo, url as urlWeb } from '../robot/pasos.mjs';
 import { validate, validateCorte, validateRuta, validateFeedback, validateReparaciones } from './validate.js';
 
 const DIST = resolve('dist');
@@ -83,30 +82,9 @@ create table if not exists reparaciones (dueno text not null default '', prueba 
   refdes text not null, pn text not null, reparada timestamp, archivo text not null, usuario text not null, subida timestamptz not null default now(),
   primary key (dueno, serial, prueba, codigo, refdes, pn, rc));
 create index if not exists reparaciones_prueba on reparaciones (prueba);
--- 2.18: robot del sitio externo (corre en una laptop de planta): tareas con rango horario y su bitácora
-create table if not exists robot_tareas (id serial primary key, nombre text not null, tipo text not null check (tipo in ('descarga', 'carga')),
-  desde time not null, hasta time not null, cada_min int not null default 60 check (cada_min >= 5), activa boolean not null default true, pedida timestamptz);
-create table if not exists robot_corridas (id bigserial primary key, tarea int references robot_tareas on delete set null, nombre text not null, inicio timestamptz not null,
-  fin timestamptz not null default now(), estado text not null check (estado in ('ok', 'error')), detalle text not null default '', archivo text, bytes bigint, sha256 text);
-create index if not exists robot_corridas_inicio on robot_corridas (inicio);
--- 2.19: días, zona, área (quién la ve) y reintentos por tarea; pasos, intentos, cuenta enmascarada, evidencia y encabezados por corrida; auditoría del panel
-alter table robot_tareas add column if not exists dias int[] not null default '{1,2,3,4,5,6,7}';
-alter table robot_tareas add column if not exists zona text not null default 'America/Mexico_City';
-alter table robot_tareas add column if not exists area text not null default 'yield';
-alter table robot_tareas add column if not exists reintentos int not null default 2;
-alter table robot_corridas add column if not exists intentos int not null default 1;
-alter table robot_corridas add column if not exists pasos jsonb not null default '[]';
-alter table robot_corridas add column if not exists cuenta text;
-alter table robot_corridas add column if not exists url text;
-alter table robot_corridas add column if not exists captura text;
-alter table robot_corridas add column if not exists encabezados jsonb;
-create table if not exists robot_auditoria (id bigserial primary key, usuario text not null, accion text not null, detalle jsonb not null default '{}', creado timestamptz not null default now());
--- 2.21: los pasos de cada tarea (el «mapeo»: ir, clic, escribir, usuario, clave, esperar, descargar, subir)
-alter table robot_tareas add column if not exists pasos jsonb not null default '[]';
--- 2.22: el chequeo con captura se cambió por la vista en vivo (en memoria): fuera la última captura guardada
-delete from ajustes where clave = 'robot_mapa';
--- 2.23: la credencial del sitio vive solo en robot/.env de la laptop; el robot entra con el token de su vínculo
-drop table if exists robot_credencial;
+-- 2.24: el robot se reinicia por partes: solo su latido (ajustes) y la vista en vivo (en memoria). Fuera tareas, corridas, auditoría, credencial y pasos
+drop table if exists robot_corridas, robot_tareas, robot_auditoria, robot_credencial;
+delete from ajustes where clave in ('robot_mapa', 'robot_login', 'robot_vinculo');
 -- quién puede ver lo de quién: lo pide el lector (pedido) y lo da un administrador (dado)
 create table if not exists accesos (dueno text not null, lector text not null, estado text not null default 'pedido', creado timestamptz not null default now(), primary key (dueno, lector));
 -- ajustes del sistema (recordatorio de carga…) y avisos a todos (vaciado programado); avisos_limpios: hasta cuándo vació su campana
@@ -884,20 +862,17 @@ async function sesionesApi(req, res, me) {
   return json(res, 400, { error: 'Acción inválida' });
 }
 
-const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
-const ZONAS = new Set(Intl.supportedValuesOf('timeZone'));
 const ajuste = async (clave) => (await db.query('select valor from ajustes where clave = $1', [clave])).rows[0]?.valor ?? null;
-const latidoRobot = () => ajuste('robot_latido');
 // Vista en vivo: una a la vez, solo administradores. Los cuadros (pueden traer datos internos) y las órdenes viven en memoria, nunca en la base.
 // shortcut: memoria de un solo proceso; con varias instancias del servidor, pasarlo a la base o a una cola
 let vivo = null;
 const jpeg = (x) => typeof x === 'string' && x.length < 2.5e6 && x.startsWith('/9j/') && /^[A-Za-z0-9+/]+=*$/.test(x);
 // se cierra sola si nadie la mira en 60 s o a los 30 min
 const vivoVencida = () => vivo && !vivo.fin && (Date.now() - vivo.visto > 60e3 || Date.now() - vivo.desde > 30 * 60e3);
-const vivoPublico = () => vivo && { url: vivo.url, sesion: vivo.sesion, por: vivo.por, desde: vivo.desde, hace: vivo.recibido ? Date.now() - vivo.recibido : null, cerrar: vivo.cerrar, fin: vivo.fin, error: vivo.error,
-  cuadro: vivo.cuadro, pagina: vivo.pagina, titulo: vivo.titulo, grabados: vivo.grabados };
+const vivoPublico = () => vivo && { url: vivo.url, por: vivo.por, desde: vivo.desde, hace: vivo.recibido ? Date.now() - vivo.recibido : null, cerrar: vivo.cerrar, fin: vivo.fin, error: vivo.error,
+  cuadro: vivo.cuadro, pagina: vivo.pagina, titulo: vivo.titulo };
 
-/** Panel (administrador): GET el estado y el último cuadro; POST abrir (dirección y si entra con sesión), orden (clic, texto, tecla…) o cerrar. */
+/** Panel (administrador): GET el estado y el último cuadro; POST abrir (una dirección), orden (clic, texto, tecla…) o cerrar. */
 async function robotVivo(req, res, me) {
   if (!me.admin) return json(res, 403, { error: 'Solo un administrador usa la vista en vivo' });
   if (req.method === 'GET') { if (vivo && !vivo.fin) vivo.visto = Date.now(); return json(res, 200, { vivo: vivoPublico() }); }
@@ -905,17 +880,15 @@ async function robotVivo(req, res, me) {
   const b = await body(req), abierta = vivo && !vivo.fin;
   if (b.accion === 'abrir') {
     if (abierta) return json(res, 409, { error: `Ya hay una vista abierta por ${vivo.por}: ciérrala primero` });
-    let dir = '';
-    try { if (b.url || !b.sesion) dir = urlWeb(String(b.url ?? '').trim()); } catch (x) { return json(res, 400, { error: /Sin usuario/.test(x.message) ? x.message : 'Escribe una dirección completa que empiece con http:// o https://' }); }
-    vivo = { id: randomUUID(), url: dir, sesion: !!b.sesion, por: me.usuario, desde: Date.now(), visto: Date.now(), recibido: 0, cerrar: false, fin: false, error: null, cuadro: null, pagina: '', titulo: '', grabados: [], ordenes: [] };
-    await db.query('insert into robot_auditoria (usuario, accion, detalle) values ($1, $2, $3)', [me.usuario, 'abrir vista en vivo', JSON.stringify({ url: dir.split('?')[0], sesion: !!b.sesion })]);
+    let dir;
+    try { dir = urlWeb(String(b.url ?? '').trim()); } catch (x) { return json(res, 400, { error: /Sin usuario/.test(x.message) ? x.message : 'Escribe una dirección completa que empiece con http:// o https://' }); }
+    vivo = { id: randomUUID(), url: dir, por: me.usuario, desde: Date.now(), visto: Date.now(), recibido: 0, cerrar: false, fin: false, error: null, cuadro: null, pagina: '', titulo: '', ordenes: [] };
     return json(res, 200, {});
   }
   if (!abierta) return json(res, 409, { error: 'No hay una vista abierta' });
   if (b.accion === 'cerrar') {
     vivo.cerrar = true;
     if (Date.now() - (vivo.recibido || vivo.desde) > 15e3) Object.assign(vivo, { fin: true, cuadro: null }); // el robot no la atiende: se cierra aquí
-    await db.query('insert into robot_auditoria (usuario, accion, detalle) values ($1, $2, $3)', [me.usuario, 'cerrar vista en vivo', JSON.stringify({ pasos: vivo.grabados.length })]);
     return json(res, 200, {});
   }
   const o = b.accion === 'orden' && ordenVivo(b.orden);
@@ -925,175 +898,41 @@ async function robotVivo(req, res, me) {
 }
 const guardarAjuste = (clave, valor, usuario) => db.query(`insert into ajustes (clave, valor, usuario) values ($1, $2, $3)
   on conflict (clave) do update set valor = excluded.valor, usuario = excluded.usuario, guardado = now()`, [clave, JSON.stringify(valor), usuario]);
-/** Las tareas con su estado (corriendo, en espera, pausada, con falla o fuera de horario y por qué), su último éxito y falla y la próxima corrida. */
-async function tareasRobot(areas) {
-  const [{ rows }, lat] = await Promise.all([db.query(`select t.id, t.nombre, t.tipo, t.area, to_char(t.desde, 'HH24:MI') desde, to_char(t.hasta, 'HH24:MI') hasta, t.cada_min, t.dias, t.zona,
-    t.reintentos, t.pasos, t.activa, t.pedida, (select max(inicio) from robot_corridas c where c.tarea = t.id) ultima,
-    (select max(inicio) from robot_corridas c where c.tarea = t.id and estado = 'ok') ultimo_ok, (select max(inicio) from robot_corridas c where c.tarea = t.id and estado = 'error') ultimo_error
-    from robot_tareas t where $1::text[] is null or t.area = any($1) order by t.id`, [areas]), latidoRobot()]);
-  const vivo = lat && Date.now() - Date.parse(lat.visto) < 150e3, ahora = new Date();
-  return rows.map((t) => {
-    const m = motivo(t, ahora), falla = t.ultimo_error && (!t.ultimo_ok || t.ultimo_error > t.ultimo_ok);
-    const estado = vivo && lat.corriendo === t.id ? 'running' : !t.activa ? 'paused' : falla ? 'failed' : m ? 'skipped' : 'idle';
-    return { ...t, estado, motivo: m, proxima: proxima(t, ahora)?.toISOString() ?? null };
-  });
-}
 
-/** Robot (panel): el administrador ve y cambia todo; el estándar ve solo las tareas de sus áreas, sin horario, vínculo ni detalle interno. */
-async function robot(req, res, me, url) {
-  const areas = me.admin ? null : me.areas ?? [];
-  if (req.method === 'GET') {
-    // movimientos con filtros y paginación en el servidor (50 por página)
-    const q = url.searchParams, f = { desde: q.get('desde') || null, hasta: q.get('hasta') || null, tarea: Number(q.get('tarea')) || null, estado: ['ok', 'error'].includes(q.get('estado')) ? q.get('estado') : null };
-    const pagina = Math.max(0, Number(q.get('pagina')) || 0);
-    const [tareas, c, a] = await Promise.all([tareasRobot(areas),
-      db.query(`select c.id, c.tarea, c.nombre, c.inicio, c.fin, c.estado, c.intentos, c.pasos, c.archivo, c.bytes, c.sha256, c.encabezados${me.admin ? ', c.detalle, c.cuenta, c.url, c.captura' : ''},
-        count(*) over () total from robot_corridas c left join robot_tareas t on t.id = c.tarea
-        where ($1::text[] is null or t.area = any($1)) and ($2::date is null or c.inicio >= $2::date) and ($3::date is null or c.inicio < $3::date + 1)
-        and ($4::int is null or c.tarea = $4) and ($5::text is null or c.estado = $5) order by c.inicio desc limit 50 offset $6`, [areas, f.desde, f.hasta, f.tarea, f.estado, pagina * 50]),
-      me.admin ? db.query(`select id, usuario, accion, detalle, creado from robot_auditoria where ($1::date is null or creado >= $1::date) and ($2::date is null or creado < $2::date + 1)
-        order by creado desc limit 200`, [f.desde, f.hasta]) : { rows: [] }]);
-    const corridas = c.rows.map(({ total, ...x }) => x), total = Number(c.rows[0]?.total ?? 0);
-    if (!me.admin) {
-      // el estándar no ve la configuración de rangos ni el motivo interno de las fallas
-      const visibles = tareas.map(({ id, nombre, tipo, area, activa, estado, ultimo_ok, ultimo_error, proxima }) => ({ id, nombre, tipo, area, activa, estado, ultimo_ok, ultimo_error, proxima }));
-      return json(res, 200, { tareas: visibles, corridas, total, pagina });
-    }
-    return json(res, 200, { tareas, corridas, total, pagina, auditoria: a.rows, sesion: await ajuste('robot_login'), vinculo: me.admin ? vinculoPublico(await ajuste('robot_vinculo')) : undefined });
-  }
-  if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-  if (!me.admin) return json(res, 403, { error: 'Solo un administrador cambia el robot' });
-  const b = await body(req, 64 * 1024);
-  const auditar = (accion, detalle) => db.query('insert into robot_auditoria (usuario, accion, detalle) values ($1, $2, $3)', [me.usuario, accion, JSON.stringify(detalle)]);
-  if (b.accion === 'tarea') {
-    const t = b.tarea ?? {}, nombre = String(t.nombre ?? '').trim().slice(0, 80), cada = Number(t.cada_min), rein = Number(t.reintentos ?? 2), id = t.id === undefined ? null : Number(t.id);
-    const dias = Array.isArray(t.dias) ? [...new Set(t.dias.map(Number))].sort() : [], zona = t.zona || 'America/Mexico_City';
-    if (!nombre || !['descarga', 'carga'].includes(t.tipo) || !HORA.test(t.desde) || !HORA.test(t.hasta) || !Number.isInteger(cada) || cada < 5 || cada > 1440
-      || !dias.length || !dias.every((d) => Number.isInteger(d) && d >= 1 && d <= 7) || !ZONAS.has(zona) || !AREAS.includes(t.area) || !Number.isInteger(rein) || rein < 0 || rein > 5
-      || (id !== null && !Number.isInteger(id)))
-      return json(res, 400, { error: 'Tarea inválida: nombre, tipo, área, desde y hasta (HH:MM), al menos un día, zona horaria, cada cuántos minutos (5 a 1440) y reintentos (0 a 5)' });
-    let pasos;
-    try { pasos = limpiarPasos(t.pasos ?? []); } catch (e) { return json(res, 400, { error: e.message }); }
-    const v = [nombre, t.tipo, t.desde, t.hasta, cada, t.activa !== false, dias, zona, t.area, rein, JSON.stringify(pasos)];
-    const r = id !== null ? await db.query('update robot_tareas set nombre = $1, tipo = $2, desde = $3, hasta = $4, cada_min = $5, activa = $6, dias = $7, zona = $8, area = $9, reintentos = $10, pasos = $11 where id = $12 returning id', [...v, id])
-      : await db.query('insert into robot_tareas (nombre, tipo, desde, hasta, cada_min, activa, dias, zona, area, reintentos, pasos) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id', v);
-    if (!r.rowCount) return json(res, 404, { error: 'Esa tarea ya no está' });
-    await auditar(id !== null ? 'editar tarea' : 'crear tarea', { id: r.rows[0].id, nombre, tipo: t.tipo, area: t.area, desde: t.desde, hasta: t.hasta, cada_min: cada, dias, zona, reintentos: rein, activa: t.activa !== false, pasos: pasos.length });
-    // solapamiento: no se bloquea (el robot corre una a la vez), pero se avisa
-    const { rows: choca } = await db.query(`select nombre from robot_tareas where id <> $1 and activa and tipo = $2 and dias && $3::int[]
-      and (case when desde <= hasta then (desde, hasta) overlaps ($4::time, $5::time) else true end)`, [r.rows[0].id, t.tipo, dias, t.desde, t.hasta]);
-    return json(res, 200, { aviso: choca.length ? `Se cruza en horario con: ${choca.map((x) => x.nombre).join(', ')}. El robot las corre una tras otra.` : undefined });
-  }
-  if (['borrar', 'ahora', 'pausar', 'reanudar'].includes(b.accion)) {
-    const id = Number(b.id);
-    if (!Number.isInteger(id)) return json(res, 400, { error: 'Tarea inválida' });
-    const sql = { borrar: 'delete from robot_tareas where id = $1 returning nombre', ahora: 'update robot_tareas set pedida = now() where id = $1 returning nombre',
-      pausar: 'update robot_tareas set activa = false where id = $1 returning nombre', reanudar: 'update robot_tareas set activa = true where id = $1 returning nombre' }[b.accion];
-    const r = await db.query(sql, [id]);
-    if (!r.rowCount) return json(res, 404, { error: 'Esa tarea ya no está' });
-    await auditar({ borrar: 'borrar tarea', ahora: 'correr ahora', pausar: 'pausar tarea', reanudar: 'reanudar tarea' }[b.accion], { id, nombre: r.rows[0].nombre });
-    return json(res, 200, {});
-  }
-  if (b.accion === 'sesion') {
-    let entrar, salir;
-    try { entrar = limpiarPasos(b.entrar ?? []); salir = limpiarPasos(b.salir ?? []); } catch (x) { return json(res, 400, { error: x.message }); }
-    await guardarAjuste('robot_login', { entrar, salir }, me.usuario);
-    await auditar('cambiar pasos de sesión', { entrar: entrar.length, salir: salir.length });
-    return json(res, 200, {});
-  }
-  if (b.accion === 'aprobar') {
-    const { rowCount } = await db.query(`update ajustes set valor = valor || '{"aprobado": true}', usuario = $1, guardado = now() where clave = 'robot_vinculo'`, [me.usuario]);
-    if (!rowCount) return json(res, 409, { error: 'No hay un robot por aprobar' });
-    await auditar('aprobar robot', {});
-    return json(res, 200, {});
-  }
-  if (b.accion === 'desvincular') {
-    await db.query("delete from ajustes where clave = 'robot_vinculo'");
-    await auditar('desvincular robot', {});
-    return json(res, 200, {});
-  }
-
-  return json(res, 400, { error: 'Acción inválida' });
-}
-
-/** Salud del robot: el administrador ve todo; el estándar, solo el estado y el conteo de tareas. */
+/** Salud del robot: si la laptop avisó en los últimos 150 s. El administrador ve también desde cuándo y su navegador. */
 async function saludRobot(res, me) {
-  let tareas = [], lat = null, dbOk = 'ok';
-  try { [tareas, lat] = await Promise.all([tareasRobot(me.admin ? null : me.areas ?? []), latidoRobot()]); } catch { dbOk = 'error'; }
-  const vivo = lat && Date.now() - Date.parse(lat.visto) < 150e3;
-  const scheduler = { state: vivo ? 'running' : 'stopped', jobs: { active: tareas.filter((t) => t.activa).length, paused: tareas.filter((t) => !t.activa).length, failed: tareas.filter((t) => t.estado === 'failed').length } };
-  const status = dbOk === 'ok' && vivo ? 'ok' : 'degraded';
+  let lat = null, dbOk = 'ok';
+  try { lat = await ajuste('robot_latido'); } catch { dbOk = 'error'; }
+  const enLinea = !!lat && Date.now() - Date.parse(lat.visto) < 150e3;
+  const scheduler = { state: enLinea ? 'running' : 'stopped' }, status = dbOk === 'ok' && enLinea ? 'ok' : 'degraded';
   if (!me.admin) return json(res, 200, { status, scheduler });
-  return json(res, 200, { status, scheduler: { ...scheduler, uptimeSeconds: vivo ? Math.round((Date.now() - Date.parse(lat.inicio)) / 1000) : 0, db: dbOk, lastSeen: lat?.visto ?? null },
-    jobs: tareas.map((t) => ({ name: t.nombre, state: t.estado, lastRun: t.ultima, lastResult: t.ultima ? (+t.ultima === +t.ultimo_ok ? 'success' : 'failed') : null, nextRun: t.proxima })),
+  return json(res, 200, { status, scheduler: { ...scheduler, uptimeSeconds: enLinea ? Math.round((Date.now() - Date.parse(lat.inicio)) / 1000) : 0, db: dbOk, lastSeen: lat?.visto ?? null },
     browser: lat ? { playwrightVersion: lat.playwright, chromiumAvailable: !!lat.chromium } : null });
 }
 
-/** El robot y la vista en vivo (ya con el token revisado). GET: si hay una por abrir, con los pasos de sesión.
- * POST: un cuadro (y lo grabado) a cambio de las órdenes pendientes, o el fin. */
-async function robotWorkerVivo(req, res) {
+/** El robot de la laptop, abierto (sin token): POST un latido; /vivo GET si hay una vista por abrir y POST un cuadro a cambio de las órdenes, o el fin.
+ * shortcut: cualquiera que conozca la dirección puede hacerse pasar por el robot; volver a poner un token antes de manejar datos reales */
+async function robotWorker(req, res, enVivo) {
   if (vivoVencida()) vivo.cerrar = true;
-  if (req.method === 'GET') {
+  if (enVivo ? !['GET', 'POST'].includes(req.method) : req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
+  if (enVivo && req.method === 'GET') {
     // a un solo robot: otro la toma solo si el primero dejó de mandar cuadros 15 s
     if (!vivo || vivo.fin || vivo.cerrar || Date.now() - (vivo.recibido || vivo.tomada || 0) < 15e3) return json(res, 200, { vivo: null });
     vivo.tomada = Date.now();
-    return json(res, 200, { vivo: { id: vivo.id, url: vivo.url, sesion: vivo.sesion }, sesion: await ajuste('robot_login') });
+    return json(res, 200, { vivo: { id: vivo.id, url: vivo.url } });
   }
-  if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-  const b = await body(req, 3 * 1024 * 1024), txt = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
+  const b = await body(req, enVivo ? 3 * 1024 * 1024 : 16 * 1024), txt = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
+  if (!enVivo) {
+    const l = b.latido ?? {};
+    await guardarAjuste('robot_latido', { visto: new Date().toISOString(), inicio: Number.isNaN(Date.parse(l.inicio)) ? new Date().toISOString() : l.inicio,
+      playwright: txt(l.playwright, 20), chromium: !!l.chromium }, 'robot');
+    return json(res, 200, {});
+  }
   // un robot con una vista ya cerrada no alimenta la nueva
   if (!vivo || vivo.fin || b.id !== vivo.id) return json(res, 200, { ordenes: [], cerrar: true });
   if (b.fin) { Object.assign(vivo, { fin: true, cerrar: true, cuadro: null, error: txt(b.error, 500) || null }); return json(res, 200, {}); }
   if (jpeg(b.cuadro)) Object.assign(vivo, { cuadro: b.cuadro, recibido: Date.now(), pagina: txt(b.url, 300).split('?')[0], titulo: txt(b.titulo, 120) });
-  try { vivo.grabados = limpiarPasos(b.grabados ?? []); } catch { /* se queda lo último válido */ }
   return json(res, 200, { ordenes: vivo.ordenes.splice(0), cerrar: vivo.cerrar });
-}
-
-const vinculoPublico = (v) => v && { desde: v.desde, ip: v.ip, aprobado: !!v.aprobado };
-/** Vínculo del robot (sin variables de entorno): el primer robot que lo pide recibe un token al azar; se guarda solo su huella.
- * No entra hasta que un administrador lo aprueba en Robot (con su fecha e IP). Mientras haya uno, nadie más se vincula. */
-async function robotVincular(req, res) {
-  if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-  if (await ajuste('robot_vinculo')) return json(res, 409, { error: 'Ya hay un robot vinculado: desvincúlalo en Line Control → Robot' });
-  const token = randomBytes(32).toString('base64url');
-  await guardarAjuste('robot_vinculo', { huella: huella(token).toString('hex'), desde: new Date().toISOString(), aprobado: false,
-    // la última IP de x-forwarded-for la pone el proxy de Render; la primera la puede escribir el cliente
-    ip: String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',').pop().trim().slice(0, 45) }, 'robot');
-  return json(res, 200, { token });
-}
-
-/** El robot de la laptop: entra con el token de su vínculo (no con una cuenta). GET: tareas y pasos de sesión; POST: un latido o una corrida. */
-async function robotWorker(req, res, enVivo) {
-  const v = await ajuste('robot_vinculo'), dado = (req.headers.authorization ?? '').replace(/^Bearer /, '');
-  if (!v?.huella || !dado || !timingSafeEqual(huella(dado), Buffer.from(v.huella, 'hex'))) return json(res, 401, { error: 'Robot sin vincular' });
-  if (!v.aprobado) return json(res, 403, { error: 'Robot vinculado sin aprobar: apruébalo en Line Control → Robot' });
-  if (enVivo) return robotWorkerVivo(req, res);
-  if (req.method === 'GET') {
-    const [x, k] = await Promise.all([db.query(`select t.id, t.nombre, t.tipo, to_char(t.desde, 'HH24:MI') desde, to_char(t.hasta, 'HH24:MI') hasta, t.cada_min, t.dias, t.zona, t.reintentos,
-      t.pasos, t.activa, t.pedida, (select max(inicio) from robot_corridas c where c.tarea = t.id) ultima from robot_tareas t`), ajuste('robot_login')]);
-    return json(res, 200, { tareas: x.rows, sesion: k });
-  }
-  if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-  const b = await body(req, 256 * 1024), txt = (x, n) => (typeof x === 'string' ? x.slice(0, n) : null);
-  if (b.latido) {
-    const l = b.latido, valor = { visto: new Date().toISOString(), inicio: Number.isNaN(Date.parse(l.inicio)) ? new Date().toISOString() : l.inicio,
-      playwright: txt(l.playwright, 20), chromium: !!l.chromium, corriendo: Number.isInteger(l.corriendo) ? l.corriendo : null };
-    await guardarAjuste('robot_latido', valor, 'robot');
-    return json(res, 200, {});
-  }
-  const id = Number(b.tarea);
-  if (!Number.isInteger(id) || !['ok', 'error'].includes(b.estado) || Number.isNaN(Date.parse(b.inicio))) return json(res, 400, { error: 'Corrida inválida' });
-  const { rows: [tarea] } = await db.query('update robot_tareas set pedida = null where id = $1 returning nombre', [id]);
-  if (!tarea) return json(res, 404, { error: 'Esa tarea ya no está' });
-  // solo la forma de lo que viene: pasos (nombre, ok, ms) y encabezados (columnas y tipos, sin valores)
-  const pasos = (Array.isArray(b.pasos) ? b.pasos : []).slice(0, 50).map((p) => ({ paso: txt(p?.paso, 20) ?? '?', ok: !!p?.ok, ms: Number.isSafeInteger(p?.ms) ? p.ms : 0 }));
-  const enc = b.encabezados && Array.isArray(b.encabezados.columnas) ? { filas: Number.isSafeInteger(b.encabezados.filas) ? b.encabezados.filas : null,
-    columnas: b.encabezados.columnas.slice(0, 200).map((c) => ({ nombre: txt(c?.nombre, 100) ?? '', tipo: ['número', 'fecha', 'texto', 'vacía'].includes(c?.tipo) ? c.tipo : 'texto' })) } : null;
-  await db.query(`insert into robot_corridas (tarea, nombre, inicio, estado, detalle, archivo, bytes, sha256, intentos, pasos, cuenta, url, captura, encabezados)
-    values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-    [id, tarea.nombre, b.inicio, b.estado, txt(b.detalle, 2000) ?? '', txt(b.archivo, 255), Number.isSafeInteger(b.bytes) ? b.bytes : null, txt(b.sha256, 64),
-      Number.isInteger(b.intentos) && b.intentos > 0 ? b.intentos : 1, JSON.stringify(pasos), txt(b.cuenta, 120), txt(b.url, 500), txt(b.captura, 120), enc && JSON.stringify(enc)]);
-  return json(res, 200, {});
 }
 
 const VISTAS_PANTALLA = ['piso', 'dashboard', 'horas', 'reproducir', 'graficos', 'comparativas'];
@@ -1305,7 +1144,6 @@ async function api(req, res) {
     return account(req, res, url.pathname);
   }
   if (url.pathname === '/api/pantallas/entrar') return entrarPantalla(req, res);
-  if (url.pathname === '/api/robot/worker/vincular') return robotVincular(req, res);
   if (url.pathname === '/api/robot/worker' || url.pathname === '/api/robot/worker/vivo') return robotWorker(req, res, url.pathname.endsWith('/vivo'));
   const s = await current(req);
   if (!s) return json(res, 401, { error: 'Inicia sesión' });
@@ -1326,7 +1164,6 @@ async function api(req, res) {
   if (url.pathname === '/api/avisos') return avisos(req, res, s);
   if (url.pathname === '/api/chat') return chat(req, res, s, url);
   if (url.pathname === '/api/sesiones') return sesionesApi(req, res, s);
-  if (url.pathname === '/api/robot') return robot(req, res, s, url);
   if (url.pathname === '/api/robot/vivo') return robotVivo(req, res, s);
   if (url.pathname === '/api/health/scheduler') return req.method === 'GET' ? saludRobot(res, s) : json(res, 405, { error: 'Método no permitido' });
   if (url.pathname === '/api/pantallas') return pantallas(req, res, s, url);
