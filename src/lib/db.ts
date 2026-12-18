@@ -220,12 +220,13 @@ export interface RobotCorrida { id: number; tarea: number | null; nombre: string
   sha256: string | null; encabezados: RobotEncabezados | null; detalle?: string; cuenta?: string | null; url?: string | null; captura?: string | null }
 export interface RobotAuditoria { id: number; usuario: string; accion: string; detalle: Record<string, unknown>; creado: string }
 export interface RobotEstado { tareas: RobotTarea[]; corridas: RobotCorrida[]; total: number; pagina: number; credencial?: { usuario: string; por: string; actualizada: string } | null;
-  auditoria?: RobotAuditoria[]; llave?: boolean; token?: boolean }
+  auditoria?: RobotAuditoria[]; mapa?: RobotMapa | null; llave?: boolean; token?: boolean }
+export interface RobotMapa { ruta: string; pedido: string; por: string; visto?: string; titulo?: string | null; url?: string | null; error?: string | null; elementos?: { tipo: string; texto: string; selector: string }[] }
 export interface RobotFiltro { desde?: string; hasta?: string; tarea?: string; estado?: string; pagina?: number }
 export interface RobotSalud { status: 'ok' | 'degraded'; scheduler: { state: 'running' | 'stopped'; jobs: { active: number; paused: number; failed: number }; uptimeSeconds?: number; db?: string; lastSeen?: string | null };
   browser?: { playwrightVersion: string; chromiumAvailable: boolean } | null }
 export type RobotTareaNueva = { id?: number; nombre: string; tipo: 'descarga' | 'carga'; area: RobotArea; desde: string; hasta: string; cada_min: number; dias: number[]; zona: string; reintentos: number; activa: boolean };
 export const loadRobot = (f: RobotFiltro = {}) => call<RobotEstado>(`/api/robot?${new URLSearchParams(Object.entries(f).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))}`);
 export const loadSaludRobot = () => call<RobotSalud>('/api/health/scheduler');
-export const robotAccion = (a: { accion: 'tarea'; tarea: RobotTareaNueva } | { accion: 'borrar' | 'ahora' | 'pausar' | 'reanudar'; id: number } | { accion: 'credencial'; usuario: string; clave: string }) =>
+export const robotAccion = (a: { accion: 'tarea'; tarea: RobotTareaNueva } | { accion: 'borrar' | 'ahora' | 'pausar' | 'reanudar'; id: number } | { accion: 'credencial'; usuario: string; clave: string } | { accion: 'explorar'; ruta: string }) =>
   post<{ aviso?: string }>('/api/robot', a);

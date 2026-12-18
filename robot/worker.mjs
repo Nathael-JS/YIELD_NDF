@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { descifrar, llave } from '../server/cifra.js';
 import { toca } from './horario.mjs';
+import { controles, destino } from './mapa.mjs';
 import * as sitio from './sitio.mjs';
 import { encabezados } from './vista.mjs';
 
@@ -78,9 +79,22 @@ async function correr(t, cred) {
   console.log(`${hora()} ${t.nombre}: ${error ? `error tras ${intentos} intento(s) (${detalle})` : 'ok'}`);
 }
 
+/** Mapa pedido desde el panel: abre la ruta sin iniciar sesión y manda solo sus controles (sin valores ni capturas). */
+async function explorar(ruta) {
+  let browser, mapa;
+  try {
+    const page = await (browser = await chromium.launch()).newPage();
+    await page.goto(destino(ruta, process.env.SITIO_URL), { waitUntil: 'networkidle', timeout: 30e3 });
+    mapa = { titulo: await page.title(), url: page.url().split('?')[0], elementos: await page.evaluate(controles) };
+  } catch (e) { mapa = { error: String(e.message ?? e) }; } finally { await browser?.close(); }
+  await api({ method: 'POST', body: JSON.stringify({ mapa }) });
+  console.log(`${hora()} mapa de «${ruta}»: ${mapa.error ?? `${mapa.elementos.length} controles`}`);
+}
+
 async function ciclo() {
   await latido();
-  const { tareas, credencial } = await api();
+  const { tareas, credencial, explorar: ruta } = await api();
+  if (typeof ruta === 'string') await explorar(ruta).catch((e) => console.log(`${hora()} no se anotó el mapa (${e.message})`));
   const tocan = tareas.filter((t) => toca(t));
   if (tocan.length && !credencial) return console.log(`${hora()} hay tareas pero falta la credencial del sitio (Line Control → Robot)`);
   for (const t of tocan) await correr(t, credencial).catch((e) => console.log(`${hora()} ${t.nombre}: no se anotó la corrida (${e.message})`));
