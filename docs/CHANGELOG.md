@@ -8,6 +8,19 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.25.0] — 2026-12-21
+
+### Cambiado
+
+- **Robot grabado** — el robot es un script de Playwright que corre solo en la laptop de planta, sin Line Control de por medio. `npm run grabar` abre la grabadora de Playwright (`codegen`); los pasos grabados se pegan en `robot/robot.mjs` y `npm start` los repite. Guarda lo que baje y una captura final (`ultima.png`) en `ROBOT_DIR`.
+- **El robot dice por qué no alcanza el sitio** — imprime «sitio alcanzado» con el código HTTP y el título, o el motivo en una línea, sin la contraseña.
+
+### Quitado
+
+- **Página Robot y vista en vivo** — del menú, del panel y del servidor (`/api/robot/vivo`, `/api/robot/worker/vivo`).
+- **Latido del robot** — `POST /api/robot/worker`, `GET /api/health/scheduler` y el ajuste `robot_latido` (se borra al arrancar).
+- **`LINE_CONTROL_URL` en el robot** — el robot ya no habla con Line Control.
+
 ## [2.24.0] — 2026-12-18
 
 ### Cambiado

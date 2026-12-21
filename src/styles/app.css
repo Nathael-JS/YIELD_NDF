@@ -1183,11 +1183,3 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-area-pie .app-area-go { flex: none; }
 @media (prefers-reduced-motion: reduce) { .app-area-card, .app-area-ico, .app-area-card::before { transition: none; } }
 /* Robot: días de la semana como botones que se prenden */
-.app-robot-estado { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); margin: var(--space-3) 0 0; }
-.app-robot-estado dt { color: var(--ink-muted); font-size: 0.875rem; }
-.app-robot-estado dd { margin: var(--space-1) 0 0; }
-.app-robot-barra { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
-.app-robot-barra .yc-input { flex: 1 1 280px; }
-.app-robot-vivo { display: block; width: 100%; height: auto; aspect-ratio: 1366 / 768; border: 1px solid var(--line); border-radius: var(--radius-md); cursor: crosshair; background: var(--surface-100); }
-.app-robot-vivo:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.app-robot-vacio { display: grid; place-items: center; cursor: default; color: var(--ink-muted); }

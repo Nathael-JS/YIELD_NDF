@@ -209,12 +209,3 @@ export type ReparacionDb = import('./reparaciones.ts').Reparacion & { archivo: s
 export const loadReparaciones = () => guardando.catch(() => {}).then(() => call<{ filas: ReparacionDb[]; entradas: import('./fallas.ts').Entrada[] }>('/api/reparaciones'));
 export const saveReparaciones = (archivo: string, filas: import('./reparaciones.ts').Reparacion[]) => enviar('/api/reparaciones', archivo, filas);
 
-// Robot del sitio externo (corre en la laptop de planta): si está en línea y la vista en vivo
-export interface RobotSalud { status: 'ok' | 'degraded'; scheduler: { state: 'running' | 'stopped'; uptimeSeconds?: number; db?: string; lastSeen?: string | null };
-  browser?: { playwrightVersion: string | null; chromiumAvailable: boolean } | null }
-export const loadSaludRobot = () => call<RobotSalud>('/api/health/scheduler');
-/** Vista en vivo: el robot manda un cuadro JPEG cada ~0.4 s y recibe las órdenes. Nada se guarda en la base. */
-export interface RobotVivo { url: string; por: string; desde: number; hace: number | null; cerrar: boolean; fin: boolean; error: string | null; cuadro: string | null; pagina: string; titulo: string }
-export type RobotOrden = { tipo: 'clic'; x: number; y: number } | { tipo: 'texto'; texto: string } | { tipo: 'tecla'; tecla: string } | { tipo: 'rueda'; dy: number } | { tipo: 'cred'; campo: 'usuario' | 'clave' } | { tipo: 'ir'; url: string };
-export const loadVivo = () => call<{ vivo: RobotVivo | null }>('/api/robot/vivo');
-export const vivoAccion = (a: { accion: 'abrir'; url: string } | { accion: 'cerrar' } | { accion: 'orden'; orden: RobotOrden }) => post<object>('/api/robot/vivo', a);

@@ -2,19 +2,9 @@
 // `{}` es un dato (número, nombre, palabra) que también se traduce si está en el diccionario. En el inglés, `{}` va en el
 // mismo orden y `{1}`, `{2}`… si cambia de orden.
 export const MAS: Record<string, string> = {
-  // Robot (2.18–2.24)
-  'Playwright {} · Chromium listo': 'Playwright {} · Chromium ready', 'Playwright {} · sin Chromium': 'Playwright {} · no Chromium',
-  'Desconectado': 'Offline', 'encendido hace {}': 'up for {}', 'último aviso {}': 'last seen {}', 'Vista en vivo': 'Live view', 'por {} · desde {}': 'by {} · since {}',
-  'Base con error': 'Database error', 'Cerrada': 'Closed', 'Ir': 'Go', 'Escribir usuario': 'Type username', 'Escribir contraseña': 'Type password', 'Robot desconectado': 'Robot offline',
-  'La vista abre cuando la laptop vuelva a estar en línea.': 'The view opens once the laptop is back online.', 'Esperando al robot…': 'Waiting for the robot…',
-  'Clic en la imagen para escribir sobre ella. «Escribir usuario» y «Escribir contraseña» llenan el campo con foco con la credencial de la laptop.': 'Click the image to type on it. «Type username» and «Type password» fill the focused field with the laptop\'s credential.',
   'Área': 'Area', 'Pausar': 'Pause', 'Resultado': 'Result', 'Pasos': 'Steps', '{#} filas · {#} columnas': '{} rows · {} columns', 'Página {#} de {#}': 'Page {} of {}', 'Robot': 'Robot',
   'Robot del sitio externo': 'External site robot', 'Cada': 'Every', 'Descarga': 'Download', 'Carga': 'Upload', '{#} min': '{} min', '{#} s': '{} s', 'Texto': 'Text', 'Selector': 'Selector',
   'Valor': 'Value', 'Dirección': 'Address', 'Clic': 'Click', 'Escribir': 'Type', 'Movimientos': 'Activity',
-  'Corre en la laptop de planta y abre el sitio en su navegador. Aquí se ve si la laptop está en línea y si alcanza una página.': 'It runs on the plant laptop and opens the site in its browser. This shows whether the laptop is online and whether it reaches a page.',
-  'Laptop': 'Laptop', 'No se alcanzó': 'Not reached', 'Página alcanzada': 'Page reached', 'Esperando al robot': 'Waiting for the robot', 'Cerrando': 'Closing', 'Cerrar vista': 'Close view',
-  'Cerrando…': 'Closing…',
-  'El robot abre la dirección en su navegador y aquí se ve como una pestaña: haz clic, usa la rueda y escribe sobre la imagen. Nada de lo que se ve se guarda.': 'The robot opens the address in its browser and it shows here like a tab: click, scroll and type on the image. Nothing you see is stored.',
   // generales
   'Abrir': 'Open', 'Acceso': 'Access', 'Acceso compartido': 'Shared access', 'Acciones': 'Actions', 'Activa': 'Active', 'Activo': 'Active', 'Actualizado': 'Up to date',
   'Actualizar': 'Refresh', 'Agregar': 'Add', 'Anterior': 'Previous', 'Antes': 'Before', 'Aprobar': 'Approve', 'Archivo': 'File', 'Aviso': 'Notice', 'Base': 'Database',

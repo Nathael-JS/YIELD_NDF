@@ -9,7 +9,6 @@ import pg from 'pg';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
 import { aplicarCambios, movimientos, termina } from './hxh.js';
-import { orden as ordenVivo, url as urlWeb } from '../robot/pasos.mjs';
 import { validate, validateCorte, validateRuta, validateFeedback, validateReparaciones } from './validate.js';
 
 const DIST = resolve('dist');
@@ -82,9 +81,9 @@ create table if not exists reparaciones (dueno text not null default '', prueba 
   refdes text not null, pn text not null, reparada timestamp, archivo text not null, usuario text not null, subida timestamptz not null default now(),
   primary key (dueno, serial, prueba, codigo, refdes, pn, rc));
 create index if not exists reparaciones_prueba on reparaciones (prueba);
--- 2.24: el robot se reinicia por partes: solo su latido (ajustes) y la vista en vivo (en memoria). Fuera tareas, corridas, auditoría, credencial y pasos
+-- 2.24–2.26: el robot es un script grabado en la laptop y no guarda nada aquí: se borran sus tablas y ajustes viejos
 drop table if exists robot_corridas, robot_tareas, robot_auditoria, robot_credencial;
-delete from ajustes where clave in ('robot_mapa', 'robot_login', 'robot_vinculo');
+delete from ajustes where clave in ('robot_mapa', 'robot_login', 'robot_vinculo', 'robot_latido');
 -- quién puede ver lo de quién: lo pide el lector (pedido) y lo da un administrador (dado)
 create table if not exists accesos (dueno text not null, lector text not null, estado text not null default 'pedido', creado timestamptz not null default now(), primary key (dueno, lector));
 -- ajustes del sistema (recordatorio de carga…) y avisos a todos (vaciado programado); avisos_limpios: hasta cuándo vació su campana
@@ -862,79 +861,6 @@ async function sesionesApi(req, res, me) {
   return json(res, 400, { error: 'Acción inválida' });
 }
 
-const ajuste = async (clave) => (await db.query('select valor from ajustes where clave = $1', [clave])).rows[0]?.valor ?? null;
-// Vista en vivo: una a la vez, solo administradores. Los cuadros (pueden traer datos internos) y las órdenes viven en memoria, nunca en la base.
-// shortcut: memoria de un solo proceso; con varias instancias del servidor, pasarlo a la base o a una cola
-let vivo = null;
-const jpeg = (x) => typeof x === 'string' && x.length < 2.5e6 && x.startsWith('/9j/') && /^[A-Za-z0-9+/]+=*$/.test(x);
-// se cierra sola si nadie la mira en 60 s o a los 30 min
-const vivoVencida = () => vivo && !vivo.fin && (Date.now() - vivo.visto > 60e3 || Date.now() - vivo.desde > 30 * 60e3);
-const vivoPublico = () => vivo && { url: vivo.url, por: vivo.por, desde: vivo.desde, hace: vivo.recibido ? Date.now() - vivo.recibido : null, cerrar: vivo.cerrar, fin: vivo.fin, error: vivo.error,
-  cuadro: vivo.cuadro, pagina: vivo.pagina, titulo: vivo.titulo };
-
-/** Panel (administrador): GET el estado y el último cuadro; POST abrir (una dirección), orden (clic, texto, tecla…) o cerrar. */
-async function robotVivo(req, res, me) {
-  if (!me.admin) return json(res, 403, { error: 'Solo un administrador usa la vista en vivo' });
-  if (req.method === 'GET') { if (vivo && !vivo.fin) vivo.visto = Date.now(); return json(res, 200, { vivo: vivoPublico() }); }
-  if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-  const b = await body(req), abierta = vivo && !vivo.fin;
-  if (b.accion === 'abrir') {
-    if (abierta) return json(res, 409, { error: `Ya hay una vista abierta por ${vivo.por}: ciérrala primero` });
-    let dir;
-    try { dir = urlWeb(String(b.url ?? '').trim()); } catch (x) { return json(res, 400, { error: /Sin usuario/.test(x.message) ? x.message : 'Escribe una dirección completa que empiece con http:// o https://' }); }
-    vivo = { id: randomUUID(), url: dir, por: me.usuario, desde: Date.now(), visto: Date.now(), recibido: 0, cerrar: false, fin: false, error: null, cuadro: null, pagina: '', titulo: '', ordenes: [] };
-    return json(res, 200, {});
-  }
-  if (!abierta) return json(res, 409, { error: 'No hay una vista abierta' });
-  if (b.accion === 'cerrar') {
-    vivo.cerrar = true;
-    if (Date.now() - (vivo.recibido || vivo.desde) > 15e3) Object.assign(vivo, { fin: true, cuadro: null }); // el robot no la atiende: se cierra aquí
-    return json(res, 200, {});
-  }
-  const o = b.accion === 'orden' && ordenVivo(b.orden);
-  if (!o) return json(res, 400, { error: 'Orden inválida' });
-  if (vivo.ordenes.length < 50) vivo.ordenes.push(o);
-  return json(res, 200, {});
-}
-const guardarAjuste = (clave, valor, usuario) => db.query(`insert into ajustes (clave, valor, usuario) values ($1, $2, $3)
-  on conflict (clave) do update set valor = excluded.valor, usuario = excluded.usuario, guardado = now()`, [clave, JSON.stringify(valor), usuario]);
-
-/** Salud del robot: si la laptop avisó en los últimos 150 s. El administrador ve también desde cuándo y su navegador. */
-async function saludRobot(res, me) {
-  let lat = null, dbOk = 'ok';
-  try { lat = await ajuste('robot_latido'); } catch { dbOk = 'error'; }
-  const enLinea = !!lat && Date.now() - Date.parse(lat.visto) < 150e3;
-  const scheduler = { state: enLinea ? 'running' : 'stopped' }, status = dbOk === 'ok' && enLinea ? 'ok' : 'degraded';
-  if (!me.admin) return json(res, 200, { status, scheduler });
-  return json(res, 200, { status, scheduler: { ...scheduler, uptimeSeconds: enLinea ? Math.round((Date.now() - Date.parse(lat.inicio)) / 1000) : 0, db: dbOk, lastSeen: lat?.visto ?? null },
-    browser: lat ? { playwrightVersion: lat.playwright, chromiumAvailable: !!lat.chromium } : null });
-}
-
-/** El robot de la laptop, abierto (sin token): POST un latido; /vivo GET si hay una vista por abrir y POST un cuadro a cambio de las órdenes, o el fin.
- * shortcut: cualquiera que conozca la dirección puede hacerse pasar por el robot; volver a poner un token antes de manejar datos reales */
-async function robotWorker(req, res, enVivo) {
-  if (vivoVencida()) vivo.cerrar = true;
-  if (enVivo ? !['GET', 'POST'].includes(req.method) : req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-  if (enVivo && req.method === 'GET') {
-    // a un solo robot: otro la toma solo si el primero dejó de mandar cuadros 15 s
-    if (!vivo || vivo.fin || vivo.cerrar || Date.now() - (vivo.recibido || vivo.tomada || 0) < 15e3) return json(res, 200, { vivo: null });
-    vivo.tomada = Date.now();
-    return json(res, 200, { vivo: { id: vivo.id, url: vivo.url } });
-  }
-  const b = await body(req, enVivo ? 3 * 1024 * 1024 : 16 * 1024), txt = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
-  if (!enVivo) {
-    const l = b.latido ?? {};
-    await guardarAjuste('robot_latido', { visto: new Date().toISOString(), inicio: Number.isNaN(Date.parse(l.inicio)) ? new Date().toISOString() : l.inicio,
-      playwright: txt(l.playwright, 20), chromium: !!l.chromium }, 'robot');
-    return json(res, 200, {});
-  }
-  // un robot con una vista ya cerrada no alimenta la nueva
-  if (!vivo || vivo.fin || b.id !== vivo.id) return json(res, 200, { ordenes: [], cerrar: true });
-  if (b.fin) { Object.assign(vivo, { fin: true, cerrar: true, cuadro: null, error: txt(b.error, 500) || null }); return json(res, 200, {}); }
-  if (jpeg(b.cuadro)) Object.assign(vivo, { cuadro: b.cuadro, recibido: Date.now(), pagina: txt(b.url, 300).split('?')[0], titulo: txt(b.titulo, 120) });
-  return json(res, 200, { ordenes: vivo.ordenes.splice(0), cerrar: vivo.cerrar });
-}
-
 const VISTAS_PANTALLA = ['piso', 'dashboard', 'horas', 'reproducir', 'graficos', 'comparativas'];
 const MAX_PANTALLAS = 8; // cada una pregunta cada 15 s y recarga sus datos al cambiar: con más, conviene pasar a un aviso por WebSocket
 const SOLO_PANTALLA = ['/api/wip/cortes', '/api/wip/hxh', '/api/wip/dias', '/api/wip/flujo', '/api/wip/rutas'];
@@ -1144,7 +1070,6 @@ async function api(req, res) {
     return account(req, res, url.pathname);
   }
   if (url.pathname === '/api/pantallas/entrar') return entrarPantalla(req, res);
-  if (url.pathname === '/api/robot/worker' || url.pathname === '/api/robot/worker/vivo') return robotWorker(req, res, url.pathname.endsWith('/vivo'));
   const s = await current(req);
   if (!s) return json(res, 401, { error: 'Inicia sesión' });
   // una pantalla sin inicio de sesión solo lee el WIP de su dueño y su propia configuración
@@ -1164,8 +1089,6 @@ async function api(req, res) {
   if (url.pathname === '/api/avisos') return avisos(req, res, s);
   if (url.pathname === '/api/chat') return chat(req, res, s, url);
   if (url.pathname === '/api/sesiones') return sesionesApi(req, res, s);
-  if (url.pathname === '/api/robot/vivo') return robotVivo(req, res, s);
-  if (url.pathname === '/api/health/scheduler') return req.method === 'GET' ? saludRobot(res, s) : json(res, 405, { error: 'Método no permitido' });
   if (url.pathname === '/api/pantallas') return pantallas(req, res, s, url);
   if (url.pathname === '/api/ml/ejemplos') return mlEjemplos(req, res, s);
   if (url.pathname === '/api/feedback') return feedback(req, res, s, url);
