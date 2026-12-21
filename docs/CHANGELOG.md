@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.25.1] — 2026-12-21
+
+### Cambiado
+
+- **Robot en pausa, solo para administradores** — vuelve al menú de Administración como «Robot (en desarrollo)», con una página que dice que está en pausa hasta que la laptop pueda instalar Node y Playwright.
+
 ## [2.25.0] — 2026-12-21
 
 ### Cambiado

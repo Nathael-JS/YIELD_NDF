@@ -13,7 +13,8 @@ import Inactividad from './Inactividad.tsx';
 const Campana = lazy(() => import('./Campana.tsx'));
 const Linea = lazy(() => import('./Linea.tsx'));
 
-const ADMIN: Item[] = [{ label: 'Cuentas', to: '/cuentas', icon: I.cuentas }, { label: 'Base de datos', to: '/base', icon: I.base }];
+const ADMIN: Item[] = [{ label: 'Cuentas', to: '/cuentas', icon: I.cuentas }, { label: 'Base de datos', to: '/base', icon: I.base },
+  { label: 'Robot (en desarrollo)', to: '/robot', icon: 'M6 8h12v11H6zM12 4v4M9 13h.01M15 13h.01M9 16h6M3 12v3M21 12v3' }];
 export const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden><path d={d} /></svg>;
 
 // tema: sin elección sigue al sistema; el botón fija el contrario del que se ve

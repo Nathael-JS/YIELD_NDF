@@ -40,6 +40,7 @@ const Graficos = lazy(() => import('./areas/yield/Graficos.tsx'));
 const Cuentas = lazy(() => import('./pages/Cuentas.tsx'));
 const Comentarios = lazy(() => import('./pages/Comentarios.tsx'));
 const Pantallas = lazy(() => import('./pages/Pantallas.tsx'));
+const Robot = lazy(() => import('./pages/Robot.tsx'));
 const Pantalla = lazy(() => import('./pages/Pantalla.tsx'));
 const Comparativas = lazy(() => import('./areas/yield/Comparativas.tsx'));
 const Carga = lazy(() => import('./pages/Carga.tsx'));
@@ -83,6 +84,7 @@ const router = createBrowserRouter([
       { path: '/seguridad', element: <Seguridad /> },
       { path: '/comentarios', element: <Comentarios /> },
       { path: '/pantallas', element: <Pantallas /> },
+      { path: '/robot', element: <Robot /> },
       { path: '/ml', element: <Ml /> },
       // direcciones anteriores a las áreas
       ...viejas.map(([from, to]) => ({ path: from, element: <Navigate to={to} replace /> })),
