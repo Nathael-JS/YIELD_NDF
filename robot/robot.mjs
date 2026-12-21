@@ -10,10 +10,12 @@ const hora = () => new Date().toLocaleTimeString('es-MX');
 await mkdir(ROBOT_DIR, { recursive: true });
 
 const browser = await chromium.launch({ headless: !VER }); // VER=1 abre la ventana para ver qué hace
-const page = await (await browser.newContext({ acceptDownloads: true })).newPage();
-// cada descarga se guarda sola, con la hora delante para no pisar la anterior
-page.on('download', (d) => d.saveAs(join(ROBOT_DIR, `${Date.now()}-${basename(d.suggestedFilename())}`))
+const context = await browser.newContext({ acceptDownloads: true }), guardando = [];
+// cada descarga, de cualquier pestaña o ventana nueva, se guarda sola con la hora delante para no pisar la anterior
+const guardar = (d) => guardando.push(d.saveAs(join(ROBOT_DIR, `${Date.now()}-${basename(d.suggestedFilename())}`))
   .then(() => console.log(`${hora()} bajado ${d.suggestedFilename()}`), (e) => console.log(`${hora()} no se guardó ${d.suggestedFilename()}: ${e.message}`)));
+context.on('page', (p) => p.on('download', guardar));
+const page = await context.newPage();
 try {
   const r = await page.goto(SITIO_URL, { timeout: 30e3 });
   console.log(`${hora()} sitio alcanzado · HTTP ${r?.status() ?? '—'} · «${await page.title()}»`);
@@ -25,7 +27,7 @@ try {
   //   await page.getByRole('button', { name: 'Entrar' }).click();
   // =====
 
-  await page.waitForTimeout(2e3); // deja terminar la última descarga
+  await page.waitForTimeout(1e3); // por si el último clic todavía no empieza su descarga
   console.log(`${hora()} listo`);
 } catch (e) {
   // solo la primera línea (sin el registro de Playwright) y nunca la contraseña
@@ -34,5 +36,6 @@ try {
   process.exitCode = 1;
 } finally {
   await page.screenshot({ path: join(ROBOT_DIR, 'ultima.png') }).catch(() => {});
+  await Promise.all(guardando); // no cerrar con una descarga a medias
   await browser.close();
 }
