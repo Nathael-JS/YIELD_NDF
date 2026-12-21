@@ -60,9 +60,10 @@ async function enVivo({ id, url: dir }) {
 }
 
 console.log(`${hora()} robot en marcha contra ${URL_LC} (Playwright ${PLAYWRIGHT})`);
-// latido cada 30 s; entre tanto, cada 3 s, si alguien abrió la vista en vivo
-for (let ultimo = 0; ;) {
-  if (Date.now() - ultimo >= 30e3) { ultimo = Date.now(); await latido().catch((e) => console.log(`${hora()} ${e.message}`)); }
+// latido cada 30 s con su propio reloj (sigue durante la vista en vivo); cada 3 s, si alguien abrió la vista
+const avisar = () => latido().catch((e) => console.log(`${hora()} ${e.message}`));
+avisar(); setInterval(avisar, 30e3);
+for (;;) {
   const v = await api('/vivo').catch(() => null);
   if (v?.vivo) await enVivo(v.vivo);
   else await new Promise((r) => setTimeout(r, 3e3));
