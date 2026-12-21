@@ -2,6 +2,9 @@
 // `{}` es un dato (número, nombre, palabra) que también se traduce si está en el diccionario. En el inglés, `{}` va en el
 // mismo orden y `{1}`, `{2}`… si cambia de orden.
 export const MAS: Record<string, string> = {
+  'Robot (en desarrollo)': 'Robot (in development)',
+  'Un script de Playwright que entra al sitio, repite los pasos grabados y guarda lo que baja. Corre en la laptop de planta, no en el servidor.': 'A Playwright script that signs in to the site, repeats the recorded steps and saves what it downloads. It runs on the plant laptop, not on the server.',
+  'En pausa: la laptop necesita Node y Playwright instalados. Los pasos están en robot/README.md.': 'On hold: the laptop needs Node and Playwright installed. The steps are in robot/README.md.',
   'Área': 'Area', 'Pausar': 'Pause', 'Resultado': 'Result', 'Pasos': 'Steps', '{#} filas · {#} columnas': '{} rows · {} columns', 'Página {#} de {#}': 'Page {} of {}', 'Robot': 'Robot',
   'Robot del sitio externo': 'External site robot', 'Cada': 'Every', 'Descarga': 'Download', 'Carga': 'Upload', '{#} min': '{} min', '{#} s': '{} s', 'Texto': 'Text', 'Selector': 'Selector',
   'Valor': 'Value', 'Dirección': 'Address', 'Clic': 'Click', 'Escribir': 'Type', 'Movimientos': 'Activity',

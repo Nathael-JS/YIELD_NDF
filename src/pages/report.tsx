@@ -98,6 +98,10 @@ export const htmlDoc = (title: string, body: string, script = '') => `<!doctype 
 <title>${esc(title)}</title><style>${tokensCss}${ycCss}${appCss}
 /* las gráficas del archivo se dibujan a 800 px (sin JavaScript no se miden): más ancho agrandaría el texto */
 .app-main { max-width: 1120px; }
+/* una gráfica por fila: a dos columnas, el dibujo de 800 px se encoge a ~460 y el texto de los ejes baja a ~6 px.
+   En bloque y no en cuadrícula: al imprimir, Chromium dibuja encima lo que sigue a una cuadrícula partida entre hojas */
+.app-charts, .app-doc-cuerpo { display: block; }
+.app-charts > * + *, .app-doc-cuerpo > * + * { margin-top: var(--space-6); }
 .app-doc-ley { max-width: 1120px; margin: var(--space-4) auto 0; }
 /* al imprimir el HTML: fondo blanco, sin botones ni buscadores, y sin cortar tarjetas ni filas entre páginas */
 @media print {
@@ -105,5 +109,8 @@ export const htmlDoc = (title: string, body: string, script = '') => `<!doctype 
   button, input, select, .yc-carousel-dots, [data-filter], .app-wip-filters, .app-hxh-play { display: none !important; }
   .yc-card, tr, figure { break-inside: avoid; } .yc-carousel [data-slide][hidden] { display: block !important; }
   .yc-demo-leyenda { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* en papel no hay barra para desplazar: las tablas anchas se ajustan a la hoja en vez de cortarse */
+  .yc-table-wrap { overflow: visible; } .yc-table { font-size: 10px; line-height: 14px; }
+  .yc-table th, .yc-table td { padding: 4px 6px; white-space: normal; }
 }</style></head>
 <body><div class="app-doc-ley"><button type="button" class="yc-btn yc-btn-secondary" onclick="print()">Imprimir / Guardar como PDF</button></div>${body.includes('yc-demo-leyenda') ? body : `<p class="yc-demo-leyenda app-doc-ley" role="note">VERSION DEMO DEL SISTEMA &quot;LINE CONTROL&quot;, NO ES UN SISTEMA 100% AUTOMATICO | SIGUE SUJETO A CAMBIOS.</p>${body}`}${script && `<script>${script}</script>`}</body></html>`;
