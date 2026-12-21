@@ -8,6 +8,21 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.24.0] — 2026-12-18
+
+### Cambiado
+
+- **Robot por partes, parte 1** — Robot muestra solo si la laptop está **en línea** (latido cada 30 s) y la **vista en vivo**: escribes una dirección y se ve si el robot la **alcanza** («Página alcanzada» o «No se alcanzó» con el motivo), y la manejas a distancia sin grabar ni asignar nada.
+- **Abierto** — el robot ya no usa token ni vínculo. La credencial del sitio sigue solo en `robot/.env`.
+
+### Corregido
+
+- **«Desconectado» con la vista abierta** — el latido tiene su propio reloj y sigue mientras la vista en vivo está abierta.
+
+### Quitado
+
+- **Tareas, movimientos, auditoría y acceso al sitio** — del panel, del servidor y del robot (horario, pasos, corridas, encabezados, pasos grabados). Las tablas `robot_tareas`, `robot_corridas` y `robot_auditoria` y los ajustes `robot_login` y `robot_vinculo` se borran al arrancar.
+
 ## [2.23.0] — 2026-12-18
 
 ### Cambiado
