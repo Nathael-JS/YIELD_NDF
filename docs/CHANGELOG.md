@@ -8,6 +8,15 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.26.0] — 2026-12-21
+
+### Corregido
+
+- **HTML de fallas: tarjetas pegadas** — los indicadores, el resumen, las tablas y «Más detalle» tienen el mismo espacio entre sí que en la página.
+- **HTML descargable: ejes ilegibles** — las gráficas van una por fila; a dos columnas se encogían y el texto de los ejes quedaba en ~6 px.
+- **Al imprimir: tablas cortadas** — las tablas anchas se ajustan a la hoja (letra de 10 px y texto en varias líneas) en vez de perder columnas.
+- **Al imprimir: tarjetas encimadas** — el cuerpo y las gráficas van en bloque: Chromium dibujaba encima lo que seguía a una cuadrícula partida entre hojas.
+
 ## [2.25.1] — 2026-12-21
 
 ### Cambiado

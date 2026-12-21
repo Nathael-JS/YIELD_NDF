@@ -20,7 +20,7 @@ export function fallasHtml({ title, sub, partes }: { title: string; sub: string;
         </nav>
       )}
       {partes.map((p, i) => (
-        <section key={i} id={varias ? ancla(i) : undefined} className={varias ? 'app-parte' : undefined}>
+        <section key={i} id={varias ? ancla(i) : undefined} className={varias ? 'app-parte app-doc-cuerpo' : 'app-doc-cuerpo'}>
           {varias && <h2 className="app-parte-titulo">{p.titulo}</h2>}
           <CuerpoFallas r={p.r} rr={p.rr} sinTasa={p.sinTasa} ra={p.ra} rango={p.rango} />
         </section>
