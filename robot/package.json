@@ -5,6 +5,7 @@
   "description": "Robot del sitio externo: corre en la laptop de planta, no en Render",
   "scripts": {
     "start": "node --env-file=.env worker.mjs",
+    "probar": "node --env-file=.env probar.mjs",
     "test": "node --test pasos.test.mjs"
   },
   "engines": {

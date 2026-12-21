@@ -8,6 +8,18 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.25.0] — 2026-12-21
+
+### Cambiado
+
+- **Robot sin «en línea»** — Robot ya no dice si la laptop está en línea: solo muestra la vista en vivo. Si el robot no toma la vista en 15 s, el panel dice cómo revisarlo en la laptop.
+- **El robot dice por qué no llega** — si no alcanza Line Control, la consola de la laptop imprime el motivo (dirección inexistente, conexión rechazada, certificado…) cuando cambia, y avisa cuando vuelve a alcanzarlo. La `/` al final de `LINE_CONTROL_URL` ya no da 404.
+- **`npm run probar -- <dirección>`** — en la laptop, sin el panel: dice si alcanza Line Control y abre la dirección en Chromium; guarda la entrada en `ROBOT_DIR/entrada.png` con el título y el código HTTP.
+
+### Quitado
+
+- **Latido del robot** — `POST /api/robot/worker`, `GET /api/health/scheduler` y el ajuste `robot_latido` (se borra al arrancar).
+
 ## [2.24.0] — 2026-12-18
 
 ### Cambiado

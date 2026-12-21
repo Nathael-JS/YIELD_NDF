@@ -1,8 +1,7 @@
-// Robot del sitio externo, por partes. Parte 1: saber si la laptop de planta está en línea y ver una página a distancia (vista en vivo),
-// sin tareas ni pasos guardados. El robot corre en la laptop (robot/), no en el servidor.
+// Robot del sitio externo, por partes. Parte 1: ver una página a distancia (vista en vivo), sin tareas ni pasos guardados. El robot corre en la laptop (robot/), no en el servidor.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { Badge, Button, type Tone } from '../components/ui.tsx';
-import { loadSaludRobot, loadVivo, vivoAccion, type RobotOrden, type RobotSalud, type RobotVivo } from '../lib/db.ts';
+import { loadVivo, vivoAccion, type RobotOrden, type RobotVivo } from '../lib/db.ts';
 import { useApp } from '../store.ts';
 
 const fecha = (s: string | number | null | undefined) => (s ? new Date(s).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—');
@@ -13,37 +12,32 @@ const vistaEstado = (v: RobotVivo | null | undefined): [Tone, string] => !v || (
 
 export default function Robot() {
   const admin = useApp((s) => s.admin);
-  const [salud, setSalud] = useState<RobotSalud>(), [msg, setMsg] = useState<string>(), [vivo, setVivo] = useState<RobotVivo | null>();
+  const [msg, setMsg] = useState<string>(), [vivo, setVivo] = useState<RobotVivo | null>();
   const abierta = !!vivo && !vivo.fin;
-  useEffect(() => { const leer = () => document.hidden || loadSaludRobot().then(setSalud, () => {}); leer(); const i = setInterval(leer, 15e3); return () => clearInterval(i); }, []);
   useEffect(() => { // la vista abierta se pide seguido (es lo que la mantiene viva en el servidor); cerrada, cada 5 s
     if (!admin) return;
     const leer = () => document.hidden || loadVivo().then((r) => setVivo(r.vivo), () => {});
     leer(); const i = setInterval(leer, abierta ? 700 : 5e3); return () => clearInterval(i);
   }, [admin, abierta]);
   const vAct = (a: Parameters<typeof vivoAccion>[0]) => vivoAccion(a).then(() => { setMsg(undefined); return loadVivo().then((r) => setVivo(r.vivo)); }).catch((err: Error) => setMsg(err.message));
-  const sc = salud?.scheduler, enLinea = sc?.state === 'running', ve = vistaEstado(vivo), up = sc?.uptimeSeconds ?? 0;
+  const ve = vistaEstado(vivo);
   return (
     <>
       <section className="yc-card yc-pad app-sec" aria-labelledby="rb-t">
         <h2 id="rb-t" className="app-h3">Robot del sitio externo</h2>
-        <p className="app-muted">Corre en la laptop de planta y abre el sitio en su navegador. Aquí se ve si la laptop está en línea y si alcanza una página.</p>
+        <p className="app-muted">Corre en la laptop de planta y abre el sitio en su navegador. Aquí se ve si alcanza una página.</p>
         <dl className="app-robot-estado">
-          <div><dt>Laptop</dt><dd>{sc ? <Badge tone={enLinea ? 'ok' : 'bad'}>{enLinea ? 'En línea' : 'Desconectado'}</Badge> : '—'}</dd>
-            {sc && admin && <dd className="app-muted">{enLinea ? `encendido hace ${up < 3600 ? `${Math.round(up / 60)} min` : `${Math.round(up / 3600)} h`}` : `último aviso ${fecha(sc.lastSeen)}`}</dd>}</div>
           {admin && <div><dt>Vista en vivo</dt><dd><Badge tone={ve[0]}>{ve[1]}</Badge></dd>{abierta && <dd className="app-muted">{`por ${vivo.por} · desde ${fecha(vivo.desde)}`}</dd>}</div>}
-          {admin && salud?.browser && <div><dt>Navegador</dt><dd className="app-muted">{`Playwright ${salud.browser.playwrightVersion} · ${salud.browser.chromiumAvailable ? 'Chromium listo' : 'sin Chromium'}`}</dd></div>}
         </dl>
-        {admin && sc?.db === 'error' && <p><Badge tone="bad">Base con error</Badge></p>}
         {msg && <p className="app-muted" role="status"><Badge tone="bad">Robot</Badge> {msg}</p>}
       </section>
-      {admin && <Vivo vivo={vivo} abierta={abierta} enLinea={enLinea} vAct={vAct} />}
+      {admin && <Vivo vivo={vivo} abierta={abierta} vAct={vAct} />}
     </>
   );
 }
 
 /** Vista en vivo: el cuadro que manda el robot; clic, rueda y teclado sobre él se vuelven órdenes. Nada se graba ni se guarda. */
-function Vivo({ vivo, abierta, enLinea, vAct }: { vivo: RobotVivo | null | undefined; abierta: boolean; enLinea: boolean; vAct: (a: Parameters<typeof vivoAccion>[0]) => unknown }) {
+function Vivo({ vivo, abierta, vAct }: { vivo: RobotVivo | null | undefined; abierta: boolean; vAct: (a: Parameters<typeof vivoAccion>[0]) => unknown }) {
   const [dir, setDir] = useState(''), [ir, setIr] = useState(''), buf = useRef(''), tm = useRef(0), rueda = useRef(0), img = useRef<HTMLImageElement>(null);
   const orden = (o: RobotOrden) => vAct({ accion: 'orden', orden: o });
   const clic = (ev: MouseEvent<HTMLImageElement>) => { const r = ev.currentTarget.getBoundingClientRect(); orden({ tipo: 'clic', x: (ev.clientX - r.left) * VISTA.width / r.width, y: (ev.clientY - r.top) * VISTA.height / r.height }); };
@@ -67,7 +61,6 @@ function Vivo({ vivo, abierta, enLinea, vAct }: { vivo: RobotVivo | null | undef
       {!abierta ? (
         <>
           <p className="app-muted">El robot abre la dirección en su navegador y aquí se ve como una pestaña: haz clic, usa la rueda y escribe sobre la imagen. Nada de lo que se ve se guarda.</p>
-          {!enLinea && <p><Badge tone="warn">Robot desconectado</Badge> La vista abre cuando la laptop vuelva a estar en línea.</p>}
           {vivo?.error && <p><Badge tone="bad">No se alcanzó</Badge> {vivo.error}</p>}
           <form className="app-wip-filters" onSubmit={abrir}>
             <label className="yc-field app-wip-win">Dirección<input className="yc-input app-mono" required maxLength={500} placeholder="https://" value={dir} onChange={(x) => setDir(x.target.value)} /></label>
@@ -85,7 +78,11 @@ function Vivo({ vivo, abierta, enLinea, vAct }: { vivo: RobotVivo | null | undef
           </form>
           {vivo?.cuadro
             ? <img ref={img} className="app-robot-vivo" tabIndex={0} src={`data:image/jpeg;base64,${vivo.cuadro}`} alt={vivo.titulo || 'Página del sitio'} width={VISTA.width} height={VISTA.height} onClick={clic} onKeyDown={tecla} />
-            : <div className="app-robot-vivo app-robot-vacio">{vivo?.cerrar ? 'Cerrando…' : 'Esperando al robot…'}</div>}
+            : <div className="app-robot-vivo app-robot-vacio">{vivo?.cerrar ? 'Cerrando…' : 'Esperando al robot…'}
+              {/* el robot pregunta cada 3 s: si en 15 s no tomó la vista, no está corriendo o no llega a Line Control */}
+              {!vivo?.cerrar && vivo && Date.now() - vivo.desde > 15e3 && <>
+                <span className="app-muted">El robot no ha respondido. En la laptop, en robot/, corre npm start y mira lo que imprime. Para probar la página sin el panel:</span>
+                <code className="app-mono">{`npm run probar -- ${vivo.url}`}</code></>}</div>}
           <p className="app-muted">{vivo?.titulo ? `${vivo.titulo} · ` : ''}Clic en la imagen para escribir sobre ella. «Escribir usuario» y «Escribir contraseña» llenan el campo con foco con la credencial de la laptop.</p>
         </>
       )}

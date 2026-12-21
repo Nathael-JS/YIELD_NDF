@@ -1,24 +1,25 @@
-// Robot de Line Control: corre en la laptop de planta. Cada 30 s avisa que está en línea y, cuando un administrador abre la vista en vivo,
+// Robot de Line Control: corre en la laptop de planta. Cada 3 s pregunta si un administrador abrió la vista en vivo; si sí,
 // abre un Chromium sin ventana, manda lo que ve (un JPEG cada ~0.4 s) y hace los clics, teclas y textos que le mandan desde el panel.
 // Abierto, sin token: la credencial del sitio vive solo en robot/.env y nunca va al servidor.
-import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { basename, join } from 'node:path';
 import { chromium } from 'playwright';
 import { url, VISTA } from './pasos.mjs';
 
-const { LINE_CONTROL_URL: URL_LC, SITIO_USUARIO, SITIO_CLAVE, ROBOT_DIR = 'trabajo' } = process.env;
+const { LINE_CONTROL_URL, SITIO_USUARIO, SITIO_CLAVE, ROBOT_DIR = 'trabajo' } = process.env;
+const URL_LC = LINE_CONTROL_URL?.replace(/\/+$/, ''); // sin la / del final, que da 404
 if (!URL_LC) throw new Error('Falta LINE_CONTROL_URL en robot/.env');
 const CRED = SITIO_USUARIO && SITIO_CLAVE ? { usuario: SITIO_USUARIO, clave: SITIO_CLAVE } : null;
-const INICIO = new Date().toISOString(), PLAYWRIGHT = createRequire(import.meta.url)('playwright/package.json').version;
+const PLAYWRIGHT = createRequire(import.meta.url)('playwright/package.json').version;
 const hora = () => new Date().toLocaleTimeString('es-MX');
 const api = async (ruta, init) => {
   const r = await fetch(`${URL_LC}/api/robot/worker${ruta}`, { ...init, headers: { 'content-type': 'application/json' } });
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? `Line Control respondió ${r.status}`);
   return r.json();
 };
-const latido = () => api('', { method: 'POST', body: JSON.stringify({ latido: { inicio: INICIO, playwright: PLAYWRIGHT, chromium: existsSync(chromium.executablePath()) } }) });
+// fetch dice solo «fetch failed»: la causa (ENOTFOUND, ECONNREFUSED, certificado…) es lo que sirve para saber qué falla
+const motivo = (e) => [e.message, e.cause?.code, e.cause?.message].filter(Boolean).join(' · ');
 
 /** Una orden del panel sobre la página. La contraseña sale de robot/.env y nunca pasa por el panel. */
 async function aplicar(page, o) {
@@ -60,11 +61,15 @@ async function enVivo({ id, url: dir }) {
 }
 
 console.log(`${hora()} robot en marcha contra ${URL_LC} (Playwright ${PLAYWRIGHT})`);
-// latido cada 30 s con su propio reloj (sigue durante la vista en vivo); cada 3 s, si alguien abrió la vista
-const avisar = () => latido().catch((e) => console.log(`${hora()} ${e.message}`));
-avisar(); setInterval(avisar, 30e3);
+// cada 3 s, si alguien abrió la vista; el error de conexión se imprime cuando cambia, no cada 3 s
+let ultimo = '';
 for (;;) {
-  const v = await api('/vivo').catch(() => null);
+  const v = await api('/vivo').then((r) => { if (ultimo) console.log(`${hora()} Line Control alcanzado de nuevo`); ultimo = ''; return r; }, (e) => {
+    const m = motivo(e);
+    if (m !== ultimo) console.log(`${hora()} no se alcanza Line Control (${URL_LC}): ${m}`);
+    ultimo = m;
+    return null;
+  });
   if (v?.vivo) await enVivo(v.vivo);
   else await new Promise((r) => setTimeout(r, 3e3));
 }
