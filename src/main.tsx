@@ -45,7 +45,6 @@ const Comparativas = lazy(() => import('./areas/yield/Comparativas.tsx'));
 const Carga = lazy(() => import('./pages/Carga.tsx'));
 const Base = lazy(() => import('./pages/Base.tsx'));
 const Ml = lazy(() => import('./pages/Ml.tsx'));
-const Robot = lazy(() => import('./pages/Robot.tsx'));
 
 const viejas: [string, string][] = [['/carga', '/yield/carga'], ['/validacion', '/yield/validacion'], ['/graficos', '/yield/graficos'], ['/comparativas', '/yield/comparativas'],
   ['/ndf', '/yield/ndf'], ['/historial', '/yield/historial'], ['/descargas', '/yield/descargas'], ['/wip/historico', '/wip/historial']];
@@ -85,7 +84,6 @@ const router = createBrowserRouter([
       { path: '/comentarios', element: <Comentarios /> },
       { path: '/pantallas', element: <Pantallas /> },
       { path: '/ml', element: <Ml /> },
-      { path: '/robot', element: <Robot /> },
       // direcciones anteriores a las áreas
       ...viejas.map(([from, to]) => ({ path: from, element: <Navigate to={to} replace /> })),
       { path: '*', element: <Navigate to="/" replace /> },

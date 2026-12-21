@@ -12,13 +12,14 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 
 ### Cambiado
 
-- **Robot sin «en línea»** — Robot ya no dice si la laptop está en línea: solo muestra la vista en vivo. Si el robot no toma la vista en 15 s, el panel dice cómo revisarlo en la laptop.
-- **El robot dice por qué no llega** — si no alcanza Line Control, la consola de la laptop imprime el motivo (dirección inexistente, conexión rechazada, certificado…) cuando cambia, y avisa cuando vuelve a alcanzarlo. La `/` al final de `LINE_CONTROL_URL` ya no da 404.
-- **`npm run probar -- <dirección>`** — en la laptop, sin el panel: dice si alcanza Line Control y abre la dirección en Chromium; guarda la entrada en `ROBOT_DIR/entrada.png` con el título y el código HTTP.
+- **Robot grabado** — el robot es un script de Playwright que corre solo en la laptop de planta, sin Line Control de por medio. `npm run grabar` abre la grabadora de Playwright (`codegen`); los pasos grabados se pegan en `robot/robot.mjs` y `npm start` los repite. Guarda lo que baje y una captura final (`ultima.png`) en `ROBOT_DIR`.
+- **El robot dice por qué no alcanza el sitio** — imprime «sitio alcanzado» con el código HTTP y el título, o el motivo en una línea, sin la contraseña.
 
 ### Quitado
 
+- **Página Robot y vista en vivo** — del menú, del panel y del servidor (`/api/robot/vivo`, `/api/robot/worker/vivo`).
 - **Latido del robot** — `POST /api/robot/worker`, `GET /api/health/scheduler` y el ajuste `robot_latido` (se borra al arrancar).
+- **`LINE_CONTROL_URL` en el robot** — el robot ya no habla con Line Control.
 
 ## [2.24.0] — 2026-12-18
 
