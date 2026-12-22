@@ -13,6 +13,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 ### Cambiado
 
 - **HTML de fallas «Todas»: se elige modelo y estación en el archivo.** Antes traía una sección por estación, una tras otra; ahora trae una por estación × modelo (más «Todos los modelos») y dos listas, Modelo y Estación, que muestran solo la elegida. Si esa combinación no tiene fallas lo dice. Al imprimir sale solo la sección elegida. Con un filtro de modelo en Descargas, solo ese modelo.
+- **Página de fallas: Modelo y Estación al frente.** Los mismos dos selectores que el HTML van primero; descripción, línea, RC, tester, Top N y fechas pasan a «Más filtros», que se abre solo si alguno está puesto. De entrada se ven todas las descripciones (antes, la más frecuente).
 
 ### Corregido
 

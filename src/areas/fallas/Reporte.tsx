@@ -46,7 +46,8 @@ export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
   const cuenta = new Map<string, number>();
   for (const x of enEst) cuenta.set(x.descripcion, (cuenta.get(x.descripcion) ?? 0) + 1);
   const descs = [...cuenta].sort((a, b) => b[1] - a[1]).map(([d]) => d);
-  const desc = f.desc ?? descs[0] ?? '';
+  // como el HTML: de entrada todas las descripciones de la estación y el modelo
+  const desc = f.desc ?? '';
   const fechas = rs.map((x) => x.prueba.slice(0, 10)).sort(), desde = f.desde || fechas[0] || '', hasta = f.hasta || fechas.at(-1) || '';
   // la tasa: entradas del mismo rango; el TCQS no trae línea ni código RC, y por tester no se cruza: con esos filtros no hay tasa
   const parcial = f.linea ? 'línea' : f.rc ? 'código RC' : f.tester ? 'tester' : '';
@@ -63,18 +64,24 @@ export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
   const todos = (xs: string[], label = 'Todas') => [{ value: '', label }, ...xs.map((x) => ({ value: x, label: x }))];
   const controles = (
     <div className="app-wip-filters">
-      <Select label="Estación" value={est} onChange={(v) => set({ est: v, desc: undefined })} options={todos(estaciones)} />
-      <Select label="Descripción (ERROR_DESC)" value={desc} onChange={(v) => set({ desc: v })} options={todos(descs).map((o) => (o.value ? { ...o, label: `${o.label.replace(/\\n/g, ' · ')} (${n(cuenta.get(o.value)!)})` } : o))} />
       <Select label="Modelo" value={f.modelo} onChange={(v) => set({ modelo: v })} options={todos(ops(rs.map((x) => x.modelo)), 'Todos')} />
-      <Select label="Línea" value={f.linea} onChange={(v) => set({ linea: v })} options={todos(ops(rs.map((x) => x.linea)))} />
-      <Select label="Código RC" value={f.rc} onChange={(v) => set({ rc: v })} options={todos(ops(enEst.map((x) => x.rc)), 'Todos')} />
-      <Select label="Tester" value={f.tester} onChange={(v) => set({ tester: v })} options={todos(ops(enEst.map((x) => x.tester)), 'Todos')} />
-      <Select label="Top N" value={f.top ?? ''} onChange={(v) => set({ top: v })} options={[{ value: '', label: 'Como el reporte (12 · 20 · 15)' }, ...['10', '15', '20', '30'].map((x) => ({ value: x, label: x }))]} />
-      <label className="yc-field">Desde<input className="yc-input" type="date" value={desde} onChange={(e) => set({ desde: e.target.value })} /></label>
-      <label className="yc-field">Hasta<input className="yc-input" type="date" value={hasta} onChange={(e) => set({ hasta: e.target.value })} /></label>
-      {/* P/N y posición se eligen con un clic en las tablas del reporte; aquí se quitan */}
-      {f.pn && <span className="yc-field">P/N<button type="button" className="yc-btn yc-btn-secondary" onClick={() => set({ pn: '' })} aria-label={`Quitar el filtro de P/N ${f.pn}`}>{f.pn} ✕</button></span>}
-      {f.refdes && <span className="yc-field">Posición<button type="button" className="yc-btn yc-btn-secondary" onClick={() => set({ refdes: '' })} aria-label={`Quitar el filtro de posición ${f.refdes}`}>{f.refdes} ✕</button></span>}
+      <Select label="Estación" value={est} onChange={(v) => set({ est: v, desc: undefined })} options={todos(estaciones)} />
+      {/* el resto de filtros, plegado: abierto si alguno está puesto */}
+      <details className="app-codes app-fallas-mas" open={!!(f.desc || f.linea || f.rc || f.tester || f.top || f.desde || f.hasta || f.pn || f.refdes)}>
+        <summary>Más filtros</summary>
+        <div className="app-wip-filters">
+          <Select label="Descripción (ERROR_DESC)" value={desc} onChange={(v) => set({ desc: v })} options={todos(descs).map((o) => (o.value ? { ...o, label: `${o.label.replace(/\\n/g, ' · ')} (${n(cuenta.get(o.value)!)})` } : o))} />
+          <Select label="Línea" value={f.linea} onChange={(v) => set({ linea: v })} options={todos(ops(rs.map((x) => x.linea)))} />
+          <Select label="Código RC" value={f.rc} onChange={(v) => set({ rc: v })} options={todos(ops(enEst.map((x) => x.rc)), 'Todos')} />
+          <Select label="Tester" value={f.tester} onChange={(v) => set({ tester: v })} options={todos(ops(enEst.map((x) => x.tester)), 'Todos')} />
+          <Select label="Top N" value={f.top ?? ''} onChange={(v) => set({ top: v })} options={[{ value: '', label: 'Como el reporte (12 · 20 · 15)' }, ...['10', '15', '20', '30'].map((x) => ({ value: x, label: x }))]} />
+          <label className="yc-field">Desde<input className="yc-input" type="date" value={desde} onChange={(e) => set({ desde: e.target.value })} /></label>
+          <label className="yc-field">Hasta<input className="yc-input" type="date" value={hasta} onChange={(e) => set({ hasta: e.target.value })} /></label>
+          {/* P/N y posición se eligen con un clic en las tablas del reporte; aquí se quitan */}
+          {f.pn && <span className="yc-field">P/N<button type="button" className="yc-btn yc-btn-secondary" onClick={() => set({ pn: '' })} aria-label={`Quitar el filtro de P/N ${f.pn}`}>{f.pn} ✕</button></span>}
+          {f.refdes && <span className="yc-field">Posición<button type="button" className="yc-btn yc-btn-secondary" onClick={() => set({ refdes: '' })} aria-label={`Quitar el filtro de posición ${f.refdes}`}>{f.refdes} ✕</button></span>}
+        </div>
+      </details>
     </div>
   );
   const resto = [f.modelo, f.linea && `línea ${f.linea}`, f.rc && `RC ${f.rc}`, f.tester && `tester ${f.tester}`, f.pn && `P/N ${f.pn}`, f.refdes && `posición ${f.refdes}`];
