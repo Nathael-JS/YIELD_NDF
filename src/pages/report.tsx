@@ -102,6 +102,7 @@ export const htmlDoc = (title: string, body: string, script = '') => `<!doctype 
    En bloque y no en cuadrícula: al imprimir, Chromium dibuja encima lo que sigue a una cuadrícula partida entre hojas */
 .app-charts, .app-doc-cuerpo { display: block; }
 .app-charts > * + *, .app-doc-cuerpo > * + * { margin-top: var(--space-6); }
+.app-doc-cuerpo[hidden], [data-vacio][hidden] { display: none; }
 .app-doc-ley { max-width: 1120px; margin: var(--space-4) auto 0; }
 /* al imprimir el HTML: fondo blanco, sin botones ni buscadores, y sin cortar tarjetas ni filas entre páginas */
 @media print {

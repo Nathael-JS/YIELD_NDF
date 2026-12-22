@@ -1,31 +1,50 @@
 // Reporte de fallas descargable en HTML: el mismo cuerpo que la página, sin filtros.
-// Con varias partes (todas las estaciones), un índice arriba y una sección por estación.
+// Con varias partes (todas), una sección por estación × modelo y dos listas para ver una a la vez: el archivo no se vuelve
+// una lista interminable y al imprimir sale solo la elegida.
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Reporte } from '../../lib/fallas.ts';
 import type { ReporteRep } from '../../lib/reparaciones.ts';
 import { htmlDoc } from '../../pages/report.tsx';
 import { CuerpoFallas } from './Reporte.tsx';
 
-export interface Parte { titulo?: string; r: Reporte; rr: ReporteRep; sinTasa?: string; ra?: Reporte; rango?: string }
+export interface Parte { titulo?: string; est?: string; modelo?: string; r: Reporte; rr: ReporteRep; sinTasa?: string; ra?: Reporte; rango?: string }
+
+// lo único con JavaScript: mostrar la sección del modelo y la estación elegidos (modelo «» = todos)
+const SCRIPT = `(() => {
+  const m = document.querySelector('[data-sel-modelo]'), e = document.querySelector('[data-sel-est]'), vacio = document.querySelector('[data-vacio]');
+  const partes = [...document.querySelectorAll('[data-parte]')];
+  const ver = () => { let hay = false; partes.forEach((p) => { p.hidden = p.dataset.modelo !== m.value || p.dataset.est !== e.value; hay = hay || !p.hidden; }); vacio.hidden = hay; };
+  m.onchange = e.onchange = ver;
+})();`;
+const unicos = (xs: string[]) => [...new Set(xs)];
 
 export function fallasHtml({ title, sub, partes }: { title: string; sub: string; partes: Parte[] }) {
-  const varias = partes.length > 1, ancla = (i: number) => `est-${i + 1}`;
+  const varias = partes.length > 1, primera = partes[0];
   const body = renderToStaticMarkup(
     <main className="app-main">
       <header className="app-head"><div><span className="app-eyebrow">Line Control · reporte de fallas</span><h1>{title}</h1><p>{sub}</p></div></header>
       {varias && (
-        <nav className="yc-card yc-pad app-sec app-indice" aria-label="Estaciones">
-          <h2 className="app-h3">Estaciones</h2>
-          <ol>{partes.map((p, i) => <li key={i}><a className="yc-link" href={`#${ancla(i)}`}>{p.titulo}</a> · {p.r.total.toLocaleString('es-MX')} fallas</li>)}</ol>
-        </nav>
+        <div className="app-wip-filters">
+          <label className="yc-field">Modelo
+            <select className="yc-input yc-select" data-sel-modelo defaultValue={primera.modelo}>
+              {unicos(partes.map((p) => p.modelo ?? '')).map((m) => <option key={m} value={m}>{m || 'Todos los modelos'}</option>)}
+            </select>
+          </label>
+          <label className="yc-field">Estación
+            <select className="yc-input yc-select" data-sel-est defaultValue={primera.est}>
+              {unicos(partes.map((p) => p.est ?? '')).map((e) => <option key={e} value={e}>{e}</option>)}
+            </select>
+          </label>
+        </div>
       )}
+      {varias && <p className="yc-card yc-pad app-muted" data-vacio hidden>Sin fallas con ese modelo en esa estación</p>}
       {partes.map((p, i) => (
-        <section key={i} id={varias ? ancla(i) : undefined} className={varias ? 'app-parte app-doc-cuerpo' : 'app-doc-cuerpo'}>
+        <section key={i} className="app-doc-cuerpo" hidden={i > 0} data-parte={varias ? '' : undefined} data-est={p.est} data-modelo={p.modelo}>
           {varias && <h2 className="app-parte-titulo">{p.titulo}</h2>}
           <CuerpoFallas r={p.r} rr={p.rr} sinTasa={p.sinTasa} ra={p.ra} rango={p.rango} />
         </section>
       ))}
     </main>,
   );
-  return htmlDoc(title, body);
+  return htmlDoc(title, body, varias ? SCRIPT : '');
 }
