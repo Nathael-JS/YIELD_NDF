@@ -275,6 +275,8 @@
 /* cada sección del reporte es una lámina: sin tarjeta dentro de la tarjeta del carrusel */
 .app-fallas-car .yc-carousel-body > :is(.yc-chart, .yc-pareto, .yc-card), .app-fallas-car .app-zoomable > :is(.yc-chart, .yc-pareto) { padding: 0; margin: 0; border: 0; background: none; box-shadow: none; }
 .app-fallas-car .yc-carousel-body > .yc-grid-kpi + .yc-grid-kpi { margin-top: var(--space-4); }
+/* los indicadores arriba: centrados en la altura fija del carrusel dejaban un hueco bajo el título */
+.app-fallas-car .yc-carousel-body:has(> .yc-grid-kpi) { align-content: start; }
 /* tablas y resumen: se seleccionan y copian, y la tabla se recorre de lado (no arrastran el carrusel) */
 .app-fallas-car :is(.yc-table-wrap, .app-sum) { user-select: text; cursor: auto; }
 
