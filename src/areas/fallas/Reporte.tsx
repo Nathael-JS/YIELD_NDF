@@ -46,7 +46,8 @@ export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
   const cuenta = new Map<string, number>();
   for (const x of enEst) cuenta.set(x.descripcion, (cuenta.get(x.descripcion) ?? 0) + 1);
   const descs = [...cuenta].sort((a, b) => b[1] - a[1]).map(([d]) => d);
-  const desc = f.desc ?? descs[0] ?? '';
+  // como el HTML: de entrada todas las descripciones de la estación y el modelo
+  const desc = f.desc ?? '';
   const fechas = rs.map((x) => x.prueba.slice(0, 10)).sort(), desde = f.desde || fechas[0] || '', hasta = f.hasta || fechas.at(-1) || '';
   // la tasa: entradas del mismo rango; el TCQS no trae línea ni código RC, y por tester no se cruza: con esos filtros no hay tasa
   const parcial = f.linea ? 'línea' : f.rc ? 'código RC' : f.tester ? 'tester' : '';
@@ -54,28 +55,37 @@ export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
   // memo: así el reporte (y el del periodo anterior) solo se recalcula cuando cambian los datos o un filtro
   const { reps, filtradas, ent, antes, comparado } = useMemo(() => filtrar(rs, entradas, q),
     [rs, entradas, est, desc, f.modelo, f.linea, f.rc, f.tester, f.pn, f.refdes, desde, hasta, parcial, fechas[0]]);
-  // para el HTML de todas las estaciones: los mismos filtros, una estación a la vez y todas sus descripciones
-  const porEstacion = () => estaciones.map((e) => ({ est: e, ...filtrar(rs, entradas, { ...q, est: e, desc: '' }) })).filter((x) => x.reps.length);
+  // para el HTML de todas: los mismos filtros, una estación y un modelo a la vez («» = todos los modelos) y todas sus descripciones.
+  // Con un solo modelo, «todos» y ese modelo serían la misma sección
+  const mods = ops(rs.map((x) => x.modelo)), modelos = f.modelo ? [f.modelo] : mods.length > 1 ? ['', ...mods] : [''];
+  const porEstacion = () => estaciones.flatMap((e) => modelos.map((m) => ({ est: e, modelo: m, ...filtrar(rs, entradas, { ...q, est: e, modelo: m, desc: '' }) })))
+    .filter((x) => x.reps.length);
   const set = (p: Partial<F>) => setF({ ...f, ...p });
   const todos = (xs: string[], label = 'Todas') => [{ value: '', label }, ...xs.map((x) => ({ value: x, label: x }))];
   const controles = (
     <div className="app-wip-filters">
-      <Select label="Estación" value={est} onChange={(v) => set({ est: v, desc: undefined })} options={todos(estaciones)} />
-      <Select label="Descripción (ERROR_DESC)" value={desc} onChange={(v) => set({ desc: v })} options={todos(descs).map((o) => (o.value ? { ...o, label: `${o.label.replace(/\\n/g, ' · ')} (${n(cuenta.get(o.value)!)})` } : o))} />
       <Select label="Modelo" value={f.modelo} onChange={(v) => set({ modelo: v })} options={todos(ops(rs.map((x) => x.modelo)), 'Todos')} />
-      <Select label="Línea" value={f.linea} onChange={(v) => set({ linea: v })} options={todos(ops(rs.map((x) => x.linea)))} />
-      <Select label="Código RC" value={f.rc} onChange={(v) => set({ rc: v })} options={todos(ops(enEst.map((x) => x.rc)), 'Todos')} />
-      <Select label="Tester" value={f.tester} onChange={(v) => set({ tester: v })} options={todos(ops(enEst.map((x) => x.tester)), 'Todos')} />
-      <Select label="Top N" value={f.top ?? ''} onChange={(v) => set({ top: v })} options={[{ value: '', label: 'Como el reporte (12 · 20 · 15)' }, ...['10', '15', '20', '30'].map((x) => ({ value: x, label: x }))]} />
-      <label className="yc-field">Desde<input className="yc-input" type="date" value={desde} onChange={(e) => set({ desde: e.target.value })} /></label>
-      <label className="yc-field">Hasta<input className="yc-input" type="date" value={hasta} onChange={(e) => set({ hasta: e.target.value })} /></label>
-      {/* P/N y posición se eligen con un clic en las tablas del reporte; aquí se quitan */}
-      {f.pn && <span className="yc-field">P/N<button type="button" className="yc-btn yc-btn-secondary" onClick={() => set({ pn: '' })} aria-label={`Quitar el filtro de P/N ${f.pn}`}>{f.pn} ✕</button></span>}
-      {f.refdes && <span className="yc-field">Posición<button type="button" className="yc-btn yc-btn-secondary" onClick={() => set({ refdes: '' })} aria-label={`Quitar el filtro de posición ${f.refdes}`}>{f.refdes} ✕</button></span>}
+      <Select label="Estación" value={est} onChange={(v) => set({ est: v, desc: undefined })} options={todos(estaciones)} />
+      {/* el resto de filtros, plegado: abierto si alguno está puesto */}
+      <details className="app-codes app-fallas-mas" open={!!(f.desc || f.linea || f.rc || f.tester || f.top || f.desde || f.hasta || f.pn || f.refdes)}>
+        <summary>Más filtros</summary>
+        <div className="app-wip-filters">
+          <Select label="Descripción (ERROR_DESC)" value={desc} onChange={(v) => set({ desc: v })} options={todos(descs).map((o) => (o.value ? { ...o, label: `${o.label.replace(/\\n/g, ' · ')} (${n(cuenta.get(o.value)!)})` } : o))} />
+          <Select label="Línea" value={f.linea} onChange={(v) => set({ linea: v })} options={todos(ops(rs.map((x) => x.linea)))} />
+          <Select label="Código RC" value={f.rc} onChange={(v) => set({ rc: v })} options={todos(ops(enEst.map((x) => x.rc)), 'Todos')} />
+          <Select label="Tester" value={f.tester} onChange={(v) => set({ tester: v })} options={todos(ops(enEst.map((x) => x.tester)), 'Todos')} />
+          <Select label="Top N" value={f.top ?? ''} onChange={(v) => set({ top: v })} options={[{ value: '', label: 'Como el reporte (12 · 20 · 15)' }, ...['10', '15', '20', '30'].map((x) => ({ value: x, label: x }))]} />
+          <label className="yc-field">Desde<input className="yc-input" type="date" value={desde} onChange={(e) => set({ desde: e.target.value })} /></label>
+          <label className="yc-field">Hasta<input className="yc-input" type="date" value={hasta} onChange={(e) => set({ hasta: e.target.value })} /></label>
+          {/* P/N y posición se eligen con un clic en las tablas del reporte; aquí se quitan */}
+          {f.pn && <span className="yc-field">P/N<button type="button" className="yc-btn yc-btn-secondary" onClick={() => set({ pn: '' })} aria-label={`Quitar el filtro de P/N ${f.pn}`}>{f.pn} ✕</button></span>}
+          {f.refdes && <span className="yc-field">Posición<button type="button" className="yc-btn yc-btn-secondary" onClick={() => set({ refdes: '' })} aria-label={`Quitar el filtro de posición ${f.refdes}`}>{f.refdes} ✕</button></span>}
+        </div>
+      </details>
     </div>
   );
   const resto = [f.modelo, f.linea && `línea ${f.linea}`, f.rc && `RC ${f.rc}`, f.tester && `tester ${f.tester}`, f.pn && `P/N ${f.pn}`, f.refdes && `posición ${f.refdes}`];
-  const alcanceTodas = ['todas las estaciones (una sección por estación)', 'todas las descripciones', ...resto].filter(Boolean).join(' · ');
+  const alcanceTodas = ['todas las estaciones y modelos (se eligen en el archivo)', 'todas las descripciones', ...resto].filter(Boolean).join(' · ');
   const alcance = [est || 'todas las estaciones', desc.replace(/\\n/g, ' · ') || 'todas las descripciones', ...resto].filter(Boolean).join(' · ');
   const sinTasa = parcial ? `con filtro de ${parcial} no hay tasa: el TCQS no se separa así` : undefined;
   return { reps, filtradas, ent, sinTasa, desde, hasta, controles, alcance, g: grano(desde, hasta), top: f.top ? Number(f.top) : undefined, antes, comparado, porEstacion, alcanceTodas, pick: (k: Clave, v: string) => set({ [k]: v }) };
@@ -148,13 +158,16 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom, pick }
     let acum = 0;
     return { head: [que, 'Fallas', '%', '% acum.'], rows: xs.map(([k, v]) => [k, v, pct(v / tot), pct((acum += v) / tot)]) };
   };
+  // responsabilidad sin las series en cero: apartan su lugar y corren cada barra de su modelo. Con una sola, la gráfica no
+  // dibuja leyenda, así que su nombre va en el subtítulo
+  const resp = r.respModelo.series.map((x, i) => ({ ...x, tone: (['second', 'fail', 'ndf'] as const)[i] })).filter((x) => x.values.some((v) => v > 0));
   const principales = ([
     { id: 'periodo', summary: { head: ['Periodo', 'Fallas'], rows: r.periodos.map((p) => [p.label, p.n]) }, kind: 'Barras', title: "Fallas por periodo", content: <BarChart title="Fallas por periodo" subtitle="Fallas de componente distintas" categories={labels} series={[{ name: 'Fallas', values: r.periodos.map((p) => p.n), tone: 'fail' }]} yLabel="Fallas" /> },
     r.tasa !== undefined && { id: 'tasa', summary: { head: ['Periodo', 'Fallas', 'Entradas', 'Tasa %'], rows: r.periodos.map((p) => [p.label, p.n, p.ent, pct(p.tasa)]) }, kind: 'Línea', title: "Tasa de daño por periodo", content: <TrendChart title="Tasa de daño por periodo" subtitle={`Fallas ÷ entradas${est} del TCQS (mismo día × modelo × estación)`} categories={labels} lines={[{ name: 'Tasa %', values: r.periodos.map((p) => (p.tasa === undefined ? 0 : Math.round(p.tasa * 10000) / 100)), tone: 'fail' }]} yLabel="%" /> },
     r.discretos.length > 0 && { id: 'discretos', summary: filas('P/N', r.discretos), kind: 'Pareto', title: "P/N discretos", content: <ParetoChart title="P/N discretos" subtitle="Resistores, capacitores, diodos, inductores y LEDs" data={datos(r.discretos)} limit={r.tops.disc} /> },
     r.paretoRefdes.length > 0 && { id: 'refdes', summary: filas('RefDes', r.paretoRefdes), kind: 'Pareto', title: `Top ${r.tops.loc} posiciones con falla`, content: <ParetoChart title={`Top ${r.tops.loc} posiciones con falla`} subtitle="LOCATION_CODE (RefDes); sin N/A" data={datos(r.paretoRefdes)} limit={r.tops.loc} /> },
     { id: 'categoria', summary: filas('Categoría', r.cats), kind: 'Pastel', title: "Por categoría", content: <PieChart title="Por categoría" subtitle="Por el prefijo del P/N; una falla con componentes de dos categorías cuenta en las dos" data={datos(r.cats)} max={6} centro="registros" /> },
-    r.respModelo.cats.length > 0 && { id: 'responsabilidad', summary: { head: ['Modelo', ...r.respModelo.series.map((x) => x.name)], rows: r.respModelo.cats.map((c, i) => [c, ...r.respModelo.series.map((x) => x.values[i])]) }, kind: 'Barras', title: "Responsabilidad por modelo", content: <BarChart title="Responsabilidad por modelo" subtitle="Parte o proceso según REASON_DESC" categories={r.respModelo.cats} series={r.respModelo.series.map((x, i) => ({ ...x, tone: (['second', 'fail', 'ndf'] as const)[i] }))} yLabel="Fallas" /> },
+    r.respModelo.cats.length > 0 && { id: 'responsabilidad', summary: { head: ['Modelo', ...r.respModelo.series.map((x) => x.name)], rows: r.respModelo.cats.map((c, i) => [c, ...r.respModelo.series.map((x) => x.values[i])]) }, kind: 'Barras', title: "Responsabilidad por modelo", content: <BarChart title="Responsabilidad por modelo" subtitle={resp.length === 1 ? `Parte o proceso según REASON_DESC · todas: ${resp[0].name}` : "Parte o proceso según REASON_DESC"} categories={r.respModelo.cats} series={resp} yLabel="Fallas" /> },
   ] as (Slide | false)[]).filter(ok);
   const detalle = ([
     { id: 'pn', summary: filas('P/N', r.paretoPn), kind: 'Pareto', title: "Pareto por P/N", content: <ParetoChart title="Pareto por P/N" subtitle="ERROR_ITEM_CODE del QC; sin las fallas sin P/N" data={datos(r.paretoPn)} limit={15} /> },

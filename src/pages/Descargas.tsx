@@ -123,7 +123,7 @@ function FallasCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: 
     const { fallasHtml } = await import('../areas/fallas/fallasReport.tsx');
     const parte = (x: { filtradas: typeof filtradas; reps: typeof reps; ent: typeof ent; antes: typeof antes }, titulo?: string) => ({ titulo, r: reporte(x.filtradas, x.ent, g, top), rr: reporteRep(x.reps), sinTasa,
       ra: x.antes && reporte(x.antes.filtradas, x.antes.ent, g, top), rango: x.antes?.rango });
-    const partes = todas ? porEstacion().map((x) => parte(x, x.est)) : [parte({ filtradas, reps, ent, antes })];
+    const partes = todas ? porEstacion().map((x) => ({ ...parte(x, `${x.est} · ${x.modelo || 'todos los modelos'}`), est: x.est, modelo: x.modelo })) : [parte({ filtradas, reps, ent, antes })];
     if (!partes.length) throw new Error('ninguna estación tiene fallas con estos filtros');
     const h = fallasHtml({ title, sub, partes });
     download(`fallas-${slug(sub).slice(0, 60)}-${hasta}.html`, new Blob([en ? conIngles(h) : h], { type: 'text/html' }));
@@ -131,7 +131,7 @@ function FallasCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: 
   return (
     <Card title="Fallas" what="KPIs, resumen y acciones, Paretos por P/N, RefDes, tester, código RC, descripción y línea, categorías, mapas de calor, P/N principales y tiempos de reparación. Con los mismos filtros del Reporte de fallas." busy={busy} fail={fail} onHtml={html}
       frase={<>Fallas de <em>{sub}</em>{todas ? '' : ` · ${new Set(filtradas.map((f) => f.id)).size.toLocaleString('es-MX')} fallas`}{otro ? (en ? ' · en inglés' : ' · en español') : ''}</>} activos={(otro ? 1 : 0) + (todas ? 1 : 0)}>
-      <Segmented label="Estaciones" value={cuales} onChange={setCuales} options={[{ value: 'una', label: 'La del filtro' }, { value: 'todas', label: 'Todas, una sección por estación' }]} />
+      <Segmented label="Estaciones" value={cuales} onChange={setCuales} options={[{ value: 'una', label: 'La del filtro' }, { value: 'todas', label: 'Todas, eligiendo modelo y estación en el archivo' }]} />
       {controles}
       {idioma}
     </Card>

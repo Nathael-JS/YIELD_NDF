@@ -8,6 +8,17 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.27.0] — 2026-12-22
+
+### Cambiado
+
+- **HTML de fallas «Todas»: se elige modelo y estación en el archivo.** Antes traía una sección por estación, una tras otra; ahora trae una por estación × modelo (más «Todos los modelos») y dos listas, Modelo y Estación, que muestran solo la elegida. Si esa combinación no tiene fallas lo dice. Al imprimir sale solo la sección elegida. Con un filtro de modelo en Descargas, solo ese modelo.
+- **Página de fallas: Modelo y Estación al frente.** Los mismos dos selectores que el HTML van primero; descripción, línea, RC, tester, Top N y fechas pasan a «Más filtros», que se abre solo si alguno está puesto. De entrada se ven todas las descripciones (antes, la más frecuente).
+
+### Corregido
+
+- **Responsabilidad por modelo: cada barra sobre su modelo.** Las series sin ninguna falla (p. ej. «Parte» y «Proceso» en cero) ya no apartan lugar. Si queda una sola, su nombre va en el subtítulo porque la gráfica no dibuja leyenda.
+
 ## [2.26.0] — 2026-12-21
 
 ### Corregido
