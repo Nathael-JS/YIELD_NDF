@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.27.1] — 2026-12-22
+
+### Corregido
+
+- **Indicadores del reporte de fallas sin hueco arriba.** El carrusel tiene alto fijo y centraba cada lámina; las tarjetas de indicadores quedaban a media altura con un hueco bajo el título. Ahora van arriba (16 px del título); las gráficas siguen centradas.
+
 ## [2.27.0] — 2026-12-22
 
 ### Cambiado
