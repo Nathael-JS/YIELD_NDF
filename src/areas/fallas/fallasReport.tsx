@@ -5,7 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { Reporte } from '../../lib/fallas.ts';
 import type { ReporteRep } from '../../lib/reparaciones.ts';
 import { htmlDoc } from '../../pages/report.tsx';
-import { CuerpoFallas } from './Reporte.tsx';
+import type { CambioFallas } from '../../lib/db.ts';
+import { CambioCarga, CuerpoFallas } from './Reporte.tsx';
 
 export interface Parte { titulo?: string; est?: string; modelo?: string; r: Reporte; rr: ReporteRep; sinTasa?: string; ra?: Reporte; rango?: string }
 
@@ -18,11 +19,12 @@ const SCRIPT = `(() => {
 })();`;
 const unicos = (xs: string[]) => [...new Set(xs)];
 
-export function fallasHtml({ title, sub, partes }: { title: string; sub: string; partes: Parte[] }) {
+export function fallasHtml({ title, sub, partes, cambio }: { title: string; sub: string; partes: Parte[]; cambio?: CambioFallas }) {
   const varias = partes.length > 1, primera = partes[0];
   const body = renderToStaticMarkup(
     <main className="app-main">
       <header className="app-head"><div><span className="app-eyebrow">Line Control · reporte de fallas</span><h1>{title}</h1><p>{sub}</p></div></header>
+      {cambio && <CambioCarga c={cambio} />}
       {varias && (
         <div className="app-wip-filters">
           <label className="yc-field">Modelo

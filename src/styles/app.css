@@ -1188,3 +1188,11 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 /* fallas: «Más filtros» ocupa toda la fila, debajo de Modelo y Estación */
 .app-wip-filters > .app-fallas-mas { flex: 1 1 100%; max-width: none; grid-column: 1 / -1; }
 .app-fallas-mas > .app-wip-filters { padding: var(--space-3) var(--space-4); }
+/* fallas: el cambio contra la carga anterior, plegado en una línea */
+.app-cambio + .app-wip-filters { padding-top: var(--space-2); }
+.app-cambio-cuerpo { display: grid; gap: var(--space-4); padding: var(--space-4); }
+.app-cambio-cuerpo > p { margin: 0; }
+.app-cambio-listas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4); align-items: start; }
+.app-cambio-tabla td:first-child { position: relative; }
+.app-cambio-barra { position: absolute; left: var(--space-3); bottom: 4px; max-width: calc(100% - var(--space-6)); height: 3px; border-radius: 2px; background: var(--line-strong); }
+.app-cambio-tabla tr:first-child .app-cambio-barra { background: var(--data-fail); }

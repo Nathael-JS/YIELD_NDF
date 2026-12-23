@@ -195,17 +195,25 @@ export const qrPantalla = (nombre: string, modo: QrPantalla | null, nuevo?: bool
 export const MAX_FALLAS = 50000; // el mismo tope que el servidor
 let guardando: Promise<unknown> = Promise.resolve(); // el reporte espera a que termine de guardarse la última carga
 /** Va comprimido (gzip) como el corte de WIP: 50 mil fallas pasan de ~15 MB a ~1 MB. */
-const enviar = (path: string, archivo: string, filas: unknown[]) => {
+const enviar = <T = { filas: number }>(path: string, archivo: string, filas: unknown[]) => {
   const p = (async () => {
-    if (typeof CompressionStream === 'undefined') return post<{ filas: number }>(path, { archivo, filas });
+    if (typeof CompressionStream === 'undefined') return post<T>(path, { archivo, filas });
     const body = await new Response(new Blob([JSON.stringify({ archivo, filas })]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
-    return call<{ filas: number }>(path, { method: 'POST', headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' }, body });
+    return call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' }, body });
   })();
   guardando = p;
   return p;
 };
 export const borrarReparaciones = (archivo: string, dueno: string) => call<{ borradas: number }>(`/api/reparaciones?archivo=${encodeURIComponent(archivo)}&dueno=${encodeURIComponent(dueno)}`, { method: 'DELETE' });
 export type ReparacionDb = import('./reparaciones.ts').Reparacion & { archivo: string; dueno: string };
-export const loadReparaciones = () => guardando.catch(() => {}).then(() => call<{ filas: ReparacionDb[]; entradas: import('./fallas.ts').Entrada[] }>('/api/reparaciones'));
-export const saveReparaciones = (archivo: string, filas: import('./reparaciones.ts').Reparacion[]) => enviar('/api/reparaciones', archivo, filas);
+/** Qué cambió una carga del QC contra la anterior del mismo rango y estaciones (por falla). Los `por…`: las fallas nuevas, de más a menos. */
+export interface CambioFallas {
+  antes: number; ahora: number; nuevas: number; salieron: number; reparadas: number;
+  porEstacion: [string, number][]; porModelo: [string, number][]; porPn: [string, number][];
+  archivo: string; desde: string; hasta: string; estaciones: string[]; subida: string; usuario: string;
+}
+export const loadReparaciones = () => guardando.catch(() => {}).then(() => call<{ filas: ReparacionDb[]; entradas: import('./fallas.ts').Entrada[]; cambio: CambioFallas | null }>('/api/reparaciones'));
+/** Historial: cada archivo del QC en la base, contado allá. */
+export const loadArchivosFallas = () => call<{ archivos: { archivo: string; dueno: string; filas: number; reparadas: number; desde: string; hasta: string }[] }>('/api/reparaciones?resumen');
+export const saveReparaciones = (archivo: string, filas: import('./reparaciones.ts').Reparacion[]) => enviar<{ filas: number; cambio: CambioFallas }>('/api/reparaciones', archivo, filas);
 

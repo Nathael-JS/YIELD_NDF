@@ -7,7 +7,7 @@ import { BarChart, ParetoChart, PieChart, TrendChart } from '../../components/ch
 import { Badge, ChartCarousel, Esqueleto, KpiTile, Select, type CarouselSlide } from '../../components/ui.tsx';
 import ChartZoom from '../yield/ChartZoom.tsx';
 import type { Slide } from '../yield/slides.tsx';
-import { loadReparaciones, type ReparacionDb } from '../../lib/db.ts';
+import { loadReparaciones, type CambioFallas, type ReparacionDb } from '../../lib/db.ts';
 import { cambios, categoria, deQc, frases, grano, picos, reporte, type Entrada, type Reporte } from '../../lib/fallas.ts';
 import Papa from 'papaparse';
 import { download } from '../../lib/download.ts';
@@ -26,11 +26,45 @@ const horasTxt = (h?: number) => (h === undefined ? '—' : h < 1 ? `${Math.roun
 /** Fallas del QC de la base, o del QC cargado si la base no tiene (o no hay conexión). */
 export function useFallas() {
   const qc = useApp((s) => s.files.QC);
-  const [db, setDb] = useState<{ filas: ReparacionDb[]; entradas: Entrada[] } | string>();
+  const [db, setDb] = useState<{ filas: ReparacionDb[]; entradas: Entrada[]; cambio: CambioFallas | null } | string>();
   useEffect(() => { loadReparaciones().then(setDb, (e) => setDb(e.message)); }, [qc]);
   const local = useMemo(() => (qc ? readQc(qc).rows : []), [qc]);
   const base = typeof db === 'object' && db.filas.length ? db : undefined;
-  return { rs: (base?.filas ?? local) as Reparacion[], entradas: base?.entradas ?? [], err: typeof db === 'string' ? db : undefined, cargando: db === undefined, deBase: !!base };
+  return { rs: (base?.filas ?? local) as Reparacion[], entradas: base?.entradas ?? [], cambio: base?.cambio ?? undefined, err: typeof db === 'string' ? db : undefined, cargando: db === undefined, deBase: !!base };
+}
+
+/** «Qué cambió contra la carga anterior»: plegado en una línea con lo principal; abierto, los números y dónde están las fallas nuevas.
+ *  Va en la página y en el HTML (sin JavaScript: es un <details>). */
+export function CambioCarga({ c }: { c: CambioFallas }) {
+  const cuando = new Date(c.subida).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', '');
+  // lista con barra delgada: de un vistazo dónde se juntan las nuevas; la primera, en el color de falla y las demás neutras
+  const lista = (titulo: string, xs: [string, number][]) => !!xs.length && (
+    <div className="yc-table-wrap">
+      <table className="yc-table app-cambio-tabla">
+        <thead><tr><th>{titulo}</th><th className="num">Nuevas</th></tr></thead>
+        <tbody>{xs.map(([k, v]) => (
+          <tr key={k}><td>{k}<span className="app-cambio-barra" style={{ width: `${(v / xs[0][1]) * 100}%` }} /></td><td className="num">{n(v)}</td></tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
+  return (
+    <details className="app-codes app-cambio">
+      <summary>{c.antes ? `Cambio contra la carga anterior · ${n(c.nuevas)} nuevas, ${n(c.reparadas)} reparadas, ${n(c.salieron)} ya no vienen` : 'Cambio contra la carga anterior · primera carga de este rango'}</summary>
+      <div className="app-cambio-cuerpo">
+        <p className="app-muted">{`${c.archivo} · ${corto(c.desde)} a ${corto(c.hasta)} · ${c.estaciones.join(', ')} · subido el ${cuando} por ${c.usuario}`}</p>
+        {!c.antes ? <p className="app-muted">No había fallas guardadas en ese rango y esas estaciones: no hay carga anterior que comparar.</p> : <>
+          <div className="yc-grid-kpi">
+            <KpiTile label="Fallas en el rango" value={n(c.ahora)} delta={c.ahora - c.antes} good={c.ahora <= c.antes} deltaLabel="vs. carga anterior" />
+            <KpiTile label="Nuevas" value={n(c.nuevas)} sub="no venían en la carga anterior" />
+            <KpiTile label="Reparadas" value={n(c.reparadas)} sub="pendientes antes, con reparación ahora" />
+            <KpiTile label="Ya no vienen" value={n(c.salieron)} sub="estaban en la carga anterior" />
+          </div>
+          {!!c.nuevas && <div className="app-cambio-listas">{lista('Estación', c.porEstacion)}{lista('Modelo', c.porModelo)}{lista('P/N', c.porPn)}</div>}
+        </>}
+      </div>
+    </details>
+  );
 }
 
 type F = { est?: string; desc?: string; modelo: string; linea: string; desde: string; hasta: string; rc: string; tester: string; top?: string; pn?: string; refdes?: string };
@@ -301,7 +335,7 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom, pick }
 }
 
 export default function ReporteFallas() {
-  const { rs, entradas, err, cargando, deBase } = useFallas();
+  const { rs, entradas, err, cargando, deBase, cambio } = useFallas();
   const { reps, filtradas, ent, sinTasa, controles, alcance, g, top, antes, comparado, desde, hasta, pick } = useFiltrosFallas(rs, entradas);
   const r = useMemo(() => reporte(filtradas, ent, g, top), [filtradas, ent, g, top]), rr = useMemo(() => reporteRep(reps), [reps]);
   const ra = useMemo(() => antes && reporte(antes.filtradas, antes.ent, g, top), [antes, g, top]);
@@ -311,6 +345,7 @@ export default function ReporteFallas() {
       {err && <p className="app-muted" role="status"><Badge tone="warn">Base</Badge> Sin conexión con la base: {err}. Se usa el archivo cargado.</p>}
       {cargando ? <Esqueleto /> : !rs.length ? <p className="yc-card app-empty">Aún no hay fallas. Carga el QC en <Link to="/fallas/carga">Carga de datos</Link>.</p> : <>
         <p className="app-muted">{deBase ? 'Datos de la base' : 'Datos del archivo cargado (no están en la base)'} · {alcance}</p>
+        {cambio && <CambioCarga c={cambio} />}
         {controles}
         {comparado && <p className="app-muted">{comparado}</p>}
         {reps.length ? <CuerpoFallas r={r} rr={rr} sinTasa={sinTasa} carrusel ra={ra} rango={antes?.rango} zoom={{ desde, hasta, alcance }} pick={pick} /> : <p className="yc-card app-empty">Ninguna falla con estos filtros.</p>}
