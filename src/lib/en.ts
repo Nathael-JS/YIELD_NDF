@@ -147,7 +147,7 @@ export const MAS: Record<string, string> = {
   'Line Control · generado el {} · fórmulas de la guía YieldRateSFC y RetestRate': 'Line Control · generated on {} · formulas from the YieldRateSFC and RetestRate guide',
 
   // descargas
-  'Descargar reporte': 'Download report', 'Reportes en HTML: se abren sin internet, con buscador, y desde el archivo se imprimen o guardan como PDF.': 'HTML reports: they open offline, with search, and from the file you can print them or save them as PDF.', 'Imprimir / Guardar como PDF': 'Print / Save as PDF',
+  'Descargar reporte': 'Download report', 'Reportes en HTML: se abren sin internet, con buscador, y desde el archivo se imprimen o guardan como PDF.': 'HTML reports: they open offline, with search, and from the file you can print them or save them as PDF.', 'Imprimir / Guardar como PDF': 'Print / Save as PDF', 'Guardar como PDF': 'Save as PDF',
   'el HTML': 'the HTML', 'Exportar CSV': 'Export CSV', 'No se pudo crear la imagen: {}': 'Could not create the image: {}',
   'no se pudo crear la imagen': 'could not create the image', 'Consulta de {}': '{} views', 'Flujo de {}': '{} flow', 'Flujo de unidades por etapa': 'Unit flow by stage',
 

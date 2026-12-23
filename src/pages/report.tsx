@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import appCss from '../styles/app.css?inline';
 import tokensCss from '../styles/tokens.css?inline';
 import ycCss from '../styles/yc.css?inline';
+// la librería que ya usa la app para las imágenes (ChartZoom), dentro del archivo: así baja el PNG sin internet
+import htmlToImage from 'html-to-image/dist/html-to-image.js?raw';
 import type { Slide } from '../areas/yield/slides.tsx';
 
 // Lo único con JavaScript en el archivo: elegir modelo, mover el carrusel (botones, puntos, ← →) y filtrar la tabla.
@@ -93,6 +95,19 @@ export function reportHtml({ title, sub, views }: { title: string; sub: string; 
 }
 
 /** Un archivo HTML con los estilos de la app dentro: se abre sin internet. */
+// «Descargar imagen»: un PNG de lo que se ve (la sección elegida), sin listas ni botones. Chromium no dibuja lienzos de más
+// de ~32 000 px de alto: en reportes muy largos baja la escala
+const PNG = `document.querySelector('[data-png]').onclick = async (ev) => {
+  const b = ev.currentTarget, m = document.querySelector('.app-main');
+  b.disabled = true;
+  try {
+    const url = await htmlToImage.toPng(m, { backgroundColor: '#fff', style: { margin: '0' }, pixelRatio: Math.min(2, 30000 / m.scrollHeight),
+      filter: (n) => !(n instanceof Element && n.matches('select, input, .app-wip-filters, .yc-field, .yc-carousel-dots')) });
+    const a = document.createElement('a');
+    a.href = url; a.download = (document.title.replace(/[^\\w-]+/g, '-').toLowerCase() || 'reporte') + '.png'; a.click();
+  } catch (e) { alert('No se pudo crear la imagen: ' + (e && e.message || e)); } finally { b.disabled = false; }
+};`;
+
 export const htmlDoc = (title: string, body: string, script = '') => `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><style>${tokensCss}${ycCss}${appCss}
@@ -114,4 +129,5 @@ export const htmlDoc = (title: string, body: string, script = '') => `<!doctype 
   .yc-table-wrap { overflow: visible; } .yc-table { font-size: 10px; line-height: 14px; }
   .yc-table th, .yc-table td { padding: 4px 6px; white-space: normal; }
 }</style></head>
-<body><div class="app-doc-ley"><button type="button" class="yc-btn yc-btn-secondary" onclick="print()">Imprimir / Guardar como PDF</button></div>${body.includes('yc-demo-leyenda') ? body : `<p class="yc-demo-leyenda app-doc-ley" role="note">VERSION DEMO DEL SISTEMA &quot;LINE CONTROL&quot;, NO ES UN SISTEMA 100% AUTOMATICO | SIGUE SUJETO A CAMBIOS.</p>${body}`}${script && `<script>${script}</script>`}</body></html>`;
+<body><div class="app-doc-ley"><button type="button" class="yc-btn yc-btn-secondary" onclick="print()">Guardar como PDF</button> <button type="button" class="yc-btn yc-btn-secondary" data-png>Descargar imagen</button></div>${body.includes('yc-demo-leyenda') ? body : `<p class="yc-demo-leyenda app-doc-ley" role="note">VERSION DEMO DEL SISTEMA &quot;LINE CONTROL&quot;, NO ES UN SISTEMA 100% AUTOMATICO | SIGUE SUJETO A CAMBIOS.</p>${body}`}<script>${htmlToImage}
+${PNG}</script>${script && `<script>${script}</script>`}</body></html>`;
