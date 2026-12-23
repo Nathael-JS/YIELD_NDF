@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.28.0] — 2026-12-23
+
+### Cambiado
+
+- **Reportes HTML: PDF e imagen por separado.** El botón «Imprimir / Guardar como PDF» se separa en «Guardar como PDF» (la impresión del navegador, como antes) y «Descargar imagen», que baja un PNG de lo que se ve: en fallas, la sección elegida, sin las listas ni los botones. Funciona sin internet. Aplica a todos los reportes HTML (fallas, WIP, HxH y yield).
+
 ## [2.27.1] — 2026-12-22
 
 ### Corregido
