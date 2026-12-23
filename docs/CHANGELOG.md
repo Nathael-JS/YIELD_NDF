@@ -8,6 +8,18 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.29.0] — 2026-12-23
+
+### Cambiado
+
+- **Fallas: cambio contra la carga anterior.** Igual que en WIP y Yield, cada carga del QC se compara por falla (serie × prueba × código) con lo que había en la base en el mismo rango y estaciones: cuántas son nuevas, cuántas pasaron a reparadas y cuántas ya no vienen, más dónde se juntan las nuevas (estación, modelo y P/N). Se ve en el mensaje de Carga, plegado en una línea arriba del Reporte de fallas y en el HTML descargado (abre sin JavaScript). Se guarda en `ajustes` (`fallas_cambio:<usuario>`), solo conteos y nombres; no guarda filas.
+- **Historial de fallas más ligero.** Ya no baja todas las filas para contarlas: la base devuelve un renglón por archivo (`/api/reparaciones?resumen`). La columna de reparadas cuenta las filas con reparación.
+
+### Corregido
+
+- **Base nueva sin error al preparar.** La limpieza de los ajustes viejos del robot corría antes de crear la tabla `ajustes` y fallaba en una base vacía.
+- **Números alineados a la derecha en el Historial de fallas.** Usaba una clase que no existe.
+
 ## [2.28.0] — 2026-12-23
 
 ### Cambiado

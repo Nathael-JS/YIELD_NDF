@@ -10,6 +10,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
 import { aplicarCambios, movimientos, termina } from './hxh.js';
 import { validate, validateCorte, validateRuta, validateFeedback, validateReparaciones } from './validate.js';
+import { cambioFallas } from './cambioFallas.js';
 
 const DIST = resolve('dist');
 const TYPES = { '.ico': 'image/x-icon', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json' };
@@ -83,11 +84,12 @@ create table if not exists reparaciones (dueno text not null default '', prueba 
 create index if not exists reparaciones_prueba on reparaciones (prueba);
 -- 2.24–2.26: el robot es un script grabado en la laptop y no guarda nada aquí: se borran sus tablas y ajustes viejos
 drop table if exists robot_corridas, robot_tareas, robot_auditoria, robot_credencial;
-delete from ajustes where clave in ('robot_mapa', 'robot_login', 'robot_vinculo', 'robot_latido');
 -- quién puede ver lo de quién: lo pide el lector (pedido) y lo da un administrador (dado)
 create table if not exists accesos (dueno text not null, lector text not null, estado text not null default 'pedido', creado timestamptz not null default now(), primary key (dueno, lector));
 -- ajustes del sistema (recordatorio de carga…) y avisos a todos (vaciado programado); avisos_limpios: hasta cuándo vació su campana
 create table if not exists ajustes (clave text primary key, valor jsonb not null, usuario text not null, guardado timestamptz not null default now());
+-- (después de crear ajustes: en una base nueva aún no existe)
+delete from ajustes where clave in ('robot_mapa', 'robot_login', 'robot_vinculo', 'robot_latido');
 create table if not exists avisos (id serial primary key, tipo text not null, texto text not null, para timestamptz, autor text not null, creado timestamptz not null default now(), cerrado timestamptz);
 alter table usuarios add column if not exists avisos_limpios timestamptz;
 -- 2.0: último inicio de sesión de cada cuenta (las sesiones se borran al salir; esto se queda)
@@ -244,29 +246,45 @@ async function current(req) {
 async function reparaciones(req, res, s, url) {
   if (req.method === 'GET') {
     const ve = await visibles(s);
+    // Historial: por archivo, contado en la base (antes bajaban todas las filas solo para contarlas)
+    if (url.searchParams.has('resumen')) {
+      const { rows } = await db.query(`select archivo, dueno, count(*)::int filas, count(reparada)::int reparadas, to_char(min(prueba), 'YYYY-MM-DD') desde,
+        to_char(max(prueba), 'YYYY-MM-DD') hasta from reparaciones where ${VE(1)} group by archivo, dueno order by max(prueba) desc`, [ve]);
+      return json(res, 200, { archivos: rows });
+    }
     const { rows: filas } = await db.query(`select * from (select distinct on (serial, prueba, codigo, refdes, pn, rc) to_char(prueba, 'YYYY-MM-DD HH24:MI:SS') prueba, serial, modelo, mo,
       estacion, tester, linea, codigo, descripcion, rc, rc_desc "rcDesc", refdes, pn, coalesce(to_char(reparada, 'YYYY-MM-DD HH24:MI:SS'), '') reparada, archivo, dueno
       from reparaciones where ${VE(1)} order by serial, prueba, codigo, refdes, pn, rc, subida desc) x order by prueba`, [ve]);
     // el mismo TCQS cargado por dos: vale la carga más reciente (como /api/resumen)
     const { rows: entradas } = await db.query(`select distinct on (fecha, modelo, estacion) to_char(fecha, 'YYYY-MM-DD') fecha, modelo, estacion, entradas from yield_resumen
       where ${VE(1)} and estacion in (select distinct estacion from reparaciones where ${VE(1)}) order by fecha, modelo, estacion, guardado_en desc`, [ve]);
-    return json(res, 200, { filas, entradas });
+    // el cambio de la última carga de las cuentas visibles (se guarda al subir; clave fallas_cambio:<dueño>)
+    const { rows: [ult] } = await db.query(`select valor from ajustes where clave like 'fallas_cambio:%' and ($1::text[] is null or substr(clave, 15) = any($1))
+      order by guardado desc limit 1`, [ve]);
+    return json(res, 200, { filas, entradas, cambio: ult?.valor ?? null });
   }
   if (req.method === 'POST') {
     const v = validateReparaciones(await body(req, 32 * 1024 * 1024)); // 50 mil filas del QC pasan de 16 MB sin comprimir
     if (v.error) return json(res, 400, v);
     const horas = v.filas.map((f) => f.prueba).sort(), estaciones = [...new Set(v.filas.map((f) => f.estacion))];
     const c = await db.connect();
+    let cambio;
     try {
       await c.query('begin');
+      // lo que había en el rango y las estaciones que se reemplazan: la carga anterior, para «qué cambió»
+      const { rows: viejas } = await c.query(`select to_char(prueba, 'YYYY-MM-DD HH24:MI:SS') prueba, serial, codigo, pn, estacion, modelo, reparada is not null reparada
+        from reparaciones where dueno = $1 and prueba between $2 and $3 and estacion = any($4)`, [s.usuario, horas[0], horas.at(-1), estaciones]);
+      cambio = { ...cambioFallas(viejas, v.filas), archivo: v.archivo, desde: horas[0].slice(0, 10), hasta: horas.at(-1).slice(0, 10), estaciones, subida: new Date().toISOString(), usuario: s.nombre };
       await c.query(`delete from reparaciones where dueno = $1 and prueba between $2 and $3 and estacion = any($4)`, [s.usuario, horas[0], horas.at(-1), estaciones]);
       await c.query(`insert into reparaciones (dueno, prueba, serial, modelo, mo, estacion, tester, linea, codigo, descripcion, rc, rc_desc, refdes, pn, reparada, archivo, usuario)
         select $1, x.prueba::timestamp, x.serial, x.modelo, x.mo, x.estacion, x.tester, x.linea, x.codigo, x.descripcion, x.rc, x.rc_desc, x.refdes, x.pn, x.reparada::timestamp, $3, $4
         from jsonb_to_recordset($2) x(prueba text, serial text, modelo text, mo text, estacion text, tester text, linea text, codigo text, descripcion text, rc text, rc_desc text,
           refdes text, pn text, reparada text)`, [s.usuario, JSON.stringify(v.filas), v.archivo, s.nombre]);
+      await c.query(`insert into ajustes (clave, valor, usuario) values ($1, $2, $3) on conflict (clave) do update set valor = excluded.valor, usuario = excluded.usuario, guardado = now()`,
+        [`fallas_cambio:${s.usuario}`, JSON.stringify(cambio), s.usuario]);
       await c.query('commit');
     } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
-    return json(res, 200, { filas: v.filas.length });
+    return json(res, 200, { filas: v.filas.length, cambio });
   }
   if (req.method === 'DELETE') {
     const archivo = url.searchParams.get('archivo') ?? '', dueno = url.searchParams.get('dueno') ?? '';

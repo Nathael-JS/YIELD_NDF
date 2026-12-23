@@ -113,7 +113,7 @@ function WipCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: Rea
 }
 
 function FallasCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: React.ReactNode }) {
-  const { rs, entradas } = useFallas(), { filtradas, reps, ent, sinTasa, controles, alcance, desde, hasta, g, top, antes, porEstacion, alcanceTodas } = useFiltrosFallas(rs, entradas);
+  const { rs, entradas, cambio } = useFallas(), { filtradas, reps, ent, sinTasa, controles, alcance, desde, hasta, g, top, antes, porEstacion, alcanceTodas } = useFiltrosFallas(rs, entradas);
   const { busy, fail, run } = useJob();
   const [cuales, setCuales] = useState<'una' | 'todas'>('una');
   const todas = cuales === 'todas', sub = todas ? alcanceTodas : alcance;
@@ -125,7 +125,7 @@ function FallasCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: 
       ra: x.antes && reporte(x.antes.filtradas, x.antes.ent, g, top), rango: x.antes?.rango });
     const partes = todas ? porEstacion().map((x) => ({ ...parte(x, `${x.est} · ${x.modelo || 'todos los modelos'}`), est: x.est, modelo: x.modelo })) : [parte({ filtradas, reps, ent, antes })];
     if (!partes.length) throw new Error('ninguna estación tiene fallas con estos filtros');
-    const h = fallasHtml({ title, sub, partes });
+    const h = fallasHtml({ title, sub, partes, cambio });
     download(`fallas-${slug(sub).slice(0, 60)}-${hasta}.html`, new Blob([en ? conIngles(h) : h], { type: 'text/html' }));
   });
   return (
