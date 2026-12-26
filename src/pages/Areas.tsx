@@ -1,10 +1,11 @@
 // Inicio: elegir área. Todas a la vista en bento; la última usada (se recuerda en este navegador) va a lo ancho y primero.
 import { Link } from 'react-router-dom';
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { areasDe } from '../areas.ts';
 import { useApp } from '../store.ts';
-import { PageHead } from './Layout.tsx';
+import { Icon, PageHead } from './Layout.tsx';
 import { useT } from '../lib/i18n.ts';
+import { habituales, leerVisitas, PAGINAS } from '../lib/uso.ts';
 
 const KEY = 'yc-area'; // Layout la guarda al entrar a un área
 const ultima = () => { try { return localStorage.getItem(KEY) ?? ''; } catch { return ''; } };
@@ -12,12 +13,21 @@ const ultima = () => { try { return localStorage.getItem(KEY) ?? ''; } catch { r
 export default function Areas() {
   const files = useApp((s) => s.files), t = useT();
   const todas = areasDe(useApp((s) => s.cuenta.areas)), u = ultima();
+  // el asistente: lo que esta cuenta suele abrir a esta hora en este navegador. Los resúmenes no: ya son las tarjetas
+  const usuario = useApp((s) => s.cuenta.usuario);
+  const [suele] = useState(() => (usuario ? habituales(leerVisitas(usuario).filter(([, p]) => PAGINAS.some((x) => x.to === p && x.to !== `/${x.area}` && todas.some((a) => a.id === x.area))), Date.now()) : []));
   // el orden de los atajos (1, 2, 3) es el del menú de áreas; la última usada solo se agranda y va primero
   const areas = todas.map((a, i) => ({ a, k: i + 1 })).sort((x, y) => Number(y.a.id === u) - Number(x.a.id === u));
   return (
     <>
       <PageHead title="Áreas" sub="Elige un área para empezar" />
       {!areas.length && <p className="app-empty">Tu cuenta no tiene áreas asignadas: pídelas a un administrador.</p>}
+      {suele.length > 0 && (
+        <nav className="app-suele" aria-labelledby="suele-t">
+          <h2 id="suele-t" className="app-muted">Sueles abrir a esta hora</h2>
+          {suele.map(({ pagina, dias }) => { const p = PAGINAS.find((x) => x.to === pagina)!; return <Link key={pagina} to={pagina} className="yc-btn yc-btn-secondary" title={`${dias} de los últimos 28 días`}><Icon d={p.icon} />{p.nombre} › <span>{p.label}</span></Link>; })}
+        </nav>
+      )}
       <ul className="app-areas-grid">
         {areas.map(({ a, k }) => {
           const cargados = a.files.filter((f) => files[f]);

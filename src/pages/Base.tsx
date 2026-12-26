@@ -11,6 +11,7 @@ import FlujoWip from '../areas/wip/Flujo.tsx';
 import RutasWip from '../areas/wip/Rutas.tsx';
 import Mantenimiento from './Mantenimiento.tsx';
 import CalidadMl from './CalidadMl.tsx';
+import Uso from './Uso.tsx';
 
 const size = (b: number) => (b < 1024 ** 2 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1024 ** 2).toFixed(1)} MB`);
 const NEON_FREE = 512 * 1024 ** 2; // límite de espacio de la base (Consumo SQL)
@@ -114,6 +115,7 @@ export default function Base() {
         }}
       />
       <Mantenimiento onCambio={reload} />
+      {admin && <Uso />}
       {admin && <CalidadMl />}
       <section className="yc-card yc-pad app-sec">
         <h2 className="app-h3">En este equipo</h2>
