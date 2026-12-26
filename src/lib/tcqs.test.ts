@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alertasY, by, change, congruence, countOrders, daily, fromDb, diagnose, dxHint, modelKey, setMetas, modelsFrom, periodOf, periodsOf, ranges, readTcqs, REQUIRED, rty, totals } from './tcqs.ts';
+import { alertasY, by, change, congruence, countOrders, daily, fromDb, diagnose, dxHint, day, modelKey, setMetas, modelsFrom, periodOf, periodsOf, ranges, readTcqs, REQUIRED, rty, totals } from './tcqs.ts';
 
 const H = ['WORK_DATE', 'MODEL_NAME', 'SAP_MODEL_NAME', 'MO_NUMBER', 'GROUP_NAME', 'STATION_NAME', 'INPUT_QTY', 'FIRST_PASS_QTY', 'FIRST_FAIL_QTY', 'SECOND_PASS_QTY'];
 // filas con la forma del TCQS real (cantidades como texto, como las deja el lector de CSV)
@@ -113,6 +113,10 @@ test('congruence: el archivo contra las fórmulas, fila por fila', () => {
   assert.equal(Math.round(c.reportado.fpy), 72); // (75·4 + 50·4 + 80·10) / 18
   assert.equal(Math.round(c.calculado.fpy), 78); // 14 / 18
   assert.equal(congruence(f, (m) => m === 'SA2').filas, 1);
+});
+
+test('day: una fecha que no existe deja la fila como inválida', () => {
+  assert.deepEqual(['20261340', '20260000', '2026-13-01', '20261105'].map(day), ['', '', '', '2026-11-05']);
 });
 
 test('alertasY: cada estación contra su propio historial', () => {

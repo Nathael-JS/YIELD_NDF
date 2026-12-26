@@ -84,7 +84,7 @@ export default function Yield() {
   const sub = cur ? `Juliet · ${cur[1]}${i > 0 ? ` · comparado con ${ps[i - 1][1]}` : ''}` : `Juliet · ${shortDay(from!)} – ${shortDay(to!)}`;
   const kpis = <>{kpiList.map((k) => <KpiTile key={k.label} {...k} onClick={u.abrir(k.label, (f) => !cur || periodOf(f.date, period)[0] === cur[0])} />)}</>;
   // frase: FPY del periodo, su cambio y cuántas estaciones están bajo meta (crítico o posible falsa falla)
-  const fpy = kpiList.find((k) => k.label === 'FPY')!, dF = +((fpy as { delta?: number }).delta ?? 0).toFixed(1), malas = st.filter((s) => diagnose(s)[1] !== 'ok' && diagnose(s)[1] !== 'neutral').length, watch = toWatch(st), otras = alertas.filter((a) => !watch.some((w) => w.name === a.name)), cayo = (name: string) => alertas.find((a) => a.name === name && a.tipo === 'cae');
+  const fpy = kpiList.find((k) => k.label === 'FPY')!, dF = +((fpy as { delta?: number }).delta ?? 0).toFixed(1), malas = st.filter((s) => diagnose(s)[1] !== 'ok' && diagnose(s)[1] !== 'neutral').length, watch = toWatch(st), caidas = alertas.filter((a) => a.tipo === 'cae' && !watch.some((w) => w.name === a.name)), faltan = alertas.filter((a) => a.tipo === 'falta').map((a) => a.name), cayo = (name: string) => alertas.find((a) => a.name === name && a.tipo === 'cae');
   return (
     <>
       <PageHead title="Resumen" sub={sub}>
@@ -103,7 +103,7 @@ export default function Yield() {
       <BarraFiltrosY f={f} set={setF} opciones={fil.opciones} activos={fil.activos} />
       <div className="app-kpi-franja"><div className="yc-grid-kpi">{kpis}</div></div>
       {u.aviso}{u.ventana}
-      {watch.length + otras.length > 0 && (
+      {watch.length + caidas.length + faltan.length > 0 && (
         <section className="yc-card app-db-aten" aria-labelledby="aten-t">
           <h2 id="aten-t" className="app-h3">Pide atención</h2>
           <ul>
@@ -112,13 +112,18 @@ export default function Yield() {
                 <span><strong><span className="app-mono">{s.name}</span> · FPY {pctText(s.fpy)} % · {s.dx[0]}</strong><small>{s.ff.toLocaleString('es-MX')} primeras fallas de {s.input.toLocaleString('es-MX')} entradas · Final {pctText(s.final)} % · {ACTION[s.dx[1] as 'bad' | 'warn']}</small>{cayo(s.name) && <small>{`El ${shortDay(dia)} bajó a ${pctText(cayo(s.name)!.fpy)} %; lo habitual es ${pctText(cayo(s.name)!.habitual)} %`}</small>}</span>
                 <Link className="yc-link" to={{ hash: encodeURIComponent(s.name) }}>Ver estación →</Link></li>
             ))}
-            {otras.map((a) => (
-              <li key={a.name} className={a.tipo === 'cae' ? 'is-warn' : 'is-info'}><i aria-hidden>{a.tipo === 'cae' ? '↓' : 'i'}</i>
-                {a.tipo === 'cae'
-                  ? <span><strong><span className="app-mono">{a.name}</span> <span>{`bajó a ${pctText(a.fpy)} % de FPY el ${shortDay(dia)}`}</span></strong><small>{`Lo habitual es ${pctText(a.habitual)} % (sus últimos ${a.dias} días) · ${a.ff.toLocaleString('es-MX')} primeras fallas de ${a.input.toLocaleString('es-MX')} entradas`}</small></span>
-                  : <span><strong><span className="app-mono">{a.name}</span> <span>{`no trae entradas el ${shortDay(dia)}`}</span></strong><small>Trajo datos los últimos 5 días: no corrió o el TCQS viene incompleto</small></span>}
-                {a.tipo === 'cae' ? <Link className="yc-link" to={{ hash: encodeURIComponent(a.name) }}>Ver estación →</Link> : <Link className="yc-link" to="/yield/carga">Cargar TCQS →</Link>}</li>
+            {caidas.map((a) => (
+              <li key={a.name} className="is-warn"><i aria-hidden>↓</i>
+                <span><strong><span className="app-mono">{a.name}</span> <span>{`bajó a ${pctText(a.fpy)} % de FPY el ${shortDay(dia)}`}</span></strong><small>{`Lo habitual es ${pctText(a.habitual)} % (sus últimos ${a.dias} días) · ${a.ff.toLocaleString('es-MX')} primeras fallas de ${a.input.toLocaleString('es-MX')} entradas`}</small></span>
+                <Link className="yc-link" to={{ hash: encodeURIComponent(a.name) }}>Ver estación →</Link></li>
             ))}
+            {/* en una sola fila: un TCQS de temprano deja a muchas sin entradas */}
+            {faltan.length > 0 && (
+              <li className="is-info"><i aria-hidden>i</i>
+                <span><strong>{faltan.length === 1 ? `1 estación no trae entradas el ${shortDay(dia)}` : `${faltan.length} estaciones no traen entradas el ${shortDay(dia)}`}</strong>
+                  <small className="app-mono">{faltan.slice(0, 8).join(', ')}{faltan.length > 8 && ` +${faltan.length - 8}`}</small><small>Traían datos los últimos 5 días: no han corrido o el TCQS viene incompleto</small></span>
+                <Link className="yc-link" to="/yield/carga">Cargar TCQS →</Link></li>
+            )}
           </ul>
         </section>
       )}
