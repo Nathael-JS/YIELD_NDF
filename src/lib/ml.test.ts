@@ -60,6 +60,11 @@ test('asistente: otra hoja o renglón, otro reporte, o qué columnas faltan', ()
   // al correcto le falta una columna: no se manda a otro lado
   for (const t of ts.filter((x) => x !== 'VINCULOS')) { const x = revisar(t, [hoja(t, 1)], []); assert.deepEqual([x.propia, x.otro, x.parecido], [undefined, undefined, t]); }
   for (const t of ts) assert.equal(reconocer([hoja(t)], []).tipo, t);
+  // un reporte al que le falta una columna y trae SN_LINK no es el de vínculos
+  for (const t of ts.filter((x) => x !== 'VINCULOS' && x !== 'WIPMO')) {
+    const h = [...TIPOS[t].firma.filter((c) => c !== 'MO_NUMBER'), 'SERIAL_NUMBER', 'MODEL_NAME', 'SN_LINK'].filter((c, i, xs) => xs.indexOf(c) === i);
+    assert.equal(reconocer([{ nombre: 'h', filas: [h, h.map(() => 'X1')] }], []).tipo, t);
+  }
   // sin MO_NUMBER y con modelos parece la lista de modelos, pero es un TCQS incompleto
   const sinMo = TIPOS.TCQS.firma.filter((c) => c !== 'MO_NUMBER');
   assert.equal(reconocer([{ nombre: 'h', filas: [[...sinMo], ...['AB123456', 'CD234567', 'EF345678'].map((m) => sinMo.map((c) => (c === 'MODEL_NAME' ? m : '1')))] }], []).tipo, 'TCQS');

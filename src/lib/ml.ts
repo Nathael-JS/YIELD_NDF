@@ -143,9 +143,11 @@ export function revisar(tipo: Tipo, hojas: Hoja[], ejemplos: Ejemplo[]) {
   return { propia, otro: propia ? undefined : otro, parecido: propio >= MIN ? tipo : detectar(hojas, ejemplos).tipo };
 }
 
-/** Qué es un archivo soltado sin decir dónde. La lista de modelos es lo último: un TCQS sin MO_NUMBER también trae modelos. */
+/** Qué es un archivo soltado sin decir dónde. La lista de modelos es lo último: un TCQS sin MO_NUMBER también trae modelos.
+ * Los vínculos son 3 columnas que también trae un WIP: si casi es otro reporte, es ese (incompleto) y su fila dice qué le falta. */
 export function reconocer(hojas: Hoja[], ejemplos: Ejemplo[]) {
-  const r = detectar(hojas, ejemplos), tipo = r.tipo === 'BOM' ? r.puntajes.find((p) => p.tipo !== 'BOM' && p.total >= MIN)?.tipo ?? r.tipo : r.tipo;
+  const r = detectar(hojas, ejemplos), otro = (min: number, por: 'total' | 'reglas') => r.puntajes.find((p) => p.tipo !== 'BOM' && p.tipo !== r.tipo && p[por] >= min)?.tipo;
+  const tipo = (r.tipo === 'BOM' ? otro(MIN, 'total') : r.tipo === 'VINCULOS' ? otro(0.8, 'reglas') : undefined) ?? r.tipo;
   return { tipo, donde: { hoja: r.lectura.hoja, fila: r.lectura.fila } };
 }
 
