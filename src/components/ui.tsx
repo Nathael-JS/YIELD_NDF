@@ -301,11 +301,11 @@ export function Ampliable({ children, className, label = 'esta vista' }: { child
 
 /** Filtro de varios valores en chip («Modelo · 2 elegidos»): lista desplegable con buscador y las elegidas como etiquetas quitables;
  * la × del chip quita el filtro de un clic. Vacío = todos. En el buscador, Enter elige lo que coincide;
- * pegar varios valores separados por coma, espacio o renglón elige los que existen. Se cierra con Escape o al hacer clic fuera. */
+ * pegar varios valores separados por coma, espacio o renglón elige los que existen y dice cuáles no. Se cierra con Escape o al hacer clic fuera. */
 export function MultiSelect({ label, value, options, onChange, todos = 'Todos' }: {
   label: string; value: string[]; options: string[]; onChange: (v: string[]) => void; todos?: string;
 }) {
-  const [q, setQ] = useState(''), box = useRef<HTMLDetailsElement>(null);
+  const [q, setQ] = useState(''), [faltan, setFaltan] = useState<string[]>([]), box = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const fuera = (e: PointerEvent | globalThis.PointerEvent) => { if (box.current?.open && !box.current.contains(e.target as Node)) box.current.open = false; };
     document.addEventListener('pointerdown', fuera);
@@ -314,11 +314,16 @@ export function MultiSelect({ label, value, options, onChange, todos = 'Todos' }
   const t = q.trim().toLowerCase(), vis = options.filter((o) => o.toLowerCase().includes(t));
   const todas = [...value.filter((v) => !options.includes(v)), ...options]; // lo elegido que ya no está en las opciones sigue a la vista
   const toggle = (o: string) => onChange(value.includes(o) ? value.filter((v) => v !== o) : [...value, o]);
-  const enter = () => {
-    const varios = q.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean), exactos = options.filter((o) => varios.some((v) => v.toLowerCase() === o.toLowerCase()));
-    const nuevos = varios.length > 1 ? exactos : vis;
-    if (nuevos.length) { onChange([...new Set([...value, ...nuevos])]); setQ(''); }
+  /** Varios valores: elige los que existen y anota los que no. Falso si es uno solo (o un nombre con espacios). */
+  const pegar = (texto: string) => {
+    const varios = [...new Set(texto.split(/[\s,;]+/).filter(Boolean))], junto = texto.trim().toLowerCase();
+    if (varios.length < 2 || options.some((o) => o.toLowerCase().includes(junto))) return false;
+    const hay = new Map(options.map((o) => [o.toLowerCase(), o])), nuevos = varios.flatMap((v) => hay.get(v.toLowerCase()) ?? []);
+    if (nuevos.length) onChange([...new Set([...value, ...nuevos])]);
+    setFaltan(varios.filter((v) => !hay.has(v.toLowerCase()))); setQ('');
+    return true;
   };
+  const enter = () => { if (!pegar(q) && vis.length) { onChange([...new Set([...value, ...vis])]); setQ(''); } };
   const resumen = !value.length ? `${todos} (${options.length})` : value.length === 1 ? value[0] : `${value.length} elegidos`;
   const TAGS = 24; // más etiquetas tapan la lista
   return (
@@ -338,11 +343,13 @@ export function MultiSelect({ label, value, options, onChange, todos = 'Todos' }
               {value.length > TAGS && <li className="yc-multi-mas">y {value.length - TAGS} más</li>}
             </ul>
           )}
-          <input className="yc-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar o pegar varios…" aria-label={`Buscar en ${label}`}
+          <input className="yc-input" type="search" value={q} onChange={(e) => { setQ(e.target.value); setFaltan([]); }} placeholder="Buscar o pegar varios…" aria-label={`Buscar en ${label}`}
+            onPaste={(e) => { if (pegar(e.clipboardData.getData('text'))) e.preventDefault(); }}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); enter(); } }} />
+          {faltan.length > 0 && <p className="yc-multi-faltan" role="status">{`No están (${faltan.length}): ${faltan.slice(0, 50).join(', ')}${faltan.length > 50 ? '…' : ''}`}</p>}
           <div className="yc-multi-acc">
             <button type="button" className="yc-btn yc-btn-quiet" disabled={!vis.length} onClick={() => onChange([...new Set([...value, ...vis])])}>Elegir {t ? 'las que coinciden' : 'todas'} ({vis.length})</button>
-            <button type="button" className="yc-btn yc-btn-quiet" disabled={!value.length} onClick={() => onChange([])}>Limpiar</button>
+            <button type="button" className="yc-btn yc-btn-quiet" disabled={!value.length && !faltan.length} onClick={() => { onChange([]); setFaltan([]); }}>Limpiar</button>
           </div>
           <ul className="yc-multi-list" aria-label={label}>
             {todas.filter((o) => !t || o.toLowerCase().includes(t)).slice(0, 300).map((o) => (

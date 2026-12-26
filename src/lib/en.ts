@@ -731,6 +731,7 @@ export const MAS: Record<string, string> = {
   'El corte guardado no trae las piezas terminadas: el stock sale en cero. Carga el WIP para verlo.': 'The saved snapshot has no finished units: stock shows as zero. Upload the WIP to see it.',
   'sin usar en un ensamble': 'not used in an assembly', 'Ensambles posibles': 'Possible assemblies', 'una pieza de cada modelo en stock': 'one unit of each model in stock',
   'en estaciones de línea': 'at line stations', 'estaciones R_': 'R_ stations', 'estaciones HOLD- y stock con falla': 'HOLD- stations and stock with a failure', '{} (con falla)': '{} (with failure)',
+  'No están ({#}): {}': 'Not found ({}): {}', 'Sin piezas libres en este WIP ({#}): {}': 'No available units in this WIP ({}): {}', 'Las órdenes elegidas no vienen en este día ni en el anterior.': 'The chosen orders are not in this day or the previous one.',
   'Historial por día': 'History by day', 'Cargas de': 'Uploads by', 'Consumidas': 'Consumed', 'Elige un día': 'Pick a day', 'Vínculos de otro día': 'Links from another day', 'WIP parcial': 'Partial WIP', 'Subensambles por día': 'Subassemblies by day',
   'Aún no hay días guardados. Se guarda solo al cargar el WIP y los vínculos.': 'No saved days yet. They are saved when the WIP and the links are uploaded.',
   'WIP {} contra el {}': 'WIP {} vs {}', 'WIP {}, primer día guardado': 'WIP {}, first saved day', 'Se usaron los cargados el {}: el stock puede no cuadrar.': 'Used the ones uploaded on {}: stock may not match.',

@@ -305,6 +305,9 @@ test('subensambles: quita las consumidas y las de otros modelos; stock, reparaci
   const b = { ...o, mo: 'B', model: 'MGMT', qty: 10, sinIniciar: 6 };
   assert.equal(subensambles(ps, vinc, [b, b]).grupos[0].ordenes[0].total, 10);
   assert.equal(subensambles(ps, { ...vinc, rows: [...vinc.rows, ['X9', 'OTRO', 'ENS2']] }).posibles, undefined);
+  // solo unas órdenes: cuentan esas, sin ensambles posibles; enWip sigue siendo el total (para saber si el WIP trae los modelos)
+  const u = subensambles(ps, vinc, [b], ['A']);
+  assert.deepEqual([u.grupos.map((g) => g.ordenes.map((x) => x.mo)), u.stock, u.rep, u.hold, u.posibles, u.enWip], [[['A']], d.grupos[1].ordenes[0].n.STOCKIN, 1, 0, undefined, 8]);
   // en stock con ERROR_FLAG: no está disponible, va con las retenidas en su propia columna
   const f = subensambles(ps.map((x) => (x.serial === 'G1' ? { ...x, blocked: true } : x)), vinc);
   assert.deepEqual([f.stock, f.hold, f.posibles, f.enWip], [2, 2, 0, 8]); assert.ok(f.estaciones.includes('STOCKIN (con falla)')); assert.equal(f.estaciones.at(-1), 'STOCKIN');
