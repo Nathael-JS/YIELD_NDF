@@ -546,6 +546,18 @@ export function diaSub<T extends FilaSub & { dia: string }>(filas: T[], dia: str
   return { antes, ordenes };
 }
 
+/** Bonepile por día, de lo más viejo a lo más nuevo: piezas por modelo en [B28M, B30M, otras]. De cada día vale el último corte; se salta el que trae
+ * menos de la mitad de piezas que el mayor de ese día (un WIP de una sola orden no es todo el piso). */
+export function bonepile(cortes: { corte: string; piezas: number; bonepile: { estacion: string; modelo: string; piezas: number }[] }[]) {
+  const dias = new Map<string, typeof cortes>();
+  for (const c of cortes) { const d = c.corte.slice(0, 10); dias.set(d, [...(dias.get(d) ?? []), c]); }
+  return [...dias].sort(([a], [b]) => a.localeCompare(b)).map(([dia, cs]) => {
+    const mayor = Math.max(...cs.map((c) => c.piezas)), c = cs.filter((x) => x.piezas * 2 >= mayor).reduce((a, b) => (b.corte > a.corte ? b : a)), modelos: Record<string, number[]> = {};
+    for (const x of c.bonepile) (modelos[x.modelo] ??= [0, 0, 0])[x.estacion === 'B28M' ? 0 : x.estacion === 'B30M' ? 1 : 2] += x.piezas;
+    return { dia, corte: c.corte, piezas: c.piezas, modelos };
+  });
+}
+
 /** Entradas y salidas de reparación por día o por semana, de lo más viejo a lo más nuevo. `falta`: hay horas de antes de 2.31 cuyos movimientos
  * ya se vaciaron, así que el total está incompleto. */
 export function reparacion(dias: { hora: string; movimientos: number; rep_in: number | null; rep_out: number | null }[], por: 'dia' | 'semana') {

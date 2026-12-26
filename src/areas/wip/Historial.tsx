@@ -6,6 +6,7 @@ import { Badge, Button, Esqueleto } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipCortes, type WipCorte, type WipResumen } from '../../lib/db.ts';
 import { local } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
+import Bonepile from './Bonepile.tsx';
 import Tendencia from './Historico.tsx';
 import Reparacion from './Reparacion.tsx';
 
@@ -35,6 +36,7 @@ export default function HistorialWip() {
       </section>
       <Tendencia cortes={cortes} />
       <Reparacion cortes={cortes} />
+      <Bonepile cortes={cortes} />
       {dias.map((d, i) => (
         <details key={d} className="yc-card app-db-mas app-hist-dia" open={i === 0} aria-label={`Cortes del ${d}`}>
           <summary><div><h2 className="app-hist-h">{d}</h2> · {((k) => `${k} ${k === 1 ? 'corte' : 'cortes'}`)(cortes.filter((c) => c.corte.startsWith(d)).length)} · el último con {n(cortes.find((c) => c.corte.startsWith(d))!.piezas)} en proceso</div></summary>

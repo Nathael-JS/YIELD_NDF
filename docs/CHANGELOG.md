@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.35.0] — 2026-12-26
+
+### Cambiado
+
+- **Historial de WIP: bonepile por día.** Cuántas piezas había en B28M, B30M y las demás B##M en el último WIP de cada día, en columnas, con el cambio por modelo contra el día anterior. Sale de los cortes ya guardados: se ven también los días de antes de esta versión.
+
 ## [2.34.0] — 2026-12-26
 
 ### Cambiado

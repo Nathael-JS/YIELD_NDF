@@ -74,7 +74,8 @@ export const respaldoAccion = (a: { accion: 'crear' | 'borrar'; carga: number } 
 export const loadCargas = () => call<{ cargas: Carga[] }>('/api/cargas').then((b) => b.cargas);
 
 // ── WIP ──
-export interface WipCorte { id: number; archivo: string; usuario: string; dueno: string; corte: string; piezas: number; terminadas: number; subida: string; bloqueadas: number }
+export interface WipCorte { id: number; archivo: string; usuario: string; dueno: string; corte: string; piezas: number; terminadas: number; subida: string; bloqueadas: number;
+  /** Piezas en bonepile (B28M, B30M…) por estación y modelo. */ bonepile: { estacion: string; modelo: string; piezas: number }[] }
 export type WipResumen = { estacion: string; modelo: string; piezas: number; bloqueadas: number; horas: number; max: number }[];
 /** Piezas en proceso del corte (desde 0.45; los cortes anteriores vienen vacíos). */
 export type WipDetalle = { serial: string; model: string; mo: string; station: string; prev: string; at: string; hours: number; blocked: boolean }[];

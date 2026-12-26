@@ -684,9 +684,10 @@ async function wip(req, res, me, url) {
       const { rows: [c] } = await db.query(`select resumen${url.searchParams.get('detalle') ? ', detalle, fin' : ''} from wip_cortes where id = $1 and ${VE(2)}`, [id, await visibles(me)]);
       return c ? json(res, 200, c) : json(res, 404, { error: 'Corte no encontrado' });
     }
-    // bloqueadas = suma del resumen (para la tendencia del Histórico)
+    // bloqueadas = suma del resumen (para la tendencia del Histórico); bonepile = sus piezas en B28M, B30M… (misma regla que estadoOf)
     const { rows } = await db.query(`select id, archivo, usuario, corte, piezas, terminadas, subida,
-      (select coalesce(sum((r->>'bloqueadas')::int), 0) from jsonb_array_elements(resumen) r)::int bloqueadas, dueno from wip_cortes where ${VE(1)} order by corte desc, id desc limit 500`, [await visibles(me)]); // el más reciente por hora del corte, no de subida
+      (select coalesce(sum((r->>'bloqueadas')::int), 0) from jsonb_array_elements(resumen) r)::int bloqueadas,
+      (select coalesce(jsonb_agg(jsonb_build_object('estacion', r->'estacion', 'modelo', r->'modelo', 'piezas', r->'piezas')), '[]'::jsonb) from jsonb_array_elements(resumen) r where r->>'estacion' ~ '^B[0-9]+M$') bonepile, dueno from wip_cortes where ${VE(1)} order by corte desc, id desc limit 500`, [await visibles(me)]); // el más reciente por hora del corte, no de subida
     return json(res, 200, { cortes: rows });
   }
   if (req.method === 'POST') {

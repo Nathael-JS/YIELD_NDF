@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reparacion, agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, diaSub, resumenSub, subensambles, stations, urgente, detalleWip, flujoDe, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe, gruposDe, llegadas, produccion, rangoPiso, enRango, readWipMo } from './wip.ts';
+import { bonepile, reparacion, agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, diaSub, resumenSub, subensambles, stations, urgente, detalleWip, flujoDe, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe, gruposDe, llegadas, produccion, rangoPiso, enRango, readWipMo } from './wip.ts';
 import type { Rec } from './tcqs.ts';
 
 const H = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'TARGET_QTY', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'HOUR', 'ERROR_FLAG'];
@@ -332,4 +332,10 @@ test('resumenSub y diaSub: una fila por orden (también las ya consumidas) y el 
   assert.equal(d.antes, '2026-12-01');
   assert.deepEqual(d.ordenes.map((o) => [o.orden, !!o.ayer, !!o.hoy]), [['A', true, false], ['B', false, true], ['C', false, true]]);
   assert.equal(diaSub(dias, '2026-12-01').antes, '');
+});
+
+test('bonepile: el último corte de cada día por modelo; un WIP parcial del mismo día no cuenta', () => {
+  const c = (corte: string, piezas: number, ...xs: [string, string, number][]) => ({ corte, piezas, bonepile: xs.map(([estacion, modelo, k]) => ({ estacion, modelo, piezas: k })) });
+  const ds = bonepile([c('2026-12-08 20:00:00', 10, ['B28M', 'A', 1]), c('2026-12-08 15:00:00', 100, ['B28M', 'A', 4], ['B30M', 'A', 2], ['B31M', 'B', 3]), c('2026-12-08 08:00:00', 90, ['B28M', 'A', 9]), c('2026-12-07 15:00:00', 0)]);
+  assert.deepEqual(ds, [{ dia: '2026-12-07', corte: '2026-12-07 15:00:00', piezas: 0, modelos: {} }, { dia: '2026-12-08', corte: '2026-12-08 15:00:00', piezas: 100, modelos: { A: [4, 2, 0], B: [0, 0, 3] } }]);
 });
