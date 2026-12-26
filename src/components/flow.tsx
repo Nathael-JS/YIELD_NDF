@@ -25,15 +25,19 @@ export interface FlowBoard { board: string; stations: FlowStation[] }
 export interface FlowStage { stage: string; boards: FlowBoard[] }
 
 /** Árbol del flujo: cada etapa es un tronco (número, nombre, estaciones con piezas y total); cada board, una rama con su conteo;
- * cada estación, un chip con su `UnitIcon` que se acomoda a lo ancho, de más a menos piezas. Las vacías se juntan en «+n sin piezas»
- * (al tocarlo se ven todas, en el orden de la ruta). */
+ * cada estación, un chip con su `UnitIcon` que se acomoda a lo ancho, de más a menos piezas. Las etapas, boards y
+ * estaciones sin piezas se juntan en una línea al final (su botón las muestra todas, en el orden de la ruta). */
 export function FlowMap({ stages, onPick }: { stages: FlowStage[]; onPick?: (stage: string, board: string, station: string) => void }) {
   const suma = (xs: FlowStation[]) => xs.reduce((a, x) => a + x.n, 0);
   const [todas, setTodas] = useState(false);
+  const deEtapa = (s: FlowStage) => s.boards.flatMap((b) => b.stations);
+  const vacias = stages.flatMap(deEtapa).filter((x) => !x.n).length, etapas0 = stages.filter((s) => !suma(deEtapa(s))).map((s) => s.stage);
   return (
+    <>
     <ol className="yc-tree" aria-label="Flujo de unidades por etapa">
       {stages.map((s, i) => {
-        const est = s.boards.flatMap((b) => b.stations), total = suma(est);
+        const est = deEtapa(s), total = suma(est);
+        if (!total && !todas) return null;
         return (
           <li key={s.stage} className={`yc-tree-stage${total ? '' : ' is-empty'}`} aria-label={`${s.stage}: ${total} piezas`}>
             <header>
@@ -42,7 +46,7 @@ export function FlowMap({ stages, onPick }: { stages: FlowStage[]; onPick?: (sta
               <b>{total.toLocaleString('es-MX')}</b>
             </header>
             <ul className="yc-tree-boards">
-              {s.boards.map((b) => (
+              {s.boards.filter((b) => todas || suma(b.stations)).map((b) => (
                 <li key={b.board} className="yc-tree-board">
                   <span className="yc-tree-bname">{b.board || '—'}<small>{suma(b.stations).toLocaleString('es-MX')}</small></span>
                   <ol className="yc-tree-st">{(todas ? b.stations : b.stations.filter((x) => x.n).sort((x, y) => y.n - x.n)).map((st) => (
@@ -53,7 +57,6 @@ export function FlowMap({ stages, onPick }: { stages: FlowStage[]; onPick?: (sta
                       <span className="yc-flow-name">{st.station}</span>
                     </li>
                   ))}
-                    {b.stations.some((x) => !x.n) && <li className="is-more"><button type="button" onClick={() => setTodas(!todas)} aria-pressed={todas}>{todas ? 'Solo con piezas' : `+${b.stations.filter((x) => !x.n).length} sin piezas`}</button></li>}
                   </ol>
                 </li>
               ))}
@@ -62,6 +65,13 @@ export function FlowMap({ stages, onPick }: { stages: FlowStage[]; onPick?: (sta
         );
       })}
     </ol>
+    {vacias > 0 && (
+      <p className="yc-tree-vacias">
+        {!todas && etapas0.length > 0 && <span>{`Etapas sin piezas: ${etapas0.join(', ')}`}</span>}
+        <button type="button" className="yc-link" onClick={() => setTodas(!todas)} aria-pressed={todas}>{todas ? 'Solo con piezas' : `Ver las ${vacias} estaciones sin piezas`}</button>
+      </p>
+    )}
+    </>
   );
 }
 

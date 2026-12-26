@@ -8,6 +8,18 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.37.0] — 2026-12-26
+
+### Cambiado
+
+- **Resumen de WIP más corto.** El flujo por etapa y estación sube a la primera pantalla, justo después del cuello de botella. Lo demás (cifras, turno anterior, lo que pide atención y antigüedad) queda debajo.
+- **Rutas completas, a pedido.** Los mapas de ruta con todas sus estaciones se abren al final de la página, en «Rutas completas».
+- **El flujo enseña solo dónde hay piezas.** Las etapas vacías van en una línea y un botón muestra todas las estaciones. También en la TV con la vista Resumen.
+
+### Quitado
+
+- **«Bloqueadas» repetida.** Salía en las cifras, en «Pide atención» y otra vez en Producción por hora; se quita de esta última.
+
 ## [2.36.0] — 2026-12-26
 
 ### Cambiado
