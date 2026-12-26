@@ -1,9 +1,10 @@
 // Subensambles (SWB, MGMT tray…) sin consumir: orden × estación, como la tabla dinámica que planta llevaba en Excel.
 // WIP por pieza menos las series ya vinculadas a un ensamble (Carga → VÍNCULOS); la cantidad y lo no iniciado, del WIP por orden si está cargado.
-import { Fragment, useMemo } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Esqueleto, KpiTile } from '../../components/ui.tsx';
-import { readWipMo, subensambles, tipoSub } from '../../lib/wip.ts';
+import { Esqueleto, KpiTile, MultiSelect } from '../../components/ui.tsx';
+import { loadSubDias, type SubDia } from '../../lib/db.ts';
+import { local, readWipMo, subensambles, tipoSub } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
 import SubHistorial from './SubHistorial.tsx';
@@ -38,11 +39,22 @@ export function MatrizSub({ d, conMo }: { d: Datos; conMo: boolean }) {
 
 export default function Subensambles() {
   const { read } = useWip(true), vinc = useApp((s) => s.files.VINCULOS), wipMo = useApp((s) => s.files.WIPMO);
-  const d = useMemo(() => (read && vinc ? subensambles([...read.piezas, ...read.terminadas, ...read.ocultas], vinc, wipMo ? readWipMo(wipMo) : []) : undefined), [read, vinc, wipMo]);
+  const [mos, setMos] = useState<string[]>([]), [dias, setDias] = useState<SubDia[]>(), [err, setErr] = useState<string>();
+  useEffect(() => {
+    let vivo = true;
+    loadSubDias(local(new Date(Date.now() - 90 * 864e5)).slice(0, 10)).then((x) => vivo && setDias(x), (e) => vivo && setErr(e.message));
+    return () => { vivo = false; };
+  }, []);
+  const calcula = useMemo(() => { if (!read || !vinc) return undefined; const ps = [...read.piezas, ...read.terminadas, ...read.ocultas], os = wipMo ? readWipMo(wipMo) : []; return (de: string[]) => subensambles(ps, vinc, os, de); }, [read, vinc, wipMo]);
+  const total = useMemo(() => calcula?.([]), [calcula]), d = useMemo(() => (mos.length ? calcula?.(mos) : total), [calcula, total, mos]);
+  // las órdenes del WIP y las de los días guardados
+  const ordenes = useMemo(() => [...new Set([...(total?.grupos ?? []).flatMap((g) => g.ordenes.map((o) => o.mo)), ...(total?.usadas ?? []).map((p) => p.mo), ...(dias ?? []).map((f) => f.orden)])].filter(Boolean).sort(), [total, dias]);
+  const sinPiezas = d ? mos.filter((mo) => !d.grupos.some((g) => g.ordenes.some((o) => o.mo === mo))) : [];
   const carga = <Link to="/wip/carga">Carga de datos</Link>;
   return (
     <>
       <PageHead title="Subensambles" sub="Piezas que aún no se usan en un ensamble, por orden y estación" />
+      {ordenes.length > 0 && <section className="yc-card app-wip-filters" aria-label="Filtros"><MultiSelect label="Órdenes" todos="Todas" value={mos} options={ordenes} onChange={setMos} /></section>}
       {!vinc ? <p className="yc-card app-empty">Falta el archivo de vínculos (qué series ya se usaron). Súbelo en {carga}.</p>
         : read === undefined ? <Esqueleto />
         : !read || read.missing.length ? <p className="yc-card app-empty">Falta el WIP por pieza. Súbelo en {carga}.</p>
@@ -56,10 +68,11 @@ export default function Subensambles() {
             <KpiTile label="En reparación" value={n(d.rep)} sub="estaciones R_" />
             <KpiTile label="Retenidas" value={n(d.hold)} sub="estaciones HOLD- y stock con falla" />
           </div>
-          <MatrizSub d={d} conMo={!!wipMo} />
+          {sinPiezas.length > 0 && <p className="app-muted" role="status">{`Sin piezas libres en este WIP (${sinPiezas.length}): ${sinPiezas.join(', ')}`}</p>}
+          {d.grupos.length > 0 && <MatrizSub d={d} conMo={!!wipMo} />}
           {!wipMo && <p className="app-muted">Con el WIP por orden cargado se agregan la cantidad de cada orden y lo que falta por iniciar.</p>}
         </>}
-      <SubHistorial />
+      <SubHistorial todas={dias} err={err} mos={mos} />
     </>
   );
 }

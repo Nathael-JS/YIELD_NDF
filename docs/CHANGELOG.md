@@ -8,6 +8,17 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.33.0] — 2026-12-26
+
+### Cambiado
+
+- **Subensambles: filtro de órdenes.** Se pega una lista de MO (de Excel, con comas, espacios o renglones) y la tabla, los totales y el historial por día muestran solo esas. También se pueden buscar y marcar.
+- **Los filtros dicen qué no encontraron.** Al pegar varios valores en cualquier filtro de la app, se eligen los que existen sin dar Enter y se listan los que no están.
+
+### Corregido
+
+- **Historial de Subensambles: un día sin el modelo elegido ya no se salta.** Se ve en 0, con su baja.
+
 ## [2.32.0] — 2026-12-26
 
 ### Cambiado
