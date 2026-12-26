@@ -11,7 +11,7 @@ export interface Area {
   files: FileType[];
   /** Menú lateral: lo de hoy, el análisis y los datos. */
   menu: { titulo: string; items: Item[] }[];
-  /** Páginas fuera del menú: Validación se abre desde Cargar archivos, Comparar días desde Hora por hora, Gráficos (WIP) desde Resumen y Piso desde Pantallas; todas salen en Ctrl K. */
+  /** Páginas fuera del menú: Validación se abre desde Cargar archivos, Comparar días desde Hora por hora, Stock y ensamble desde Subensambles, Gráficos (WIP) desde Resumen y Piso desde Pantallas; todas salen en Ctrl K. */
   otras: Item[];
 }
 
@@ -35,7 +35,7 @@ const valid = (a: AreaId): Item => ({ label: 'Validación', to: `/${a}/validacio
 export const AREAS: Area[] = [
   { id: 'wip', name: 'WIP', hint: 'Dónde está cada pieza y desde hace cuánto', icon: I.wip, files: ['WIP', 'WIPMO', 'VINCULOS'],
     menu: menu('wip', [{ label: 'Resumen', to: '/wip', icon: I.dash }, { label: 'Piezas', to: '/wip/piezas', icon: I.wip }, { label: 'Subensambles', to: '/wip/subensambles', icon: I.tabla }, { label: 'Hora por hora', to: '/wip/horas', icon: I.reloj }]),
-    otras: [valid('wip'), { label: 'Comparar días', to: '/wip/comparativas', icon: I.comp }, { label: 'Gráficos', to: '/wip#graficos', icon: I.graf }, { label: 'Piso', to: '/wip/piso', icon: I.tv }] },
+    otras: [valid('wip'), { label: 'Comparar días', to: '/wip/comparativas', icon: I.comp }, { label: 'Stock y ensamble', to: '/wip/ensambles', icon: I.dash }, { label: 'Gráficos', to: '/wip#graficos', icon: I.graf }, { label: 'Piso', to: '/wip/piso', icon: I.tv }] },
   { id: 'yield', name: 'Yield', hint: 'FPY, Final Yield y NDF por estación', icon: I.yield, files: ['TCQS', 'FALLAS', 'QM', 'DFAN'],
     menu: menu('yield', [{ label: 'Resumen', to: '/yield', icon: I.dash }, { label: 'NDF', to: '/yield/ndf', icon: I.ndf }],
       [{ label: 'Comparar periodos', to: '/yield/comparativas', icon: I.comp }, { label: 'Gráficos', to: '/yield/graficos', icon: I.graf }]),

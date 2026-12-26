@@ -8,6 +8,28 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.45.0] — 2026-12-26
+
+### Agregado
+
+- **Stock y ensamble.** Página nueva (se abre desde Subensambles o con Ctrl K) que sale del archivo de vínculos: un titular, piezas por grupo (STOCKIN y ASSY), las 5 con más días, entradas por día de los últimos 14 y tres puntos por atender. El límite, la ventana y el umbral de días se ajustan en `src/lib/ensambles.ts`.
+
+### Cambiado
+
+- **Vínculos.** Ahora también se guardan en el equipo la MO, el grupo y la fecha. Un archivo cargado antes hay que volver a cargarlo para ver la página nueva.
+
+## [2.44.0] — 2026-12-26
+
+### Cambiado
+
+- **Resumen de WIP al punto.** Un titular dice si el WIP sube, baja o sigue estable, si pasa del tope y cuántas piezas llevan más de 100 h. Abajo, tres gráficas (tendencia por turno contra el tope, dónde se acumula y las 5 piezas más antiguas) y hasta tres puntos por atender.
+- **Más detalle.** Los gráficos, el flujo por etapa y las rutas están en una sola sección, cerrada al entrar.
+- **Piezas.** La línea de tiempo empieza oculta; se abre con su botón.
+
+### Quitado
+
+- **Tarjetas repetidas del Resumen.** Producción por hora sigue en Hora por hora; las piezas en STOCKIN, en Piezas. El tiempo promedio de todo el WIP se quitó. El cuello de botella pasa a «Qué atender» y ya no sale en Piezas.
+
 ## [2.43.1] — 2026-12-26
 
 ### Corregido

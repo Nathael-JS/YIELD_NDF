@@ -14,6 +14,8 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.45.0 | Stock y ensamble | Cuánto sigue en stock y cuánto ya está en un ensamble se sacaba a mano en Excel | `ensambles()` en `ensambles.ts`: ESTATUS desde SN_LINK, una fila por serie, días hasta la fecha máxima del archivo | El archivo de vínculos que ya se cargaba, `TrendChart` y las barras del Resumen; sin dependencias |
+| 2.44.0 | Resumen de WIP al punto | Tenía nueve bloques y varios decían lo mismo; no quedaba claro si el WIP estaba bajo control | `rumboWip`: el último turno contra el promedio de los 6 anteriores (±5 %); tope de Mantenimiento; `sinHuecos` quita los cortes parciales | `TrendChart` y las barras por antigüedad que ya existían; sin dependencias |
 | 2.43.0 | Predicción de uso del asistente | No se sabía qué páginas se usan, y llegar a la de siempre pedía entrar al área y buscarla en el menú | `habituales` en `uso.ts`: días distintos con visita a ±2 h, en `localStorage`; la tabla `uso` cuenta por día y página, sin usuario. Conteo, sin modelo que entrenar |
 | 2.42.0 | Alertas de datos del asistente | La meta fija no ve una caída de 99 a 95.5 %, y un archivo incompleto parecía un buen día | `alertasY`: 3 desviaciones (azar o variación propia, la mayor), 2 pts y 3 fallas como mínimo; estadística de control, sin modelo que entrenar |
 | 2.41.0 | Cargar archivos en lista | Pedía elegir casilla aunque el asistente ya reconoce el archivo, y su aviso quedaba suelto bajo la tarjeta | `reconocer` en `ml.ts` reparte lo que se suelta; cada `Fila` conserva la carga de siempre; la tira sale de la firma de cada reporte |

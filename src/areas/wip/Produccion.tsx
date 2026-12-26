@@ -14,11 +14,9 @@ const ESTADO: Record<EstadoHora, string> = { alza: 'Alza', normal: 'Normal', baj
 
 /** Dashboard: pide los movimientos del turno del corte. Hora por hora: le pasa los suyos ya filtrados (`movs`), su ventana
  * (`ventana`) y, al reproducir, la hora en curso (`paso`): las horas que siguen aún no se ven y el resumen va hasta esa hora. */
-/** Resumen para el Dashboard simple (0.88): lo muestra arriba y en «Pide atención», y aquí se quita el aviso de horas estimadas. */
-export interface ResumenProd { total: number; prom: number; mejor?: string; estimadas: number; bajas: number; muertas: number }
 /** `antes`: los movimientos del turno anterior (Hora por hora los da ya filtrados); sin `movs`, se piden aquí. */
-export default function Produccion({ corte, dueno, conCorte, movs: dados, antes: dadosAnt, ventana, paso, onResumen }: {
-  corte: string; dueno?: string; conCorte: Set<string>; movs?: WipMov[]; antes?: WipMov[]; ventana?: { cols: string[]; nombre: string; v: VentanaHoras }; paso?: number; onResumen?: (r: ResumenProd) => void;
+export default function Produccion({ corte, dueno, conCorte, movs: dados, antes: dadosAnt, ventana, paso }: {
+  corte: string; dueno?: string; conCorte: Set<string>; movs?: WipMov[]; antes?: WipMov[]; ventana?: { cols: string[]; nombre: string; v: VentanaHoras }; paso?: number;
 }) {
   const tr = useT(), t = turno(corte), v = ventana?.v ?? (t === 'pendiente' ? '12' : t), propia = ventanaHoras(corte, v), cols = ventana?.cols ?? porHora([], propia.ini, propia.horas).cols;
   const colsAnt = colsAnterior(cols, v), nombreAnt = v === 'T1' || v === 'T2' ? tr('turno anterior') : `${cols.length} ${tr('h anteriores')}`;
@@ -39,7 +37,6 @@ export default function Produccion({ corte, dueno, conCorte, movs: dados, antes:
   const muertas = con.filter((h) => h.estado === 'muerto').length, bajas = con.filter((h) => h.estado === 'baja').length;
   const hora = (c: string) => `${c.slice(11, 13)}:00`, total = con.reduce((s, h) => s + h.avance, 0);
   const totalAnt = ant?.slice(0, con.length).reduce((a, b) => a + b, 0), dif = totalAnt === undefined ? 0 : total - totalAnt;
-  useEffect(() => { if (movs) onResumen?.({ total, prom, mejor: mejor && hora(mejor.hora), estimadas, bajas, muertas }); }, [movs, total, prom, estimadas, bajas, muertas]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="yc-card yc-pad app-pr" aria-labelledby="pr-t">
       <header className="app-pr-head">
@@ -62,7 +59,7 @@ export default function Produccion({ corte, dueno, conCorte, movs: dados, antes:
             {muertas > 0 && <span className="is-muerto">{muertas} {muertas === 1 ? 'hora' : 'horas'} sin movimiento</span>}
             {bajas > 0 && <span className="is-baja">{bajas} {bajas === 1 ? 'hora baja' : 'horas bajas'}</span>}
           </p>
-          {estimadas > 0 && !onResumen && <p className="app-rp-alerta" role="note"><b>{estimadas} {estimadas === 1 ? 'hora estimada' : 'horas estimadas'}</b><span>No hay un WIP cargado en {estimadas === 1 ? 'esa hora' : 'esas horas'} (naranja): el valor cuenta solo la última llegada de cada pieza y no se califica como baja ni tiempo muerto. Carga un WIP cada hora para verlo real.</span></p>}
+          {estimadas > 0 && <p className="app-rp-alerta" role="note"><b>{estimadas} {estimadas === 1 ? 'hora estimada' : 'horas estimadas'}</b><span>No hay un WIP cargado en {estimadas === 1 ? 'esa hora' : 'esas horas'} (naranja): el valor cuenta solo la última llegada de cada pieza y no se califica como baja ni tiempo muerto. Carga un WIP cada hora para verlo real.</span></p>}
           <div className="app-pr-chart">
             <ol aria-label="Piezas que avanzaron por hora">
               {hs.map((h, i) => (

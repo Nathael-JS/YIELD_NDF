@@ -5,7 +5,7 @@ import { Badge, Button, type Tone } from '../components/ui.tsx';
 import { loadEjemplosMl, loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveEjemploMl, saveReparaciones, saveSubDia, saveWipCorte } from '../lib/db.ts';
 import { readQc } from '../lib/reparaciones.ts';
 import { leerHojas, mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
-import { cambiosWip, detalleWip, local, readWip, readWipMo, resumenSub, resumenWip, subensambles, VINC_REQUIRED, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
+import { cambiosWip, detalleWip, local, readWip, readWipMo, resumenSub, resumenWip, subensambles, VINC_COLUMNAS, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
 import { shortDate, useApp, type FileType } from '../store.ts';
 import { Icon, PageHead } from './Layout.tsx';
 import { I, useArea, type Area } from '../areas.ts';
@@ -20,7 +20,7 @@ const SLOTS: { type: FileType & Tipo; label: string; para: string; accept: strin
   { type: 'WIP', label: 'WIP', para: 'Necesario', accept: '.xlsx,.csv,.xls', hint: 'Reporte WIP del MES por pieza, general o de una o varias órdenes (.xlsx): dónde está cada una y desde hace cuánto', multiple: true },
   { type: 'QC', label: 'QC', para: 'Necesario', accept: '.csv,.xlsx,.xls', hint: 'Cada falla con su prueba y reparación: P/N, RefDes, tester y código RC (.csv, .xlsx o .xls). Para el Reporte de fallas' },
   { type: 'WIPMO', label: 'WIP por orden', para: 'Opcional', accept: '.xls,.xlsx,.csv', hint: 'Resumen del MES por orden (.xls): piezas de cada MO en cada estación. Se ve en Piezas' },
-  { type: 'VINCULOS', label: 'Vínculos de subensambles', para: 'Opcional', accept: '.xlsx,.csv,.xls', hint: 'Series ya usadas en un ensamble, con su SN_LINK (.xlsx, .csv o .xls). Se ve en Subensambles' },
+  { type: 'VINCULOS', label: 'Vínculos de subensambles', para: 'Opcional', accept: '.xlsx,.csv,.xls', hint: 'Series ya usadas en un ensamble, con su SN_LINK (.xlsx, .csv o .xls). Se ve en Subensambles y en Stock y ensamble' },
 ];
 
 /** «(.csv, .xlsx o .xls)» → cada extensión en <code>, para que el formato se vea de un vistazo. */
@@ -105,7 +105,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
       const falta = type === 'WIPMO' ? WIPMO_REQUIRED.filter((h) => !todo.headers.includes(h)) : []; // su lector distingue mayúsculas
       if (falta.length) throw new Error(`${name}: no es el WIP por orden (faltan ${falta.join(', ')})`);
       // del WIP solo se guardan en el equipo las columnas que se usan (10 de 19): menos memoria y menos espacio
-      const f = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : type === 'VINCULOS' ? soloColumnas(todo, VINC_REQUIRED) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };
+      const f = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : type === 'VINCULOS' ? soloColumnas(todo, VINC_COLUMNAS) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };
       setFile(type, f);
       saveEjemploMl(type, rasgos(todo.headers, todo.rows), true).catch(() => {}); // aprende de la carga correcta; sin base no pasa nada
       if (type === 'WIP' || type === 'VINCULOS' || type === 'WIPMO') guardarSub();

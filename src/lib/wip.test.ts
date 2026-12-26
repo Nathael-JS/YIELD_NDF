@@ -339,3 +339,16 @@ test('bonepile: el último corte de cada día por modelo; un WIP parcial del mis
   const ds = bonepile([c('2026-12-08 20:00:00', 10, ['B28M', 'A', 1]), c('2026-12-08 15:00:00', 100, ['B28M', 'A', 4], ['B30M', 'A', 2], ['B31M', 'B', 3]), c('2026-12-08 08:00:00', 90, ['B28M', 'A', 9]), c('2026-12-07 15:00:00', 0)]);
   assert.deepEqual(ds, [{ dia: '2026-12-07', corte: '2026-12-07 15:00:00', piezas: 0, modelos: {} }, { dia: '2026-12-08', corte: '2026-12-08 15:00:00', piezas: 100, modelos: { A: [4, 2, 0], B: [0, 0, 3] } }]);
 });
+
+test('rumboWip y sinHuecos: último contra el promedio de los 6 anteriores, sin cortes parciales', async () => {
+  const { rumboWip, sinHuecos } = await import('./wip.ts');
+  assert.equal(rumboWip([100, 100, 106]), 'sube');
+  assert.equal(rumboWip([100, 100, 94]), 'baja');
+  assert.equal(rumboWip([900, 100, 100, 100, 100, 100, 100, 102]), 'estable'); // el 900 ya no cuenta
+  assert.equal(rumboWip([100]), undefined);
+  assert.equal(rumboWip([0, 5]), undefined);
+  const v = (xs: number[]) => sinHuecos(xs.map((piezas) => ({ piezas }))).map((x) => x.piezas);
+  assert.deepEqual(v([100, 10, 110]), [100, 110]); // un WIP de una orden
+  assert.deepEqual(v([500, 40, 45, 510]), [500, 510]); // dos seguidos
+  assert.deepEqual(v([100, 40, 42]), [100, 40, 42]); // una baja real se queda
+});

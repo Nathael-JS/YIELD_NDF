@@ -1,0 +1,74 @@
+// Stock y ensamble: el Excel de vínculos en un titular, tres gráficas y tres hallazgos. Las reglas, el límite, la ventana y el umbral
+// están en `src/lib/ensambles.ts` (CONFIG).
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { TrendChart } from '../../components/charts.tsx';
+import { CONFIG, ensambles } from '../../lib/ensambles.ts';
+import { useT } from '../../lib/i18n.ts';
+import { PageHead } from '../../pages/Layout.tsx';
+import { useApp } from '../../store.ts';
+import { n } from './wipParts.tsx';
+
+const d1 = (x: number) => x.toLocaleString('es-MX', { maximumFractionDigits: 1 });
+
+export default function Ensambles() {
+  const t = useT(), file = useApp((s) => s.files.VINCULOS), r = useMemo(() => file && ensambles(file), [file]), m = r?.metricas;
+  const head = <PageHead title="Stock y ensamble" sub="Piezas en stock y ya ensambladas, y desde cuándo"><Link className="yc-btn yc-btn-secondary" to="/wip/subensambles">Subensambles</Link></PageHead>;
+  const carga = <Link to="/wip/carga">Cargar archivos</Link>;
+  if (!r) return <>{head}<p className="yc-card app-empty">Falta el archivo de vínculos (qué series ya se usaron). Súbelo en {carga}.</p></>;
+  if (!m) return <>{head}<p className="yc-card app-empty"><span>{`Al archivo le faltan columnas: ${r.missing.join(', ')}`}</span>. <span>Si lo cargaste antes de la 2.45, vuelve a cargarlo</span>: {carga}.</p></>;
+  if (!m.total) return <>{head}<p className="yc-card app-empty">El archivo no trae piezas con serie. Revísalo en {carga}.</p></>;
+  const pct = (x: number) => Math.round((x / m.total) * 100), mayor = Math.max(...m.porGrupo.map((g) => g.value));
+  const grupo = m.grupoMayor, mo = m.moMayor;
+  const avisos = [m.repetidas && `${n(m.repetidas)} filas repetidas`, m.sinSerie && `${n(m.sinSerie)} sin serie (no se cuentan)`, m.sinFecha && `${n(m.sinFecha)} sin fecha válida (sin antigüedad)`, m.sinLink && `${n(m.sinLink)} sin SN_LINK (cuentan como ASSY)`].filter((x) => !!x);
+  const hallazgos = [
+    { tono: 'info', i: 'i', a: `${grupo.label} es el grupo que más acumula: ${n(grupo.value)} piezas`, b: `${pct(grupo.value)} % del total · ${n(grupo.stockin)} en STOCKIN y ${n(grupo.assy)} en ASSY` },
+    { tono: 'info', i: 'i', a: `La MO ${mo.label} es la que más tiene: ${n(mo.value)} piezas`, b: `${pct(mo.value)} % del total` },
+    m.promedio !== null && { tono: m.alertaEdad ? 'bad' : 'info', i: m.alertaEdad ? '!' : 'i', a: m.alertaEdad ? `La antigüedad promedio pasa de ${d1(CONFIG.UMBRAL_DIAS)} días: revisa las más viejas` : `La antigüedad promedio está dentro de ${d1(CONFIG.UMBRAL_DIAS)} días`, b: `La más vieja lleva ${d1(m.viejas[0].dias!)} días` },
+  ].filter((x) => !!x);
+  return (
+    <>
+      {head}
+      <section className="app-db-hola" aria-label="Resumen">
+        <div>
+          <p className="app-db-frase app-wip-tit">{`WIP total = ${n(m.total)} (STOCKIN: ${n(m.stockin)} / ASSY: ${n(m.assy)})`}
+            {m.sobreLimite > 0 && <span className="is-warn">{`, ${n(m.sobreLimite)} sobre el límite de ${n(CONFIG.WIP_LIMIT!)}`}</span>}
+            {m.promedio !== null && <span className={m.alertaEdad ? 'is-warn' : undefined}>{`. Antigüedad promedio = ${d1(m.promedio)} días`}</span>}
+            {`. Tendencia: ${m.rumbo ?? 'sin periodo anterior'}.`}</p>
+          <p className="app-muted">{m.ref && <span>{`Días contados hasta ${m.ref.slice(0, 16)}, la fecha más reciente del archivo`}</span>}{avisos.map((a) => <span key={a}>{' · '}<span>{a}</span></span>)}</p>
+        </div>
+      </section>
+      <div className="app-wip-dos">
+        <section className="yc-card yc-pad app-db-acum" aria-labelledby="gr-t">
+          <h2 id="gr-t" className="app-h3">{t('Piezas por grupo')}</h2>
+          <ol>{m.porGrupo.map((g) => (
+            <li key={g.label} className="app-acum-f">
+              <span><span className="app-mono">{g.label}</span><small className="app-muted">{`STOCKIN ${n(g.stockin)} · ASSY ${n(g.assy)}`}</small></span>
+              <span className="app-db-acum-bar" aria-hidden style={{ inlineSize: `${(g.value / mayor) * 100}%` }}>{g.stockin > 0 && <i className="is-stock" style={{ flexGrow: g.stockin }} />}{g.assy > 0 && <i className="is-assy" style={{ flexGrow: g.assy }} />}</span>
+              <b className="app-mono">{n(g.value)}</b>
+            </li>
+          ))}</ol>
+          <ul className="app-wip-ley" aria-label="Colores">{[['is-stock', 'STOCKIN'], ['is-assy', 'ASSY']].map(([k, l]) => <li key={k}><span className="app-db-acum-bar"><i className={k} /></span>{l}</li>)}</ul>
+        </section>
+        {m.viejas.length > 0 && (
+          <section className="yc-card yc-pad app-db-acum" aria-labelledby="vj-t">
+            <h2 id="vj-t" className="app-h3">{t('Las 5 con más días')}</h2>
+            <ol>{m.viejas.map((x) => (
+              <li key={x.serial} className="app-acum-f">
+                <span className="app-mono" title={x.serial}><span>{x.serial}</span></span>
+                <span className="app-db-acum-bar" aria-hidden style={{ inlineSize: `${m.viejas[0].dias ? (x.dias! / m.viejas[0].dias) * 100 : 0}%` }}><i className={x.dias! > CONFIG.UMBRAL_DIAS ? 'is-bad' : 'is-ok'} /></span>
+                <b className="app-mono">{`${d1(x.dias!)} días`}</b>
+              </li>
+            ))}</ol>
+          </section>
+        )}
+      </div>
+      {m.serie.length > 0 && <TrendChart title={t('Piezas por día de entrada')} subtitle={`Últimos 7 días: ${n(m.ult7)} · los 7 anteriores: ${n(m.prev7)}`} yLabel="Piezas"
+        categories={m.serie.map((x) => `${x.dia.slice(8, 10)}/${x.dia.slice(5, 7)}`)} lines={[{ name: 'Piezas', values: m.serie.map((x) => x.n), tone: 'second' }]} />}
+      <section className="yc-card app-db-aten" aria-labelledby="at-t">
+        <h2 id="at-t" className="app-h3">{t('Qué atender')}</h2>
+        <ul>{hallazgos.map((h) => <li key={h.a} className={`is-${h.tono}`}><i aria-hidden>{h.i}</i><span><strong>{h.a}</strong><small>{h.b}</small></span></li>)}</ul>
+      </section>
+    </>
+  );
+}
