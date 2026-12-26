@@ -1,5 +1,5 @@
 // ML (experimental): se sube un Excel, se ve lo que la app leyó, qué parece (reglas + lo aprendido) y dónde encaja con lo que ya hay
-// en la base. Confirmar o corregir guarda un ejemplo (solo rasgos). Acceso: administradores y las cuentas a las que se lo den.
+// en la base. Confirmar o corregir guarda un ejemplo (solo rasgos). Solo administradores: los demás tienen el asistente de Cargar archivos.
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Badge, Button, FileChip, Select } from '../components/ui.tsx';
@@ -30,7 +30,7 @@ async function evidencia(r: Resultado, modelos: Set<string> | null) {
 }
 
 export default function Ml() {
-  const permitido = useApp((s) => s.admin || !!s.cuenta.ml), modelos = useApp((s) => s.modelos), navigate = useNavigate();
+  const permitido = useApp((s) => s.admin), modelos = useApp((s) => s.modelos), navigate = useNavigate();
   const [ejemplos, setEjemplos] = useState<EjemploMl[]>([]);
   const [file, setFile] = useState<File>(), [res, setRes] = useState<Resultado>(), [ev, setEv] = useState<string[]>();
   const [msg, setMsg] = useState<string>(), [otro, setOtro] = useState<Tipo>('TCQS'), [listo, setListo] = useState<Tipo>(), [corregir, setCorregir] = useState(false), [guardando, setGuardando] = useState(false), cargados = useRef<Promise<EjemploMl[]>>(undefined); // leer espera a los ejemplos

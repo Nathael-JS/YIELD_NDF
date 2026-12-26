@@ -8,6 +8,17 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.40.0] — 2026-12-26
+
+### Agregado
+
+- **Asistente en Cargar archivos.** Si un archivo no trae sus columnas donde se esperan, el asistente lo revisa: lee los datos de otra hoja o renglón, avisa si es otro reporte y ofrece «Cargarlo ahí», o dice qué columnas faltan. Un archivo de otra casilla o sin sus columnas ya no se carga ni reemplaza al que estaba.
+- **El ML aprende solo.** Cada carga correcta guarda los nombres de sus columnas y la forma de los datos, nunca los valores, y solo si trae columnas nuevas. Ahora también conoce QC y Vínculos.
+
+### Cambiado
+
+- **La página de ML es solo para administradores.** El asistente es para todas las cuentas, así que se quitan «Dar ML» y «Quitar ML» de Cuentas.
+
 ## [2.39.0] — 2026-12-26
 
 ### Cambiado

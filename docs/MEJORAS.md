@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.40.0 | Asistente en la carga | Un archivo en la casilla equivocada reemplazaba al bueno y el error se veía hasta Validación | `revisar` en `ml.ts`: decide la firma completa de cada reporte y, para lo demás, el parecido (reglas y Naive Bayes); solo corre si faltan columnas |
 | 2.39.0 | Gráficos de WIP dentro de Resumen | Eran una página aparte con sus propios filtros, así que podían mostrar otra cosa que Resumen | `Graficas` recibe las piezas ya filtradas de `Dashboard`; abiertos o cerrados según `#graficos` en la dirección |
 | 2.38.0 | Páginas repetidas juntas | Comparar días mostraba lo mismo que Hora por hora con otro corte, y Yield tenía dos resúmenes | Comparar días pasa a vista (`VistasHoras`) con su misma ruta; `Yield.tsx` absorbe lo útil de `Inicio.tsx`, que se borra |
 | 2.37.0 | Resumen de WIP | Medía casi 5 pantallas: el flujo por estación salía al final, después de rutas con decenas de estaciones en 0 | Mismos bloques en otro orden; las rutas pasan a un `<details>` y `FlowMap` junta lo vacío en una línea |

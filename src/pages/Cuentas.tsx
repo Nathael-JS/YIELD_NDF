@@ -74,7 +74,6 @@ export default function Cuentas() {
                       <Badge tone={c.mfa ? 'ok' : 'neutral'}>{c.mfa ? 'MFA' : 'Sin MFA'}</Badge>
                       {c.debe_cambiar && (c.clave_vence && Date.parse(c.clave_vence) < Date.now() ? <Badge tone="bad">Temporal vencida</Badge>
                         : <Badge tone="warn">{c.clave_vence ? `Temporal · vence ${shortDate(new Date(c.clave_vence))}` : 'Clave temporal'}</Badge>)}
-                      {(c.ml || c.admin) && <Badge tone="info">ML</Badge>}
                     </div></td>
                     <td><div className="app-actions">
                       {locked ? <span className="app-muted">{self ? 'Tu cuenta: en Seguridad' : c.principal ? 'Se cambia desde Render' : 'Solo el super administrador'}</span> : (() => {
@@ -84,7 +83,6 @@ export default function Cuentas() {
                           ['Editar nombre', () => rename(c)],
                           ['Contraseña temporal', () => reset(c)],
                           ['Cambiar contraseña', () => fijar(c)],
-                          ...(!c.admin ? [[c.ml ? 'Quitar ML' : 'Dar ML', () => act({ accion: 'editar', id: c.id, ml: !c.ml }, `${c.usuario}: ${c.ml ? 'sin acceso a ML' : 'con acceso a ML'}.`)] as [string, () => unknown]] : []),
                           ...(c.mfa ? [['Quitar MFA', () => act({ accion: 'mfa', id: c.id }, `${c.usuario}: MFA quitado; lo configura de nuevo al entrar.`)] as [string, () => unknown]] : []),
                           ...(principal ? [[c.admin ? 'Quitar admin' : 'Hacer admin', () => act({ accion: 'editar', id: c.id, admin: !c.admin }, `${c.usuario}: ${c.admin ? 'ya no es administrador' : 'ahora es administrador'}.`)], ['Borrar', () => remove(c)]] as [string, () => unknown][] : []),
                         ];

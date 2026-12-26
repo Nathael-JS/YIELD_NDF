@@ -28,7 +28,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 const post = <T>(path: string, data: unknown) => call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
 
 export const DEPTOS = ['Calidad', 'Producto', 'Pruebas', 'IT', 'Producción'] as const;
-export interface Sesion { metas?: { fpy: number; min: number; wip?: number }; areas?: AreaId[]; depto?: string | null; nombre: string; usuario: string; sesion: string; admin: boolean; ml?: boolean; principal: boolean; mfa: boolean; debeCambiar: boolean; mfaPendiente: boolean }
+export interface Sesion { metas?: { fpy: number; min: number; wip?: number }; areas?: AreaId[]; depto?: string | null; nombre: string; usuario: string; sesion: string; admin: boolean; principal: boolean; mfa: boolean; debeCambiar: boolean; mfaPendiente: boolean }
 /** Con MFA activo, el primer paso devuelve un ticket de 5 min para el código. */
 export const apiLogin = (usuario: string, clave: string) => post<Sesion | { paso: 'codigo'; ticket: string }>('/api/login', { usuario, clave });
 export const apiCodigo = (ticket: string, codigo: string) => post<Sesion>('/api/login/codigo', { ticket, codigo });
@@ -38,11 +38,11 @@ export const mfaConfirm = (codigo: string) => post('/api/seguridad/mfa/confirmar
 export const apiLogout = () => post('/api/logout', {});
 export const apiMe = () => call<Sesion>('/api/me');
 
-export interface Cuenta { id: number; usuario: string; nombre: string; activo: boolean; admin: boolean; debe_cambiar: boolean; clave_vence: string | null; mfa: boolean; creado: string; ultimo_ingreso: string | null; principal: boolean; ml: boolean; areas: AreaId[]; depto: string | null }
+export interface Cuenta { id: number; usuario: string; nombre: string; activo: boolean; admin: boolean; debe_cambiar: boolean; clave_vence: string | null; mfa: boolean; creado: string; ultimo_ingreso: string | null; principal: boolean; areas: AreaId[]; depto: string | null }
 export const loadCuentas = () => call<{ usuarios: Cuenta[] }>('/api/usuarios').then((b) => b.usuarios);
 export type AccionCuenta =
   | { accion: 'crear'; usuario: string; nombre: string; clave: string; admin: boolean }
-  | { accion: 'editar'; id: number; nombre?: string; activo?: boolean; admin?: boolean; ml?: boolean; areas?: AreaId[]; depto?: string | null }
+  | { accion: 'editar'; id: number; nombre?: string; activo?: boolean; admin?: boolean; areas?: AreaId[]; depto?: string | null }
   | { accion: 'clave'; id: number; clave: string; fija?: boolean }
   | { accion: 'mfa' | 'borrar'; id: number };
 export const cuentaAccion = (a: AccionCuenta) => post('/api/usuarios', a);
@@ -171,9 +171,9 @@ export const borrarTodo = () => post<{ filas: Record<string, number> }>('/api/ba
 export const vaciarTablas = (tablas: string[]) => post<{ tablas: string[]; antes: number }>('/api/base', { accion: 'vaciarTablas', tablas }).finally(loadWipCortes.olvidar);
 export const compactar = () => post<{ antes: number; despues: number }>('/api/base', { accion: 'compactar' });
 /** ML (experimental): ejemplos confirmados (solo rasgos). */
-export interface EjemploMl { id: number; tipo: 'TCQS' | 'FALLAS' | 'WIP' | 'QM' | 'DFAN' | 'WIPMO' | 'BOM'; rasgos: string[]; usuario?: string; creado: string }
+export interface EjemploMl { id: number; tipo: 'TCQS' | 'FALLAS' | 'WIP' | 'QM' | 'DFAN' | 'WIPMO' | 'BOM' | 'QC' | 'VINCULOS'; rasgos: string[]; usuario?: string; creado: string }
 export const loadEjemplosMl = () => call<{ ejemplos: EjemploMl[] }>('/api/ml/ejemplos').then((b) => b.ejemplos);
-export const saveEjemploMl = (tipo: EjemploMl['tipo'], rasgos: string[]) => post<{ repetido?: boolean }>('/api/ml/ejemplos', { tipo, rasgos }); // repetido: ya estaba aprendido
+export const saveEjemploMl = (tipo: EjemploMl['tipo'], rasgos: string[], auto?: boolean) => post<{ repetido?: boolean }>('/api/ml/ejemplos', { tipo, rasgos, auto }); // repetido: ya estaba aprendido; auto: de una carga correcta
 export const borrarEjemploMl = (id: number) => post('/api/ml/ejemplos', { accion: 'borrar', id });
 /** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */
 export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['wip_sub_dias', 'Subensambles por día'], ['yield_resumen', 'Resumen de Yield'],

@@ -157,7 +157,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 
 | Tabla | Qué guarda |
 |---|---|
-| `usuarios` | Cuentas: usuario, nombre, contraseña cifrada, activo, administrador, contraseña temporal y MFA; acceso a ML, **áreas** que usa (WIP y Yield; 0.74) y **departamento** (Calidad, Producto, Pruebas, IT, Producción) |
+| `usuarios` | Cuentas: usuario, nombre, contraseña cifrada, activo, administrador, contraseña temporal y MFA; **áreas** que usa (WIP y Yield; 0.74) y **departamento** (Calidad, Producto, Pruebas, IT, Producción) |
 | `yield_resumen` | Resumen de Yield por día × modelo × estación (entradas, primer pase, primera falla, segundo pase y órdenes) |
 | `fallas` | Sin uso desde 2.9 (queda por los datos guardados). Fallas del DATA ANALYSIS (2.8): fecha, línea, serial, modelo, orden, P/N, estación, código, descripción, cantidad, archivo y quién lo subió. Sin precios ni direcciones. Una fila por dueño × fecha × serial × estación × código × descripción × P/N |
 | `reparaciones` | Fallas del reporte QC para el Reporte de fallas (2.9): hora de prueba y de reparación, serial, modelo, orden, estación, tester, línea, código, descripción, código RC, RefDes, P/N, archivo y quién lo subió. Sin quién reparó, proveedor, date code ni lote |
@@ -179,7 +179,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `wip_hxh_dias` | HxH por día (0.66): por usuario y hora, piezas que avanzaron, terminaron y se movieron,, en proceso, y las que entraron y salieron de reparación (`rep_in`, `rep_out`; 2.31, null = hora anterior sin ese dato). Se suma con cada WIP; el vaciado no la borra (Comparativas y días anteriores) |
 | `wip_sub_dias` | Subensambles por día (2.32): por usuario, día, modelo y orden, piezas en stock, proceso, reparación, retenidas, consumidas y sin iniciar (null = sin WIP por orden), con la hora del WIP y de los vínculos usados. Sin series. La última carga del día reemplaza a la anterior |
 | `pantallas` | Pantallas de piso (0.67, en pruebas): qué vista muestra cada una, de qué usuario, la etapa, el mensaje, quién la creó, la huella de su enlace (0.68, nunca la llave) y cuándo se vio por última vez. Máximo 8 |
-| `ml_ejemplos` | ML (0.71, experimental): ejemplos confirmados con su tipo y **solo rasgos** (palabras de los encabezados y formas como `A9`), nunca valores; tope de 5000. `usuarios.ml` dice quién tiene acceso. Su calidad y los ejemplos dudosos se ven y se borran en Base de datos (0.72) |
+| `ml_ejemplos` | ML (0.71, experimental): ejemplos confirmados con su tipo y **solo rasgos** (palabras de los encabezados y formas como `A9`), nunca valores; tope de 5000. Desde 2.40 aprende de cada carga correcta y `usuarios.ml` ya no se usa. Su calidad y los ejemplos dudosos se ven y se borran en Base de datos (0.72) |
 
 **Qué no se guarda nunca:** precios unitarios, direcciones de clientes, pedimentos ni cuentas. Esos datos se quedan en el navegador de quien carga el archivo.
 
