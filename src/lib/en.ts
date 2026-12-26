@@ -783,7 +783,7 @@ export const MAS: Record<string, string> = {
   'Qué componentes fallan, dónde y cuánto tardan en repararse': 'Which components fail, where, and how long repairs take',
   'Toca una cifra para ver sus seriales': 'Tap any figure to see its serials',
   'Cuánto hay en proceso y dónde está': 'How much is in process and where it is',
-  'Comparar días': 'Compare days',
+  'Comparar días': 'Compare days', 'Un turno': 'One shift', 'Ver estación →': 'See station →',
   'Piezas que avanzaron por hora, un día o una semana contra otra': 'Units that moved per hour, one day or week against another',
   'Faltan datos para comparar. Carga al menos dos WIP del mismo día en': 'Not enough data to compare. Upload at least two WIP files from the same day in',
   'Cómo cambió el WIP por turno y por semana': 'How the WIP changed by shift and by week',

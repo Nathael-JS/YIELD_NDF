@@ -1,4 +1,4 @@
-// Gráficas del TCQS; las usan Inicio (carrusel), Gráficos (cuadrícula) y Yield.
+// Gráficas del TCQS; las usan Gráficos (cuadrícula) y Resumen.
 import { BarChart, Histogram, ParetoChart, ScatterPlot, TrendChart } from '../../components/charts.tsx';
 import type { CarouselSlide } from '../../components/ui.tsx';
 import { by, byFpy, META_FPY, periodOf, type Grain, type Rec } from '../../lib/tcqs.ts';

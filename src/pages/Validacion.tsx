@@ -86,7 +86,7 @@ function ValidacionYield() {
   return (
     <>
       <PageHead title="Validación" sub="Qué filas del TCQS se usan y qué modelos son de Juliet">
-        <Button variant="primary" disabled={!records.length} onClick={() => go('/yield/estaciones')}>Ver yield</Button>
+        <Button variant="primary" disabled={!records.length} onClick={() => go('/yield')}>Ver yield</Button>
       </PageHead>
       {db && <p className="app-muted" role="status"><Badge tone={db[0]}>Base</Badge> {db[1]}</p>}
       <div className="yc-grid-kpi">

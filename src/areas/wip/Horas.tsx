@@ -14,7 +14,7 @@ import { porTurno, useDatos, type P } from './Dashboard.tsx';
 import Produccion from './Produccion.tsx';
 import { conIngles, useT } from '../../lib/i18n.ts';
 import { useApp } from '../../store.ts';
-import { FILTRO0, Filtros, n, QuitarFiltros, Seriales } from './wipParts.tsx';
+import { FILTRO0, Filtros, n, QuitarFiltros, Seriales, VistasHoras } from './wipParts.tsx';
 
 const VENTANAS: { value: VentanaHoras; label: string }[] = [{ value: 'T1', label: 'Turno 1 · 7–15' }, { value: 'T2', label: 'Turno 2 · 15–22:30' }, { value: '8', label: '8 h' }, { value: '12', label: '12 h' }, { value: '24', label: '24 h' }];
 const VER = [{ value: 'avance' as const, label: 'Avance entre cortes' }, { value: 'reproducir' as const, label: 'Reproducir' }, { value: 'llegadas' as const, label: 'Llegadas' }];
@@ -80,10 +80,10 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
     return { a: avance(filas, cols), ubicar: filas.flatMap((x) => x.filas).map((r): P => ({ serial: '', model: r.model, mo: '', station: r.station, prev: '', at: '', hours: 0, blocked: false })) };
   }, [enVentana, res, pasos, f, cols.join()]);
 
-  if (d === undefined) return <><PageHead title="Hora por hora" /><p className="app-muted">Cargando el último corte…</p></>;
+  if (d === undefined) return <><PageHead title="Hora por hora"><VistasHoras /></PageHead><p className="app-muted">Cargando el último corte…</p></>;
   if (!d) return (
     <>
-      <PageHead title="Hora por hora" />
+      <PageHead title="Hora por hora"><VistasHoras /></PageHead>
       <p className="yc-card app-empty">{fallo ? `No se pudo leer el último corte de la base (${fallo}). ` : 'Aún no hay un WIP guardado. '}Carga el reporte en <Link to="/wip/carga">Cargar archivos</Link>.</p>
     </>
   );
@@ -122,7 +122,7 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
     <>
       {/* en la TV (`tabla`), solo la tabla o la reproducción */}
       {!tabla && <>
-      <PageHead title="Hora por hora" sub="Cómo avanzan las piezas en cada hora del turno" />
+      <PageHead title="Hora por hora" sub="Cómo avanzan las piezas en cada hora del turno"><VistasHoras /></PageHead>
       {/* simple (0.89): una frase con el avance; filtros y corte a pedido; las horas y la vista quedan a la vista */}
       {/* shortcut: la frase lleva cifras dentro y se queda en español con el idioma en inglés */}
       <section className="app-db-hola" aria-label="Resumen">

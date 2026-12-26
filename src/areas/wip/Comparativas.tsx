@@ -1,4 +1,4 @@
-// WIP · Comparativas: producción por hora (piezas que avanzaron, HxH) de un día contra otro, o de una semana contra otra (promedio de
+// WIP · Hora por hora, vista «Comparar días»: producción por hora (piezas que avanzaron, HxH) de un día contra otro, o de una semana contra otra (promedio de
 // sus días con datos), por turno y por usuario. Sale de wip_hxh_dias: el HxH de cada día queda guardado aunque se vacíen los cortes.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -8,7 +8,7 @@ import { loadWipCortes, loadWipDias, type WipDia } from '../../lib/db.ts';
 import { comparar, semana } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
-import { n } from './wipParts.tsx';
+import { n, VistasHoras } from './wipParts.tsx';
 
 const TURNOS: { value: 'T1' | 'T2' | 'dia'; label: string }[] = [{ value: 'T1', label: 'Turno 1 · 7–15' }, { value: 'T2', label: 'Turno 2 · 15–22:30' }, { value: 'dia', label: 'Todo el día' }];
 const HORAS = { T1: [7, 8, 9, 10, 11, 12, 13, 14], T2: [15, 16, 17, 18, 19, 20, 21, 22], dia: Array.from({ length: 24 }, (_, i) => i) };
@@ -37,7 +37,7 @@ export default function Comparativas({ dueno }: { dueno?: string } = {}) {
   const ta = filas.reduce((t, x) => t + x.a, 0), tb = filas.reduce((t, x) => t + x.b, 0), nombre = (v: string) => ops.find((o) => o.value === v)?.label.split(' · ')[0] ?? v;
   return (
     <>
-      <PageHead title="Comparar días" sub="Piezas que avanzaron por hora, un día o una semana contra otra" />
+      <PageHead title="Hora por hora" sub="Piezas que avanzaron por hora, un día o una semana contra otra"><VistasHoras /></PageHead>
       {/* simple (0.90): la respuesta en una frase; los días o semanas se cambian a pedido. shortcut: la frase se queda en español */}
       {!!ops.length && (
         <section className="app-db-hola" aria-label="Resumen">

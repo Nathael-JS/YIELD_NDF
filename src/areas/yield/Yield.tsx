@@ -1,9 +1,11 @@
+// Yield · Resumen: el periodo elegido en una frase, sus cifras, lo que pide atención, la tabla por estación y la tendencia.
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Badge, KpiTile, PeriodTabs, Select } from '../../components/ui.tsx';
-import { by, byFpy, countOrders, change, diagnose, dxHint, pctText, periodOf, periodsOf, rty, shortDay, totals, type Grain, type Rec } from '../../lib/tcqs.ts';
-import { useApp, useData } from '../../store.ts';
-import { NeedTcqs, PageHead } from '../../pages/Layout.tsx';
+import { Badge, Button, KpiTile, PeriodTabs, Select } from '../../components/ui.tsx';
+import { ACTION, by, byFpy, countOrders, change, diagnose, dxHint, META_FPY, pctText, periodOf, periodsOf, rty, shortDay, totals, toWatch, type Grain, type Rec } from '../../lib/tcqs.ts';
+import { shortDate, useApp, useData } from '../../store.ts';
+import { loadCargas, type Carga } from '../../lib/db.ts';
+import { PageHead } from '../../pages/Layout.tsx';
 import { useUnidades } from './Ndf.tsx';
 import { slides } from './slides.tsx';
 import { FILTROY0, filtrarY } from '../../lib/analisis.ts';
@@ -21,7 +23,7 @@ export const GRAINS = [
 ];
 
 export default function Yield() {
-  const { records, from, to } = useData();
+  const { records, models, from, to } = useData();
   const period = useApp((s) => s.period), setPeriod = useApp((s) => s.setPeriod);
   const loc = useLocation(), nav = useNavigate();
   const desde = (loc.state as { mo?: string } | null)?.mo; // orden elegida en el buscador (Ctrl K)
@@ -29,16 +31,31 @@ export default function Yield() {
   // por loc.key: elegir la misma orden otra vez vuelve a filtrar; se borra el estado para que recargar no la reponga
   useEffect(() => { if (desde) { setF({ ...FILTROY0, mo: [desde] }); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
   const [pick, setPick] = useState<string>(); // clave del periodo; sin elegir = el último con datos
-  const db = useApp((s) => s.db);
+  // a la vista, el último archivo guardado en la base (db cambia al guardar una carga)
+  const db = useApp((s) => s.db), [ult, setUlt] = useState<Carga>();
+  useEffect(() => { loadCargas().then((c) => setUlt(c[0]), () => {}); }, [db]);
   // las unidades de Yield son las primeras fallas (FirstFail) del periodo elegido
   const u = useUnidades(f);
   const fil = useMemo(() => filtrarY(records, f), [records, f]);
-  // estación que llega desde «Dónde mirar primero» (/yield#FT): se resalta y se lleva a la vista
-  const focus = decodeURIComponent(useLocation().hash.slice(1));
+  // estación elegida en «Pide atención» (/yield#FT): se resalta y se lleva a la vista
+  const focus = decodeURIComponent(loc.hash.slice(1));
   useEffect(() => {
     if (focus) document.querySelector(`[data-station="${CSS.escape(focus)}"]`)?.scrollIntoView({ block: 'center' });
-  }, [focus]);
-  if (!records.length) return <><PageHead title="Yield por estación" /><NeedTcqs /></>;
+  }, [focus, loc.key]);
+  if (!records.length) return (
+    <>
+      <PageHead title="Resumen" sub="Carga el TCQS y la lista de modelos para empezar" />
+      <section className="yc-card app-start">
+        <h2 className="app-h3">Empieza en tres pasos</h2>
+        <ol className="app-muted">
+          <li>Carga el TCQS (.csv o .xlsx) y el Excel con los modelos de Juliet.</li>
+          <li>Revisa en Validación qué filas y modelos entran.</li>
+          <li>Ve el yield por estación, el Pareto y la tendencia.</li>
+        </ol>
+        <Button variant="primary" onClick={() => nav('/yield/carga')}>Cargar archivos</Button>
+      </section>
+    </>
+  );
 
   const rs = fil.lista;
   const ps = periodsOf(rs, period);
@@ -49,10 +66,10 @@ export default function Yield() {
   const sub = cur ? `Juliet · ${cur[1]}${i > 0 ? ` · comparado con ${ps[i - 1][1]}` : ''}` : `Juliet · ${shortDay(from!)} – ${shortDay(to!)}`;
   const kpis = <>{kpiList.map((k) => <KpiTile key={k.label} {...k} onClick={u.abrir(k.label, (f) => !cur || periodOf(f.date, period)[0] === cur[0])} />)}</>;
   // frase: FPY del periodo, su cambio y cuántas estaciones están bajo meta (crítico o posible falsa falla)
-  const fpy = kpiList.find((k) => k.label === 'FPY')!, dF = +((fpy as { delta?: number }).delta ?? 0).toFixed(1), malas = st.filter((s) => diagnose(s)[1] !== 'ok' && diagnose(s)[1] !== 'neutral').length;
+  const fpy = kpiList.find((k) => k.label === 'FPY')!, dF = +((fpy as { delta?: number }).delta ?? 0).toFixed(1), malas = st.filter((s) => diagnose(s)[1] !== 'ok' && diagnose(s)[1] !== 'neutral').length, watch = toWatch(st);
   return (
     <>
-      <PageHead title="Yield por estación" sub={sub}>
+      <PageHead title="Resumen" sub={sub}>
         <PeriodTabs value={period} onChange={setPeriod} options={GRAINS} />
         <Select label="Periodo" value={cur?.[0] ?? WHOLE} onChange={setPick} options={[...[...ps].reverse().map(([value, label]) => ({ value, label })), { value: WHOLE, label: 'Todo el rango' }]} />
       </PageHead>
@@ -60,6 +77,7 @@ export default function Yield() {
       <section className="app-db-hola" aria-label="Resumen">
         <div>
           <p className="app-db-frase">{cur ? `En ${cur[1]}` : 'En todo el rango'}{!st.some((x) => x.input) ? ' no hay entradas con estos filtros' : <>, FPY de <em>{fpy.value} %</em>{dF ? <> · <em className={dF < 0 ? 'is-warn' : undefined}>{dF > 0 ? '▲' : '▼'} {Math.abs(dF)} pts</em></> : ''}{malas ? <> y <em className="is-warn">{malas === 1 ? 'una estación' : `${malas} estaciones`}</em> bajo meta</> : ''}</>}.</p>
+          <p className="app-muted">Meta FPY {META_FPY} %{ult && ` · último archivo: ${ult.archivo} (${shortDate(new Date(ult.guardado_en))}, ${ult.usuario})`}{!models && <> · <Badge tone="warn">Sin filtro de proyecto</Badge></>}</p>
           {(fil.activos > 0 || db) && <p className="app-muted" role="status">{fil.activos ? 'Con filtros' : ''}{fil.activos && db ? ' · ' : ''}{db ? <><Badge tone={db[0]}>Historial</Badge> {db[1]} {db[0] === 'ok' && <Link to="/yield/historial">Ver historial</Link>}</> : null}</p>}
         </div>
         <div className="yc-row"><Link className="yc-btn yc-btn-secondary" to="/yield/descargas">Descargar reporte</Link></div>
@@ -67,6 +85,18 @@ export default function Yield() {
       <BarraFiltrosY f={f} set={setF} opciones={fil.opciones} activos={fil.activos} />
       <div className="app-kpi-franja"><div className="yc-grid-kpi">{kpis}</div></div>
       {u.aviso}{u.ventana}
+      {watch.length > 0 && (
+        <section className="yc-card app-db-aten" aria-labelledby="aten-t">
+          <h2 id="aten-t" className="app-h3">Pide atención</h2>
+          <ul>
+            {watch.map((s) => (
+              <li key={s.name} className={s.dx[1] === 'bad' ? 'is-bad' : 'is-warn'}><i aria-hidden>{s.dx[1] === 'bad' ? '!' : '↓'}</i>
+                <span><strong><span className="app-mono">{s.name}</span> · FPY {pctText(s.fpy)} % · {s.dx[0]}</strong><small>{s.ff.toLocaleString('es-MX')} primeras fallas de {s.input.toLocaleString('es-MX')} entradas · Final {pctText(s.final)} % · {ACTION[s.dx[1] as 'bad' | 'warn']}</small></span>
+                <Link className="yc-link" to={{ hash: encodeURIComponent(s.name) }}>Ver estación →</Link></li>
+            ))}
+          </ul>
+        </section>
+      )}
       {chart('estaciones')}
       {table}
       <div className="app-charts">{slides(rs, period, scope).find((s) => s.id === 'tendencia')?.content}{chart('pareto')}</div>

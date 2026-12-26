@@ -8,6 +8,18 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.38.0] — 2026-12-26
+
+### Cambiado
+
+- **Hora por hora tiene dos vistas: Un turno y Comparar días.** Comparar días deja de ser una página aparte en el menú. Conserva su dirección y sigue en Ctrl K y en la TV.
+- **Yield en una sola página.** Resumen junta lo que estaba en Inicio y en Yield por estación: el periodo, sus cifras, lo que pide atención, la tabla por estación y la tendencia. «Ver estación» lleva a su fila en la misma página, y la dirección anterior (`/yield/estaciones`) abre Resumen.
+- **Resumen de Yield empieza en el último periodo con datos.** Antes mostraba todo el rango; se elige en Periodo › Todo el rango.
+
+### Quitado
+
+- **Gráficas repetidas del Resumen de Yield.** Primeras fallas por estación y FPY contra meta ya están en las gráficas de la página; el carrusel completo sigue en Gráficos.
+
 ## [2.37.0] — 2026-12-26
 
 ### Cambiado

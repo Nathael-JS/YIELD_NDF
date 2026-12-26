@@ -42,7 +42,7 @@ export default function Historial() {
       const rows = await loadSummary(desde, hasta);
       if (!rows.length) return setMsg('No hay datos guardados para ese rango.');
       setFile('TCQS', { ...fromDb(rows), name: `Base · ${label}`, loadedAt: shortDate(new Date()) });
-      go('/yield/estaciones');
+      go('/yield');
     } catch (e) {
       setMsg(`No se pudo leer la base: ${e instanceof Error ? e.message : e}`);
     }
