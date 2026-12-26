@@ -160,6 +160,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
       )}
 
       <Cuello ps={ps} onVer={(titulo, xs) => setVer({ titulo, ps: xs })} />
+      <section className="yc-card yc-pad app-db-flow" aria-label={tr('Dónde están')}>{arbol}</section>
       <div className="app-db-tres">
         <KpiTile label={tr('En proceso')} value={n(ps.length)} onClick={ps.length ? () => setVer({ titulo: 'En proceso', ps }) : undefined} delta={antes !== undefined ? ps.length - antes : undefined} deltaLabel={d.antes && `desde el corte ${d.antes.corte.slice(0, 10) === d.corte.slice(0, 10) ? `de las ${d.antes.corte.slice(11, 16)}` : d.antes.corte.slice(0, 16)}`} good={false} />
         {prod && prod.total > 0
@@ -194,19 +195,6 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
         </section>
       )}
 
-      <details ref={mas} className="yc-card app-db-mas" open={detalle} onToggle={(e) => abrirDetalle((e.currentTarget as HTMLDetailsElement).open)}>
-        <summary><span><b>{tr('Producción por hora y más cifras')}</b> · bloqueadas, terminadas</span></summary>
-        <div className="app-db-mas-body">
-          <div className="app-db-cifras">
-            <KpiTile label={tr('Bloqueadas')} value={n(bloq.length)} onClick={bloq.length ? () => setVer({ titulo: 'Bloqueadas', ps: bloq }) : undefined} />
-            {/* los cortes de antes de 0.53 no traen las terminadas: solo el número, sin filtro */}
-            {d.fin.length || !d.terminadas ? <KpiTile label="En STOCKIN" value={n(fin.length)} onClick={fin.length ? () => setVer({ titulo: 'En STOCKIN (paradas antes de otra línea o armado terminado)', ps: fin }) : undefined} />
-              : <KpiTile label="En STOCKIN" value={n(d.terminadas)} />}
-          </div>
-          {d.fuente === 'base' && <Produccion key={d.corte} corte={d.corte} dueno={d.dueno} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} onResumen={(r) => setProd({ ...r, corte: d.corte })} />}
-        </div>
-      </details>
-
       <section className="yc-card yc-pad app-db-sem" aria-labelledby="sem-t">
         <div className="app-db-sem-main">
         <h2 id="sem-t" className="app-h3">{tr('Desde hace cuánto están en su estación')}</h2>
@@ -240,18 +228,31 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
         )}
       </section>
 
-      <section className="yc-card yc-pad app-db-flow" aria-labelledby="flow-t">
-        <h2 id="flow-t" className="app-h3">{tr('Dónde están')}</h2>
-        {mapas.map(({ r, mapa }) => (
-          <div key={r.model} className="app-db-route">
-            <h3 className="app-h3">Ruta {r.model} <span className="app-muted">· {n(mapa.nodes.reduce((t, x) => t + x.n + (x.rep?.n ?? 0), 0))} piezas en la ruta</span></h3>
-            <RouteMap title={`Ruta ${r.model}`} {...mapa} onPick={(st) => setVer({ titulo: `${st} · ruta ${r.model}`, ps: mapa.piezasDe(st) })} />
+      <details ref={mas} className="yc-card app-db-mas" open={detalle} onToggle={(e) => abrirDetalle((e.currentTarget as HTMLDetailsElement).open)}>
+        <summary><span><b>{tr('Producción por hora')}</b> · <span>y piezas en STOCKIN</span></span></summary>
+        <div className="app-db-mas-body">
+          <div className="app-db-cifras">
+            {/* los cortes de antes de 0.53 no traen las terminadas: solo el número, sin filtro */}
+            {d.fin.length || !d.terminadas ? <KpiTile label="En STOCKIN" value={n(fin.length)} onClick={fin.length ? () => setVer({ titulo: 'En STOCKIN (paradas antes de otra línea o armado terminado)', ps: fin }) : undefined} />
+              : <KpiTile label="En STOCKIN" value={n(d.terminadas)} />}
           </div>
-        ))}
-        {mapas.length > 0 && <p className="app-muted app-db-route-leg">La raya de arriba es el tiempo en la estación · ↩ piezas en su reparación (R_) y → el paso al que vuelven · ↷ salto de la línea · los filtros cambian los conteos, no la ruta</p>}
-        {!rutas.length && <p className="app-muted">Sin rutas de flujo: agrégalas desde la imagen del MES en <Link to="/base">Base de datos</Link>.</p>}
-        {arbol}
-      </section>
+          {d.fuente === 'base' && <Produccion key={d.corte} corte={d.corte} dueno={d.dueno} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} onResumen={(r) => setProd({ ...r, corte: d.corte })} />}
+        </div>
+      </details>
+
+      <details className="yc-card app-db-mas">
+        <summary><span><b>{tr('Rutas completas')}</b> · <span>{rutas.length ? 'todas las estaciones en orden, con su reparación' : 'aún no hay ninguna'}</span></span></summary>
+        <div className="app-db-mas-body app-db-flow">
+          {mapas.map(({ r, mapa }) => (
+            <div key={r.model} className="app-db-route">
+              <h3 className="app-h3">Ruta {r.model} <span className="app-muted">· {n(mapa.nodes.reduce((t, x) => t + x.n + (x.rep?.n ?? 0), 0))} piezas en la ruta</span></h3>
+              <RouteMap title={`Ruta ${r.model}`} {...mapa} onPick={(st) => setVer({ titulo: `${st} · ruta ${r.model}`, ps: mapa.piezasDe(st) })} />
+            </div>
+          ))}
+          {mapas.length > 0 && <p className="app-muted app-db-route-leg">La raya de arriba es el tiempo en la estación · ↩ piezas en su reparación (R_) y → el paso al que vuelven · ↷ salto de la línea · los filtros cambian los conteos, no la ruta</p>}
+          {!rutas.length && <p className="app-muted">Sin rutas de flujo: agrégalas desde la imagen del MES en <Link to="/base">Base de datos</Link>.</p>}
+        </div>
+      </details>
       {ver && <Seriales titulo={ver.titulo} ps={ver.ps} onClose={() => setVer(undefined)} />}
     </>
   );

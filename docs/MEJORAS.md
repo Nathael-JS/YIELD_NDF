@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.37.0 | Resumen de WIP | Medía casi 5 pantallas: el flujo por estación salía al final, después de rutas con decenas de estaciones en 0 | Mismos bloques en otro orden; las rutas pasan a un `<details>` y `FlowMap` junta lo vacío en una línea |
 | 2.36.0 | Menú, tema y textos | El menú mezclaba pasos y consultas, el fondo tenía vidrio y manchas de color, y los subtítulos explicaban de más | Menú por uso (Hoy, Análisis, Datos) en `src/areas.ts`; tema plano desde `tokens.css`, sin `backdrop-filter`; subtítulos de una línea |
 | 2.35.0 | **Bonepile por día** | La lista de cortes trae sus piezas en bonepile (del resumen por estación × modelo que ya se guardaba) y `bonepile()` toma el último corte de cada día, sin contar un WIP parcial | Sin tabla nueva. Las columnas por día de Subensambles pasaron a `Columnas.tsx` y las usan las dos. Prueba en `wip.test.ts` y base PostgreSQL local con días DEMO |
 | 2.34.0 | **Series de cada número en Subensambles** | `subensambles()` devuelve las piezas libres y cada celda las filtra por modelo, orden y estación; se abren en `Seriales`, la ventana que ya usaban las otras vistas | Sin componentes nuevos. La prueba revisa que haya tantas series como dice cada número |

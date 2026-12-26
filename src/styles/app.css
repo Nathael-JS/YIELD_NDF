@@ -471,8 +471,16 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-hh-grupo:hover, .app-hh-st:hover { background: var(--surface-000); }
 .app-hh-st { text-decoration: underline dotted; text-underline-offset: 3px; }
 .app-hh tfoot th, .app-hh tfoot td { font-weight: 600; border-top: 2px solid var(--line-strong); }
-.app-db-tree-t { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-3); margin-top: var(--space-5, 20px); }
+.app-db-tree-t { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-3); }
 .app-db-tree-t .app-h3 { margin: 0; }
+/* «Pantalla completa» en la fila del título, no en una propia */
+@media (min-width: 900px) {
+  .app-db-tree { grid-template-columns: minmax(0, 1fr) auto; }
+  .app-db-tree > * { grid-column: 1 / -1; }
+  .app-db-tree > .app-db-tree-t { grid-area: 1 / 1; }
+  .app-db-tree > .yc-ampliar { grid-area: 1 / 2; align-self: end; }
+  .app-db-tree > .yc-demo-leyenda { grid-row: 2; }
+}
 .app-rutas-res { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .app-rutas-res > li { display: grid; gap: var(--space-2); padding: var(--space-4); }
 .app-rutas-res header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
