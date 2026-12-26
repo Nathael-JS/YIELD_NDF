@@ -14,7 +14,8 @@ export default function Reparacion({ cortes }: { cortes: WipCorte[] }) {
   const de = quien ?? (duenos.some((x) => x.value === usuario) ? usuario : duenos[0]?.value) ?? '';
   useEffect(() => {
     let vivo = true; setDias(undefined); setErr(undefined);
-    loadWipDias(local(new Date(Date.now() - 120 * 864e5)).slice(0, 10), local().slice(0, 10), de).then((x) => vivo && setDias(x), (e) => vivo && setErr(e.message));
+    // con dueño '' (cortes de antes de 0.61) el servidor devuelve los de todos: aquí se queda solo el elegido
+    loadWipDias(local(new Date(Date.now() - 120 * 864e5)).slice(0, 10), local().slice(0, 10), de).then((x) => vivo && setDias(x.filter((d) => d.dueno === de)), (e) => vivo && setErr(e.message));
     return () => { vivo = false; };
   }, [de]);
   const filas = useMemo(() => reparacion(dias ?? [], por).slice(-14), [dias, por]); // las últimas 14, para que la gráfica se lea
