@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aplicarCambios, movimientos, termina } from './hxh.js';
+import { aplicarCambios, cruceRep, movimientos, termina } from './hxh.js';
 import { cambiosWip, terminaArmado } from '../src/lib/wip.ts';
 
 test('movimientos: solo lo que cambió entre dos cortes', () => {
@@ -40,4 +40,10 @@ test('terminadas: solo el armado (WC_KIT_PRESSURE → STOCKIN), sin paradas ni r
   assert.equal(t('', 'STOCKIN'), false); // serial nuevo: no es avance
   // la app (Dashboard, reporte descargable) usa la misma regla que el servidor
   for (const [d, h] of [['WC_KIT_PRESSURE', 'STOCKIN'], ['R_WC_KIT_PRESSURE', 'STOCKIN'], ['VI', 'STOCKIN'], ['STOCKIN-KANBAN_IN', 'STOCKIN-KANBAN_OUT'], ['WC_KIT_PRESSURE', 'HOLD-STOCKIN'], ['WC_KIT_PRESSURE', 'SHIP']]) assert.equal(terminaArmado(d, h), t(d, h), `${d} → ${h}`);
+});
+
+test('cruceRep: entradas y salidas de reparación; pasar de una reparación a otra, o quedar retenida ahí, no cuenta', () => {
+  const c = (desde, hacia) => cruceRep({ desde, hacia });
+  assert.deepEqual([c('FT', 'R_FT'), c('FT', 'B28M'), c('R_FT', 'FT'), c('REPAIR', 'VI')], [1, 1, -1, -1]);
+  assert.deepEqual([c('R_FT', 'B30M'), c('R_FT', 'HOLD-R_FT'), c('FT', 'VI'), c('', 'R_FT'), c('R_FT', '')], [0, 0, 0, 0, 0]);
 });

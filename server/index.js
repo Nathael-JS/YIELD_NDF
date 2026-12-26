@@ -8,7 +8,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import pg from 'pg';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
-import { aplicarCambios, movimientos, termina } from './hxh.js';
+import { aplicarCambios, cruceRep, movimientos, termina } from './hxh.js';
 import { validate, validateCorte, validateRuta, validateFeedback, validateReparaciones } from './validate.js';
 import { cambioFallas } from './cambioFallas.js';
 
@@ -159,7 +159,16 @@ create table if not exists wip_hxh_dias (dueno text not null, hora text not null
 insert into wip_hxh_dias (dueno, hora, avance, terminadas, movimientos)
   select dueno, h, count(*) filter (where desde <> '' and hacia <> '' and desde <> hacia), count(*) filter (where desde <> '' and desde <> hacia and desde ~ 'WC_KIT_PRESSURE$' and hacia ~ 'STOCKIN|SHIP' and hacia !~ '^HOLD-'), count(*)
   from (select dueno, desde, hacia, left(coalesce(nullif(llego, ''), corte), 13) h from wip_hxh) m
-  where not exists (select 1 from wip_hxh_dias) group by 1, 2`)
+  where not exists (select 1 from wip_hxh_dias) group by 1, 2;
+-- 2.31: entradas y salidas de reparación por hora (regla: cruceRep en server/hxh.js). null = esa hora es de antes y ya no tiene sus movimientos
+alter table wip_hxh_dias add column if not exists rep_in int;
+alter table wip_hxh_dias add column if not exists rep_out int;
+-- las horas de antes se llenan solo si conservan todos sus movimientos (el vaciado y la retención los borran)
+update wip_hxh_dias d set rep_in = x.i, rep_out = x.o from (
+  select dueno, h, count(*)::int n, count(*) filter (where desde <> '' and hacia <> '' and hacia ~ '^(HOLD-)?(R_|REPAIR|B[0-9]+M$)' and desde !~ '^(HOLD-)?(R_|REPAIR|B[0-9]+M$)') i,
+    count(*) filter (where desde <> '' and hacia <> '' and desde ~ '^(HOLD-)?(R_|REPAIR|B[0-9]+M$)' and hacia !~ '^(HOLD-)?(R_|REPAIR|B[0-9]+M$)') o
+  from (select dueno, desde, hacia, left(coalesce(nullif(llego, ''), corte), 13) h from wip_hxh) m group by 1, 2) x
+  where d.rep_in is null and d.dueno = x.dueno and d.hora = x.h and d.movimientos = x.n`)
   // la estructura de flujo (yield W48) y la ruta base viven en la base para todos: se siembran solo si la tabla está vacía
   .then(async () => {
     const semilla = (f) => JSON.parse(readFileSync(new URL(`./semilla/${f}`, import.meta.url), 'utf8'));
@@ -311,12 +320,14 @@ const HAY_OTRO_MAS_NUEVO = `exists (select 1 from wip_cortes y where y.dueno = x
 async function sumarDias(dueno, corte, ms, piezas) {
   const h = new Map();
   for (const m of ms) {
-    const k = (m.llego || corte).slice(0, 13), x = h.get(k) ?? h.set(k, { a: 0, t: 0, m: 0 }).get(k);
+    const k = (m.llego || corte).slice(0, 13), x = h.get(k) ?? h.set(k, { a: 0, t: 0, m: 0, i: 0, o: 0 }).get(k);
+    const r = cruceRep(m); if (r > 0) x.i++; else if (r) x.o++;
     x.m++; if (m.desde && m.hacia && m.desde !== m.hacia) { x.a++; if (termina(m)) x.t++; }
   }
-  const filas = [...h].map(([hora, x]) => ({ hora, avance: x.a, terminadas: x.t, movimientos: x.m }));
-  if (filas.length) await db.query(`insert into wip_hxh_dias (dueno, hora, avance, terminadas, movimientos) select $1, x.* from jsonb_to_recordset($2) x(hora text, avance int, terminadas int, movimientos int)
-    on conflict (dueno, hora) do update set avance = wip_hxh_dias.avance + excluded.avance, terminadas = wip_hxh_dias.terminadas + excluded.terminadas, movimientos = wip_hxh_dias.movimientos + excluded.movimientos`, [dueno, JSON.stringify(filas)]);
+  const filas = [...h].map(([hora, x]) => ({ hora, avance: x.a, terminadas: x.t, movimientos: x.m, rep_in: x.i, rep_out: x.o }));
+  if (filas.length) await db.query(`insert into wip_hxh_dias (dueno, hora, avance, terminadas, movimientos, rep_in, rep_out) select $1, x.* from jsonb_to_recordset($2) x(hora text, avance int, terminadas int, movimientos int, rep_in int, rep_out int)
+    on conflict (dueno, hora) do update set avance = wip_hxh_dias.avance + excluded.avance, terminadas = wip_hxh_dias.terminadas + excluded.terminadas, movimientos = wip_hxh_dias.movimientos + excluded.movimientos,
+      rep_in = case when wip_hxh_dias.movimientos = 0 then excluded.rep_in else wip_hxh_dias.rep_in + excluded.rep_in end, rep_out = case when wip_hxh_dias.movimientos = 0 then excluded.rep_out else wip_hxh_dias.rep_out + excluded.rep_out end`, [dueno, JSON.stringify(filas)]);
   await db.query(`insert into wip_hxh_dias (dueno, hora, en_proceso, corte) values ($1, $2, $3, $4)
     on conflict (dueno, hora) do update set en_proceso = excluded.en_proceso, corte = excluded.corte where (wip_hxh_dias.corte is null or wip_hxh_dias.corte <= excluded.corte) and (wip_hxh_dias.en_proceso is null or excluded.en_proceso >= wip_hxh_dias.en_proceso / 2)` /* un WIP de una orden no pisa al total */, [dueno, corte.slice(0, 13), piezas, corte]);
 }
@@ -622,7 +633,7 @@ async function wip(req, res, me, url) {
     if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido' });
     const [desde, hasta] = ['desde', 'hasta'].map((k) => url.searchParams.get(k) ?? '');
     if (![desde, hasta].every((x) => DAY.test(x))) return json(res, 400, { error: 'Fechas inválidas (AAAA-MM-DD)' });
-    const { rows } = await db.query(`select dueno, hora, avance, terminadas, movimientos, en_proceso from wip_hxh_dias where ${VE(3)} and ($4::text is null or dueno = $4)
+    const { rows } = await db.query(`select dueno, hora, avance, terminadas, movimientos, en_proceso, rep_in, rep_out from wip_hxh_dias where ${VE(3)} and ($4::text is null or dueno = $4)
       and left(hora, 10) between $1 and $2 order by dueno, hora`, [desde, hasta, await visibles(me), url.searchParams.get('dueno')]);
     return json(res, 200, { dias: rows });
   }

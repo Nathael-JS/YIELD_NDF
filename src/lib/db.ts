@@ -143,7 +143,7 @@ export const feedbackAccion = (a: { accion: 'estado'; id: number; estado: Feedba
 export const archivoUrl = (id: number) => `/api/feedback?archivo=${id}`;
 
 // ── HxH por día (0.66): Comparativas y Hora por hora de un día anterior ──
-export interface WipDia { dueno: string; hora: string; avance: number; terminadas: number; movimientos: number; en_proceso: number | null }
+export interface WipDia { dueno: string; hora: string; avance: number; terminadas: number; movimientos: number; en_proceso: number | null; rep_in: number | null; rep_out: number | null }
 export const loadWipDias = (desde: string, hasta: string, dueno?: string) =>
   call<{ dias: WipDia[] }>(`/api/wip/dias?desde=${desde}&hasta=${hasta}${dueno ? `&dueno=${encodeURIComponent(dueno)}` : ''}`).then((b) => b.dias);
 

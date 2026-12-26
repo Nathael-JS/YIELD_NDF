@@ -8,6 +8,10 @@ export const terminada = (st) => /STOCKIN|SHIP/.test(st) && !st.startsWith('HOLD
 // shortcut: estación fija de la planta; si otro producto termina en otra estación, hacerla un ajuste
 export const termina = (m) => /WC_KIT_PRESSURE$/.test(m.desde ?? '') && terminada(m.hacia);
 
+// en reparación: R_…, REPAIR… y bonepile (B28M, B30M…), también retenidas ahí. `cruceRep`: 1 = entró a reparación, -1 = salió, 0 = ni lo uno ni lo otro
+// (una serie nueva o que dejó el reporte no cuenta: no se sabe de dónde vino o a dónde fue). El llenado inicial en server/index.js repite la regla en SQL
+const enRep = (st) => /^(HOLD-)?(R_|REPAIR|B\d+M$)/.test(st);
+export const cruceRep = (m) => (m.desde && m.hacia ? enRep(m.hacia) - enRep(m.desde) : 0);
 export function movimientos(antes, ahora) {
   const a = new Map(antes.map((p) => [p.serial, p])), out = [];
   for (const p of ahora) {

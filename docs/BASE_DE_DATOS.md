@@ -176,7 +176,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `comentario_archivos` | Adjuntos de los comentarios (imágenes y Excel, 2 MB c/u, hasta 3): se borran con su comentario y en el vaciado a los 90 días |
 | `sesiones` | Sesiones abiertas (0.63): la cookie solo vale si su sesión sigue aquí; cerrar sesión o restablecer la contraseña la borra. Desde 0.67 guarda IP, navegador y última actividad (Sesiones activas); desde 0.68, `pantalla` marca las sesiones de solo lectura de una TV |
 | `intentos` | Intentos fallidos de entrar por dirección (5 en 15 min bloquean); se limpian solos al día |
-| `wip_hxh_dias` | HxH por día (0.66): por usuario y hora, piezas que avanzaron, terminaron y se movieron, y en proceso. Se suma con cada WIP; el vaciado no la borra (Comparativas y días anteriores) |
+| `wip_hxh_dias` | HxH por día (0.66): por usuario y hora, piezas que avanzaron, terminaron y se movieron,, en proceso, y las que entraron y salieron de reparación (`rep_in`, `rep_out`; 2.31, null = hora anterior sin ese dato). Se suma con cada WIP; el vaciado no la borra (Comparativas y días anteriores) |
 | `pantallas` | Pantallas de piso (0.67, en pruebas): qué vista muestra cada una, de qué usuario, la etapa, el mensaje, quién la creó, la huella de su enlace (0.68, nunca la llave) y cuándo se vio por última vez. Máximo 8 |
 | `ml_ejemplos` | ML (0.71, experimental): ejemplos confirmados con su tipo y **solo rasgos** (palabras de los encabezados y formas como `A9`), nunca valores; tope de 5000. `usuarios.ml` dice quién tiene acceso. Su calidad y los ejemplos dudosos se ven y se borran en Base de datos (0.72) |
 
