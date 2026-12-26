@@ -3,7 +3,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { Esqueleto } from '../components/ui.tsx';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { areaOf, areasDe, I, type Area, type Item } from '../areas.ts';
-import { saveSummary } from '../lib/db.ts';
+import { contarVisita, saveSummary } from '../lib/db.ts';
+import { guardarVisita, PAGINAS } from '../lib/uso.ts';
 import { congruence, daily, modelKey, type Rec } from '../lib/tcqs.ts';
 import { useApp, useData } from '../store.ts';
 import { useT } from '../lib/i18n.ts';
@@ -149,6 +150,12 @@ export default function Layout() {
   useEffect(() => setCajon(false), [path]);
   // la entrada marca «Última» el área usada al final, se haya llegado por tarjeta, menú, Ctrl K o atajo
   useEffect(() => { if (area) guardar('yc-area', area.id); }, [area]);
+  // uso: lo habitual se aprende en este navegador; a la base va solo el conteo (si falla, no se avisa: no es dato de trabajo)
+  const usuario = useApp((s) => s.cuenta.usuario);
+  useEffect(() => {
+    if (!user || !usuario || blocked || !area || (permitidas && !permitidas.includes(area.id)) || !PAGINAS.some((p) => p.to === path)) return;
+    guardarVisita(usuario, path); contarVisita(path).catch(() => {});
+  }, [path, usuario, blocked]);
   const disponibles = useMemo(() => areasDe(permitidas), [permitidas]);
   const ordenes = useMemo(() => ordenesDe(records), [records]);
   // Ctrl K abre la paleta; 1, 2 y 3 cambian de área (fuera de campos de texto)

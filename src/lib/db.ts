@@ -174,6 +174,9 @@ export const compactar = () => post<{ antes: number; despues: number }>('/api/ba
 export interface EjemploMl { id: number; tipo: 'TCQS' | 'FALLAS' | 'WIP' | 'QM' | 'DFAN' | 'WIPMO' | 'BOM' | 'QC' | 'VINCULOS'; rasgos: string[]; usuario?: string; creado: string }
 export const loadEjemplosMl = () => call<{ ejemplos: EjemploMl[] }>('/api/ml/ejemplos').then((b) => b.ejemplos);
 export const saveEjemploMl = (tipo: EjemploMl['tipo'], rasgos: string[], auto?: boolean) => post<{ repetido?: boolean }>('/api/ml/ejemplos', { tipo, rasgos, auto }); // repetido: ya estaba aprendido; auto: de una carga correcta
+export interface UsoPagina { pagina: string; visitas: number }
+export const loadUso = () => call<{ paginas: UsoPagina[]; desde: string | null; dias: number }>('/api/uso');
+export const contarVisita = (pagina: string) => post('/api/uso', { pagina });
 export const borrarEjemploMl = (id: number) => post('/api/ml/ejemplos', { accion: 'borrar', id });
 /** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */
 export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['wip_sub_dias', 'Subensambles por día'], ['yield_resumen', 'Resumen de Yield'],

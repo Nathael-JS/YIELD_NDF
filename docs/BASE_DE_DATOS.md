@@ -179,6 +179,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `wip_hxh_dias` | HxH por día (0.66): por usuario y hora, piezas que avanzaron, terminaron y se movieron,, en proceso, y las que entraron y salieron de reparación (`rep_in`, `rep_out`; 2.31, null = hora anterior sin ese dato). Se suma con cada WIP; el vaciado no la borra (Comparativas y días anteriores) |
 | `wip_sub_dias` | Subensambles por día (2.32): por usuario, día, modelo y orden, piezas en stock, proceso, reparación, retenidas, consumidas y sin iniciar (null = sin WIP por orden), con la hora del WIP y de los vínculos usados. Sin series. La última carga del día reemplaza a la anterior |
 | `pantallas` | Pantallas de piso (0.67, en pruebas): qué vista muestra cada una, de qué usuario, la etapa, el mensaje, quién la creó, la huella de su enlace (0.68, nunca la llave) y cuándo se vio por última vez. Máximo 8 |
+| `uso` | Visitas por día y página (2.43), **sin usuario**. Se borran a los 90 días y no entran en el respaldo general. Lo que cada quien suele abrir se queda en su navegador |
 | `ml_ejemplos` | ML (0.71, experimental): ejemplos confirmados con su tipo y **solo rasgos** (palabras de los encabezados y formas como `A9`), nunca valores; tope de 5000. Desde 2.40 aprende de cada carga correcta y `usuarios.ml` ya no se usa. Su calidad y los ejemplos dudosos se ven y se borran en Base de datos (0.72) |
 
 **Qué no se guarda nunca:** precios unitarios, direcciones de clientes, pedimentos ni cuentas. Esos datos se quedan en el navegador de quien carga el archivo.

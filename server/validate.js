@@ -145,3 +145,10 @@ export function validateReparaciones(b) {
   }
   return { archivo: b.archivo.trim(), filas };
 }
+
+/** Páginas que cuenta /api/uso (las de src/areas.ts; una prueba avisa si dejan de coincidir): así nadie llena la tabla con direcciones inventadas. */
+export const PAGINAS_USO = new Set([
+  ...['', '/piezas', '/subensambles', '/horas', '/comparativas', '/piso', '/historial', '/carga', '/validacion', '/descargas'].map((p) => `/wip${p}`),
+  ...['', '/ndf', '/comparativas', '/graficos', '/historial', '/carga', '/validacion', '/descargas'].map((p) => `/yield${p}`),
+  ...['', '/historial', '/carga', '/validacion', '/descargas'].map((p) => `/fallas${p}`),
+]);

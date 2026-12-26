@@ -9,7 +9,7 @@ import pg from 'pg';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
 import { aplicarCambios, cruceRep, movimientos, termina } from './hxh.js';
-import { validate, validateCorte, validateRuta, validateSub, validateFeedback, validateReparaciones } from './validate.js';
+import { PAGINAS_USO, validate, validateCorte, validateRuta, validateSub, validateFeedback, validateReparaciones } from './validate.js';
 import { cambioFallas } from './cambioFallas.js';
 
 const DIST = resolve('dist');
@@ -21,7 +21,7 @@ const db = process.env.DATABASE_URL ? new pg.Pool({ connectionString: process.en
 // (vacuum). DATABASE_URL puede ser entonces un usuario con solo select, insert, update y delete (docs/BASE_DE_DATOS.md, «Dos usuarios»).
 const own = process.env.MIGRATION_URL && db ? new pg.Pool({ connectionString: process.env.MIGRATION_URL, max: 1 }) : db;
 /** Respaldos vencidos (7 días): se borran al arrancar, al ver Base de datos y en cada uso de respaldos. */
-const purge = () => db.query('delete from yield_respaldos where vence < now()');
+const purge = () => db.query("delete from yield_respaldos where vence < now(); delete from uso where dia < current_date - 90");
 const ready = own?.query(`create table if not exists yield_resumen (
   fecha date not null, modelo text not null, estacion text not null,
   entradas int not null, primer_pase int not null, primera_falla int not null, segundo_pase int not null,
@@ -108,6 +108,8 @@ create index if not exists wip_cortes_dueno_corte on wip_cortes (dueno, corte de
 create index if not exists wip_hxh_dueno_corte on wip_hxh (dueno, corte);
 create index if not exists yield_resumen_fecha on yield_resumen (fecha);
 create index if not exists comentarios_usuario on comentarios (usuario, creado desc);
+-- 2.43: visitas por día y página, sin usuario (90 días); lo que cada quien suele abrir se queda en su navegador
+create table if not exists uso (dia date not null, pagina text not null, visitas int not null default 1, primary key (dia, pagina));
 -- 0.63: sesiones en la base (cerrar sesión o restablecer la contraseña las revoca de verdad) e intentos fallidos de entrar
 -- (antes en la memoria del servidor: se perdían al reiniciar Render y no se compartían entre instancias)
 create table if not exists sesiones (sid text primary key, uid int not null references usuarios on delete cascade, creada timestamptz not null default now(), vence timestamptz not null);
@@ -451,6 +453,23 @@ async function mlEjemplos(req, res, me) {
   if (n >= 5000) return json(res, 400, { error: 'Ya hay 5000 ejemplos: un administrador debe borrar algunos' });
   await db.query('insert into ml_ejemplos (tipo, rasgos, usuario) values ($1, $2, $3)', [b.tipo, rs, me.usuario]);
   return json(res, 201, {});
+}
+
+/** Uso de las páginas: cada visita suma uno a su página y día, sin guardar quién; el administrador ve los últimos 30 días. */
+async function uso(req, res, me) {
+  if (req.method === 'POST') {
+    const { pagina } = await body(req);
+    if (!PAGINAS_USO.has(pagina) || !me.areas?.includes(pagina.split('/')[1])) return json(res, 400, { error: 'Página desconocida' });
+    await db.query(`insert into uso (dia, pagina) values ((now() at time zone 'America/Mexico_City')::date, $1) on conflict (dia, pagina) do update set visitas = uso.visitas + 1`, [pagina]);
+    return json(res, 200, {});
+  }
+  if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido' });
+  if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
+  const [{ rows }, { rows: [d] }] = await Promise.all([
+    db.query(`select pagina, sum(visitas)::int visitas from uso where dia > (now() at time zone 'America/Mexico_City')::date - 30 group by pagina`),
+    db.query(`select to_char(min(dia), 'YYYY-MM-DD') desde, coalesce((now() at time zone 'America/Mexico_City')::date - min(dia), 0)::int dias from uso`),
+  ]);
+  return json(res, 200, { paginas: rows, ...d });
 }
 
 /** Respaldo general: las tablas de datos completas (no las cuentas, sesiones, intentos ni respaldos de 7 días), para guardarlo fuera
@@ -1156,6 +1175,7 @@ async function api(req, res) {
   if (url.pathname === '/api/sesiones') return sesionesApi(req, res, s);
   if (url.pathname === '/api/pantallas') return pantallas(req, res, s, url);
   if (url.pathname === '/api/ml/ejemplos') return mlEjemplos(req, res, s);
+  if (url.pathname === '/api/uso') return uso(req, res, s);
   if (url.pathname === '/api/feedback') return feedback(req, res, s, url);
   if (url.pathname.startsWith('/api/wip/')) return wip(req, res, s, url);
   if (url.pathname === '/api/reparaciones') return reparaciones(req, res, s, url);

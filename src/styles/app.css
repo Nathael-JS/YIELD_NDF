@@ -726,6 +726,9 @@ strong.app-hh-d { display: inline; font-size: 18px; }
   :is(.app-bento, .app-bento-wip, .yc-grid-kpi, .app-areas-grid) > :nth-child(n + 5) { animation-delay: .24s; }
 }
 /* Entrada: áreas en bento; la última usada va grande */
+.app-suele { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block-end: var(--space-4); }
+.app-suele h2 { margin: 0; margin-inline-end: var(--space-2); font-size: 14px; font-weight: 500; } .app-suele svg { fill: none; stroke: currentColor; stroke-width: 1.5; }
+@media (max-width: 600px) { .app-suele h2 { flex-basis: 100%; } }
 .app-areas-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
 .app-areas-grid > li { display: grid; min-width: 0; }
 .app-areas-grid:has(> :nth-child(3)) > .is-ultima, .app-areas-grid:has(> :nth-child(3)):has(.is-ultima) > li:last-child:nth-child(even) { grid-column: 1 / -1; } /* con 3 áreas o más: la última usada a lo ancho y primero, y con número par la sobrante también; con 2, lado a lado */

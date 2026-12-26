@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.43.0 | Predicción de uso del asistente | No se sabía qué páginas se usan, y llegar a la de siempre pedía entrar al área y buscarla en el menú | `habituales` en `uso.ts`: días distintos con visita a ±2 h, en `localStorage`; la tabla `uso` cuenta por día y página, sin usuario. Conteo, sin modelo que entrenar |
 | 2.42.0 | Alertas de datos del asistente | La meta fija no ve una caída de 99 a 95.5 %, y un archivo incompleto parecía un buen día | `alertasY`: 3 desviaciones (azar o variación propia, la mayor), 2 pts y 3 fallas como mínimo; estadística de control, sin modelo que entrenar |
 | 2.41.0 | Cargar archivos en lista | Pedía elegir casilla aunque el asistente ya reconoce el archivo, y su aviso quedaba suelto bajo la tarjeta | `reconocer` en `ml.ts` reparte lo que se suelta; cada `Fila` conserva la carga de siempre; la tira sale de la firma de cada reporte |
 | 2.40.0 | Asistente en la carga | Un archivo en la casilla equivocada reemplazaba al bueno y el error se veía hasta Validación | `revisar` en `ml.ts`: decide la firma completa de cada reporte y, para lo demás, el parecido (reglas y Naive Bayes); solo corre si faltan columnas |

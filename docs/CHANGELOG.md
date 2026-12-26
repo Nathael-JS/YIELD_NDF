@@ -8,6 +8,13 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.43.0] — 2026-12-26
+
+### Agregado
+
+- **Lo que sueles abrir a esta hora.** Áreas muestra hasta 3 accesos directos a las páginas que abres a esa hora (2 horas antes o después), cuando ya lo hiciste en 3 días distintos o más de los últimos 28. Se aprende en tu navegador y no sale de él.
+- **Uso de las páginas.** Base de datos muestra al administrador las visitas de cada página en 30 días y, con 14 días de conteo, cuáles del menú nadie abrió. Solo se guarda el conteo por día y página, sin usuario, durante 90 días.
+
 ## [2.42.0] — 2026-12-26
 
 ### Agregado
