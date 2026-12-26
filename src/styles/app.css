@@ -13,10 +13,32 @@
 .app-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr)); gap: var(--space-6); }
 
 /* Archivos */
-.app-files { display: flex; gap: var(--space-3); flex-wrap: wrap; }
-.app-files > * { flex: 1 1 240px; }
-.app-files-lg .yc-file { min-height: 160px; align-content: space-between; }
-.app-files-lg .yc-file .yc-badge { align-self: start; }
+/* Cargar archivos: zona para soltar y una fila por reporte */
+.app-carga { display: grid; gap: var(--space-4); }
+.app-carga ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-000); overflow: hidden; }
+.app-carga li, .app-carga-suelta { display: grid; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-4) var(--space-6); }
+.app-carga li { grid-template-columns: 200px minmax(0, 1fr) auto; }
+.app-carga li + li { border-top: 1px solid var(--line); }
+.app-carga li.is-mal { background: color-mix(in srgb, var(--warn-bg) 35%, var(--surface-000)); }
+.app-carga-suelta { grid-template-columns: auto minmax(0, 1fr) auto; border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); background: var(--surface-000); transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out); }
+.app-carga-suelta.is-over { border-color: var(--brand); background: var(--brand-tint); }
+.app-carga-suelta svg { fill: none; stroke: var(--brand); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.app-carga b { display: block; font-weight: 600; }
+.app-carga small { color: var(--ink-muted); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+.app-carga small code { padding: 0 4px; border-radius: 4px; background: var(--surface-100); font: 500 12px/16px var(--font-mono); }
+.app-carga-d, .app-carga-aviso { display: grid; gap: var(--space-2); justify-items: start; }
+.app-carga-d { gap: var(--space-1); }
+.app-carga p { margin: 0; }
+.app-carga-b { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.app-tira { display: inline-flex; gap: 2px; }
+.app-tira i { width: 8px; height: 16px; border-radius: 2px; background: var(--ink-muted); }
+.app-tira i.is-falta { background: none; box-shadow: inset 0 0 0 1.5px var(--warn-fg); }
+@media (max-width: 900px) {
+  .app-carga li { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
+  .app-carga-suelta { grid-template-columns: auto minmax(0, 1fr); padding: var(--space-4); }
+  .app-carga-suelta .yc-btn { grid-column: 1 / -1; justify-content: center; }
+  .app-carga-b { justify-content: flex-start; }
+}
 
 /* Marca del menú como botón a Inicio */
 
@@ -102,7 +124,6 @@
 @media (max-width: 640px) { .app-zoom { width: 100vw; height: 100dvh; border-radius: 0; } .app-zoom-shot { padding: var(--space-4); } }
 
 /* Carga: el archivo y sus acciones (cambiar, borrar) */
-.app-slot { display: grid; gap: var(--space-1); align-content: start; }
 .app-backups { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-000); overflow: hidden; }
 /* aviso «En desarrollo» (Comparativas · Semana) */
 .app-soon { width: min(420px, 92vw); padding: var(--space-6); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-000); color: var(--ink); box-shadow: var(--shadow-panel); }
@@ -1092,8 +1113,8 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 
 /* 0.137 · carga: spinner mientras se lee y flecha en «Validar datos» */
 .yc-file-meta .yc-spin { display: inline-block; vertical-align: -2px; margin-inline-end: var(--space-2); color: var(--brand); }
-.app-files + .yc-row .yc-btn-primary svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-1) var(--ease-out); }
-@media (prefers-reduced-motion: reduce) { .app-files + .yc-row .yc-btn-primary svg { transition: none; } }
+.app-carga + .yc-row .yc-btn-primary svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-1) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .app-carga + .yc-row .yc-btn-primary svg { transition: none; } }
 
 /* 0.138 · panel Línea: cristal, encabezado con ícono, vacío con ícono y caja de escritura en píldora */
 .app-linea { background: var(--panel); }

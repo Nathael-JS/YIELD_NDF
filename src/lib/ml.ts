@@ -143,6 +143,12 @@ export function revisar(tipo: Tipo, hojas: Hoja[], ejemplos: Ejemplo[]) {
   return { propia, otro: propia ? undefined : otro, parecido: propio >= MIN ? tipo : detectar(hojas, ejemplos).tipo };
 }
 
+/** Qué es un archivo soltado sin decir dónde. La lista de modelos es lo último: un TCQS sin MO_NUMBER también trae modelos. */
+export function reconocer(hojas: Hoja[], ejemplos: Ejemplo[]) {
+  const r = detectar(hojas, ejemplos), tipo = r.tipo === 'BOM' ? r.puntajes.find((p) => p.tipo !== 'BOM' && p.total >= MIN)?.tipo ?? r.tipo : r.tipo;
+  return { tipo, donde: { hoja: r.lectura.hoja, fila: r.lectura.fila } };
+}
+
 // «Cargar en…»: el archivo pasa a la página de Carga de su área, que lo lee con su lector de siempre (y guarda el WIP en el historial)
 // con la hoja y el renglón de encabezado que encontró ML (la carga normal lee la primera hoja desde el primer renglón)
 export interface Donde { hoja: string; fila: number }

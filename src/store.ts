@@ -30,7 +30,6 @@ interface State {
   savedKey: string;
   db: [Tone, string] | null;
   files: Partial<Record<FileType, LoadedFile>>;
-  errors: Partial<Record<FileType, string>>;
   /** Modelos del proyecto guardados en la base; null = sin lista (se usan todos los modelos del TCQS). */
   modelos: Modelos | null;
   /** Ya se preguntó a la base por la lista (con o sin respuesta): hasta entonces no se guarda nada. */
@@ -44,7 +43,6 @@ interface State {
   logout: (avisar?: boolean) => void;
   setPeriod: (p: Period) => void;
   setFile: (t: FileType, f: LoadedFile) => void;
-  setError: (t: FileType, msg: string) => void;
   /** Quita el archivo de la app y de lo guardado en este equipo (no toca la base). */
   removeFile: (t: FileType) => void;
   setDb: (db: [Tone, string] | null, savedKey?: string) => void;
@@ -68,7 +66,6 @@ export const useApp = create<State>()(
       savedKey: '',
       db: null,
       files: {},
-      errors: {},
       admin: false,
       cuenta: NADA,
       modelos: null,
@@ -77,17 +74,15 @@ export const useApp = create<State>()(
       login: (s) => { setMetas(s.metas); set({ user: s.nombre, session: s.sesion, admin: s.admin, cuenta: s, db: null }); useApp.getState().reloadModelos().catch(() => {}); },
       // al salir se borran también los archivos guardados: el equipo puede ser compartido
       // lo que no se pudo subir a la base sale antes que el logout (la petición ya lleva la cookie de la sesión)
-      logout: (avisar = true) => { if (avisar) canal?.postMessage('salir'); apiLogout().catch(() => {}); dropAll().catch(() => {}); borrarFiltros(); set({ user: null, admin: false, cuenta: NADA, files: {}, errors: {}, savedKey: '', modelos: null, modelosListos: false }); },
+      logout: (avisar = true) => { if (avisar) canal?.postMessage('salir'); apiLogout().catch(() => {}); dropAll().catch(() => {}); borrarFiltros(); set({ user: null, admin: false, cuenta: NADA, files: {}, savedKey: '', modelos: null, modelosListos: false }); },
       setPeriod: (period) => set({ period }),
       setFile: (t, f) => { saveFile(t, f).catch(() => {}); set((s) => ({
         db: t === 'TCQS' ? null : s.db, // el aviso «Guardado en el historial» era del TCQS anterior
         files: { ...s.files, [t]: f },
-        errors: { ...s.errors, [t]: undefined },
       })); },
       // un archivo con error reemplaza al anterior: no comparar con datos viejos sin avisar
       setDb: (db, savedKey) => set((s) => ({ db, savedKey: savedKey ?? s.savedKey })),
-      removeFile: (t) => { dropFile(t).catch(() => {}); set((s) => ({ files: { ...s.files, [t]: undefined }, errors: { ...s.errors, [t]: undefined }, savedKey: '', db: null })); },
-      setError: (t, msg) => { dropFile(t).catch(() => {}); set((s) => ({ errors: { ...s.errors, [t]: msg }, files: { ...s.files, [t]: undefined } })); },
+      removeFile: (t) => { dropFile(t).catch(() => {}); set((s) => ({ files: { ...s.files, [t]: undefined }, savedKey: '', db: null })); },
     }),
     { name: 'yield-control', partialize: ({ user, admin, cuenta, period, session, savedKey, idioma }) => ({ user, admin, cuenta, period, session, savedKey, idioma }) },
   ),

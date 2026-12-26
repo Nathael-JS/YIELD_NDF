@@ -8,6 +8,17 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.41.0] — 2026-12-26
+
+### Cambiado
+
+- **Cargar archivos es una lista, una fila por reporte.** Cada fila dice si es necesario u opcional, qué archivo tiene y qué revisó el asistente. Una tira muestra las columnas obligatorias; un hueco es una columna que no vino.
+- **Suelta varios reportes juntos, en cualquier parte de la página.** El asistente reconoce cada uno y lo pone en su fila. También con «Elegir archivos».
+
+### Corregido
+
+- **Un archivo ilegible o de otro formato ya no quita al que estaba cargado.**
+
 ## [2.40.0] — 2026-12-26
 
 ### Agregado
