@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.42.0 | Alertas de datos del asistente | La meta fija no ve una caída de 99 a 95.5 %, y un archivo incompleto parecía un buen día | `alertasY`: 3 desviaciones (azar o variación propia, la mayor), 2 pts y 3 fallas como mínimo; estadística de control, sin modelo que entrenar |
 | 2.41.0 | Cargar archivos en lista | Pedía elegir casilla aunque el asistente ya reconoce el archivo, y su aviso quedaba suelto bajo la tarjeta | `reconocer` en `ml.ts` reparte lo que se suelta; cada `Fila` conserva la carga de siempre; la tira sale de la firma de cada reporte |
 | 2.40.0 | Asistente en la carga | Un archivo en la casilla equivocada reemplazaba al bueno y el error se veía hasta Validación | `revisar` en `ml.ts`: decide la firma completa de cada reporte y, para lo demás, el parecido (reglas y Naive Bayes); solo corre si faltan columnas |
 | 2.39.0 | Gráficos de WIP dentro de Resumen | Eran una página aparte con sus propios filtros, así que podían mostrar otra cosa que Resumen | `Graficas` recibe las piezas ya filtradas de `Dashboard`; abiertos o cerrados según `#graficos` en la dirección |

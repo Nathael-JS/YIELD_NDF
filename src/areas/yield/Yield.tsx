@@ -2,13 +2,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, KpiTile, PeriodTabs, Select } from '../../components/ui.tsx';
-import { ACTION, by, byFpy, countOrders, change, diagnose, dxHint, META_FPY, pctText, periodOf, periodsOf, rty, shortDay, totals, toWatch, type Grain, type Rec } from '../../lib/tcqs.ts';
+import { ACTION, alertasY, by, byFpy, countOrders, change, diagnose, dxHint, fromDb, META_FPY, modelKey, pctText, periodOf, periodsOf, plus, readTcqs, rty, shortDay, totals, toWatch, type Grain, type Rec } from '../../lib/tcqs.ts';
 import { shortDate, useApp, useData } from '../../store.ts';
-import { loadCargas, type Carga } from '../../lib/db.ts';
+import { loadCargas, loadSummary, type Carga } from '../../lib/db.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useUnidades } from './Ndf.tsx';
 import { slides } from './slides.tsx';
-import { FILTROY0, filtrarY } from '../../lib/analisis.ts';
+import { cumple, FILTROY0, filtrarY } from '../../lib/analisis.ts';
 import { BarraFiltrosY } from '../wip/wipParts.tsx';
 import { ndfStations } from '../../lib/fails.ts';
 import { useFiltro } from '../../lib/filtro.ts';
@@ -37,6 +37,24 @@ export default function Yield() {
   // las unidades de Yield son las primeras fallas (FirstFail) del periodo elegido
   const u = useUnidades(f);
   const fil = useMemo(() => filtrarY(records, f), [records, f]);
+  // alertas de datos: el último día del periodo contra los 30 anteriores, del archivo y de la base (si no responde, solo del archivo)
+  const [base, setBase] = useState<Rec[]>([]);
+  const dia = useMemo(() => {
+    const ps = periodsOf(fil.lista, period), k = pick === WHOLE ? undefined : ps.find(([x]) => x === pick)?.[0] ?? ps.at(-1)?.[0];
+    return fil.lista.reduce((m, r) => (r.date > m && (!k || periodOf(r.date, period)[0] === k) ? r.date : m), '');
+  }, [fil, period, pick]);
+  useEffect(() => {
+    if (!dia) return;
+    let vivo = true;
+    loadSummary(plus(dia, -30), plus(dia, -1)).then((x) => { if (vivo) setBase(readTcqs(fromDb(x)).records); }, () => { if (vivo) setBase([]); });
+    return () => { vivo = false; };
+  }, [dia]);
+  const alertas = useMemo(() => {
+    if (!dia || f.mo.length) return []; // una orden termina y deja de venir: no es una alerta
+    const ini = plus(dia, -30), delArchivo = new Set(records.map((r) => r.date));
+    const antes = [...records, ...base.filter((r) => !delArchivo.has(r.date) && (!models || models.has(modelKey(r.model))))].filter((r) => r.date >= ini && r.date < dia && cumple(f)(r));
+    return alertasY(fil.lista.filter((r) => r.date === dia), antes);
+  }, [dia, base, records, models, fil, f]);
   // estación elegida en «Pide atención» (/yield#FT): se resalta y se lleva a la vista
   const focus = decodeURIComponent(loc.hash.slice(1));
   useEffect(() => {
@@ -66,7 +84,7 @@ export default function Yield() {
   const sub = cur ? `Juliet · ${cur[1]}${i > 0 ? ` · comparado con ${ps[i - 1][1]}` : ''}` : `Juliet · ${shortDay(from!)} – ${shortDay(to!)}`;
   const kpis = <>{kpiList.map((k) => <KpiTile key={k.label} {...k} onClick={u.abrir(k.label, (f) => !cur || periodOf(f.date, period)[0] === cur[0])} />)}</>;
   // frase: FPY del periodo, su cambio y cuántas estaciones están bajo meta (crítico o posible falsa falla)
-  const fpy = kpiList.find((k) => k.label === 'FPY')!, dF = +((fpy as { delta?: number }).delta ?? 0).toFixed(1), malas = st.filter((s) => diagnose(s)[1] !== 'ok' && diagnose(s)[1] !== 'neutral').length, watch = toWatch(st);
+  const fpy = kpiList.find((k) => k.label === 'FPY')!, dF = +((fpy as { delta?: number }).delta ?? 0).toFixed(1), malas = st.filter((s) => diagnose(s)[1] !== 'ok' && diagnose(s)[1] !== 'neutral').length, watch = toWatch(st), otras = alertas.filter((a) => !watch.some((w) => w.name === a.name)), cayo = (name: string) => alertas.find((a) => a.name === name && a.tipo === 'cae');
   return (
     <>
       <PageHead title="Resumen" sub={sub}>
@@ -85,14 +103,21 @@ export default function Yield() {
       <BarraFiltrosY f={f} set={setF} opciones={fil.opciones} activos={fil.activos} />
       <div className="app-kpi-franja"><div className="yc-grid-kpi">{kpis}</div></div>
       {u.aviso}{u.ventana}
-      {watch.length > 0 && (
+      {watch.length + otras.length > 0 && (
         <section className="yc-card app-db-aten" aria-labelledby="aten-t">
           <h2 id="aten-t" className="app-h3">Pide atención</h2>
           <ul>
             {watch.map((s) => (
               <li key={s.name} className={s.dx[1] === 'bad' ? 'is-bad' : 'is-warn'}><i aria-hidden>{s.dx[1] === 'bad' ? '!' : '↓'}</i>
-                <span><strong><span className="app-mono">{s.name}</span> · FPY {pctText(s.fpy)} % · {s.dx[0]}</strong><small>{s.ff.toLocaleString('es-MX')} primeras fallas de {s.input.toLocaleString('es-MX')} entradas · Final {pctText(s.final)} % · {ACTION[s.dx[1] as 'bad' | 'warn']}</small></span>
+                <span><strong><span className="app-mono">{s.name}</span> · FPY {pctText(s.fpy)} % · {s.dx[0]}</strong><small>{s.ff.toLocaleString('es-MX')} primeras fallas de {s.input.toLocaleString('es-MX')} entradas · Final {pctText(s.final)} % · {ACTION[s.dx[1] as 'bad' | 'warn']}</small>{cayo(s.name) && <small>{`El ${shortDay(dia)} bajó a ${pctText(cayo(s.name)!.fpy)} %; lo habitual es ${pctText(cayo(s.name)!.habitual)} %`}</small>}</span>
                 <Link className="yc-link" to={{ hash: encodeURIComponent(s.name) }}>Ver estación →</Link></li>
+            ))}
+            {otras.map((a) => (
+              <li key={a.name} className={a.tipo === 'cae' ? 'is-warn' : 'is-info'}><i aria-hidden>{a.tipo === 'cae' ? '↓' : 'i'}</i>
+                {a.tipo === 'cae'
+                  ? <span><strong><span className="app-mono">{a.name}</span> <span>{`bajó a ${pctText(a.fpy)} % de FPY el ${shortDay(dia)}`}</span></strong><small>{`Lo habitual es ${pctText(a.habitual)} % (sus últimos ${a.dias} días) · ${a.ff.toLocaleString('es-MX')} primeras fallas de ${a.input.toLocaleString('es-MX')} entradas`}</small></span>
+                  : <span><strong><span className="app-mono">{a.name}</span> <span>{`no trae entradas el ${shortDay(dia)}`}</span></strong><small>Trajo datos los últimos 5 días: no corrió o el TCQS viene incompleto</small></span>}
+                {a.tipo === 'cae' ? <Link className="yc-link" to={{ hash: encodeURIComponent(a.name) }}>Ver estación →</Link> : <Link className="yc-link" to="/yield/carga">Cargar TCQS →</Link>}</li>
             ))}
           </ul>
         </section>

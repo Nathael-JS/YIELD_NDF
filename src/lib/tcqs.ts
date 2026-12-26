@@ -188,6 +188,24 @@ export function toWatch<T extends Totals>(stations: T[]) {
     .sort((a, b) => (a.dx[1] === b.dx[1] ? byFpy(a, b) : a.dx[1] === 'bad' ? -1 : 1)).slice(0, 3);
 }
 
+export interface AlertaY { name: string; tipo: 'cae' | 'falta'; /** FPY del día y el habitual (`falta`: NaN el del día). */ fpy: number; habitual: number; input: number; ff: number; dias: number }
+/** Alertas de datos: cada estación del día contra sus propios 14 días anteriores con muestra (no contra la meta).
+ * `cae`: su FPY bajó 2 pts o más y más de 3 desviaciones (la mayor entre la del azar con esas entradas y la que ya tenía de un día a otro),
+ * con 3 fallas o más. `falta`: trajo entradas en los últimos 5 días y hoy ninguna. Con menos de 5 días de historia no se dice nada. */
+export function alertasY(dia: Rec[], antes: Rec[]): AlertaY[] {
+  const hoy = new Map(by(dia, (r) => r.group).map((s) => [s.name, s])), ult5 = [...new Set(antes.filter((r) => r.input > 0).map((r) => r.date))].sort().slice(-5), out: AlertaY[] = [];
+  if (!dia.some((r) => r.input > 0) || ult5.length < 5) return out;
+  for (const name of new Set(antes.map((r) => r.group))) {
+    const dias = by(antes.filter((r) => r.group === name), (r) => r.date).filter((d) => d.input > 0), buenos = dias.filter((d) => d.input >= MIN_SAMPLE).sort((a, b) => (a.name < b.name ? -1 : 1)).slice(-14), h = hoy.get(name);
+    const suma = buenos.reduce((t, d) => ({ i: t.i + d.input, fp: t.fp + d.fp }), { i: 0, fp: 0 }), p = pct(suma.fp, suma.i);
+    if (!h?.input) { if (ult5.every((d) => dias.some((x) => x.name === d))) out.push({ name, tipo: 'falta', fpy: NaN, habitual: p, input: 0, ff: 0, dias: ult5.length }); continue; }
+    if (h.input < MIN_SAMPLE || buenos.length < 5 || h.ff < 3) continue;
+    const media = buenos.reduce((t, d) => t + d.fpy, 0) / buenos.length, entreDias = Math.sqrt(buenos.reduce((t, d) => t + (d.fpy - media) ** 2, 0) / (buenos.length - 1));
+    if (p - h.fpy >= Math.max(2, 3 * entreDias, 3 * Math.sqrt((p * (100 - p)) / h.input))) out.push({ name, tipo: 'cae', fpy: h.fpy, habitual: p, input: h.input, ff: h.ff, dias: buenos.length });
+  }
+  return out.sort((a, b) => (a.tipo === b.tipo ? (b.habitual - b.fpy) - (a.habitual - a.fpy) || a.name.localeCompare(b.name) : a.tipo === 'cae' ? -1 : 1));
+}
+
 /** Fila de la tabla yield_resumen en Neon: conteos por día × modelo × estación (los % se calculan al leer). */
 /** `ordenes`: MO_NUMBER del grupo separados por coma (las filas viejas no lo traen). */
 export interface DbRow { fecha: string; modelo: string; estacion: string; entradas: number; primer_pase: number; primera_falla: number; segundo_pase: number; ordenes?: string }
@@ -214,7 +232,7 @@ export function fromDb(rows: DbRow[]): ParsedFile {
   };
 }
 
-const plus = (iso: string, days: number) => new Date(Date.parse(iso) + days * 864e5).toISOString().slice(0, 10);
+export const plus = (iso: string, days: number) => new Date(Date.parse(iso) + days * 864e5).toISOString().slice(0, 10);
 /** Comparativas: el rango elegido y el anterior. Semana: lunes a sábado (sin domingo) contra la semana anterior. */
 export function ranges(day: string, mode: 'dia' | 'semana'): [[string, string], [string, string]] {
   if (mode === 'dia') return [[day, day], [plus(day, -1), plus(day, -1)]];
