@@ -787,7 +787,7 @@ export const MAS: Record<string, string> = {
   'Piezas que avanzaron por hora, un día o una semana contra otra': 'Units that moved per hour, one day or week against another',
   'Faltan datos para comparar. Carga al menos dos WIP del mismo día en': 'Not enough data to compare. Upload at least two WIP files from the same day in',
   'Cómo cambió el WIP por turno y por semana': 'How the WIP changed by shift and by week',
-  'El último corte. Toca una barra para ver sus seriales o filtrar.': 'The latest snapshot. Tap any bar to see its serials or filter.',
+  'Ocultar gráficos': 'Hide charts',
   'Cómo avanzan las piezas en cada hora del turno': 'How units move in each hour of the shift',
   'Dónde está cada pieza y desde hace cuánto': 'Where each unit is and for how long',
   'Buscar en Piezas': 'Search in Units',

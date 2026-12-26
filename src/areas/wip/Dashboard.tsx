@@ -1,8 +1,9 @@
 // Dashboard de WIP: la vista de entrada del área. Con el último corte guardado en la base (o, sin base, con el WIP cargado aquí):
 // cuánto hay, desde hace cuánto (semáforo) y dónde está, en el flujo Process Stage → Board → Station. Tocar un ícono abre sus seriales.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Ampliable, Badge, Button, KpiTile, Select } from '../../components/ui.tsx';
+import { Graficas } from './Graficos.tsx';
 import Produccion, { type ResumenProd } from './Produccion.tsx';
 import { useT } from '../../lib/i18n.ts';
 import { FlowMap, RouteMap, UnitIcon } from '../../components/flow.tsx';
@@ -71,7 +72,7 @@ export function useDatos(sel = 0, dueno?: string) {
 
 /** `dueno`, `etapa` y `filtros` (modelo, MO, estación): de quién y qué muestra (pantallas de piso); `tabla`: solo «Por etapa y board» (TV). */
 export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; tabla?: boolean } = {}) {
-  const tr = useT();
+  const tr = useT(), graf = useLocation().hash === '#graficos', ir = useNavigate(); // los gráficos se abren con su botón o con /wip#graficos
   const [quien, setQuien] = useState<string | undefined>(dueno), [sel, setSel] = useState(0), datos = useDatos(sel, quien), { pasos, fallo, rutas, antiguo, cortes, duenos } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useFiltro<Filtro>(dueno === undefined ? 'wip-dashboard' : null, { ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useFiltro<Lista>(dueno === undefined ? 'wip-dashboard-lista' : null, 'linea');
   // simple (0.88): filtros y corte se abren a pedido; el detalle (producción por hora, terminadas) se recuerda abierto o cerrado en el equipo
   const [panel, setPanel] = useState<'' | 'filtros' | 'corte'>(''), [resumen, setProd] = useState<ResumenProd & { corte: string }>();
@@ -123,7 +124,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
     <>
       <PageHead title="Resumen" sub="Toca una cifra para ver sus seriales">
         {/* unslop: una sola acción principal */}
-        <Link className="yc-btn yc-btn-quiet" to="/wip/graficos">{tr('Gráficos')}</Link>
+        <Button variant="quiet" aria-expanded={graf} onClick={() => ir({ hash: graf ? '' : 'graficos' }, { replace: true })}>{tr(graf ? 'Ocultar gráficos' : 'Gráficos')}</Button>
         <Link className="yc-btn yc-btn-secondary" to="/wip/piezas">{tr('Ver pieza por pieza')}</Link>
         <Link className="yc-btn yc-btn-primary" to="/wip/carga">{tr('Cargar WIP')}</Link>
       </PageHead>
@@ -159,6 +160,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
         </p>
       )}
 
+      {graf && <Graficas ps={ps} corte={d.corte} onFiltrar={(dim, v) => { setF({ ...f, [dim]: [v] }); setPanel('filtros'); }} />}
       <Cuello ps={ps} onVer={(titulo, xs) => setVer({ titulo, ps: xs })} />
       <section className="yc-card yc-pad app-db-flow" aria-label={tr('Dónde están')}>{arbol}</section>
       <div className="app-db-tres">

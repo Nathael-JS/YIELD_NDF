@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.39.0] — 2026-12-26
+
+### Cambiado
+
+- **Los gráficos de WIP están dentro de Resumen.** El botón «Gráficos» los abre y los oculta, y usan los mismos filtros y corte que el resto de la página. Dejan de ser una página del menú: siguen en Ctrl K y en la TV, y la dirección anterior (`/wip/graficos`) abre Resumen con los gráficos a la vista.
+
 ## [2.38.0] — 2026-12-26
 
 ### Cambiado
