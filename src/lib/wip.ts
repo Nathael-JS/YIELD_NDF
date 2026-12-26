@@ -504,7 +504,7 @@ export function subensambles(ps: Pieza[], vinc: { headers: string[]; rows: unkno
   for (const p of libres) { const o = get(p.model, p.mo); o.n[p.station] = (o.n[p.station] ?? 0) + 1; o.total++; }
   for (const x of os) {
     if (!modelos.has(x.model) || (!x.sinIniciar && !m.has(`${x.model}|${x.mo}`))) continue;
-    const o = get(x.model, x.mo); o.qty = x.qty; o.sinIniciar = x.sinIniciar; o.total += x.sinIniciar;
+    const o = get(x.model, x.mo); o.total += x.sinIniciar - o.sinIniciar; o.qty = x.qty; o.sinIniciar = x.sinIniciar; // orden repetida: cuenta una vez
   }
   // columnas en el orden de la ruta, cada R_ y HOLD- junto a su estación; el stock, al final
   const rank = ranks(suyas), base = (e: string) => e.replace(/^(HOLD-|R_)+/, ''), lugar = (e: string) => (tipoSub(e) === 'stock' ? Infinity : rank.get(base(e)) ?? 0);
@@ -514,7 +514,7 @@ export function subensambles(ps: Pieza[], vinc: { headers: string[]; rows: unkno
   return {
     grupos, estaciones, enWip: suyas.length, consumidas: suyas.length - libres.length,
     stock: cuenta('stock'), rep: cuenta('rep'), hold: cuenta('hold'), proceso: cuenta('proceso'),
-    /** Un ensamble lleva una pieza de cada modelo: manda el que tiene menos en stock. */
-    posibles: modelos.size > 1 ? Math.min(...[...modelos].map((x) => cuenta('stock', x))) : undefined,
+    /** Un ensamble lleva una pieza de cada modelo: manda el que tiene menos en stock. Con más de dos modelos no se sabe cuáles van juntos. */
+    posibles: modelos.size === 2 ? Math.min(...[...modelos].map((x) => cuenta('stock', x))) : undefined,
   };
 }

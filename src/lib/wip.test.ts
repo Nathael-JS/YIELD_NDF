@@ -301,4 +301,8 @@ test('subensambles: quita las consumidas y las de otros modelos; stock, reparaci
   assert.deepEqual([d.enWip, d.consumidas, d.stock, d.rep, d.hold, d.proceso, d.posibles], [8, 1, 3, 1, 1, 2, 1]);
   assert.ok(d.estaciones.indexOf('AVI') < d.estaciones.indexOf('VI')); assert.equal(d.estaciones.indexOf('R_VI'), d.estaciones.indexOf('VI') + 1); assert.equal(d.estaciones.at(-1), 'STOCKIN');
   assert.deepEqual(d.grupos.map((g) => [g.model, g.ordenes.map((x) => [x.mo, x.qty, x.sinIniciar, x.total])]), [['MGMT', [['B', 10, 6, 10]]], ['SWB', [['A', undefined, 0, 3], ['D', 5, 5, 5]]]]);
+  // orden repetida en el WIP por orden: no infla el total; con tres modelos no se calculan ensambles posibles
+  const b = { ...o, mo: 'B', model: 'MGMT', qty: 10, sinIniciar: 6 };
+  assert.equal(subensambles(ps, vinc, [b, b]).grupos[0].ordenes[0].total, 10);
+  assert.equal(subensambles(ps, { ...vinc, rows: [...vinc.rows, ['X9', 'OTRO', 'ENS2']] }).posibles, undefined);
 });
