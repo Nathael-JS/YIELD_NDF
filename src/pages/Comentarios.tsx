@@ -34,7 +34,7 @@ export default function Comentarios() {
   const act = (a: Parameters<typeof feedbackAccion>[0]) => feedbackAccion(a).then(recargar, (e) => setMsg(['bad', e.message]));
   return (
     <>
-      <PageHead title="Comentarios" sub="Cuéntanos qué mejorar, qué recomiendas o qué falló. Puedes adjuntar capturas o el Excel con el que pasó." />
+      <PageHead title="Comentarios" sub="Qué mejorar o qué falló. Puedes adjuntar capturas o el Excel." />
       <form className="yc-card yc-pad app-sec app-fb-form" onSubmit={enviar}>
         <Segmented label="Tipo" value={tipo} onChange={setTipo} options={TIPOS} />
         <label className="yc-field">Comentario<textarea className="yc-input app-fb-txt" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={4000} rows={5} required

@@ -39,32 +39,33 @@ function useMenu() {
   return { ref, onKeyDown, onClick };
 }
 
-/** Menú lateral del área: el flujo (✓ = paso hecho) y las consultas, con nombres. Se contrae a íconos (se recuerda);
+const nombreDe = (f: string) => (f === 'WIPMO' ? 'WIP por orden' : f === 'VINCULOS' ? 'Vínculos' : f);
+
+/** Menú lateral del área en tres grupos: hoy, análisis y datos. Se contrae a íconos (se recuerda);
  * en pantallas angostas es un cajón que abre ☰. Abajo, qué archivos del área están cargados. */
-function Side({ area, done, abierto, cerrar }: { area: Area; done: boolean[]; abierto: boolean; cerrar: () => void }) {
-  const t = useT(), files = useApp((s) => s.files);
+function Side({ area, abierto, cerrar }: { area: Area; abierto: boolean; cerrar: () => void }) {
+  const t = useT(), files = useApp((s) => s.files), path = useLocation().pathname;
   const [corto, setCorto] = useState(() => leer('yc-side') === 'corto');
   const cargados = area.files.filter((f) => files[f]);
-  const grupo = (titulo: string, items: Item[], hecho?: boolean[]) => (
-    <div className="app-side-g" role="group" aria-label={t(titulo)}>
+  const grupo = ({ titulo, items }: Area['menu'][number]) => (
+    <div key={titulo} className="app-side-g" role="group" aria-label={t(titulo)}>
       <span className="app-side-k" aria-hidden>{t(titulo)}</span>
-      {items.map((it, i) => (
-        <NavLink key={it.to} to={it.to} end className="app-side-link" title={corto ? t(it.label) : undefined}>
-          <span className="app-rail-ico"><Icon d={it.icon} />{hecho?.[i] && <i className="app-rail-done" aria-hidden>✓</i>}</span>
-          <span className="app-side-txt">{t(it.label)}{hecho?.[i] && <span className="yc-sr-only"> (hecho)</span>}</span>
-        </NavLink>
+      {items.map((it) => ( // Validación es el paso 2 de Cargar archivos: marca la misma entrada
+        <Link key={it.to} to={it.to} className="app-side-link" aria-current={it.to === path.replace(/validacion$/, 'carga') ? 'page' : undefined} title={corto ? t(it.label) : undefined}>
+          <span className="app-rail-ico"><Icon d={it.icon} /></span>
+          <span className="app-side-txt">{t(it.label)}</span>
+        </Link>
       ))}
     </div>
   );
   return (
     <>
       <nav id="app-side" className={`app-side${corto ? ' is-corto' : ''}${abierto ? ' is-open' : ''}`} aria-label={`${t('Menú de')} ${area.name}`}>
-        {grupo('Flujo', area.flow, done)}
-        {grupo('Consulta', area.views)}
+        {area.menu.map(grupo)}
         {area.files.length > 0 && (
-          <p className="app-side-estado" title={corto ? cargados.map((f) => `${f === 'WIPMO' ? 'WIP por orden' : f} · ${files[f]!.loadedAt}`).join('\n') || t('Sin archivos cargados') : undefined}>
+          <p className="app-side-estado" title={corto ? cargados.map((f) => `${nombreDe(f)} · ${files[f]!.loadedAt}`).join('\n') || t('Sin archivos cargados') : undefined}>
             <i className={cargados.length ? 'is-ok' : ''} aria-hidden />
-            <span className="app-side-txt">{cargados.length ? cargados.map((f) => <span key={f}><b>{f === 'WIPMO' ? 'WIP por orden' : f}</b> · {files[f]!.loadedAt}</span>) : t('Sin archivos cargados')}</span>
+            <span className="app-side-txt">{cargados.length ? cargados.map((f) => <span key={f}><b>{nombreDe(f)}</b> · {files[f]!.loadedAt}</span>) : t('Sin archivos cargados')}</span>
           </p>
         )}
         <button type="button" className="app-side-toggle" aria-pressed={corto} onClick={() => { setCorto(!corto); guardar('yc-side', corto ? 'largo' : 'corto'); }}
@@ -138,9 +139,8 @@ export default function Layout() {
   const metas = useApp((s) => `${s.cuenta.metas?.fpy ?? 95}-${s.cuenta.metas?.min ?? 10}`); // cambiar la meta FPY vuelve a dibujar la página
   const blocked = useApp((s) => s.cuenta.debeCambiar || s.cuenta.mfaPendiente);
   const go = useNavigate();
-  const { records } = useData(), files = useApp((s) => s.files);
+  const { records } = useData();
   const area = areaOf(useLocation().pathname); // fuera de un área (inicio, cuentas…) no hay rieles
-  const cargado = !!area?.files.some((f) => files[f]);
   useAutoSave(records);
   useEffect(() => { document.documentElement.lang = idioma; }, [idioma]);
   const permitidas = useApp((s) => s.cuenta.areas);
@@ -149,9 +149,6 @@ export default function Layout() {
   useEffect(() => setCajon(false), [path]);
   // la entrada marca «Última» el área usada al final, se haya llegado por tarjeta, menú, Ctrl K o atajo
   useEffect(() => { if (area) guardar('yc-area', area.id); }, [area]);
-  // fondo sólido (0.86): sin vidrio ni desenfoque, para equipos de planta lentos; se recuerda en el equipo
-  const [solido, setSolido] = useState(() => { try { return localStorage.getItem('yc-fondo') === 'solido'; } catch { return false; } });
-  useEffect(() => { if (solido) document.documentElement.dataset.fondo = 'solido'; else delete document.documentElement.dataset.fondo; }, [solido]);
   const disponibles = useMemo(() => areasDe(permitidas), [permitidas]);
   const ordenes = useMemo(() => ordenesDe(records), [records]);
   // Ctrl K abre la paleta; 1, 2 y 3 cambian de área (fuera de campos de texto)
@@ -170,7 +167,7 @@ export default function Layout() {
   if (!user) return <Navigate to={path === '/' ? '/login' : `/login?next=${encodeURIComponent(path)}`} replace />; // el QR de la TV (con cuenta) vuelve a su vista
   const opciones = (q: string): Opcion[] => {
     const paginas: Opcion[] = [
-      ...disponibles.flatMap((a) => [...a.flow, ...a.views].map((it) => ({ grupo: t('Páginas'), label: `${a.name} › ${t(it.label)}`, run: () => go(it.to) }))),
+      ...disponibles.flatMap((a) => [...a.menu.flatMap((g) => g.items), ...a.otras].map((it) => ({ grupo: t('Páginas'), label: `${a.name} › ${t(it.label)}`, run: () => go(it.to) }))),
       ...[{ label: 'Comentarios', to: '/comentarios' }, { label: 'Pantallas', to: '/pantallas' }, { label: 'Seguridad de tu cuenta', to: '/seguridad' }, ...(admin || ml ? [{ label: 'ML (experimental)', to: '/ml' }] : []), ...(admin ? ADMIN : [])]
         .map((it) => ({ grupo: t('Páginas'), label: t(it.label), run: () => go(it.to) })),
     ];
@@ -180,7 +177,7 @@ export default function Layout() {
     // seriales (0.86): no se cargan aquí; se abre WIP · piezas ya filtrado por lo escrito
     const serial = q.replace(/\s+/g, '').toUpperCase();
     const deSerial: Opcion[] = serial.length >= 4 && /\d/.test(serial) && disponibles.some((a) => a.id === 'wip')
-      ? [{ grupo: t('Seriales'), label: serial, hint: t('Buscar en WIP · piezas'), run: () => go('/wip/piezas', { state: { serial } }) }] : [];
+      ? [{ grupo: t('Seriales'), label: serial, hint: t('Buscar en Piezas'), run: () => go('/wip/piezas', { state: { serial } }) }] : [];
     const acciones: Opcion[] = [
       { grupo: t('Acciones'), label: idioma === 'en' ? 'Cambiar a español' : 'Switch to English', run: () => setIdioma(idioma === 'en' ? 'es' : 'en') },
       { grupo: t('Acciones'), label: t('Salir'), run: () => logout() },
@@ -218,7 +215,7 @@ export default function Layout() {
           <div className="app-menu-pop is-right">
             <NavLink to="/seguridad" className="app-menu-item"><Icon d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />{t('Seguridad de tu cuenta')}</NavLink>
             <NavLink to="/comentarios" className="app-menu-item"><Icon d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5" />{t('Comentarios')}</NavLink>
-            <NavLink to="/pantallas" className="app-menu-item"><Icon d="M3 5h18v11H3zM8 20h8M12 16v4" />{t('Pantallas')}</NavLink>
+            <NavLink to="/pantallas" className="app-menu-item"><Icon d="M3 5h18v11H3zM8 20h8M12 16v4" />{t('Piso y pantallas (TV)')}</NavLink>
             {(admin || ml) && <NavLink to="/ml" className="app-menu-item"><Icon d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M9 9h6v6H9z" />{t('ML (experimental)')}</NavLink>}
             {admin && <>
               <span className="app-menu-k">{t('Administración')}</span>
@@ -228,14 +225,11 @@ export default function Layout() {
             <button type="button" className="app-menu-item" translate="no" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')}>
               <Icon d="M4 5h9M8.5 3v2c0 4-2.5 7-5 8M6 9c1 2.5 3 4 6 5M13 21l4-10 4 10M14.5 17.5h5" />{idioma === 'en' ? 'Español' : 'English'}
             </button>
-            <button type="button" className="app-menu-item" aria-pressed={solido} onClick={() => { setSolido(!solido); guardar('yc-fondo', solido ? 'vidrio' : 'solido'); }}>
-              <Icon d="M4 5h16v14H4zM4 10h16" />{t('Fondo sólido (equipos lentos)')}
-            </button>
             <button type="button" className="app-menu-item" onClick={() => logout()}><Icon d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />{t('Salir')}</button>
           </div>
         </details>
       </header>
-      {area && <Side key={area.id} area={area} done={[cargado, area.id === 'yield' ? records.length > 0 : cargado, false]} abierto={cajon} cerrar={() => setCajon(false)} />}
+      {area && <Side key={area.id} area={area} abierto={cajon} cerrar={() => setCajon(false)} />}
       {paleta && <Paleta opciones={opciones} onClose={() => setPaleta(false)} />}
       {Date.now() < AVISO_HASTA && <AvisoAdmin />}
       <div className={`app-body${area ? '' : ' is-home'}`}><main className="app-main"><ChartDefs />{blocked ? <Seguridad /> : <Suspense fallback={<Esqueleto />}><Outlet key={metas} /></Suspense>}</main></div>
@@ -255,7 +249,7 @@ export function PageHead({ title, sub, children }: { title: string; sub?: string
 }
 
 export const NeedTcqs = () => (
-  <p className="yc-card app-empty">Carga el TCQS en <Link to="/yield/carga">Carga de datos</Link> para ver esta página.</p>
+  <p className="yc-card app-empty">Carga el TCQS en <Link to="/yield/carga">Cargar archivos</Link> para ver esta página.</p>
 );
 
 /** Guarda en la base (historial), una sola vez por carga, el resumen en cuanto se lee el TCQS: de Juliet si hay lista de modelos, si no de todos. */

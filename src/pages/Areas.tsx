@@ -10,15 +10,13 @@ const KEY = 'yc-area'; // Layout la guarda al entrar a un área
 const ultima = () => { try { return localStorage.getItem(KEY) ?? ''; } catch { return ''; } };
 
 export default function Areas() {
-  const files = useApp((s) => s.files), user = useApp((s) => s.user), t = useT();
+  const files = useApp((s) => s.files), t = useT();
   const todas = areasDe(useApp((s) => s.cuenta.areas)), u = ultima();
   // el orden de los atajos (1, 2, 3) es el del menú de áreas; la última usada solo se agranda y va primero
   const areas = todas.map((a, i) => ({ a, k: i + 1 })).sort((x, y) => Number(y.a.id === u) - Number(x.a.id === u));
-  const nombre = user?.split(/[\s.@]/)[0];
-  const hora = new Date().getHours(), saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
   return (
     <>
-      <PageHead title={`${t(saludo)}${nombre ? `, ${nombre[0].toUpperCase()}${nombre.slice(1)}` : ''}`} sub="¿En qué área trabajas hoy? Cada una tiene su carga, su validación, sus vistas, su historial y sus descargas." />
+      <PageHead title="Áreas" sub="Elige un área para empezar" />
       {!areas.length && <p className="app-empty">Tu cuenta no tiene áreas asignadas: pídelas a un administrador.</p>}
       <ul className="app-areas-grid">
         {areas.map(({ a, k }) => {

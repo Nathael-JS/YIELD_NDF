@@ -22,11 +22,11 @@ const partes = (ps: P[]): [number, number, number] => { const c: [number, number
 export default function GraficosWip({ dueno, etapa, filtros, tabla }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; tabla?: boolean } = {}) {
   const { d, pasos, fallo } = useDatos(0, dueno), [f, setF] = useFiltro<Filtro>(dueno === undefined ? 'wip-graficos' : null, { ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }), [dim, setDim] = useFiltro<Dim>(dueno === undefined ? 'wip-graficos-dim' : null, 'station'), [ver, setVer] = useState<{ titulo: string; ps: P[] }>();
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
-  if (d === undefined) return <><PageHead title="Gráficos · WIP" /><p className="app-muted">Cargando el último corte…</p></>;
+  if (d === undefined) return <><PageHead title="Gráficos" /><p className="app-muted">Cargando el último corte…</p></>;
   if (!d) return (
     <>
-      <PageHead title="Gráficos · WIP" />
-      <p className="yc-card app-empty">{fallo ? `No se pudo leer el último corte de la base (${fallo}). ` : 'Aún no hay un WIP guardado. '}Carga el reporte en <Link to="/wip/carga">Carga de datos</Link>.</p>
+      <PageHead title="Gráficos" />
+      <p className="yc-card app-empty">{fallo ? `No se pudo leer el último corte de la base (${fallo}). ` : 'Aún no hay un WIP guardado. '}Carga el reporte en <Link to="/wip/carga">Cargar archivos</Link>.</p>
     </>
   );
 
@@ -66,7 +66,7 @@ export default function GraficosWip({ dueno, etapa, filtros, tabla }: { dueno?: 
     <>
       {/* en la TV (`tabla`): solo las gráficas, más grandes */}
       {!tabla && <>
-      <PageHead title="Gráficos · WIP" sub="El último corte en barras, pastel y datos: cambian solos cada pocos segundos (pausa con el botón del contador). Toca una barra o rebanada para ver sus seriales o filtrar por ella." />
+      <PageHead title="Gráficos" sub="El último corte. Toca una barra para ver sus seriales o filtrar." />
       <section className="yc-card app-wip-filters" aria-label="Filtros">
         <Filtros f={f} set={setF} opciones={filtrado.opciones} conFlujo={pasos.length > 0} />
         <QuitarFiltros n={filtrado.activos + (dim === 'station' ? 0 : 1)} onClick={() => { setF(FILTRO0); setDim('station'); }} />

@@ -80,11 +80,11 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
     return { a: avance(filas, cols), ubicar: filas.flatMap((x) => x.filas).map((r): P => ({ serial: '', model: r.model, mo: '', station: r.station, prev: '', at: '', hours: 0, blocked: false })) };
   }, [enVentana, res, pasos, f, cols.join()]);
 
-  if (d === undefined) return <><PageHead title="Hora por hora · WIP" /><p className="app-muted">Cargando el último corte…</p></>;
+  if (d === undefined) return <><PageHead title="Hora por hora" /><p className="app-muted">Cargando el último corte…</p></>;
   if (!d) return (
     <>
-      <PageHead title="Hora por hora · WIP" />
-      <p className="yc-card app-empty">{fallo ? `No se pudo leer el último corte de la base (${fallo}). ` : 'Aún no hay un WIP guardado. '}Carga el reporte en <Link to="/wip/carga">Carga de datos</Link>.</p>
+      <PageHead title="Hora por hora" />
+      <p className="yc-card app-empty">{fallo ? `No se pudo leer el último corte de la base (${fallo}). ` : 'Aún no hay un WIP guardado. '}Carga el reporte en <Link to="/wip/carga">Cargar archivos</Link>.</p>
     </>
   );
 
@@ -122,7 +122,7 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
     <>
       {/* en la TV (`tabla`), solo la tabla o la reproducción */}
       {!tabla && <>
-      <PageHead title="Hora por hora · WIP" sub="Por etapa, board y estación: cómo avanzan las piezas de un corte a otro en cada hora del turno." />
+      <PageHead title="Hora por hora" sub="Cómo avanzan las piezas en cada hora del turno" />
       {/* simple (0.89): una frase con el avance; filtros y corte a pedido; las horas y la vista quedan a la vista */}
       {/* shortcut: la frase lleva cifras dentro y se queda en español con el idioma en inglés */}
       <section className="app-db-hola" aria-label="Resumen">

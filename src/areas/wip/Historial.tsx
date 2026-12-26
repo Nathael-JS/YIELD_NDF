@@ -24,9 +24,9 @@ export default function HistorialWip() {
   const dias = [...new Set((cortes ?? []).map((c) => c.corte.slice(0, 10)))];
   return (
     <>
-      <PageHead title="Historial · WIP" sub="Cada WIP cargado queda en la base con su corte: la tendencia por turno o semana, el cambio por estación entre dos cortes y la lista por día. Se guarda solo al cargarlo en Carga de datos." />
+      <PageHead title="Historial" sub="Cómo cambió el WIP por turno y por semana" />
       {err && <p className="app-muted" role="status"><Badge tone="warn">Base</Badge> Sin conexión con la base: {err}</p>}
-      {!cortes ? <Esqueleto /> : !cortes.length ? <p className="yc-card app-empty">Aún no hay cortes en la base. Carga un WIP en <Link to="/wip/carga">Carga de datos</Link>.</p> : <>
+      {!cortes ? <Esqueleto /> : !cortes.length ? <p className="yc-card app-empty">Aún no hay cortes en la base. Carga un WIP en <Link to="/wip/carga">Cargar archivos</Link>.</p> : <>
       {/* simple (0.91): el último corte en una frase; cada día se abre a pedido (el más nuevo, abierto). shortcut: la frase se queda en español */}
       <section className="app-db-hola" aria-label="Resumen">
         <div>

@@ -19,10 +19,10 @@ export default function HistorialFallas() {
     && borrarReparaciones(archivo, dueno).then((r) => { setMsg(`${n(r.borradas)} filas borradas de ${archivo}.`); cargar(); }, (e) => setMsg(`No se borró: ${e.message}`));
   return (
     <>
-      <PageHead title="Historial · Fallas" sub="Cada QC cargado en esta área queda en la base, sin precios, direcciones, quién reparó, proveedor ni lote. Recargar un archivo reemplaza lo de tu cuenta en su rango de fechas y estaciones." />
+      <PageHead title="Historial" sub="Los QC guardados. Volver a cargar uno reemplaza lo tuyo en sus fechas y estaciones." />
       {err && <p className="app-muted" role="status"><Badge tone="warn">Base</Badge> Sin conexión con la base: {err}</p>}
       {msg && <p className="app-muted" role="status">{msg}</p>}
-      {!archivos ? <Esqueleto /> : !archivos.length ? <p className="yc-card app-empty">Aún no hay fallas en la base. Carga un QC en <Link to="/fallas/carga">Carga de datos</Link>.</p> : (
+      {!archivos ? <Esqueleto /> : !archivos.length ? <p className="yc-card app-empty">Aún no hay fallas en la base. Carga un QC en <Link to="/fallas/carga">Cargar archivos</Link>.</p> : (
         <section className="yc-card yc-pad app-sec" aria-label="Archivos guardados">
           <div className="yc-table-wrap">
             <table className="yc-table">

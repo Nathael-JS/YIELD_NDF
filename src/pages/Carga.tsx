@@ -19,7 +19,7 @@ const SLOTS: { type: FileType; label: string; accept: string; hint: string; mult
   { type: 'DFAN', label: 'DATA ANALYSIS', accept: '.csv,.xlsx,.xls', hint: 'Unidades analizadas con su código y location (.csv, .xlsx o .xls): cruce con las primeras fallas y Pareto de 2do nivel' },
   { type: 'WIP', label: 'WIP', accept: '.xlsx,.csv,.xls', hint: 'Reporte WIP del MES por pieza, general o de una o varias órdenes (.xlsx): dónde está cada una y desde hace cuánto', multiple: true },
   { type: 'QC', label: 'QC', accept: '.csv,.xlsx,.xls', hint: 'Cada falla con su prueba y reparación: P/N, RefDes, tester y código RC (.csv, .xlsx o .xls). Para el Reporte de fallas' },
-  { type: 'WIPMO', label: 'WIP POR ORDEN', accept: '.xls,.xlsx,.csv', hint: 'Resumen del MES por orden (.xls): piezas de cada MO en cada estación. Se ve en WIP · piezas' },
+  { type: 'WIPMO', label: 'WIP POR ORDEN', accept: '.xls,.xlsx,.csv', hint: 'Resumen del MES por orden (.xls): piezas de cada MO en cada estación. Se ve en Piezas' },
   { type: 'VINCULOS', label: 'VÍNCULOS DE SUBENSAMBLES', accept: '.xlsx,.csv,.xls', hint: 'Series ya usadas en un ensamble, con su SN_LINK (.xlsx, .csv o .xls). Se ve en Subensambles' },
 ];
 
@@ -102,7 +102,7 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
           if (parcial) setDb(['info', `Actualizando: se envían ${(parcial.detalle.length + parcial.fin.length).toLocaleString('es-MX')} piezas que cambiaron y ${parcial.quitar.length.toLocaleString('es-MX')} que salieron, de ${(c.detalle.length + c.fin.length).toLocaleString('es-MX')}…`]);
           (parcial ? saveWipCorte(parcial).catch((e) => (e.status === 409 ? saveWipCorte(c) : Promise.reject(e))) : saveWipCorte(c))
             .then((x) => setDb(x.repetido ? ['neutral', `Este corte (${corte}) ya estaba en el historial.`]
-              : x.antiguo ? ['warn', `Datos antiguos: este corte (${corte}) es anterior al último guardado (${x.antiguo}). Se ve en WIP y en el Dashboard como datos antiguos; en Hora por hora queda como desfasado (sin HxH).`] : ['ok', `Guardado en el historial: corte ${corte}, ${r.piezas.length} piezas en proceso.${x.movimientos != null ? ` HxH: ${x.movimientos} piezas cambiaron desde el corte anterior.` : ''}`]),
+              : x.antiguo ? ['warn', `Datos antiguos: este corte (${corte}) es anterior al último guardado (${x.antiguo}). Se ve en WIP y en Resumen como datos antiguos; en Hora por hora queda como desfasado (sin HxH).`] : ['ok', `Guardado en el historial: corte ${corte}, ${r.piezas.length} piezas en proceso.${x.movimientos != null ? ` HxH: ${x.movimientos} piezas cambiaron desde el corte anterior.` : ''}`]),
               (e) => setDb(['warn', `No se guardó en el historial: ${e.message}`]));
         }
       }
@@ -139,10 +139,10 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
 
 export default function Carga() {
   const files = useApp((s) => s.files), modelos = useApp((s) => s.modelos);
-  const go = useNavigate(), area = useArea(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => s.type !== 'WIPMO' && s.type !== 'VINCULOS' && files[s.type]); // el WIP por orden no se valida: se ve en WIP · piezas
+  const go = useNavigate(), area = useArea(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => s.type !== 'WIPMO' && s.type !== 'VINCULOS' && files[s.type]); // el WIP por orden no se valida: se ve en Piezas
   return (
     <>
-      <PageHead title={`Carga de datos · ${area.name}`} sub={area.id === 'fallas' ? 'El QC se lee en este equipo y sus fallas se guardan en la base para el Reporte de fallas, sin quién reparó, proveedor ni lote.' : area.id === 'yield' ? 'Los archivos se leen en este equipo. El resumen del TCQS por día × modelo × estación se guarda solo en la base, con los modelos de Juliet que se actualizan en Base de datos.' : 'Los archivos se leen en este equipo y se quedan guardados en él hasta que cierres sesión.'} />
+      <PageHead title="Cargar archivos" sub={area.id === 'fallas' ? 'Las fallas se guardan en la base, sin quién reparó, proveedor ni lote' : area.id === 'yield' ? 'El resumen del TCQS se guarda solo en la base, con los modelos de Juliet' : 'Se guardan en este equipo hasta que cierres sesión'} />
       <section className="app-files app-files-lg" aria-label="Archivos">
         {slots.map((s) => <Slot key={s.type} {...s} />)}
       </section>

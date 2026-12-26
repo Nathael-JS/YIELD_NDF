@@ -77,13 +77,13 @@ function WipView() {
   const filtrado = useMemo(() => filtrar(all, pasos, f), [all, pasos, f]);
   if (!read) return (
     <>
-      <PageHead title="WIP" sub="Dónde está cada pieza y desde hace cuánto." />
-      <p className="yc-card app-empty">{read === undefined ? 'Buscando tu último corte guardado…' : <>Aún no hay un WIP tuyo guardado. Carga el reporte WIP (general o por orden) en <Link to="/wip/carga">Carga de datos</Link>.</>}</p>
+      <PageHead title="Piezas" sub="Dónde está cada pieza y desde hace cuánto" />
+      <p className="yc-card app-empty">{read === undefined ? 'Buscando tu último corte guardado…' : <>Aún no hay un WIP tuyo guardado. Carga el reporte WIP (general o por orden) en <Link to="/wip/carga">Cargar archivos</Link>.</>}</p>
     </>
   );
   if (read.missing.length) return (
     <>
-      <PageHead title="WIP" sub="Dónde está cada pieza y desde hace cuánto." />
+      <PageHead title="Piezas" sub="Dónde está cada pieza y desde hace cuánto" />
       <p className="yc-card app-empty"><Badge tone="bad">Faltan columnas</Badge> Al archivo le faltan: {read.missing.join(', ')}.</p>
     </>
   );
@@ -99,7 +99,7 @@ function WipView() {
 
   return (
     <>
-      <PageHead title="WIP" sub={`${read.archivo} · ${read.base ? 'último corte guardado en la base (carga un WIP para ver el de este equipo)' : read.formato === 'por orden' ? 'reporte por orden' : 'reporte general'}`}>
+      <PageHead title="Piezas" sub={`${read.archivo} · ${read.base ? 'último corte guardado en la base (carga un WIP para ver el de este equipo)' : read.formato === 'por orden' ? 'reporte por orden' : 'reporte general'}`}>
         <Link className="yc-btn yc-btn-secondary" to="/wip/descargas">Descargar reporte</Link>
       </PageHead>
       {/* shortcut: la frase lleva cifras dentro y se queda en español con el idioma en inglés */}

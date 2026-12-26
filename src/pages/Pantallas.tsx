@@ -1,14 +1,16 @@
 // Pantallas de piso (en pruebas): cada cuenta maneja las que crea (con sus datos); el administrador, todas. Máximo 8 en el sistema.
 // La TV abre el enlace de la pantalla (sin inicio de sesión: sesión de solo lectura, 30 días) y cambia en menos de 15 s.
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Badge, Button, MultiSelect, Select } from '../components/ui.tsx';
 import { enlacePantalla, qrPantalla, type QrPantalla, loadPantallas, loadWipCorte, loadWipCortes, loadWipFlujo, pantallaAccion, type FiltrosPiso, type Pantalla, type WipCorte, type VistaPantalla } from '../lib/db.ts';
 import { CAMPOS_PISO } from '../lib/wip.ts';
+import { areasDe } from '../areas.ts';
 import { useApp } from '../store.ts';
 import { PageHead } from './Layout.tsx';
 
-const VISTAS: { value: VistaPantalla; label: string }[] = [{ value: 'piso', label: 'Piso de producción' }, { value: 'dashboard', label: 'Dashboard' }, { value: 'horas', label: 'Hora por hora' },
-  { value: 'reproducir', label: 'Hora por hora · reproducir en bucle' }, { value: 'graficos', label: 'Gráficos (carrusel)' }, { value: 'comparativas', label: 'Comparativas' }];
+const VISTAS: { value: VistaPantalla; label: string }[] = [{ value: 'piso', label: 'Piso de producción' }, { value: 'dashboard', label: 'Resumen' }, { value: 'horas', label: 'Hora por hora' },
+  { value: 'reproducir', label: 'Hora por hora · reproducir en bucle' }, { value: 'graficos', label: 'Gráficos (carrusel)' }, { value: 'comparativas', label: 'Comparar días' }];
 
 // una sola descarga por WIP aunque varias pantallas tengan el mismo dueño (un corte guardado no cambia)
 const detalles = new Map<number, ReturnType<typeof loadWipCorte>>();
@@ -88,7 +90,7 @@ function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { val
 }
 
 export default function Pantallas() {
-  const admin = useApp((s) => s.admin);
+  const admin = useApp((s) => s.admin), wip = useApp((s) => areasDe(s.cuenta.areas).some((a) => a.id === 'wip'));
   const [d, setD] = useState<{ pantallas: Pantalla[]; maximo: number }>(), [duenos, setDuenos] = useState<{ value: string; label: string }[]>([]), [etapas, setEtapas] = useState<string[]>([]), [cortes, setCortes] = useState<WipCorte[]>([]);
   const [msg, setMsg] = useState<string>(), [nuevo, setNuevo] = useState('');
   const recargar = () => document.hidden ? undefined : loadPantallas().then(setD, (e) => setMsg(e.message)); // pestaña oculta: no pregunta
@@ -102,7 +104,7 @@ export default function Pantallas() {
   const listo = (m: string) => { setMsg(m); recargar(); };
   return (
     <>
-      <PageHead title="Pantallas de piso" sub="En pruebas. Crea una pantalla, genera su enlace y ábrelo en la TV: no necesita iniciar sesión y cambia sola cuando la editas o cargas un WIP nuevo." />
+      <PageHead title="Pantallas de piso" sub="Crea una pantalla y abre su enlace en la TV, sin iniciar sesión. Se actualiza sola con cada WIP.">{wip && <Link className="yc-btn yc-btn-secondary" to="/wip/piso">Ver Piso aquí</Link>}</PageHead>
       <section className="yc-card yc-pad app-sec">
         <div className="yc-row app-acc-form">
           <label className="yc-field">Nueva pantalla<input className="yc-input" value={nuevo} onChange={(e) => setNuevo(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} placeholder="linea-1" maxLength={60} /></label>

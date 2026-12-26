@@ -33,7 +33,7 @@ export default function Descargas() {
   const sel = <span translate="no"><Segmented label="Idioma del HTML" value={idioma} onChange={setIdioma} options={[{ value: 'es', label: 'Español' }, { value: 'en', label: 'English' }]} /></span>;
   return (
     <>
-      <PageHead title={`Descargas · ${area.name}`} sub="Reportes en HTML: se abren sin internet, con buscador, y desde el archivo se imprimen o guardan como PDF. Se generan en este equipo con lo que tienes cargado." />
+      <PageHead title="Descargas" sub="Reportes en HTML con lo que tienes cargado. Se abren sin internet y se guardan como PDF." />
       {/* simple (0.91): una frase con lo que se descarga y los dos botones; modelo, periodo e idioma a pedido */}
       <div className="app-dl">{area.id === 'yield' ? <YieldCard en={en} otro={otro} idioma={sel} /> : area.id === 'fallas' ? <FallasCard en={en} otro={otro} idioma={sel} /> : <WipCard en={en} otro={otro} idioma={sel} />}</div>
     </>
@@ -47,7 +47,7 @@ function YieldCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: R
   const [model, setModel] = useState(ALL), [pick, setPick] = useState<string>();
   const { read: fallas } = useFails(records, models); // primeras fallas (si se cargaron) para la sección NDF
   const { busy, fail, run } = useJob();
-  if (!records.length) return <Card title="Yield" empty={<>Carga el TCQS en <Link to="/yield/carga">Carga de datos</Link>.</>} />;
+  if (!records.length) return <Card title="Yield" empty={<>Carga el TCQS en <Link to="/yield/carga">Cargar archivos</Link>.</>} />;
 
   const rs = model === ALL ? records : records.filter((r) => r.model === model);
   const ps = periodsOf(rs, period);
@@ -87,7 +87,7 @@ function WipCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: Rea
   const { read, records, mine } = useWip(true);
   const [model, setModel] = useState(''), [mo, setMo] = useState('');
   const { busy, fail, run } = useJob();
-  if (!read || read.missing.length) return <Card title="WIP" empty={<>Carga el reporte WIP en <Link to="/wip/carga">Carga de datos</Link>.</>} />;
+  if (!read || read.missing.length) return <Card title="WIP" empty={<>Carga el reporte WIP en <Link to="/wip/carga">Cargar archivos</Link>.</>} />;
 
   const all = mine(read.piezas), keep = (p: { model: string; mo: string }) => (!model || p.model === model) && (!mo || p.mo === mo);
   const ps = all.filter(keep), st = stations(ps, records), crit = criticas(ps);
@@ -117,7 +117,7 @@ function FallasCard({ en, otro, idioma }: { en: boolean; otro: boolean; idioma: 
   const { busy, fail, run } = useJob();
   const [cuales, setCuales] = useState<'una' | 'todas'>('una');
   const todas = cuales === 'todas', sub = todas ? alcanceTodas : alcance;
-  if (!rs.length) return <Card title="Fallas" empty={<>Carga el QC en <Link to="/fallas/carga">Carga de datos</Link>.</>} />;
+  if (!rs.length) return <Card title="Fallas" empty={<>Carga el QC en <Link to="/fallas/carga">Cargar archivos</Link>.</>} />;
   const title = `Reporte de fallas · ${shortDay(desde)} – ${shortDay(hasta)}`;
   const html = run('el HTML', async () => {
     const { fallasHtml } = await import('../areas/fallas/fallasReport.tsx');
