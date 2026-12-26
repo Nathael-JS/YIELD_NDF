@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { by, change, congruence, countOrders, daily, fromDb, diagnose, dxHint, modelKey, setMetas, modelsFrom, periodOf, periodsOf, ranges, readTcqs, REQUIRED, rty, totals } from './tcqs.ts';
+import { alertasY, by, change, congruence, countOrders, daily, fromDb, diagnose, dxHint, day, modelKey, setMetas, modelsFrom, periodOf, periodsOf, ranges, readTcqs, REQUIRED, rty, totals } from './tcqs.ts';
 
 const H = ['WORK_DATE', 'MODEL_NAME', 'SAP_MODEL_NAME', 'MO_NUMBER', 'GROUP_NAME', 'STATION_NAME', 'INPUT_QTY', 'FIRST_PASS_QTY', 'FIRST_FAIL_QTY', 'SECOND_PASS_QTY'];
 // filas con la forma del TCQS real (cantidades como texto, como las deja el lector de CSV)
@@ -113,6 +113,22 @@ test('congruence: el archivo contra las fórmulas, fila por fila', () => {
   assert.equal(Math.round(c.reportado.fpy), 72); // (75·4 + 50·4 + 80·10) / 18
   assert.equal(Math.round(c.calculado.fpy), 78); // 14 / 18
   assert.equal(congruence(f, (m) => m === 'SA2').filas, 1);
+});
+
+test('day: una fecha que no existe deja la fila como inválida', () => {
+  assert.deepEqual(['20261340', '20260000', '2026-13-01', '20261105'].map(day), ['', '', '', '2026-11-05']);
+});
+
+test('alertasY: cada estación contra su propio historial', () => {
+  const r = (date: string, group: string, input: number, ff: number) => ({ date, model: 'DEMO', mo: '', group, tester: '', input, fp: input - ff, ff, sp: 0 });
+  const dias = Array.from({ length: 10 }, (_, i) => `2026-11-${String(i + 1).padStart(2, '0')}`), D = '2026-11-11';
+  const antes = dias.flatMap((d, i) => [r(d, 'FT', 200, 2), r(d, 'RUIDO', 200, i % 2 ? 4 : 40), r(d, 'ICT', 50, 0), r(d, 'PACK', 30, 0)]);
+  const a = alertasY([r(D, 'FT', 200, 12), r(D, 'RUIDO', 200, 42), r(D, 'ICT', 12, 1)], antes);
+  // FT sigue cerca de la meta (94 %) pero cayó 5 pts; RUIDO siempre varía así; una sola falla en ICT no es alerta; PACK no vino
+  assert.deepEqual(a.map((x) => [x.name, x.tipo]), [['FT', 'cae'], ['PACK', 'falta']]);
+  assert.equal(Math.round(a[0].habitual), 99);
+  assert.deepEqual(alertasY([r(D, 'FT', 200, 60)], antes.filter((x) => x.date > '2026-11-06')), []); // 4 días de historia
+  assert.deepEqual(alertasY([], antes), []);
 });
 
 test('ranges: día contra el anterior; semana lunes a sábado contra la anterior', () => {

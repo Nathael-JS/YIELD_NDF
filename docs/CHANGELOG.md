@@ -8,6 +8,17 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.42.0] — 2026-12-26
+
+### Agregado
+
+- **Alertas de datos en Yield.** «Pide atención» compara cada estación del último día con sus propios 14 días anteriores (del archivo y de la base) y avisa si su FPY cayó más de lo que suele variar, aunque siga sobre la meta. También avisa, en una sola fila, qué estaciones venían a diario y ya no traen entradas.
+- **Alertas de datos en WIP.** «Pide atención» avisa si el último WIP trae menos de la mitad de piezas que el anterior y si, dentro del turno, llevas 2 horas o más sin cargar uno.
+
+### Corregido
+
+- **Fechas imposibles en el TCQS.** Una fila con mes 13 o día 40 contaba como válida y se tomaba como el último día. Ahora queda como fila inválida.
+
 ## [2.41.0] — 2026-12-26
 
 ### Cambiado

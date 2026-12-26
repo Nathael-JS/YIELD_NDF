@@ -108,6 +108,9 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
   const acumula = [...porEst].sort((a, b) => b[1].length - a[1].length).slice(0, 6);
   const abrirDetalle = (v: boolean) => { setDetalle(v); if (dueno === undefined) try { localStorage.setItem('yc-db-detalle', v ? '1' : '0'); } catch { /* sin almacenamiento */ } };
   // el resumen es del corte que se ve (con datos locales no hay Produccion) y solo si hubo movimientos
+  // alertas de datos: solo del último corte guardado. Incompleto: menos de la mitad de piezas que el anterior (la misma regla de porTurno)
+  const vigente = !sel && !verAntiguo && d.fuente === 'base', antesN = d.antes?.resumen.reduce((t, r) => t + r.piezas, 0) ?? 0;
+  const incompleto = vigente && d.piezas.length > 0 && d.piezas.length < antesN / 2, sinCargar = vigente && edad >= 2 && turno(local()) !== 'pendiente';
   const prod = resumen?.corte === d.corte && resumen.total ? resumen : undefined;
   const arbol = (
     <Ampliable label="el flujo por etapa y board" className="app-db-tree">
@@ -185,10 +188,12 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
         </section>
       )}
 
-      {(urg.length > 0 || bloq.length > 0 || (prod?.estimadas ?? 0) > 0 || (prod?.muertas ?? 0) > 0) && (
+      {(incompleto || sinCargar || urg.length > 0 || bloq.length > 0 || (prod?.estimadas ?? 0) > 0 || (prod?.muertas ?? 0) > 0) && (
         <section className="yc-card app-db-aten" aria-labelledby="aten-t">
           <h2 id="aten-t" className="app-h3">{tr('Pide atención')}</h2>
           <ul>
+            {incompleto && <li className="is-warn"><i aria-hidden>½</i><span><strong>{`El último WIP trae ${n(d.piezas.length)} piezas; el anterior, ${n(antesN)}`}</strong><small>Puede ser de una sola orden o venir incompleto: las cifras de aquí son solo de ese archivo</small></span><Link className="yc-link" to="/wip/carga">Cargar WIP →</Link></li>}
+            {sinCargar && <li className="is-info"><i aria-hidden>i</i><span><strong>{`${dur(edad)} sin cargar un WIP`}</strong><small>Lo que ves es de ese corte: lo que se movió después no aparece</small></span><Link className="yc-link" to="/wip/carga">Cargar WIP →</Link></li>}
             {urg.length > 0 && <li className="is-bad"><i aria-hidden>!</i><span><strong>{n(urg.length)} {urg.length === 1 ? 'pieza lleva' : 'piezas llevan'} más de 100 h</strong><small>La mayoría en {masEn(urg)}</small></span><button type="button" className="yc-link" onClick={() => setVer({ titulo: 'Urgentes · más de 100 h', ps: urg })}>Ver piezas →</button></li>}
             {bloq.length > 0 && <li className="is-warn"><i aria-hidden>⏸</i><span><strong>{n(bloq.length)} {bloq.length === 1 ? 'pieza bloqueada' : 'piezas bloqueadas'}</strong><small>No pueden avanzar hasta que se liberen · la mayoría en {masEn(bloq)}</small></span><button type="button" className="yc-link" onClick={() => setVer({ titulo: 'Bloqueadas', ps: bloq })}>Ver piezas →</button></li>}
             {(prod?.muertas ?? 0) > 0 && <li className="is-warn"><i aria-hidden>–</i><span><strong>{prod!.muertas} {prod!.muertas === 1 ? 'hora' : 'horas'} sin movimiento en el turno</strong><small>Ninguna pieza avanzó de estación</small></span><button type="button" className="yc-link" onClick={() => { abrirDetalle(true); setTimeout(() => mas.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }}>Ver por hora →</button></li>}
