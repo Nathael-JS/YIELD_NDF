@@ -50,8 +50,8 @@ function Side({ area, abierto, cerrar }: { area: Area; abierto: boolean; cerrar:
   const grupo = ({ titulo, items }: Area['menu'][number]) => (
     <div key={titulo} className="app-side-g" role="group" aria-label={t(titulo)}>
       <span className="app-side-k" aria-hidden>{t(titulo)}</span>
-      {items.map((it) => ( // Validación es el paso 2 de Cargar archivos: marca la misma entrada
-        <Link key={it.to} to={it.to} className="app-side-link" aria-current={it.to === path.replace(/validacion$/, 'carga') ? 'page' : undefined} title={corto ? t(it.label) : undefined}>
+      {items.map((it) => ( // Validación es el paso 2 de Cargar archivos y Comparar días es una vista de Hora por hora: marcan esa entrada
+        <Link key={it.to} to={it.to} className="app-side-link" aria-current={it.to === path.replace(/validacion$/, 'carga').replace('/wip/comparativas', '/wip/horas') ? 'page' : undefined} title={corto ? t(it.label) : undefined}>
           <span className="app-rail-ico"><Icon d={it.icon} /></span>
           <span className="app-side-txt">{t(it.label)}</span>
         </Link>
@@ -173,7 +173,7 @@ export default function Layout() {
     ];
     // órdenes solo al escribir: con miles, la lista sin filtro no sirve
     const deOrden: Opcion[] = q.length < 2 ? [] : ordenes.filter((o) => o.toLowerCase().includes(q)).slice(0, 8)
-      .map((o) => ({ grupo: t('Órdenes'), label: o, hint: t('Yield por estación'), run: () => go('/yield/estaciones', { state: { mo: o } }) }));
+      .map((o) => ({ grupo: t('Órdenes'), label: o, hint: 'Yield', run: () => go('/yield', { state: { mo: o } }) }));
     // seriales (0.86): no se cargan aquí; se abre WIP · piezas ya filtrado por lo escrito
     const serial = q.replace(/\s+/g, '').toUpperCase();
     const deSerial: Opcion[] = serial.length >= 4 && /\d/.test(serial) && disponibles.some((a) => a.id === 'wip')

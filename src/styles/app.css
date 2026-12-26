@@ -681,20 +681,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-ml-mat td.is-ok, .app-ml-mat td.is-mal { background: color-mix(in srgb, var(--c) calc(var(--x) * 55%), transparent); font-weight: 600; }
 .app-ml-mat td.is-ok { --c: var(--ok-fg); } .app-ml-mat td.is-mal { --c: var(--bad-fg); }
 
-/* Bento de Yield (0.80): FPY grande (2×2) con medidor, KPIs con tendencia y fallas por estación */
-.app-bento-fallas { display: grid; align-content: start; gap: var(--space-3); }
-.app-bento-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
-.app-bento-head .app-h3 { margin: 0; }
-.app-bento-head .app-muted { font-size: 12px; }
-.app-bars { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.app-bars a { display: grid; grid-template-columns: minmax(60px, 120px) minmax(0, 1fr) 48px; align-items: center; gap: var(--space-3); padding: 4px var(--space-2); border-radius: var(--radius-sm); color: inherit; text-decoration: none; }
-.app-bars a:hover { background: var(--brand-tint); }
-.app-bars .app-mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-.app-bars i { height: 8px; border-radius: var(--radius-pill); background: var(--surface-200); overflow: hidden; }
-.app-bars b { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--data-fail) 70%, transparent), var(--data-fail)); }
-.app-bars strong { text-align: right; font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: no-preference) { .app-bars b { animation: yc-grow-x .7s var(--ease-out) both; transform-origin: left; } }
-
 /* Bento de WIP: «En proceso» grande (2×2) y los demás KPIs a su lado */
 .app-bento-wip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
 .app-bento-wip > :first-child { grid-column: span 2; grid-row: span 2; justify-content: space-between; padding: var(--space-6); }
@@ -1025,7 +1011,6 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-area-btn:hover { border-color: var(--line-strong); background: var(--surface-200); }
 .app-side-estado > i.is-ok { box-shadow: none; }
 .app-rp.is-tv .app-rp-barra i { background: var(--ink-muted); }
-.app-bars b { background: var(--data-fail); }
 .app-nov-btn.is-glow svg { animation-iteration-count: 2; } /* suena dos veces y se queda en ámbar */
 
 /* Fase 6 · Ajustes en renglones (Base y Cuentas): sin tarjetas; título y descripción a la izquierda, controles a la derecha */

@@ -1,6 +1,7 @@
 // Piezas del WIP que comparten la página y el reporte HTML (sin Motion: el HTML se dibuja sin JavaScript).
 import type { FiltroY } from '../../lib/analisis.ts';
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, KpiTile, MultiSelect, Segmented } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipCortes, loadWipFlujo, type WipDetalle } from '../../lib/db.ts';
 import { modelKey, pctText } from '../../lib/tcqs.ts';
@@ -214,6 +215,11 @@ export function FiltrosY({ f, set, opciones }: { f: FiltroY; set: (f: FiltroY) =
 /** Los filtros de Yield en su tarjeta, con «Quitar filtros» (Yield y Comparativas). */
 export function BarraFiltrosY({ f, set, opciones, activos }: { f: FiltroY; set: (f: FiltroY) => void; opciones: Record<keyof FiltroY, string[]>; activos: number }) {
   return <section className="yc-card app-wip-filters" aria-label="Filtros"><FiltrosY f={f} set={set} opciones={opciones} /><QuitarFiltros n={activos} onClick={() => set({ model: [], mo: [], group: [] })} /></section>;
+}
+/** Hora por hora tiene dos vistas, cada una con su dirección: un turno y comparar días. En la TV no salen (nadie toca). */
+export function VistasHoras() {
+  const path = useLocation().pathname, go = useNavigate();
+  return path.startsWith('/wip/') ? <Segmented label="Vista" value={path} onChange={(v) => go(v)} options={[{ value: '/wip/horas', label: 'Un turno' }, { value: '/wip/comparativas', label: 'Comparar días' }]} /> : null;
 }
 /** Reparación (R_, REPAIR, bonpile) y hold (HOLD-) van en su propio apartado, fuera de la lista de la línea. */
 export type Lista = 'linea' | 'aparte';

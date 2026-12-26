@@ -509,27 +509,3 @@ export function ShareChart({ data, title, subtitle, onPick, onFilter, max = 5 }:
     </figure>
   );
 }
-
-export interface BulletDatum { label: string; value: number }
-/** Bullet (0.85): valor contra meta en una fila, con zonas mal / revisar / bien. `meta` y `revisar` (el piso de «revisar») en la escala de `lo` a 100. */
-export function BulletList({ data, meta, revisar, lo = 80, title, subtitle }: Frame & { data: BulletDatum[]; meta: number; revisar: number; lo?: number }) {
-  const x = (v: number) => `${Math.max(0, Math.min(100, ((v - lo) / (100 - lo)) * 100))}%`;
-  return (
-    <figure className="yc-chart yc-bullet">
-      <figcaption className="yc-chart-title">{title}{subtitle && <span className="yc-chart-sub">{subtitle}</span>}</figcaption>
-      <ul style={{ '--rev': x(revisar), '--meta': x(meta) } as CSSProperties}>
-        {data.map((d) => {
-          const tono = d.value >= meta ? 'ok' : d.value >= revisar ? 'warn' : 'bad';
-          return (
-            <li key={d.label} aria-label={`${d.label}: ${fmt(d.value)} %, meta ${fmt(meta)} %`}>
-              <span className="yc-bullet-k">{d.label}</span>
-              <span className="yc-bullet-t" aria-hidden><i className={`is-${tono}`} style={{ width: x(d.value) }} /><b /></span>
-              <strong className={`is-${tono}`}>{fmt(d.value)}%</strong>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="yc-bullet-leg"><span className="is-bad">&lt; {fmt(revisar)} mal</span> · <span className="is-warn">{fmt(revisar)}–{fmt(meta)} revisar</span> · <span className="is-ok">≥ {fmt(meta)} bien</span> · ▍ meta</p>
-    </figure>
-  );
-}

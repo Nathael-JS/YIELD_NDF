@@ -13,7 +13,6 @@ import './styles/yc.css';
 import './styles/app.css';
 // el tema elegido, desde el arranque (también en el login)
 try { const t = localStorage.getItem('yc-tema'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch { /* sin almacenamiento */ }
-const Inicio = lazy(() => import('./areas/yield/Inicio.tsx'));
 import Areas from './pages/Areas.tsx';
 import Layout from './pages/Layout.tsx';
 import Login from './pages/Login.tsx';
@@ -48,7 +47,7 @@ const Base = lazy(() => import('./pages/Base.tsx'));
 const Ml = lazy(() => import('./pages/Ml.tsx'));
 
 const viejas: [string, string][] = [['/carga', '/yield/carga'], ['/validacion', '/yield/validacion'], ['/graficos', '/yield/graficos'], ['/comparativas', '/yield/comparativas'],
-  ['/ndf', '/yield/ndf'], ['/historial', '/yield/historial'], ['/descargas', '/yield/descargas'], ['/wip/historico', '/wip/historial']];
+  ['/ndf', '/yield/ndf'], ['/historial', '/yield/historial'], ['/descargas', '/yield/descargas'], ['/wip/historico', '/wip/historial'], ['/yield/estaciones', '/yield']];
 
 const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
@@ -58,8 +57,7 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <Areas /> },
       // YIELD
-      { path: '/yield', element: <Inicio /> },
-      { path: '/yield/estaciones', element: <Yield /> },
+      { path: '/yield', element: <Yield /> },
       { path: '/yield/graficos', element: <Graficos /> },
       { path: '/yield/comparativas', element: <Comparativas /> },
       { path: '/yield/ndf', element: <Ndf /> },
@@ -87,7 +85,7 @@ const router = createBrowserRouter([
       { path: '/pantallas', element: <Pantallas /> },
       { path: '/robot', element: <Robot /> },
       { path: '/ml', element: <Ml /> },
-      // direcciones anteriores a las áreas
+      // direcciones anteriores
       ...viejas.map(([from, to]) => ({ path: from, element: <Navigate to={to} replace /> })),
       { path: '*', element: <Navigate to="/" replace /> },
     ],
