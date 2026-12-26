@@ -1,5 +1,5 @@
 /* Maquetación de páginas; los componentes usan yc.css (sistema de diseño). */
-.app-main { max-width: 1920px; margin: 0 auto; padding: var(--space-8) 40px var(--space-12); display: grid; gap: var(--space-6); }
+.app-main { max-width: 1920px; margin: 0 auto; padding: var(--space-8) 40px var(--space-12); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); } /* minmax: una tabla ancha se desliza en su recuadro, no estira la página */
 .app-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-4); }
 .app-head h1 { margin: 0; font-size: clamp(28px, 2.6vw, 38px); line-height: 1.1; font-weight: 600; letter-spacing: -.03em; }
 .app-head p { margin: var(--space-1) 0 0; max-width: 60ch; color: var(--ink-muted); }
@@ -200,7 +200,7 @@
 .app-menu-k { padding: var(--space-2) var(--space-3) 2px; color: var(--ink-muted); font-size: 12px; font-weight: 500; }
 .app-menu-pop hr { width: 100%; margin: var(--space-1) 0; border: 0; border-top: 1px solid var(--line); }
 /* buscador (abre la paleta) */
-.app-buscar { display: flex; align-items: center; gap: var(--space-2); flex: 0 1 380px; height: 36px; margin-left: auto; padding: 0 6px 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--panel); color: var(--ink-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.app-buscar { display: flex; align-items: center; gap: var(--space-2); flex: 0 1 380px; min-width: 0; height: 36px; margin-left: auto; padding: 0 6px 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--panel); color: var(--ink-muted); font: inherit; font-size: 13px; cursor: pointer; }
 .app-buscar:hover { border-color: var(--line-strong); color: var(--ink); }
 .app-buscar span { flex: 1; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 .app-buscar svg { width: 16px; height: 16px; }
@@ -251,7 +251,7 @@
   .app-side-velo { display: block; position: fixed; inset: 56px 0 0; z-index: 24; background: var(--overlay); }
   .app-side ~ .app-body, .app-side.is-corto ~ .app-body { padding-left: 0; }
 }
-@media (max-width: 760px) { .app-buscar { flex: none; width: 36px; padding: 0; justify-content: center; } .app-buscar :is(span, kbd) { display: none; } }
+@media (max-width: 960px) { .app-buscar { flex: none; width: 36px; padding: 0; justify-content: center; } .app-buscar :is(span, kbd) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .app-side, .app-side-txt, .app-side ~ .app-body, .app-menu > summary > svg:last-child { transition: none; } }
 /* paleta de comandos (Ctrl K) */
 .app-paleta { width: min(600px, calc(100vw - 32px)); max-height: min(520px, 80dvh); margin: 12vh auto auto; padding: 0; overflow: hidden; color: var(--ink); background: var(--surface-000); box-shadow: var(--shadow-panel); }
@@ -535,7 +535,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 @keyframes app-toast { from { opacity: 0; transform: translateY(24px) scale(.96); } }
 @media (max-width: 760px) { .app-crono { display: none; } .app-top { gap: var(--space-2); padding: 0 var(--space-3); } }
 @media (max-width: 480px) { .app-top { gap: var(--space-1); padding: 0 var(--space-2); } } /* 390 px: caben todos los botones */
-@media (max-width: 380px) { .app-area-btn svg:last-child { display: none; } }
+@media (max-width: 380px) { .app-area-btn svg:last-child, .app-user > svg { display: none; } .app-top .app-nov-btn { margin-left: 0; } }
 .app-fb-form { display: grid; gap: var(--space-3); }
 .app-fb-txt { height: auto; min-height: 120px; padding: var(--space-2) var(--space-3); resize: vertical; }
 .app-fb-files { display: grid; gap: var(--space-2); justify-items: start; }
