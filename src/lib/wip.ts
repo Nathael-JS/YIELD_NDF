@@ -486,3 +486,35 @@ export function readWipMo(f: { headers: string[]; rows: unknown[][] }) {
     estaciones: est.map(([estacion, j]) => ({ estacion, n: num(r, j) })).filter((x) => x.n > 0),
   }));
 }
+
+/** Vínculos de subensambles (MES): cada serie ya usada y el ensamble donde quedó (SN_LINK). SWB y MGMT de un mismo ensamble comparten SN_LINK. */
+export const VINC_REQUIRED: readonly string[] = ['SERIAL_NUMBER', 'MODEL_NAME', 'SN_LINK'];
+export type TipoSub = 'proceso' | 'rep' | 'hold' | 'stock';
+export const tipoSub = (e: string): TipoSub => (e.startsWith('HOLD-') ? 'hold' : /STOCKIN|SHIP/.test(e) ? 'stock' : estadoOf(e) === 'Línea' ? 'proceso' : 'rep');
+
+/** Subensambles sin consumir, por modelo → orden × estación. Los modelos salen de los vínculos; del WIP se quitan las series ya vinculadas.
+ * Del WIP por orden (opcional): cantidad y «Not input QTY», que trae las órdenes que aún no tienen series. */
+export function subensambles(ps: Pieza[], vinc: { headers: string[]; rows: unknown[][] }, os: ReturnType<typeof readWipMo> = []) {
+  const col = (h: string) => vinc.headers.findIndex((x) => x.toUpperCase() === h), txt = (r: unknown[], h: string) => String(r[col(h)] ?? '').trim();
+  const modelos = new Set(vinc.rows.map((r) => txt(r, 'MODEL_NAME')).filter(Boolean));
+  const consumidos = new Set(vinc.rows.filter((r) => !['', 'N/A', 'STOCKIN'].includes(txt(r, 'SN_LINK').toUpperCase())).map((r) => txt(r, 'SERIAL_NUMBER')));
+  const m = new Map<string, { mo: string; model: string; qty?: number; sinIniciar: number; total: number; n: Record<string, number> }>();
+  const get = (model: string, mo: string) => m.get(`${model}|${mo}`) ?? m.set(`${model}|${mo}`, { mo, model, sinIniciar: 0, total: 0, n: {} }).get(`${model}|${mo}`)!;
+  const suyas = ps.filter((p) => modelos.has(p.model)), libres = suyas.filter((p) => !consumidos.has(p.serial));
+  for (const p of libres) { const o = get(p.model, p.mo); o.n[p.station] = (o.n[p.station] ?? 0) + 1; o.total++; }
+  for (const x of os) {
+    if (!modelos.has(x.model) || (!x.sinIniciar && !m.has(`${x.model}|${x.mo}`))) continue;
+    const o = get(x.model, x.mo); o.total += x.sinIniciar - o.sinIniciar; o.qty = x.qty; o.sinIniciar = x.sinIniciar; // orden repetida: cuenta una vez
+  }
+  // columnas en el orden de la ruta, cada R_ y HOLD- junto a su estación; el stock, al final
+  const rank = ranks(suyas), base = (e: string) => e.replace(/^(HOLD-|R_)+/, ''), lugar = (e: string) => (tipoSub(e) === 'stock' ? Infinity : rank.get(base(e)) ?? 0);
+  const estaciones = [...new Set(libres.map((p) => p.station))].sort((a, b) => (lugar(a) === lugar(b) ? 0 : lugar(a) - lugar(b)) || base(a).localeCompare(base(b)) || a.length - b.length);
+  const grupos = [...modelos].sort().map((model) => ({ model, ordenes: [...m.values()].filter((o) => o.model === model).sort((a, b) => a.mo.localeCompare(b.mo)) })).filter((g) => g.ordenes.length);
+  const cuenta = (t: TipoSub, model?: string) => libres.filter((p) => tipoSub(p.station) === t && (!model || p.model === model)).length;
+  return {
+    grupos, estaciones, enWip: suyas.length, consumidas: suyas.length - libres.length,
+    stock: cuenta('stock'), rep: cuenta('rep'), hold: cuenta('hold'), proceso: cuenta('proceso'),
+    /** Un ensamble lleva una pieza de cada modelo: manda el que tiene menos en stock. Con más de dos modelos no se sabe cuáles van juntos. */
+    posibles: modelos.size === 2 ? Math.min(...[...modelos].map((x) => cuenta('stock', x))) : undefined,
+  };
+}

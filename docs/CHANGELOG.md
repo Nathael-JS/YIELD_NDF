@@ -8,6 +8,13 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.30.0] — 2026-12-26
+
+### Cambiado
+
+- **WIP › Subensambles.** Pantalla nueva con las piezas (SWB, MGMT tray) que aún no se usan en un ensamble, por orden y estación, como la tabla dinámica que planta llevaba en Excel: reparación en rojo, stock en verde y retenidas en ámbar (el Excel las ocultaba). Arriba, lo que hay en stock, en proceso, en reparación y retenido, y cuántos ensambles se pueden armar.
+- **Carga de vínculos de subensambles.** Archivo nuevo en WIP → Carga de datos, con `SERIAL_NUMBER`, `MODEL_NAME` y `SN_LINK`: dice qué series ya se consumieron. Se queda en el equipo, no se guarda en la base. Con el WIP por orden cargado se agregan la cantidad de la orden y lo que falta por iniciar.
+
 ## [2.29.0] — 2026-12-23
 
 ### Cambiado
