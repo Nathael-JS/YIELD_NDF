@@ -61,7 +61,7 @@ export default function Subensambles() {
   const carga = <Link to="/wip/carga">Cargar archivos</Link>;
   return (
     <>
-      <PageHead title="Subensambles" sub="Piezas que aún no se usan en un ensamble, por orden y estación" />
+      <PageHead title="Subensambles" sub="Piezas que aún no se usan en un ensamble, por orden y estación"><Link className="yc-btn yc-btn-secondary" to="/wip/ensambles">Stock y ensamble</Link></PageHead>
       {ordenes.length > 0 && <section className="yc-card app-wip-filters" aria-label="Filtros"><MultiSelect label="Órdenes" todos="Todas" value={mos} options={ordenes} onChange={setMos} /></section>}
       {!vinc ? <p className="yc-card app-empty">Falta el archivo de vínculos (qué series ya se usaron). Súbelo en {carga}.</p>
         : read === undefined ? <Esqueleto />

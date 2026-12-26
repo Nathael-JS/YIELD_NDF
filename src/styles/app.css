@@ -405,6 +405,8 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app-wip-ley li { display: inline-flex; align-items: center; gap: 6px; } .app-wip-ley .app-db-acum-bar { inline-size: 12px; } .app-wip-ley i { flex: 1; }
 .app-db-acum ol { margin: 0; padding: 0; list-style: none; }
 .app-db-acum ol li + li { border-top: 1px solid var(--line); }
+.app-db-acum .app-acum-f { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 84px; gap: var(--space-3); align-items: center; min-block-size: 52px; padding: 0 4px; font-size: 12px; } /* fila sin botón: no abre nada */
+.app-acum-f > span:first-child > * { display: block; overflow: hidden; text-overflow: ellipsis; } .app-acum-f small { font-size: 12px; }
 .app-db-acum button { display: grid; grid-template-columns: 112px minmax(0, 1fr) 44px; gap: var(--space-3); align-items: center; inline-size: 100%; min-block-size: 36px; padding: 0 4px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); font-size: 12px; text-align: start; cursor: pointer; }
 .app-db-acum.app-wip-viejas button { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 84px; min-block-size: 52px; }
 .app-wip-viejas button > span:first-child > * { display: block; overflow: hidden; text-align: start; text-overflow: ellipsis; } .app-wip-viejas small { font-size: 12px; }
@@ -413,6 +415,7 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app-db-acum button > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-db-acum b { color: var(--ink); font-weight: 500; text-align: end; font-variant-numeric: tabular-nums; }
 .app-db-acum-bar { display: flex; gap: 1px; block-size: 6px; min-inline-size: 4px; border-radius: 3px; overflow: hidden; }
+.app-db-acum-bar .is-stock { background: var(--data-pass); } .app-db-acum-bar .is-assy { background: var(--data-second); }
 .app-db-acum-bar .is-ok { background: var(--sem-ok); } .app-db-acum-bar .is-warn { background: var(--sem-warn); } .app-db-acum-bar .is-bad { background: var(--sem-bad); } .app-db-acum-bar .is-urg { background: repeating-linear-gradient(-45deg, var(--sem-bad) 0 4px, color-mix(in srgb, var(--sem-bad) 70%, #000) 4px 8px); }
 .app-db-flow .app-h3 { margin: 0; }
 .app-db-flow { display: grid; gap: var(--space-3); }

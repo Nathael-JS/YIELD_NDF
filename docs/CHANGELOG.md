@@ -8,6 +8,16 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.45.0] — 2026-12-26
+
+### Agregado
+
+- **Stock y ensamble.** Página nueva (se abre desde Subensambles o con Ctrl K) que sale del archivo de vínculos: un titular, piezas por grupo (STOCKIN y ASSY), las 5 con más días, entradas por día de los últimos 14 y tres puntos por atender. El límite, la ventana y el umbral de días se ajustan en `src/lib/ensambles.ts`.
+
+### Cambiado
+
+- **Vínculos.** Ahora también se guardan en el equipo la MO, el grupo y la fecha. Un archivo cargado antes hay que volver a cargarlo para ver la página nueva.
+
 ## [2.44.0] — 2026-12-26
 
 ### Cambiado

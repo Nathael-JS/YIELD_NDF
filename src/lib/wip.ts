@@ -30,13 +30,13 @@ export const SECCIONES = ['INPUT', 'SMT', 'PTH', 'ICT', 'TEST', 'ASSY_2', 'SI'];
 const pad = (n: number) => String(n).padStart(2, '0');
 const stamp = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
 /** «2026/05/21 14:58:21», fecha de Excel o número de serie de Excel → «2026-05-21 14:58:21» (hora de planta, sin zona). */
-function when(v: Cell) {
+export function when(v: Cell) {
   if (v instanceof Date) return stamp(v);
   if (typeof v === 'number') return stamp(new Date(Date.UTC(1899, 11, 30) + Math.round(v * 86400) * 1000)); // al segundo: la fracción del día no es exacta
   const m = text(v).match(/^(\d{4})[-/](\d{2})[-/](\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
   return m ? `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:${m[6] ?? '00'}` : '';
 }
-const ms = (s: string) => Date.parse(`${s.replace(' ', 'T')}Z`);
+export const ms = (s: string) => Date.parse(`${s.replace(' ', 'T')}Z`);
 
 export function estadoOf(g: string): Estado {
   if (g.startsWith('HOLD-')) return 'Hold';
@@ -454,10 +454,13 @@ export function cuello<T extends { station: string; hours: number }>(ps: T[]) {
 /** Sin los cortes parciales de en medio (menos de la mitad de piezas que el de antes y el de después: un WIP de una sola orden). */
 export const sinHuecos = <C extends { piezas: number }>(cs: C[]) => cs.filter((c, i) => !(i && i < cs.length - 1 && c.piezas < Math.min(cs[i - 1].piezas, cs[i + 1].piezas) / 2));
 /** ¿Sube, baja o sigue igual? El último valor contra el promedio de los 6 anteriores (o los que haya); menos de 5 % es estable. */
-export function rumboWip(vs: number[]): 'sube' | 'baja' | 'estable' | undefined {
+export function rumboWip(vs: number[]) {
   const antes = vs.slice(-7, -1), prom = antes.reduce((a, b) => a + b, 0) / antes.length;
-  if (!prom) return undefined; // sin anteriores (NaN) o todos en 0
-  const x = vs.at(-1)! / prom - 1;
+  return rumbo(vs.at(-1)!, prom);
+}
+export function rumbo(ahora: number, antes: number): 'sube' | 'baja' | 'estable' | undefined {
+  if (!antes) return undefined; // sin anteriores (NaN) o todos en 0
+  const x = ahora / antes - 1;
   return x >= 0.05 ? 'sube' : x <= -0.05 ? 'baja' : 'estable';
 }
 
@@ -499,6 +502,8 @@ export function readWipMo(f: { headers: string[]; rows: unknown[][] }) {
 
 /** Vínculos de subensambles (MES): cada serie ya usada y el ensamble donde quedó (SN_LINK). SWB y MGMT de un mismo ensamble comparten SN_LINK. */
 export const VINC_REQUIRED: readonly string[] = ['SERIAL_NUMBER', 'MODEL_NAME', 'SN_LINK'];
+/** Las que se guardan en el equipo: con las opcionales sale «Stock y ensamble» (ensambles.ts). */
+export const VINC_COLUMNAS: readonly string[] = [...VINC_REQUIRED, 'MO_NUMBER', 'GROUP_NAME', 'IN_STATION_TIME'];
 /** Terminada con ERROR_FLAG distinto de 0: está en stock, pero no se puede usar; va en su propia columna, con las retenidas. */
 const CON_FALLA = ' (con falla)';
 export type TipoSub = 'proceso' | 'rep' | 'hold' | 'stock';
