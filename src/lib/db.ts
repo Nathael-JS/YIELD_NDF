@@ -154,6 +154,11 @@ export const loadSubDias = (desde: string) => call<{ filas: SubDia[] }>(`/api/wi
 /** `motivo`: no se guardó porque ese día ya tiene un WIP con más piezas (parcial) o uno más nuevo (antiguo). */
 export const saveSubDia = (s: { corte: string; vinculos: string; filas: FilaSub[] }) => post<{ dia: string; motivo: 'parcial' | 'antiguo' | null }>('/api/wip/sub', s);
 
+// ── Total de cada carga de vínculos (2.46) ──
+export interface CargaVinc { corte: string; stockin: number; assy: number }
+export const loadCargasVinc = (desde: string) => call<{ cargas: CargaVinc[] }>(`/api/wip/vinculos?desde=${desde}`).then((b) => b.cargas);
+export const saveCargaVinc = (c: CargaVinc) => post<{ corte: string }>('/api/wip/vinculos', c);
+
 // ── Respaldo general del sistema (0.66, super administrador) ──
 /** Descarga todas las tablas de datos en un .json.gz (sin cuentas). */
 export async function respaldoGeneral() {
@@ -179,7 +184,7 @@ export const loadUso = () => call<{ paginas: UsoPagina[]; desde: string | null; 
 export const contarVisita = (pagina: string) => post('/api/uso', { pagina });
 export const borrarEjemploMl = (id: number) => post('/api/ml/ejemplos', { accion: 'borrar', id });
 /** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */
-export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['wip_sub_dias', 'Subensambles por día'], ['yield_resumen', 'Resumen de Yield'],
+export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['wip_sub_dias', 'Subensambles por día'], ['wip_vinc_cargas', 'Totales de vínculos por carga'], ['yield_resumen', 'Resumen de Yield'],
   ['yield_cargas', 'Historial de cargas de Yield'], ['yield_modelos', 'Modelos del proyecto'], ['yield_comentarios', 'Comentarios de gráficas'],
   ['comentarios', 'Caja de comentarios (con adjuntos)'], ['comentario_archivos', 'Adjuntos de comentarios'], ['avisos', 'Avisos']];
 

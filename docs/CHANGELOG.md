@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.46.0] — 2026-12-26
+
+### Agregado
+
+- **Total por carga de vínculos.** Cada carga guarda cuántas piezas hay en STOCKIN y en ASSY, sin series. Con cargas de dos días o más, la tendencia de Stock y ensamble (titular y gráfica) usa ese total; antes de eso sigue con las entradas por día y lo aclara. Un archivo parcial se avisa y no se compara.
+
 ## [2.45.0] — 2026-12-26
 
 ### Agregado

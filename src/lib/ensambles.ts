@@ -2,7 +2,7 @@
 // SHIPPING_SN, SPECIAL_ROUTE, CARTON_NO e IMEI no se leen, y ESTATUS se recalcula con SN_LINK (la columna M no se usa).
 import type { Cell } from './files.ts';
 import { text } from './tcqs.ts';
-import { ms, rumbo, when } from './wip.ts';
+import { ms, rumbo, rumboWip, sinHuecos, when } from './wip.ts';
 
 /** AQUÍ SE AJUSTA EL REPORTE. */
 export const CONFIG = {
@@ -45,7 +45,7 @@ export function ensambles(f: { headers: string[]; rows: Cell[][] }, cfg = CONFIG
   const filas = [...vistas.values()], con = filas.filter((x) => x.at);
   for (const x of con) x.dias = (ms(ref) - ms(x.at)) / DIA;
   // entradas por día, hacia atrás desde el día de la fecha máxima
-  // shortcut: solo cuenta la última entrada de cada serie, así que lo reciente pesa más y tiende a «sube»; para el WIP real de cada día, guardar un total por carga
+  // solo cuenta la última entrada de cada serie, así que lo reciente pesa más y tiende a «sube»: con cargas de otros días se usa `porCarga`
   const porDia = new Map<string, number>(); for (const x of con) porDia.set(x.at.slice(0, 10), (porDia.get(x.at.slice(0, 10)) ?? 0) + 1);
   const dias = (n: number, salta = 0) => (ref ? Array.from({ length: n }, (_, i) => { const dia = new Date(ms(`${ref.slice(0, 10)} 00:00:00`) - (n - 1 - i + salta) * DIA).toISOString().slice(0, 10); return { dia, n: porDia.get(dia) ?? 0 }; }) : []);
   const suma = (xs: { n: number }[]) => xs.reduce((t, x) => t + x.n, 0), ult7 = suma(dias(7)), prev7 = suma(dias(7, 7));
@@ -61,4 +61,21 @@ export function ensambles(f: { headers: string[]; rows: Cell[][] }, cfg = CONFIG
       sobreLimite: cfg.WIP_LIMIT !== null && total > cfg.WIP_LIMIT ? total - cfg.WIP_LIMIT : 0, alertaEdad: promedio !== null && promedio > cfg.UMBRAL_DIAS,
     },
   };
+}
+
+/** Primer día de la ventana de tendencia que termina en `ref`. */
+export const desdeDia = (ref: string, dias = CONFIG.DIAS_TENDENCIA) => new Date(ms(`${ref.slice(0, 10)} 00:00:00`) - (dias - 1) * DIA).toISOString().slice(0, 10);
+
+/** WIP real por día con los totales guardados en cada carga (la última del día; un archivo parcial no tapa al completo) hasta el archivo que se ve (`hoy`).
+ * Sin otro día guardado, undefined. `parcial`: el archivo trae menos de la mitad que el mayor de los 3 días de antes; no se compara ni entra en la serie. */
+export function porCarga(guardadas: { corte: string; stockin: number; assy: number }[], hoy: { ref: string; total: number }) {
+  const dia = hoy.ref.slice(0, 10), desde = desdeDia(hoy.ref), dias = new Map<string, number>();
+  for (const c of [...guardadas].sort((a, b) => a.corte.localeCompare(b.corte))) {
+    const d = c.corte.slice(0, 10), n = c.stockin + c.assy;
+    if (d >= desde && d < dia && n * 2 >= (dias.get(d) ?? 0)) dias.set(d, n);
+  }
+  if (!dias.size) return undefined;
+  const antes = [...dias].map(([d, piezas]) => ({ dia: d, piezas })), previo = Math.max(...antes.slice(-3).map((x) => x.piezas)), parcial = hoy.total * 2 < previo;
+  const serie = sinHuecos(parcial ? antes : [...antes, { dia, piezas: hoy.total }]);
+  return { serie, previo, parcial, rumbo: parcial ? undefined : rumboWip(serie.map((x) => x.piezas)) };
 }
