@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, subensambles, stations, urgente, detalleWip, flujoDe, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe, gruposDe, llegadas, produccion, rangoPiso, enRango, readWipMo } from './wip.ts';
+import { reparacion, agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, subensambles, stations, urgente, detalleWip, flujoDe, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe, gruposDe, llegadas, produccion, rangoPiso, enRango, readWipMo } from './wip.ts';
 import type { Rec } from './tcqs.ts';
 
 const H = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'TARGET_QTY', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'HOUR', 'ERROR_FLAG'];
@@ -305,4 +305,14 @@ test('subensambles: quita las consumidas y las de otros modelos; stock, reparaci
   const b = { ...o, mo: 'B', model: 'MGMT', qty: 10, sinIniciar: 6 };
   assert.equal(subensambles(ps, vinc, [b, b]).grupos[0].ordenes[0].total, 10);
   assert.equal(subensambles(ps, { ...vinc, rows: [...vinc.rows, ['X9', 'OTRO', 'ENS2']] }).posibles, undefined);
+  // en stock con ERROR_FLAG: no está disponible, va con las retenidas en su propia columna
+  const f = subensambles(ps.map((x) => (x.serial === 'G1' ? { ...x, blocked: true } : x)), vinc);
+  assert.deepEqual([f.stock, f.hold, f.posibles, f.enWip], [2, 2, 0, 8]); assert.ok(f.estaciones.includes('STOCKIN (con falla)')); assert.equal(f.estaciones.at(-1), 'STOCKIN');
+});
+
+test('reparacion: suma por día y por semana; marca lo incompleto y no inventa días sin movimientos', () => {
+  const d = (hora: string, movimientos: number, rep_in: number | null, rep_out: number | null) => ({ hora, movimientos, rep_in, rep_out });
+  const ds = [d('2026-12-08 07', 5, 2, 1), d('2026-12-07 08', 9, 3, 0), d('2026-12-07 09', 4, null, null), d('2026-12-09 07', 0, null, null), d('2026-12-14 07', 3, 0, 2)];
+  assert.deepEqual(reparacion(ds, 'dia').map((x) => [x.label, x.entradas, x.salidas, x.falta]), [['07/12', 3, 0, true], ['08/12', 2, 1, false], ['14/12', 0, 2, false]]);
+  assert.deepEqual(reparacion(ds, 'semana').map((x) => [x.entradas, x.salidas, x.falta]), [[5, 1, true], [0, 2, false]]);
 });

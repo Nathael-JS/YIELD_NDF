@@ -8,6 +8,16 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.31.0] — 2026-12-26
+
+### Cambiado
+
+- **Reparación: entradas y salidas.** En Historial de WIP, cuántas piezas entraron a reparación (R_, REPAIR, bonepile) y cuántas salieron, por día o por semana, para todos los modelos. Sale de los movimientos entre cargas; los días de antes se llenan si aún conservan sus movimientos y, si no, dicen «incompleto».
+
+### Corregido
+
+- **Subensambles: el stock con falla ya no cuenta como disponible.** Una pieza en STOCKIN con `ERROR_FLAG` distinto de 0 pasa a Retenidas, en su propia columna «(con falla)», y no suma a En stock ni a Ensambles posibles.
+
 ## [2.30.0] — 2026-12-26
 
 ### Cambiado

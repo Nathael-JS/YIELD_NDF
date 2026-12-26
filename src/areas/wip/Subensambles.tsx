@@ -53,7 +53,7 @@ export default function Subensambles() {
             {d.posibles !== undefined && <KpiTile label="Ensambles posibles" value={n(d.posibles)} sub="una pieza de cada modelo en stock" />}
             <KpiTile label="En proceso" value={n(d.proceso)} sub="en estaciones de línea" />
             <KpiTile label="En reparación" value={n(d.rep)} sub="estaciones R_" />
-            <KpiTile label="Retenidas" value={n(d.hold)} sub="estaciones HOLD-" />
+            <KpiTile label="Retenidas" value={n(d.hold)} sub="estaciones HOLD- y stock con falla" />
           </div>
           <MatrizSub d={d} conMo={!!wipMo} />
           {!wipMo && <p className="app-muted">Con el WIP por orden cargado se agregan la cantidad de cada orden y lo que falta por iniciar.</p>}

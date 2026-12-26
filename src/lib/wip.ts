@@ -489,8 +489,10 @@ export function readWipMo(f: { headers: string[]; rows: unknown[][] }) {
 
 /** Vínculos de subensambles (MES): cada serie ya usada y el ensamble donde quedó (SN_LINK). SWB y MGMT de un mismo ensamble comparten SN_LINK. */
 export const VINC_REQUIRED: readonly string[] = ['SERIAL_NUMBER', 'MODEL_NAME', 'SN_LINK'];
+/** Terminada con ERROR_FLAG distinto de 0: está en stock, pero no se puede usar; va en su propia columna, con las retenidas. */
+const CON_FALLA = ' (con falla)';
 export type TipoSub = 'proceso' | 'rep' | 'hold' | 'stock';
-export const tipoSub = (e: string): TipoSub => (e.startsWith('HOLD-') ? 'hold' : /STOCKIN|SHIP/.test(e) ? 'stock' : estadoOf(e) === 'Línea' ? 'proceso' : 'rep');
+export const tipoSub = (e: string): TipoSub => (e.startsWith('HOLD-') || e.endsWith(CON_FALLA) ? 'hold' : /STOCKIN|SHIP/.test(e) ? 'stock' : estadoOf(e) === 'Línea' ? 'proceso' : 'rep');
 
 /** Subensambles sin consumir, por modelo → orden × estación. Los modelos salen de los vínculos; del WIP se quitan las series ya vinculadas.
  * Del WIP por orden (opcional): cantidad y «Not input QTY», que trae las órdenes que aún no tienen series. */
@@ -500,14 +502,14 @@ export function subensambles(ps: Pieza[], vinc: { headers: string[]; rows: unkno
   const consumidos = new Set(vinc.rows.filter((r) => !['', 'N/A', 'STOCKIN'].includes(txt(r, 'SN_LINK').toUpperCase())).map((r) => txt(r, 'SERIAL_NUMBER')));
   const m = new Map<string, { mo: string; model: string; qty?: number; sinIniciar: number; total: number; n: Record<string, number> }>();
   const get = (model: string, mo: string) => m.get(`${model}|${mo}`) ?? m.set(`${model}|${mo}`, { mo, model, sinIniciar: 0, total: 0, n: {} }).get(`${model}|${mo}`)!;
-  const suyas = ps.filter((p) => modelos.has(p.model)), libres = suyas.filter((p) => !consumidos.has(p.serial));
+  const suyas = ps.filter((p) => modelos.has(p.model)).map((p) => (p.blocked && tipoSub(p.station) === 'stock' ? { ...p, station: p.station + CON_FALLA } : p)), libres = suyas.filter((p) => !consumidos.has(p.serial));
   for (const p of libres) { const o = get(p.model, p.mo); o.n[p.station] = (o.n[p.station] ?? 0) + 1; o.total++; }
   for (const x of os) {
     if (!modelos.has(x.model) || (!x.sinIniciar && !m.has(`${x.model}|${x.mo}`))) continue;
     const o = get(x.model, x.mo); o.total += x.sinIniciar - o.sinIniciar; o.qty = x.qty; o.sinIniciar = x.sinIniciar; // orden repetida: cuenta una vez
   }
   // columnas en el orden de la ruta, cada R_ y HOLD- junto a su estación; el stock, al final
-  const rank = ranks(suyas), base = (e: string) => e.replace(/^(HOLD-|R_)+/, ''), lugar = (e: string) => (tipoSub(e) === 'stock' ? Infinity : rank.get(base(e)) ?? 0);
+  const rank = ranks(suyas), base = (e: string) => e.replace(CON_FALLA, '').replace(/^(HOLD-|R_)+/, ''), lugar = (e: string) => (tipoSub(e) === 'stock' ? Infinity : rank.get(base(e)) ?? 0);
   const estaciones = [...new Set(libres.map((p) => p.station))].sort((a, b) => (lugar(a) === lugar(b) ? 0 : lugar(a) - lugar(b)) || base(a).localeCompare(base(b)) || a.length - b.length);
   const grupos = [...modelos].sort().map((model) => ({ model, ordenes: [...m.values()].filter((o) => o.model === model).sort((a, b) => a.mo.localeCompare(b.mo)) })).filter((g) => g.ordenes.length);
   const cuenta = (t: TipoSub, model?: string) => libres.filter((p) => tipoSub(p.station) === t && (!model || p.model === model)).length;
@@ -517,4 +519,17 @@ export function subensambles(ps: Pieza[], vinc: { headers: string[]; rows: unkno
     /** Un ensamble lleva una pieza de cada modelo: manda el que tiene menos en stock. Con más de dos modelos no se sabe cuáles van juntos. */
     posibles: modelos.size === 2 ? Math.min(...[...modelos].map((x) => cuenta('stock', x))) : undefined,
   };
+}
+
+/** Entradas y salidas de reparación por día o por semana, de lo más viejo a lo más nuevo. `falta`: hay horas de antes de 2.31 cuyos movimientos
+ * ya se vaciaron, así que el total está incompleto. */
+export function reparacion(dias: { hora: string; movimientos: number; rep_in: number | null; rep_out: number | null }[], por: 'dia' | 'semana') {
+  const m = new Map<string, { k: string; label: string; entradas: number; salidas: number; falta: boolean }>();
+  for (const d of dias) {
+    if (!d.movimientos) continue;
+    const f = d.hora.slice(0, 10), [k, label] = por === 'dia' ? [f, `${f.slice(8)}/${f.slice(5, 7)}`] : semana(f);
+    const x = m.get(k) ?? m.set(k, { k, label, entradas: 0, salidas: 0, falta: false }).get(k)!;
+    x.entradas += d.rep_in ?? 0; x.salidas += d.rep_out ?? 0; x.falta ||= d.rep_in === null;
+  }
+  return [...m.values()].sort((a, b) => a.k.localeCompare(b.k));
 }
