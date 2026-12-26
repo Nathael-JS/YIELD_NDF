@@ -33,6 +33,7 @@ export default function SubHistorial() {
   const col = useRef<HTMLDivElement>(null);
   useEffect(() => { if (col.current) col.current.scrollLeft = col.current.scrollWidth; }, [filas.length, de]); // en celular no caben todos: se abre en lo más reciente
   const { antes, ordenes } = diaSub(filas, dia?.dia ?? ''), f0 = dia?.fs[0], hay = !!antes;
+  const piezas = (d?: string) => filas.reduce((t, f) => t + (f.dia === d ? f.stock + f.proceso + f.rep + f.hold + f.consumidas : 0), 0), parcial = hay && piezas(dia?.dia) * 2 < piezas(antes);
   const cols: [Campo, string][] = [...PARTES, ['consumidas', 'Consumidas'], ...(dia?.fs.some((f) => f.sin_iniciar !== null) ? [['sin_iniciar', 'Sin iniciar'] as [Campo, string]] : [])];
   // sin WIP por orden ese día o el anterior no se sabe cuánto cambió lo no iniciado
   const compara = (k: Campo) => hay && (k !== 'sin_iniciar' || filas.some((f) => f.dia === antes && f.sin_iniciar !== null));
@@ -59,7 +60,8 @@ export default function SubHistorial() {
             ))}
           </div>
           <p className="app-muted">{hay ? `WIP ${f0.corte} contra el ${corta(antes)}` : `WIP ${f0.corte}, primer día guardado`}</p>
-          {f0.vinculos.slice(0, 10) < f0.dia && <p className="app-muted" role="status"><Badge tone="warn">Vínculos viejos</Badge> {`Se usaron los cargados el ${corta(f0.vinculos.slice(0, 10))}: el stock puede salir de más.`}</p>}
+          {parcial && <p className="app-muted" role="status"><Badge tone="warn">WIP parcial</Badge> Trae menos de la mitad de piezas que el día anterior: quizá es el WIP de una sola orden y las demás no bajaron.</p>}
+          {f0.vinculos.slice(0, 10) !== f0.dia && <p className="app-muted" role="status"><Badge tone="warn">Vínculos de otro día</Badge> {`Se usaron los cargados el ${corta(f0.vinculos.slice(0, 10))}: el stock puede no cuadrar.`}</p>}
           <div className="yc-table-wrap"><table className="yc-table app-sd-t">
             <thead><tr><th scope="col">Orden</th>{cols.map(([k, l]) => <th key={k} scope="col" className="num">{l}</th>)}</tr></thead>
             <tbody>{[...new Set(ordenes.map((o) => o.modelo))].map((m) => { const os = ordenes.filter((o) => o.modelo === m); return (

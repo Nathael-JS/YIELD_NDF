@@ -42,6 +42,8 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
     if (!w || !v) return;
     const r = readWip(w, w.cargado), corte = (r.corte || r.ultimo).slice(0, 16);
     if (r.missing.length || !corte) return;
+    // los vínculos o el WIP por orden de hoy no cambian lo guardado de un día anterior: falta el WIP de hoy
+    if (type !== 'WIP' && corte.slice(0, 10) < local().slice(0, 10)) { setSub(['info', `El WIP cargado es del ${corte.slice(0, 10)}: carga el de hoy para guardar el día.`]); return; }
     const filas = resumenSub(subensambles([...r.piezas, ...r.terminadas, ...r.ocultas], v, mo ? readWipMo(mo) : []), !!mo);
     if (!filas.length) return;
     saveSubDia({ corte, vinculos: (v.cargado ?? corte).slice(0, 16), filas }).then((x) => setSub(x.motivo ? ['warn', `No se cambió el ${x.dia}: ya tiene un WIP ${x.motivo === 'parcial' ? 'con más piezas' : 'más nuevo'}.`]
