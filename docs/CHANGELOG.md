@@ -8,6 +8,16 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.34.0] — 2026-12-26
+
+### Cambiado
+
+- **Subensambles: ver las series.** Cada número de la tabla y las tarjetas En stock, En proceso, En reparación y Retenidas abren la lista de sus series, con su estación y el tiempo que llevan ahí. Respeta el filtro de órdenes. La columna Total no se abre: suma lo no iniciado, que aún no tiene serie.
+
+### Corregido
+
+- **La ventana de series se transparentaba.** Se veía la página detrás de la lista y «Cerrar» quedaba suelto a la izquierda, en todas las vistas que la usan. Ahora tiene fondo sólido y encabezado fijo.
+
 ## [2.33.0] — 2026-12-26
 
 ### Cambiado

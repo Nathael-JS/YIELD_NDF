@@ -515,7 +515,7 @@ export function subensambles(ps: Pieza[], vinc: { headers: string[]; rows: unkno
   const grupos = [...modelos].sort().map((model) => ({ model, ordenes: [...m.values()].filter((o) => o.model === model).sort((a, b) => a.mo.localeCompare(b.mo)) })).filter((g) => g.ordenes.length);
   const cuenta = (t: TipoSub, model?: string) => libres.filter((p) => tipoSub(p.station) === t && (!model || p.model === model)).length;
   return {
-    grupos, estaciones, enWip: todas.length, consumidas: suyas.length - libres.length, usadas: suyas.filter((p) => consumidos.has(p.serial)),
+    grupos, estaciones, libres, enWip: todas.length, consumidas: suyas.length - libres.length, usadas: suyas.filter((p) => consumidos.has(p.serial)),
     stock: cuenta('stock'), rep: cuenta('rep'), hold: cuenta('hold'), proceso: cuenta('proceso'),
     /** Un ensamble lleva una pieza de cada modelo: manda el que tiene menos en stock. Con más de dos modelos no se sabe cuáles van juntos;
      * con órdenes elegidas tampoco se calcula: la pieza del otro modelo puede ser de otra orden. */
