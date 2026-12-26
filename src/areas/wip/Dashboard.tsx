@@ -105,12 +105,16 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
   const ests = [...porEst].sort((a, b) => b[1].length - a[1].length), otras = ests.length > 10 ? ests.splice(9) : [];
   if (otras.length) ests.push([`Otras (${otras.length})`, otras.flatMap(([, xs]) => xs)]);
   const mayorEst = Math.max(...ests.map(([, xs]) => xs.length)), viejas = [...ps].sort((a, b) => b.hours - a.hours).slice(0, 5);
-  // alertas de datos: solo del último corte guardado. Incompleto: menos de la mitad de piezas que el anterior (la misma regla de porTurno)
-  const vigente = !sel && !verAntiguo && d.fuente === 'base', antesN = d.antes?.resumen.reduce((t, r) => t + r.piezas, 0) ?? 0;
-  const incompleto = vigente && d.piezas.length > 0 && d.piezas.length < antesN / 2, sinCargar = vigente && edad >= 2 && turno(local()) !== 'pendiente';
+  // un corte guardado sin sus piezas (antes de 0.64) solo trae su total: ese es el del titular
+  const sinDetalle = d.fuente === 'base' && !d.piezas.length, cuantas = sinDetalle ? cortes.find((c) => c.corte === d.corte)?.piezas ?? 0 : ps.length;
+  // incompleto: menos de la mitad que el anterior o que el mayor de los 3 turnos de antes (dos archivos parciales seguidos no se tapan entre sí)
+  const vigente = !sel && !verAntiguo && d.fuente === 'base', deTurno = (cs: typeof cortes) => porTurno(cs).map(({ value }) => cortes.find((c) => String(c.id) === value)!);
+  const antesN = Math.max(d.antes?.resumen.reduce((t, r) => t + r.piezas, 0) ?? 0, ...deTurno(cortes.filter((c) => c.corte < d.corte)).slice(0, 3).map((c) => c.piezas)), enCorte = sinDetalle ? cuantas : d.piezas.length;
+  const incompleto = d.fuente === 'base' && enCorte > 0 && enCorte < antesN / 2, sinCargar = vigente && edad >= 2 && turno(local()) !== 'pendiente';
   // la tendencia y el tope son del WIP completo: con filtros (o con un archivo parcial o de este equipo) no se comparan
-  const total = d.fuente === 'base' && !activos && !incompleto, tope = total ? META_WIP : 0;
-  const serie = d.fuente !== 'base' ? [] : sinHuecos(porTurno(cortes.filter((c) => c.corte <= d.corte)).slice(0, 14).reverse().map(({ value }) => cortes.find((c) => String(c.id) === value)!).filter((c) => !incompleto || c.corte !== d.corte));
+  const total = d.fuente === 'base' && (!activos || sinDetalle) && !incompleto, tope = total ? META_WIP : 0;
+  const serie = d.fuente !== 'base' ? [] : sinHuecos(deTurno(cortes.filter((c) => c.corte <= d.corte)).slice(0, 14).reverse());
+  if (incompleto) while (serie.length && serie.at(-1)!.piezas < antesN / 2) serie.pop(); // los parciales del final
   const rumbo = total ? rumboWip(serie.map((c) => c.piezas)) : undefined, cu = f.station.length ? undefined : cuello(deLista(ps, 'linea')); // hold y reparación no son estaciones de la línea; con una estación elegida sería ella misma
   const hallazgos = [
     cu && { k: 'cu', tono: 'bad', i: '!', t: `Libera ${cu.station}: junta ${n(cu.ps.length)} piezas`, s: `${Math.round(cu.pct * 100)} % de la línea · esperan ${dur(cu.prom)} en promedio; en las demás, ${dur(cu.resto)}`, ps: cu.ps, v: `Cuello de botella · ${cu.station}` },
@@ -139,8 +143,8 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
       {/* shortcut: la frase lleva cifras dentro y se queda en español con el idioma en inglés; traducirla con un patrón si se pide */}
       <section className="app-db-hola" aria-label="Resumen">
         <div>
-          <p className="app-db-frase app-wip-tit">{rumbo ? `WIP ${{ sube: 'al alza', baja: 'a la baja', estable: 'estable' }[rumbo]}:` : 'WIP actual:'} <em className={tope && ps.length > tope ? 'is-warn' : undefined}>{`${n(ps.length)} ${ps.length === 1 ? 'pieza' : 'piezas'}`}</em>{activos > 0 && ' con los filtros'}
-            {tope > 0 && (ps.length > tope ? <span className="is-warn">{`, ${n(ps.length - tope)} sobre el tope de ${n(tope)}`}</span> : `, dentro del tope de ${n(tope)}`)}
+          <p className="app-db-frase app-wip-tit">{rumbo ? `WIP ${{ sube: 'al alza', baja: 'a la baja', estable: 'estable' }[rumbo]}:` : 'WIP actual:'} <em className={tope && cuantas > tope ? 'is-warn' : undefined}>{`${n(cuantas)} ${cuantas === 1 ? 'pieza' : 'piezas'}`}</em>{activos > 0 && !sinDetalle && ' con los filtros'}
+            {tope > 0 && (cuantas > tope ? <span className="is-warn">{`, ${n(cuantas - tope)} sobre el tope de ${n(tope)}`}</span> : `, dentro del tope de ${n(tope)}`)}
             {urg.length > 0 && <>{' · '}<span className="is-warn">{`${n(urg.length)} con más de 100 h sin moverse`}</span></>}</p>
           <p className="app-muted">{tr(sel ? 'Corte elegido' : 'Último corte')} <span className="app-mono">{d.corte}</span> · {TURNO[t]} · {semana(d.corte)[1]} · <span className={edad > 24 ? 'is-warn' : undefined}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</span> · {d.fuente === 'base' ? 'guardado en la base' : 'cargado en este equipo'}</p>
         </div>
@@ -170,15 +174,15 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
       )}
 
       {/* sobre los datos, no hallazgos: dicen si se puede confiar en el titular */}
-      {incompleto && <p className="app-muted" role="status"><Badge tone="warn">Archivo parcial</Badge> <span>{`El último WIP trae ${n(d.piezas.length)} piezas; el anterior, ${n(antesN)}`}</span>. <span>Puede ser de una sola orden o venir incompleto</span>. <Link to="/wip/carga">{tr('Cargar WIP')}</Link></p>}
+      {incompleto && <p className="app-muted" role="status"><Badge tone="warn">Archivo parcial</Badge> <span>{`Este WIP trae ${n(enCorte)} piezas; uno anterior, ${n(antesN)}`}</span>. <span>Puede ser de una sola orden o venir incompleto</span>. <Link to="/wip/carga">{tr('Cargar WIP')}</Link></p>}
       {sinCargar && <p className="app-muted" role="status"><Badge tone="info">Aviso</Badge> <span>{`${dur(edad)} sin cargar un WIP`}</span>. <span>Lo que se movió después no aparece</span>. <Link to="/wip/carga">{tr('Cargar WIP')}</Link></p>}
 
-      {!ps.length ? <p className="yc-card app-empty">Ninguna pieza con estos filtros.</p> : <>
+      {!ps.length && !(sinDetalle && cuantas) ? <p className="yc-card app-empty">Ninguna pieza con estos filtros.</p> : <>
       {serie.length < 2 ? <p className="yc-card app-empty">Hacen falta al menos dos turnos con un WIP guardado para ver la tendencia.</p> : (
         <TrendChart title={tr('Piezas en proceso por turno')} subtitle={activos ? 'Todo el WIP, sin los filtros' : undefined} yLabel="Piezas" categories={serie.map((c) => `${c.corte.slice(8, 10)}/${c.corte.slice(5, 7)} ${{ T1: 'T1', T2: 'T2', pendiente: 'noche' }[turno(c.corte)]}`)}
           lines={[{ name: 'En proceso', values: serie.map((c) => c.piezas), tone: 'second' }]} targets={META_WIP ? [{ value: META_WIP, label: `Tope ${n(META_WIP)}`, arriba: true }] : []} />
       )}
-      <div className="app-wip-dos">
+      {ps.length > 0 && <div className="app-wip-dos">
         <section className="yc-card yc-pad app-db-acum" aria-labelledby="acum-t">
           <h2 id="acum-t" className="app-h3">{tr('Dónde se acumula')}</h2>
           {/* cada barra partida por antigüedad (el semáforo de los íconos) */}
@@ -201,7 +205,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
             </button></li>
           ))}</ol>
         </section>
-      </div>
+      </div>}
       {hallazgos.length > 0 && (
         <section className="yc-card app-db-aten" aria-labelledby="aten-t">
           <h2 id="aten-t" className="app-h3">{tr('Qué atender')}</h2>

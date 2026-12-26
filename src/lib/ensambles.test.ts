@@ -44,3 +44,8 @@ test('ensambles: sin columnas lo dice; sin filas no falla', () => {
   const m = de([]);
   assert.deepEqual([m.total, m.promedio, m.serie, m.rumbo], [0, null, [], undefined]);
 });
+
+test('ensambles: una fecha imposible cuenta como sin fecha y no rompe el reporte', () => {
+  const m = de([f('A', '2026-03-01 10:00:00', 'STOCKIN'), f('B', '2026-13-45 10:00:00', 'L')]);
+  assert.deepEqual([m.total, m.sinFecha, m.ref, m.promedio], [2, 1, '2026-03-01 10:00:00', 0]);
+});

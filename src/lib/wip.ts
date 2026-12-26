@@ -451,8 +451,11 @@ export function cuello<T extends { station: string; hours: number }>(ps: T[]) {
   return pct > 0.25 && prom > 8 ? { station, ps: xs, pct, prom, resto: ps.length > xs.length ? (suma(ps) - suma(xs)) / (ps.length - xs.length) : 0 } : undefined;
 }
 
-/** Sin los cortes parciales de en medio (menos de la mitad de piezas que el de antes y el de después: un WIP de una sola orden). */
-export const sinHuecos = <C extends { piezas: number }>(cs: C[]) => cs.filter((c, i) => !(i && i < cs.length - 1 && c.piezas < Math.min(cs[i - 1].piezas, cs[i + 1].piezas) / 2));
+/** Sin los cortes parciales de en medio (WIP de una sola orden, aunque sean dos seguidos): menos de la mitad que el mayor de los 3 de antes y que el de los 3 de después. */
+export const sinHuecos = <C extends { piezas: number }>(cs: C[]) => {
+  const mayor = (xs: C[]) => Math.max(0, ...xs.map((x) => x.piezas));
+  return cs.filter((c, i) => c.piezas >= Math.min(mayor(cs.slice(Math.max(0, i - 3), i)), mayor(cs.slice(i + 1, i + 4))) / 2);
+};
 /** ¿Sube, baja o sigue igual? El último valor contra el promedio de los 6 anteriores (o los que haya); menos de 5 % es estable. */
 export function rumboWip(vs: number[]) {
   const antes = vs.slice(-7, -1), prom = antes.reduce((a, b) => a + b, 0) / antes.length;

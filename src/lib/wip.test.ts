@@ -349,5 +349,6 @@ test('rumboWip y sinHuecos: último contra el promedio de los 6 anteriores, sin 
   assert.equal(rumboWip([0, 5]), undefined);
   const v = (xs: number[]) => sinHuecos(xs.map((piezas) => ({ piezas }))).map((x) => x.piezas);
   assert.deepEqual(v([100, 10, 110]), [100, 110]); // un WIP de una orden
+  assert.deepEqual(v([500, 40, 45, 510]), [500, 510]); // dos seguidos
   assert.deepEqual(v([100, 40, 42]), [100, 40, 42]); // una baja real se queda
 });

@@ -33,9 +33,9 @@ export function ensambles(f: { headers: string[]; rows: Cell[][] }, cfg = CONFIG
   const vistas = new Map<string, FilaEns>();
   let sinSerie = 0, repetidas = 0, sinLink = 0, ref = '';
   for (const r of f.rows) {
-    const v = (c: string) => text(r[at[c]]).trim(), serial = v('SERIAL_NUMBER'), link = v('SN_LINK').toUpperCase();
+    const v = (c: string) => text(r[at[c]]).trim(), serial = v('SERIAL_NUMBER'), link = v('SN_LINK').toUpperCase(), cuando = when(r[at.IN_STATION_TIME]);
     if (!serial) { sinSerie++; continue; }
-    const fila: FilaEns = { serial, mo: v('MO_NUMBER'), modelo: v('MODEL_NAME'), grupo: v('GROUP_NAME'), at: when(r[at.IN_STATION_TIME]), estatus: link === 'STOCKIN' ? 'STOCKIN' : 'ASSY', dias: null };
+    const fila: FilaEns = { serial, mo: v('MO_NUMBER'), modelo: v('MODEL_NAME'), grupo: v('GROUP_NAME'), at: Number.isNaN(ms(cuando)) ? '' : cuando /* una fecha imposible (mes 13) cuenta como sin fecha */, estatus: link === 'STOCKIN' ? 'STOCKIN' : 'ASSY', dias: null };
     if (fila.at > ref) ref = fila.at;
     const vieja = vistas.get(serial);
     if (vieja) repetidas++;
