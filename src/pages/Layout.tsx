@@ -210,7 +210,7 @@ export default function Layout() {
             <Link to="/" className="app-menu-item"><Icon d={I.areas} />{t('Todas las áreas')}</Link>
           </div>
         </details>
-        <button type="button" className="app-buscar" onClick={() => setPaleta(true)} aria-keyshortcuts="Control+K">
+        <button type="button" className="app-buscar" onClick={() => setPaleta(true)} aria-keyshortcuts="Control+K" aria-label={t('Buscar orden, serial o página')} title={t('Buscar orden, serial o página')}>
           <Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5" /><span>{t('Buscar orden, serial o página')}</span><kbd>Ctrl K</kbd>
         </button>
         <button type="button" className="app-nov-btn" onClick={cambiarTema} aria-label={t('Cambiar a modo claro u oscuro')} title={t('Modo claro / oscuro')}>
