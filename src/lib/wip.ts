@@ -514,11 +514,34 @@ export function subensambles(ps: Pieza[], vinc: { headers: string[]; rows: unkno
   const grupos = [...modelos].sort().map((model) => ({ model, ordenes: [...m.values()].filter((o) => o.model === model).sort((a, b) => a.mo.localeCompare(b.mo)) })).filter((g) => g.ordenes.length);
   const cuenta = (t: TipoSub, model?: string) => libres.filter((p) => tipoSub(p.station) === t && (!model || p.model === model)).length;
   return {
-    grupos, estaciones, enWip: suyas.length, consumidas: suyas.length - libres.length,
+    grupos, estaciones, enWip: suyas.length, consumidas: suyas.length - libres.length, usadas: suyas.filter((p) => consumidos.has(p.serial)),
     stock: cuenta('stock'), rep: cuenta('rep'), hold: cuenta('hold'), proceso: cuenta('proceso'),
     /** Un ensamble lleva una pieza de cada modelo: manda el que tiene menos en stock. Con más de dos modelos no se sabe cuáles van juntos. */
     posibles: modelos.size === 2 ? Math.min(...[...modelos].map((x) => cuenta('stock', x))) : undefined,
   };
+}
+
+/** Resumen de Subensambles para guardar por día: una fila por modelo y orden, sin series. `sin_iniciar` null = no había WIP por orden. */
+export type FilaSub = { modelo: string; orden: string; stock: number; proceso: number; rep: number; hold: number; consumidas: number; sin_iniciar: number | null };
+export function resumenSub(d: Pick<ReturnType<typeof subensambles>, 'grupos' | 'usadas'>, conMo: boolean) {
+  const m = new Map<string, FilaSub>();
+  const get = (modelo: string, orden: string) => m.get(`${modelo}|${orden}`) ?? m.set(`${modelo}|${orden}`, { modelo, orden, stock: 0, proceso: 0, rep: 0, hold: 0, consumidas: 0, sin_iniciar: conMo ? 0 : null }).get(`${modelo}|${orden}`)!;
+  for (const g of d.grupos) for (const o of g.ordenes) {
+    const x = get(g.model, o.mo);
+    if (conMo) x.sin_iniciar = o.sinIniciar;
+    for (const [e, k] of Object.entries(o.n)) x[tipoSub(e)] += k;
+  }
+  for (const p of d.usadas) get(p.model, p.mo).consumidas++;
+  return [...m.values()];
+}
+
+/** Un día guardado contra el día guardado anterior, por modelo y orden. Las órdenes que ya no vienen salen en 0. */
+export function diaSub<T extends FilaSub & { dia: string }>(filas: T[], dia: string) {
+  const antes = filas.reduce((m, f) => (f.dia < dia && f.dia > m ? f.dia : m), ''), k = (f: FilaSub) => `${f.modelo}|${f.orden}`;
+  const hoy = new Map(filas.filter((f) => f.dia === dia).map((f) => [k(f), f])), ayer = new Map(filas.filter((f) => antes && f.dia === antes).map((f) => [k(f), f]));
+  const ordenes = [...new Map([...ayer, ...hoy]).values()].map((f) => ({ modelo: f.modelo, orden: f.orden, hoy: hoy.get(k(f)), ayer: ayer.get(k(f)) }))
+    .sort((a, b) => a.modelo.localeCompare(b.modelo) || a.orden.localeCompare(b.orden));
+  return { antes, ordenes };
 }
 
 /** Entradas y salidas de reparación por día o por semana, de lo más viejo a lo más nuevo. `falta`: hay horas de antes de 2.31 cuyos movimientos

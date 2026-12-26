@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reparacion, agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, subensambles, stations, urgente, detalleWip, flujoDe, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe, gruposDe, llegadas, produccion, rangoPiso, enRango, readWipMo } from './wip.ts';
+import { reparacion, agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, diaSub, resumenSub, subensambles, stations, urgente, detalleWip, flujoDe, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe, gruposDe, llegadas, produccion, rangoPiso, enRango, readWipMo } from './wip.ts';
 import type { Rec } from './tcqs.ts';
 
 const H = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'TARGET_QTY', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'HOUR', 'ERROR_FLAG'];
@@ -315,4 +315,16 @@ test('reparacion: suma por día y por semana; marca lo incompleto y no inventa d
   const ds = [d('2026-12-08 07', 5, 2, 1), d('2026-12-07 08', 9, 3, 0), d('2026-12-07 09', 4, null, null), d('2026-12-09 07', 0, null, null), d('2026-12-14 07', 3, 0, 2)];
   assert.deepEqual(reparacion(ds, 'dia').map((x) => [x.label, x.entradas, x.salidas, x.falta]), [['07/12', 3, 0, true], ['08/12', 2, 1, false], ['14/12', 0, 2, false]]);
   assert.deepEqual(reparacion(ds, 'semana').map((x) => [x.entradas, x.salidas, x.falta]), [[5, 1, true], [0, 2, false]]);
+});
+
+test('resumenSub y diaSub: una fila por orden (también las ya consumidas) y el cambio contra el día guardado anterior', () => {
+  const p = (serial: string, mo: string, station: string, blocked = false) => ({ serial, model: 'SWB', mo, station, prev: '', section: '', line: '', at: '2026-12-01 08:00:00', hours: 1, blocked, estado: estadoOf(station) });
+  const vinc = { headers: ['SERIAL_NUMBER', 'MODEL_NAME', 'SN_LINK'], rows: [['S9', 'SWB', 'ENS1']] };
+  const fs = resumenSub(subensambles([p('S1', 'A', 'STOCKIN'), p('S2', 'A', 'STOCKIN', true), p('S3', 'A', 'R_VI'), p('S4', 'A', 'VI'), p('S9', 'B', 'STOCKIN')], vinc), false);
+  assert.deepEqual(fs, [{ modelo: 'SWB', orden: 'A', stock: 1, proceso: 1, rep: 1, hold: 1, consumidas: 0, sin_iniciar: null }, { modelo: 'SWB', orden: 'B', stock: 0, proceso: 0, rep: 0, hold: 0, consumidas: 1, sin_iniciar: null }]);
+  const dias = [{ ...fs[0], dia: '2026-12-01' }, { ...fs[1], dia: '2026-12-03' }, { ...fs[1], orden: 'C', dia: '2026-12-03' }];
+  const d = diaSub(dias, '2026-12-03');
+  assert.equal(d.antes, '2026-12-01');
+  assert.deepEqual(d.ordenes.map((o) => [o.orden, !!o.ayer, !!o.hoy]), [['A', true, false], ['B', false, true], ['C', false, true]]);
+  assert.equal(diaSub(dias, '2026-12-01').antes, '');
 });

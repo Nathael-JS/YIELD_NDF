@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validate, validateReparaciones } from './validate.js';
+import { validate, validateReparaciones, validateSub } from './validate.js';
 
 const fila = { fecha: '2026-11-05', modelo: 'SA029400', estacion: 'FT', entradas: 5, primer_pase: 4, primera_falla: 1, segundo_pase: 1 };
 
@@ -73,4 +73,10 @@ test('validateReparaciones acepta el QC y rechaza horas inválidas o repetidas',
   assert.match(validateReparaciones({ archivo: 'qc.csv', filas: [r, r] }).error, /repetida/);
   assert.match(validateReparaciones({ archivo: 'qc.csv', filas: [{ ...r, reparada: '2026-11-30 08:00:00' }] }).error, /Reparación 1/);
   assert.match(validateReparaciones({ archivo: 'qc.csv', filas: [{ ...r, prueba: '2026-12-01' }] }).error, /Reparación 1/);
+});
+
+test('validateSub: acepta el resumen, quita campos de más y rechaza repetidos, negativos y fechas malas', () => {
+  const f = { modelo: 'SWB', orden: 'A', stock: 1, proceso: 0, rep: 0, hold: 0, consumidas: 2, sin_iniciar: null }, b = { corte: '2026-12-26 10:00', vinculos: '2026-12-26 09:00', filas: [f] };
+  assert.deepEqual(validateSub({ ...b, filas: [{ ...f, serial: 'X' }] }), b);
+  for (const mal of [null, { ...b, corte: '26/12/2026' }, { ...b, filas: [] }, { ...b, filas: [f, f] }, { ...b, filas: [{ ...f, stock: -1 }] }, { ...b, filas: [{ ...f, modelo: '' }] }]) assert.ok(validateSub(mal).error);
 });
