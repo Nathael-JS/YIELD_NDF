@@ -157,7 +157,8 @@ export const saveSubDia = (s: { corte: string; vinculos: string; filas: FilaSub[
 // ── Total de cada carga de vínculos (2.46) ──
 export interface CargaVinc { corte: string; stockin: number; assy: number }
 export const loadCargasVinc = (desde: string) => call<{ cargas: CargaVinc[] }>(`/api/wip/vinculos?desde=${desde}`).then((b) => b.cargas);
-export const saveCargaVinc = (c: CargaVinc) => post<{ corte: string }>('/api/wip/vinculos', c);
+/** `parcial`: no se guardó porque ese corte ya tiene más del doble de piezas. */
+export const saveCargaVinc = (c: CargaVinc) => post<{ corte: string; parcial: boolean }>('/api/wip/vinculos', c);
 
 // ── Respaldo general del sistema (0.66, super administrador) ──
 /** Descarga todas las tablas de datos en un .json.gz (sin cuentas). */

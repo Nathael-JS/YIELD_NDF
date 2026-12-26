@@ -69,10 +69,12 @@ export const desdeDia = (ref: string, dias = CONFIG.DIAS_TENDENCIA) => new Date(
 /** WIP real por día con los totales guardados en cada carga (la última del día; un archivo parcial no tapa al completo) hasta el archivo que se ve (`hoy`).
  * Sin otro día guardado, undefined. `parcial`: el archivo trae menos de la mitad que el mayor de los 3 días de antes; no se compara ni entra en la serie. */
 export function porCarga(guardadas: { corte: string; stockin: number; assy: number }[], hoy: { ref: string; total: number }) {
-  const dia = hoy.ref.slice(0, 10), desde = desdeDia(hoy.ref), dias = new Map<string, number>();
+  const dia = hoy.ref.slice(0, 10), desde = desdeDia(hoy.ref), dias = new Map<string, number>(), mayor = new Map<string, number>();
   for (const c of [...guardadas].sort((a, b) => a.corte.localeCompare(b.corte))) {
     const d = c.corte.slice(0, 10), n = c.stockin + c.assy;
-    if (d >= desde && d < dia && n * 2 >= (dias.get(d) ?? 0)) dias.set(d, n);
+    if (d < desde || d >= dia) continue;
+    const max = Math.max(n, mayor.get(d) ?? 0); mayor.set(d, max);
+    if (n * 2 >= max) dias.set(d, n);
   }
   if (!dias.size) return undefined;
   const antes = [...dias].map(([d, piezas]) => ({ dia: d, piezas })), previo = Math.max(...antes.slice(-3).map((x) => x.piezas)), parcial = hoy.total * 2 < previo;

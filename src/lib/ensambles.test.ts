@@ -56,6 +56,7 @@ test('porCarga: un total por día, sin tapar el completo con uno parcial, y el a
   assert.equal(porCarga([c('2026-03-20 09:00', 90), c('2026-03-01 09:00', 90), c('2026-03-21 09:00', 90)], hoy), undefined); // mismo día, fuera de la ventana y posterior
   const r = porCarga([c('2026-03-18 15:00', 20), c('2026-03-18 08:00', 100), c('2026-03-19 08:00', 90), c('2026-03-19 16:00', 100)], hoy)!;
   assert.deepEqual([r.serie, r.rumbo, r.parcial], [[{ dia: '2026-03-18', piezas: 100 }, { dia: '2026-03-19', piezas: 100 }, { dia: '2026-03-20', piezas: 110 }], 'sube', false]);
+  assert.equal(porCarga([c('2026-03-19 08:00', 100), c('2026-03-19 10:00', 60), c('2026-03-19 12:00', 35)], hoy)!.serie[0].piezas, 60); // cada vez más chicos: contra el mayor del día
   const p = porCarga([c('2026-03-18 08:00', 100), c('2026-03-19 08:00', 100)], { ...hoy, total: 40 })!;
   assert.deepEqual([p.parcial, p.previo, p.rumbo, p.serie.length], [true, 100, undefined, 2]);
 });

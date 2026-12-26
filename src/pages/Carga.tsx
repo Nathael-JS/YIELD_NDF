@@ -114,7 +114,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
       if (type === 'VINCULOS') {
         const m = ensambles(f).metricas;
         setDb(undefined);
-        if (m?.ref) saveCargaVinc({ corte: m.ref.slice(0, 16), stockin: m.stockin, assy: m.assy }).then((x) => setDb(['ok', `Total guardado: ${m.total.toLocaleString('es-MX')} piezas al ${x.corte}.`]), (e) => setDb(['warn', `No se guardó el total: ${e.message}`]));
+        if (m?.ref) saveCargaVinc({ corte: m.ref.slice(0, 16), stockin: m.stockin, assy: m.assy }).then((x) => setDb(x.parcial ? ['warn', `No se cambió el total del ${x.corte}: ya tiene un archivo con más piezas.`] : ['ok', `Total guardado: ${m.total.toLocaleString('es-MX')} piezas al ${x.corte}.`]), (e) => setDb(['warn', `No se guardó el total: ${e.message}`]));
       }
       // el QC (reparaciones) se guarda en la base sin quién reparó, proveedor ni lote
       if (type === 'QC') {

@@ -704,10 +704,10 @@ async function wip(req, res, me, url) {
     if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
     const v = validateVinc(await body(req));
     if (v.error) return json(res, 400, v);
-    // el mismo corte se guarda una vez; un archivo de menos órdenes con ese corte no pisa al completo
-    await db.query(`insert into wip_vinc_cargas as t (dueno, corte, stockin, assy) values ($1, $2, $3, $4)
-      on conflict (dueno, corte) do update set stockin = excluded.stockin, assy = excluded.assy where excluded.stockin + excluded.assy >= t.stockin + t.assy`, [me.usuario, v.corte, v.stockin, v.assy]);
-    return json(res, 200, { corte: v.corte });
+    // el mismo corte se guarda una vez: el corregido reemplaza; uno parcial (menos de la mitad) no pisa al completo
+    const { rowCount } = await db.query(`insert into wip_vinc_cargas as t (dueno, corte, stockin, assy) values ($1, $2, $3, $4)
+      on conflict (dueno, corte) do update set stockin = excluded.stockin, assy = excluded.assy where (excluded.stockin + excluded.assy) * 2 >= t.stockin + t.assy`, [me.usuario, v.corte, v.stockin, v.assy]);
+    return json(res, 200, { corte: v.corte, parcial: !rowCount });
   }
   if (url.pathname === '/api/wip/hxh') {
     // movimientos agregados por hora (de su llegada; las salidas, a la hora del corte), estación de salida y de llegada y modelo
