@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { tomarParaCargar, type Donde } from '../lib/ml.ts';
 import { useNavigate } from 'react-router-dom';
 import { Badge, Button, FileChip, type Tone } from '../components/ui.tsx';
-import { loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveReparaciones, saveWipCorte } from '../lib/db.ts';
+import { loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveReparaciones, saveSubDia, saveWipCorte } from '../lib/db.ts';
 import { readQc } from '../lib/reparaciones.ts';
 import { mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
-import { cambiosWip, detalleWip, local, readWip, resumenWip, VINC_REQUIRED, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
+import { cambiosWip, detalleWip, local, readWip, readWipMo, resumenSub, resumenWip, subensambles, VINC_REQUIRED, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
 import { shortDate, useApp, type FileType } from '../store.ts';
 import { Icon, PageHead } from './Layout.tsx';
 import { useArea } from '../areas.ts';
@@ -32,8 +32,21 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
   const f = useApp((s) => s.files[type]), err = useApp((s) => s.errors[type]), t = useT();
   const usuario = useApp((s) => s.cuenta.usuario), setFile = useApp((s) => s.setFile), setError = useApp((s) => s.setError), removeFile = useApp((s) => s.removeFile);
   const pick = useRef<HTMLInputElement>(null), actualizar = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false), [db, setDb] = useState<[Tone, string]>();
+  const [busy, setBusy] = useState(false), [db, setDb] = useState<[Tone, string]>(), [sub, setSub] = useState<[Tone, string]>();
   useEffect(() => { const x = tomarParaCargar(type); if (x) load(x.donde, x.file); }, []); // viene de ML: «Cargar en…»
+
+  // Subensambles por día: con el WIP y los vínculos cargados se guarda el resumen por orden; otra carga del mismo día lo reemplaza
+  function guardarSub() {
+    const { WIP: w, VINCULOS: v, WIPMO: mo } = useApp.getState().files;
+    setSub(undefined);
+    if (!w || !v) return;
+    const r = readWip(w, w.cargado), corte = (r.corte || r.ultimo).slice(0, 16);
+    if (r.missing.length || !corte) return;
+    const filas = resumenSub(subensambles([...r.piezas, ...r.terminadas, ...r.ocultas], v, mo ? readWipMo(mo) : []), !!mo);
+    if (!filas.length) return;
+    saveSubDia({ corte, vinculos: (v.cargado ?? corte).slice(0, 16), filas }).then((x) => setSub(x.motivo ? ['warn', `No se cambió el ${x.dia}: ya tiene un WIP ${x.motivo === 'parcial' ? 'con más piezas' : 'más nuevo'}.`]
+      : ['ok', `Guardado por día: ${x.dia}, ${plural(filas.length, 'orden').replace(/ordens$/, 'órdenes')}.`]), (e) => setSub(['warn', `No se guardó por día: ${e.message}`]));
+  }
 
   // varios archivos del mismo reporte se unen en uno (los repetidos se quitan al leerlo: una pieza por serial, una entrega por DN)
   // `antes`: «Actualizar» (WIP): el archivo anterior, para enviar al historial solo lo que cambió
@@ -53,6 +66,7 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
       // del WIP solo se guardan en el equipo las columnas que se usan (10 de 19): menos memoria y menos espacio
       const f = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : type === 'VINCULOS' ? soloColumnas(todo, VINC_REQUIRED) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };
       setFile(type, f);
+      if (type === 'WIP' || type === 'VINCULOS' || type === 'WIPMO') guardarSub();
       // el QC (reparaciones) se guarda en la base sin quién reparó, proveedor ni lote
       if (type === 'QC') {
         const r = readQc(f);
@@ -103,6 +117,7 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
         status={err ? 'error' : busy ? 'comparing' : f ? 'loaded' : 'empty'}
         meta={err ?? (busy ? 'Leyendo…' : f ? `${f.name} · ${detail}` : conFormato(t(hint)))  /* traducido antes de partir: la traducción de la página va por nodo de texto */} />
       {db && <p className="app-muted" role="status"><Badge tone={db[0]}>Historial</Badge> {db[1]}</p>}
+      {sub && <p className="app-muted" role="status"><Badge tone={sub[0]}>Subensambles</Badge> {sub[1]}</p>}
       {(f || err) && (
         <div className="yc-row">
           <input ref={pick} type="file" hidden accept={accept} multiple={multiple} onChange={(e) => { const xs = [...(e.target.files ?? [])]; e.target.value = ''; if (xs.length) load(...xs); }} />

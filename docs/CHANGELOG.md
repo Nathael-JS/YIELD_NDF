@@ -8,6 +8,13 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.32.0] — 2026-12-26
+
+### Cambiado
+
+- **Subensambles: historial por día.** Al cargar el WIP y los vínculos se guarda un resumen del día por modelo y orden (stock, proceso, reparación, retenidas, consumidas y sin iniciar), sin series. En la pantalla, una columna por día; al elegir una se ve cada orden y su cambio contra el día guardado anterior.
+- **Otra carga del mismo día la reemplaza**, salvo que traiga menos de la mitad de las piezas (WIP de una orden) o sea más vieja. Si los vínculos son de un día anterior al WIP, la pantalla lo avisa.
+
 ## [2.31.0] — 2026-12-26
 
 ### Cambiado

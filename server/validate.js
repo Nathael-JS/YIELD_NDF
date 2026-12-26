@@ -52,6 +52,20 @@ export function validateCorte(b) {
   return { archivo: b.archivo.trim(), corte: b.corte, piezas: b.piezas, terminadas: b.terminadas, resumen, detalle, fin: terminadas };
 }
 
+// Subensambles por día (2.32): el resumen de una carga por modelo y orden, sin series.
+const SUB = ['stock', 'proceso', 'rep', 'hold', 'consumidas'], FECHA_HORA = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
+export function validateSub(b) {
+  if (!b || !FECHA_HORA.test(b.corte ?? '') || !FECHA_HORA.test(b.vinculos ?? '')) return { error: 'Corte inválido (AAAA-MM-DD HH:MM)' };
+  if (!Array.isArray(b.filas) || !b.filas.length || b.filas.length > 5000) return { error: 'Entre 1 y 5000 filas' };
+  const filas = new Map();
+  for (const f of b.filas) {
+    if (!f || !texto(f.modelo) || !corto(f.orden, 80) || !SUB.every((k) => entero(f[k])) || !(f.sin_iniciar === null || entero(f.sin_iniciar))) return { error: 'Fila inválida' };
+    const k = `${f.modelo}|${f.orden}`;
+    if (filas.has(k)) return { error: 'Modelo y orden repetidos' };
+    filas.set(k, { modelo: f.modelo, orden: f.orden, ...Object.fromEntries([...SUB, 'sin_iniciar'].map((c) => [c, f[c]])) });
+  }
+  return { corte: b.corte, vinculos: b.vinculos, filas: [...filas.values()] };
+}
 
 // WIP: ruta de un modelo (src/lib/ruta.ts): estaciones en orden, retornos de reparación y saltos; solo nombres de estación.
 const ESTACION = /^[A-Za-z0-9_.\-/]{1,80}$/;

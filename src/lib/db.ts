@@ -2,7 +2,7 @@
 import type { AreaId } from '../areas.ts';
 // cookie que JavaScript no puede leer, y ninguna clave vive en el navegador.
 import type { Congruencia, DbRow } from './tcqs.ts';
-import type { Paso } from './wip.ts';
+import type { FilaSub, Paso } from './wip.ts';
 
 /** Lo llama la app cuando el servidor dice que la sesión ya no vale (vencida o cerrada). */
 export let onExpired = () => {};
@@ -147,6 +147,12 @@ export interface WipDia { dueno: string; hora: string; avance: number; terminada
 export const loadWipDias = (desde: string, hasta: string, dueno?: string) =>
   call<{ dias: WipDia[] }>(`/api/wip/dias?desde=${desde}&hasta=${hasta}${dueno ? `&dueno=${encodeURIComponent(dueno)}` : ''}`).then((b) => b.dias);
 
+// ── Subensambles por día (2.32) ──
+export type SubDia = FilaSub & { dueno: string; dia: string; corte: string; vinculos: string };
+export const loadSubDias = (desde: string) => call<{ filas: SubDia[] }>(`/api/wip/sub?desde=${desde}`).then((b) => b.filas);
+/** `motivo`: no se guardó porque ese día ya tiene un WIP con más piezas (parcial) o uno más nuevo (antiguo). */
+export const saveSubDia = (s: { corte: string; vinculos: string; filas: FilaSub[] }) => post<{ dia: string; motivo: 'parcial' | 'antiguo' | null }>('/api/wip/sub', s);
+
 // ── Respaldo general del sistema (0.66, super administrador) ──
 /** Descarga todas las tablas de datos en un .json.gz (sin cuentas). */
 export async function respaldoGeneral() {
@@ -169,7 +175,7 @@ export const loadEjemplosMl = () => call<{ ejemplos: EjemploMl[] }>('/api/ml/eje
 export const saveEjemploMl = (tipo: EjemploMl['tipo'], rasgos: string[]) => post<{ repetido?: boolean }>('/api/ml/ejemplos', { tipo, rasgos }); // repetido: ya estaba aprendido
 export const borrarEjemploMl = (id: number) => post('/api/ml/ejemplos', { accion: 'borrar', id });
 /** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */
-export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['yield_resumen', 'Resumen de Yield'],
+export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['wip_sub_dias', 'Subensambles por día'], ['yield_resumen', 'Resumen de Yield'],
   ['yield_cargas', 'Historial de cargas de Yield'], ['yield_modelos', 'Modelos del proyecto'], ['yield_comentarios', 'Comentarios de gráficas'],
   ['comentarios', 'Caja de comentarios (con adjuntos)'], ['comentario_archivos', 'Adjuntos de comentarios'], ['avisos', 'Avisos']];
 

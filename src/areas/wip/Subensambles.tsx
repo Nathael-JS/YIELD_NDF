@@ -6,6 +6,7 @@ import { Esqueleto, KpiTile } from '../../components/ui.tsx';
 import { readWipMo, subensambles, tipoSub } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
+import SubHistorial from './SubHistorial.tsx';
 import { n, useWip } from './wipParts.tsx';
 
 type Datos = ReturnType<typeof subensambles>;
@@ -58,6 +59,7 @@ export default function Subensambles() {
           <MatrizSub d={d} conMo={!!wipMo} />
           {!wipMo && <p className="app-muted">Con el WIP por orden cargado se agregan la cantidad de cada orden y lo que falta por iniciar.</p>}
         </>}
+      <SubHistorial />
     </>
   );
 }
