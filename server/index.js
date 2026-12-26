@@ -143,6 +143,7 @@ alter table pantallas add column if not exists rango_min integer;
 alter table pantallas add column if not exists rango_max integer;
 -- 0.71: ML (experimental): ejemplos confirmados (tipo y rasgos: palabras de encabezados y formas, nunca valores) y quién puede usarlo
 create table if not exists ml_ejemplos (id serial primary key, tipo text not null, rasgos text[] not null, usuario text not null, creado timestamptz not null default now());
+-- sin uso desde 2.40 (el asistente es para todos y la página de ML, de administradores)
 alter table usuarios add column if not exists ml boolean not null default false;
 -- 0.74: áreas que usa cada cuenta (las de antes, las tres) y su departamento
 alter table usuarios add column if not exists areas text[] not null default '{wip,yield}';
@@ -240,7 +241,7 @@ async function current(req) {
   const tv = !!req.headers['x-yc-pantalla'], s = verify((tv && cookieOf(req, 'yc_pantalla')) || cookieOf(req, 'yc_sesion'), SECRET);
   if (!s) return null;
   // la sesión tiene que seguir en la base: cerrar sesión o restablecer la contraseña la borra
-  const { rows: [u] } = await db.query(`select u.usuario, u.activo, u.admin, u.debe_cambiar, u.mfa, u.ml, u.areas, u.depto, x.pantalla, x.qr from usuarios u join sesiones x on x.uid = u.id
+  const { rows: [u] } = await db.query(`select u.usuario, u.activo, u.admin, u.debe_cambiar, u.mfa, u.areas, u.depto, x.pantalla, x.qr from usuarios u join sesiones x on x.uid = u.id
     where u.id = $1 and x.sid = $2 and x.vence > now() and (u.clave_vence is null or u.clave_vence > now())`, [s.uid, s.sid]);
   if (!u?.activo) return null;
   if (tv && !u.pantalla) return null; // la página de la TV nunca usa la sesión de una cuenta (sin su enlace, lo pide)
@@ -250,7 +251,7 @@ async function current(req) {
   db.query(`update sesiones set ultimo = now() where sid = $1 and ultimo < now() - interval '1 minute'`, [s.sid]).catch(() => {});
   // mientras falte cambiar la contraseña temporal o (si administra) configurar el MFA, solo puede usar /api/seguridad
   const debeCambiar = u.debe_cambiar, mfaPendiente = u.admin && !u.mfa;
-  return { ...s, usuario: u.usuario, admin: u.admin, ml: u.admin || u.ml, areas: u.admin ? AREAS : u.areas, depto: u.depto, principal: u.usuario === PRINCIPAL, mfa: !!u.mfa, debeCambiar, mfaPendiente, limitado: debeCambiar || mfaPendiente };
+  return { ...s, usuario: u.usuario, admin: u.admin, areas: u.admin ? AREAS : u.areas, depto: u.depto, principal: u.usuario === PRINCIPAL, mfa: !!u.mfa, debeCambiar, mfaPendiente, limitado: debeCambiar || mfaPendiente };
 }
 
 /** Reporte de fallas (2.9): las fallas del QC con su reparación y, para la tasa, las entradas del TCQS guardado (mismo día × modelo × estación).
@@ -341,7 +342,7 @@ const VE = (i) => `($${i}::text[] is null or dueno = any($${i}))`;
 // shortcut: una sola instancia del servidor (Render); con varias, leerlas de la base en cada /api/me
 const METAS = { fpy: 95, min: 10, wip: 0 }; // wip: tope de piezas en proceso (0 = sin tope)
 const AREAS = ['wip', 'yield', 'fallas'], DEPTOS = ['Calidad', 'Producto', 'Pruebas', 'IT', 'Producción'];
-const me = (s) => ({ metas: METAS, areas: s.areas, depto: s.depto, nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, ml: !!s.ml, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
+const me = (s) => ({ metas: METAS, areas: s.areas, depto: s.depto, nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
 const strong = (c) => typeof c === 'string' && c.length >= 12 && c.length <= 200;
 const WEAK = 'La contraseña debe tener al menos 12 caracteres';
 
@@ -375,7 +376,7 @@ async function security(req, res, s, path) {
 async function accounts(req, res, me) {
   if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
   if (req.method === 'GET') {
-    const { rows } = await db.query(`select id, usuario, nombre, activo, admin, ml, areas, depto, debe_cambiar, clave_vence, mfa is not null as mfa, creado, ultimo_ingreso, usuario = $1 as principal
+    const { rows } = await db.query(`select id, usuario, nombre, activo, admin, areas, depto, debe_cambiar, clave_vence, mfa is not null as mfa, creado, ultimo_ingreso, usuario = $1 as principal
       from usuarios order by usuario = $1 desc, activo, creado desc`, [PRINCIPAL]);
     return json(res, 200, { usuarios: rows });
   }
@@ -401,9 +402,9 @@ async function accounts(req, res, me) {
     if (b.nombre !== undefined && !String(b.nombre).trim()) return json(res, 400, { error: 'El nombre no puede quedar vacío' });
     if (b.areas !== undefined && !(Array.isArray(b.areas) && b.areas.every((a) => AREAS.includes(a)))) return json(res, 400, { error: 'Áreas inválidas' });
     if (b.depto !== undefined && b.depto !== null && !DEPTOS.includes(b.depto)) return json(res, 400, { error: 'Departamento inválido' });
-    await db.query(`update usuarios set nombre = coalesce($2, nombre), activo = coalesce($3, activo), admin = coalesce($4, admin), ml = coalesce($5, ml),
-      areas = coalesce($6, areas), depto = case when $7 then $8 else depto end where id = $1`,
-      [id, b.nombre === undefined ? null : String(b.nombre).trim().slice(0, 80), typeof b.activo === 'boolean' ? b.activo : null, typeof b.admin === 'boolean' ? b.admin : null, typeof b.ml === 'boolean' ? b.ml : null,
+    await db.query(`update usuarios set nombre = coalesce($2, nombre), activo = coalesce($3, activo), admin = coalesce($4, admin),
+      areas = coalesce($5, areas), depto = case when $6 then $7 else depto end where id = $1`,
+      [id, b.nombre === undefined ? null : String(b.nombre).trim().slice(0, 80), typeof b.activo === 'boolean' ? b.activo : null, typeof b.admin === 'boolean' ? b.admin : null,
         b.areas === undefined ? null : [...new Set(b.areas)], b.depto !== undefined, b.depto ?? null]);
   } else if (b.accion === 'clave') {
     if (!strong(b.clave)) return json(res, 400, { error: WEAK });
@@ -422,9 +423,8 @@ async function accounts(req, res, me) {
 
 /** ML (experimental): los ejemplos con los que el navegador entrena (cualquiera con acceso los lee y agrega; el administrador borra).
  * Solo rasgos (`h:palabra`, `f:forma`), nunca valores; tope de 5000 ejemplos. */
-const ML_TIPOS = ['TCQS', 'FALLAS', 'WIP', 'QM', 'DFAN', 'WIPMO', 'BOM'];
+const ML_TIPOS = ['TCQS', 'FALLAS', 'WIP', 'QM', 'DFAN', 'WIPMO', 'BOM', 'QC', 'VINCULOS'];
 async function mlEjemplos(req, res, me) {
-  if (!me.ml) return json(res, 403, { error: 'Sin acceso a ML: pídelo a un administrador' });
   if (req.method === 'GET') {
     const { rows } = await db.query(`select id, tipo, rasgos, creado${me.admin ? ', usuario' : ''} from ml_ejemplos order by id desc limit 5000`); // quién lo enseñó: solo el administrador
     return json(res, 200, { ejemplos: rows });
@@ -439,8 +439,13 @@ async function mlEjemplos(req, res, me) {
   const rs = Array.isArray(b.rasgos) ? b.rasgos : [];
   if (!ML_TIPOS.includes(b.tipo) || !rs.length || rs.length > 300 || !rs.every((x) => typeof x === 'string' && /^[hf]:[^\s]{1,40}$/.test(x)))
     return json(res, 400, { error: 'Ejemplo inválido' });
+  // el asistente aprende de las cargas correctas de cualquier cuenta; enseñar a mano (confirmar o corregir) es del administrador
+  const auto = b.auto === true;
+  if (!auto && !me.admin) return json(res, 403, { error: 'Solo un administrador enseña a mano' });
+  // de una carga basta con que sus columnas ya se conozcan: la forma de los datos cambia cada día y llenaría la tabla
+  const conocido = auto ? rs.filter((x) => x.startsWith('h:')) : rs;
   // el mismo archivo confirmado otra vez (mismo tipo, mismos rasgos en cualquier orden) no se guarda: pesaría de más en el modelo
-  const { rows: igual } = await db.query('select 1 from ml_ejemplos where tipo = $1 and rasgos @> $2::text[] and rasgos <@ $2::text[] limit 1', [b.tipo, rs]);
+  const { rows: igual } = await db.query('select 1 from ml_ejemplos where tipo = $1 and rasgos @> $2::text[] and ($3 or rasgos <@ $2::text[]) limit 1', [b.tipo, conocido, auto]);
   if (igual.length) return json(res, 200, { repetido: true });
   const { rows: [{ n }] } = await db.query('select count(*)::int n from ml_ejemplos');
   if (n >= 5000) return json(res, 400, { error: 'Ya hay 5000 ejemplos: un administrador debe borrar algunos' });

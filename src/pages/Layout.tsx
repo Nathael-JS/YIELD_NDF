@@ -134,7 +134,7 @@ function Paleta({ opciones, onClose }: { opciones: (q: string) => Opcion[]; onCl
 const ordenesDe = (rs: Rec[]) => [...new Set(rs.flatMap((r) => r.mo.split(',')).filter(Boolean))].sort();
 
 export default function Layout() {
-  const ml = useApp((s) => !!s.cuenta.ml), user = useApp((s) => s.user), logout = useApp((s) => s.logout), admin = useApp((s) => s.admin), t = useT(), idioma = useApp((s) => s.idioma), setIdioma = useApp((s) => s.setIdioma);
+  const user = useApp((s) => s.user), logout = useApp((s) => s.logout), admin = useApp((s) => s.admin), t = useT(), idioma = useApp((s) => s.idioma), setIdioma = useApp((s) => s.setIdioma);
   // contraseña temporal o administrador sin MFA: no se usa nada más hasta resolverlo
   const metas = useApp((s) => `${s.cuenta.metas?.fpy ?? 95}-${s.cuenta.metas?.min ?? 10}`); // cambiar la meta FPY vuelve a dibujar la página
   const blocked = useApp((s) => s.cuenta.debeCambiar || s.cuenta.mfaPendiente);
@@ -168,7 +168,7 @@ export default function Layout() {
   const opciones = (q: string): Opcion[] => {
     const paginas: Opcion[] = [
       ...disponibles.flatMap((a) => [...a.menu.flatMap((g) => g.items), ...a.otras].map((it) => ({ grupo: t('Páginas'), label: `${a.name} › ${t(it.label)}`, run: () => go(it.to) }))),
-      ...[{ label: 'Comentarios', to: '/comentarios' }, { label: 'Pantallas', to: '/pantallas' }, { label: 'Seguridad de tu cuenta', to: '/seguridad' }, ...(admin || ml ? [{ label: 'ML (experimental)', to: '/ml' }] : []), ...(admin ? ADMIN : [])]
+      ...[{ label: 'Comentarios', to: '/comentarios' }, { label: 'Pantallas', to: '/pantallas' }, { label: 'Seguridad de tu cuenta', to: '/seguridad' }, ...(admin ? [{ label: 'ML (experimental)', to: '/ml' }] : []), ...(admin ? ADMIN : [])]
         .map((it) => ({ grupo: t('Páginas'), label: t(it.label), run: () => go(it.to) })),
     ];
     // órdenes solo al escribir: con miles, la lista sin filtro no sirve
@@ -216,7 +216,7 @@ export default function Layout() {
             <NavLink to="/seguridad" className="app-menu-item"><Icon d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />{t('Seguridad de tu cuenta')}</NavLink>
             <NavLink to="/comentarios" className="app-menu-item"><Icon d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5" />{t('Comentarios')}</NavLink>
             <NavLink to="/pantallas" className="app-menu-item"><Icon d="M3 5h18v11H3zM8 20h8M12 16v4" />{t('Piso y pantallas (TV)')}</NavLink>
-            {(admin || ml) && <NavLink to="/ml" className="app-menu-item"><Icon d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M9 9h6v6H9z" />{t('ML (experimental)')}</NavLink>}
+            {admin && <NavLink to="/ml" className="app-menu-item"><Icon d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M9 9h6v6H9z" />{t('ML (experimental)')}</NavLink>}
             {admin && <>
               <span className="app-menu-k">{t('Administración')}</span>
               {ADMIN.map((it) => <NavLink key={it.to} to={it.to} className="app-menu-item"><Icon d={it.icon} />{t(it.label)}</NavLink>)}

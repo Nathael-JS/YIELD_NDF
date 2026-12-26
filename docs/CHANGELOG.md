@@ -8,6 +8,34 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.41.0] — 2026-12-26
+
+### Cambiado
+
+- **Cargar archivos es una lista, una fila por reporte.** Cada fila dice si es necesario u opcional, qué archivo tiene y qué revisó el asistente. Una tira muestra las columnas obligatorias; un hueco es una columna que no vino.
+- **Suelta varios reportes juntos, en cualquier parte de la página.** El asistente reconoce cada uno y lo pone en su fila. También con «Elegir archivos».
+
+### Corregido
+
+- **Un archivo ilegible o de otro formato ya no quita al que estaba cargado.**
+
+## [2.40.0] — 2026-12-26
+
+### Agregado
+
+- **Asistente en Cargar archivos.** Si un archivo no trae sus columnas donde se esperan, el asistente lo revisa: lee los datos de otra hoja o renglón, avisa si es otro reporte y ofrece «Cargarlo ahí», o dice qué columnas faltan. Un archivo de otra casilla o sin sus columnas ya no se carga ni reemplaza al que estaba.
+- **El ML aprende solo.** Cada carga correcta guarda los nombres de sus columnas y la forma de los datos, nunca los valores, y solo si trae columnas nuevas. Ahora también conoce QC y Vínculos.
+
+### Cambiado
+
+- **La página de ML es solo para administradores.** El asistente es para todas las cuentas, así que se quitan «Dar ML» y «Quitar ML» de Cuentas.
+
+## [2.39.0] — 2026-12-26
+
+### Cambiado
+
+- **Los gráficos de WIP están dentro de Resumen.** El botón «Gráficos» los abre y los oculta, y usan los mismos filtros y corte que el resto de la página. Dejan de ser una página del menú: siguen en Ctrl K y en la TV, y la dirección anterior (`/wip/graficos`) abre Resumen con los gráficos a la vista.
+
 ## [2.38.0] — 2026-12-26
 
 ### Cambiado

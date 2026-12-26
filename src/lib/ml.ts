@@ -1,10 +1,11 @@
 // ML (experimental): qué tipo de archivo es un Excel y a dónde va. Reglas (las columnas obligatorias de cada lector) + Naive Bayes
 // entrenado con los ejemplos que confirman los usuarios. Un ejemplo guarda solo rasgos (palabras de encabezados y formas), nunca valores.
-// Solo WIP y Yield.
+// Lo usan el asistente de Cargar archivos (`revisar`) y la página de ML (`detectar`).
 import type { Cell } from './files.ts';
 import { FAIL_REQUIRED } from './fails.ts';
 import { modelsFrom, REQUIRED } from './tcqs.ts';
-import { WIP_REQUIRED, WIPMO_REQUIRED } from './wip.ts';
+import { VINC_REQUIRED, WIP_REQUIRED, WIPMO_REQUIRED } from './wip.ts';
+import { QC_REQUIRED } from './reparaciones.ts';
 import { DFAN_REQUIRED, QM_REQUIRED } from './analisis.ts';
 
 export const TIPOS = {
@@ -15,7 +16,10 @@ export const TIPOS = {
   DFAN: { nombre: 'DATA ANALYSIS (fallas analizadas)', firma: DFAN_REQUIRED, ruta: '/yield/carga', donde: 'Yield → Cargar archivos (DATA ANALYSIS)' },
   // resumen por orden del MES (.xls): una fila por MO con piezas por estación; se ve en Piezas
   WIPMO: { nombre: 'WIP por orden (MES)', firma: WIPMO_REQUIRED, ruta: '/wip/carga', donde: 'WIP → Cargar archivos (WIP por orden)' },
+  QC: { nombre: 'QC (reparaciones)', firma: QC_REQUIRED, ruta: '/fallas/carga', donde: 'Fallas → Cargar archivos' },
   BOM: { nombre: 'Modelos de Juliet (BOM)', firma: [] as readonly string[], ruta: '/base', donde: 'Base de datos → Modelos' },
+  // al final: sus 3 columnas también pueden venir en otro reporte, y en un empate gana el primero
+  VINCULOS: { nombre: 'Vínculos de subensambles', firma: VINC_REQUIRED, ruta: '/wip/carga', donde: 'WIP → Cargar archivos (Vínculos)' },
 } as const;
 export type Tipo = keyof typeof TIPOS;
 export const LISTA = Object.keys(TIPOS) as Tipo[];
@@ -125,6 +129,26 @@ export function detectar(hojas: Hoja[], ejemplos: Ejemplo[]): Resultado {
     if (!mejor || r.pct > mejor.pct) mejor = r;
   }
   return mejor ?? { tipo: 'desconocido', pct: 0, lectura: { hoja: '', fila: 0, headers: [], filas: [], rasgos: [] }, puntajes: [] };
+}
+
+/** Columnas obligatorias de `tipo` que no vienen. */
+export const faltan = (tipo: Tipo, headers: string[]) => { const hs = new Set(headers.map((h) => h.trim().toUpperCase())); return TIPOS[tipo].firma.filter((c) => !hs.has(c)); };
+
+/** Asistente de carga: un archivo al que le faltan columnas de `tipo` en su primer renglón. `propia`: sí las trae, en otra hoja o renglón;
+ * `otro`: es otro reporte completo (un QM se parece 89 % a un TCQS: decide la firma completa, no el parecido); si no, a qué se parece más. */
+export function revisar(tipo: Tipo, hojas: Hoja[], ejemplos: Ejemplo[]) {
+  const rs = hojas.map((h) => detectar([h], ejemplos)), mio = (r: Resultado) => r.puntajes.find((p) => p.tipo === tipo)!;
+  const propia = rs.find((r) => mio(r).reglas === 1)?.lectura, propio = Math.max(0, ...rs.map((r) => mio(r).total));
+  const otro = rs.flatMap((r) => r.puntajes.filter((p) => p.reglas === 1 && p.tipo !== tipo && (p.tipo !== 'VINCULOS' || propio < 0.8)).map((p) => ({ tipo: p.tipo, donde: { hoja: r.lectura.hoja, fila: r.lectura.fila } })))[0];
+  return { propia, otro: propia ? undefined : otro, parecido: propio >= MIN ? tipo : detectar(hojas, ejemplos).tipo };
+}
+
+/** Qué es un archivo soltado sin decir dónde. La lista de modelos es lo último: un TCQS sin MO_NUMBER también trae modelos.
+ * Los vínculos son 3 columnas que también trae un WIP: si casi es otro reporte, es ese (incompleto) y su fila dice qué le falta. */
+export function reconocer(hojas: Hoja[], ejemplos: Ejemplo[]) {
+  const r = detectar(hojas, ejemplos), otro = (min: number, por: 'total' | 'reglas') => r.puntajes.find((p) => p.tipo !== 'BOM' && p.tipo !== r.tipo && p[por] >= min)?.tipo;
+  const tipo = (r.tipo === 'BOM' ? otro(MIN, 'total') : r.tipo === 'VINCULOS' ? otro(0.8, 'reglas') : undefined) ?? r.tipo;
+  return { tipo, donde: { hoja: r.lectura.hoja, fila: r.lectura.fila } };
 }
 
 // «Cargar en…»: el archivo pasa a la página de Carga de su área, que lo lee con su lector de siempre (y guarda el WIP en el historial)

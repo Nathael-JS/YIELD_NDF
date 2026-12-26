@@ -29,7 +29,6 @@ const ReporteFallas = lazy(() => import('./areas/fallas/Reporte.tsx'));
 const HistorialFallas = lazy(() => import('./areas/fallas/Historial.tsx'));
 const DashboardWip = lazy(() => import('./areas/wip/Dashboard.tsx'));
 const HorasWip = lazy(() => import('./areas/wip/Horas.tsx'));
-const GraficosWip = lazy(() => import('./areas/wip/Graficos.tsx'));
 const ComparativasWip = lazy(() => import('./areas/wip/Comparativas.tsx'));
 const SubensamblesWip = lazy(() => import('./areas/wip/Subensambles.tsx'));
 const Validacion = lazy(() => import('./pages/Validacion.tsx'));
@@ -47,7 +46,7 @@ const Base = lazy(() => import('./pages/Base.tsx'));
 const Ml = lazy(() => import('./pages/Ml.tsx'));
 
 const viejas: [string, string][] = [['/carga', '/yield/carga'], ['/validacion', '/yield/validacion'], ['/graficos', '/yield/graficos'], ['/comparativas', '/yield/comparativas'],
-  ['/ndf', '/yield/ndf'], ['/historial', '/yield/historial'], ['/descargas', '/yield/descargas'], ['/wip/historico', '/wip/historial'], ['/yield/estaciones', '/yield']];
+  ['/ndf', '/yield/ndf'], ['/historial', '/yield/historial'], ['/descargas', '/yield/descargas'], ['/wip/historico', '/wip/historial'], ['/yield/estaciones', '/yield'], ['/wip/graficos', '/wip#graficos']];
 
 const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
@@ -67,7 +66,6 @@ const router = createBrowserRouter([
       { path: '/wip/piezas', element: <Wip /> },
       { path: '/wip/subensambles', element: <SubensamblesWip /> },
       { path: '/wip/horas', element: <HorasWip /> },
-      { path: '/wip/graficos', element: <GraficosWip /> },
       { path: '/wip/comparativas', element: <ComparativasWip /> },
       { path: '/wip/historial', element: <HistorialWip /> },
       { path: '/wip/piso', element: <PisoWip /> },

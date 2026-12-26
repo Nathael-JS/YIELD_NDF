@@ -1,5 +1,7 @@
 # Carga inteligente · plan (retomado el 2 dic: panel «ML (experimental)»)
 
+> **Avance (2.40.0):** el ML trabaja como asistente dentro de Cargar archivos (`revisar`) para todas las cuentas y aprende de cada carga correcta; la página `/ml` queda para administradores.
+>
 > **Avance (0.71.0):** ML0–ML4 hechos (sin Pallets): `src/lib/ml.ts`, panel `/ml`, `ml_ejemplos`, acceso por cuenta. Lo aprendido cuenta así: el mayor entre reglas y Bayes × cobertura (la parte del archivo que ya vieron los ejemplos). **0.78.0:** conoce «WIP por orden (MES)» (el resumen por MO del .xls); solo lo reconoce, todavía no se carga en ninguna sección. **0.77.0:** lee el .xls del MES (tabla HTML); el BOM ya no se confunde con reportes que traen órdenes. **0.75.0:** lee .csv (una sola hoja) y conoce QM y DATA ANALYSIS. **0.72.0:** ML5 hecho: «Calidad del ML» en Base de datos (aciertos dejando uno fuera, solo con lo aprendido; matriz de confusión; dudosos y borrar). Fuera por decisión: Pallets.
 
 **Objetivo:** subir **cualquier Excel o CSV** en un solo lugar y que la app diga **qué es** («esto es un WIP», «esto es un SFC de embarque») y **a dónde va**, sin que el usuario tenga que saber qué casilla usar.

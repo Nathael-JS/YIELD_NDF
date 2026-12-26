@@ -1,15 +1,13 @@
-// Gráficos del WIP (módulo propio, antes en el Dashboard): con el último corte y los mismos filtros, por estación, modelo, orden,
+// Gráficos del WIP: una sección del Resumen que abre su botón (`Graficas`) y una vista de la TV (por defecto). Por estación, modelo, orden,
 // última estación, tiempo en la estación o serial. Un carrusel que cambia solo (con su contador y pausa) entre las barras (Pareto),
 // el pastel, el reparto al 100 % y los datos; un clic en una barra, una rebanada o «Ver» abre los seriales.
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import { BarChart, ParetoChart, PieChart, ShareChart } from '../../components/charts.tsx';
 import { Ampliable, Badge, Button, ChartCarousel, Segmented, type CarouselSlide } from '../../components/ui.tsx';
-import { agrupar, filtrar, nivel, RANGOS, type Dim, type Filtro } from '../../lib/wip.ts';
+import { agrupar, filtrar, nivel, RANGOS, type Dim } from '../../lib/wip.ts';
 import type { FiltrosPiso } from '../../lib/db.ts';
-import { PageHead } from '../../pages/Layout.tsx';
 import { useDatos, type P } from './Dashboard.tsx';
-import { FILTRO0, Filtros, Hours, n, QuitarFiltros, Seriales } from './wipParts.tsx';
+import { FILTRO0, Hours, n, Seriales } from './wipParts.tsx';
 import { useFiltro } from '../../lib/filtro.ts';
 
 const DIMS: { value: Dim; label: string }[] = [{ value: 'station', label: 'Estación' }, { value: 'model', label: 'Modelo' }, { value: 'mo', label: 'Orden' },
@@ -18,25 +16,16 @@ const CICLO = 8000; // ms por gráfica
 // piezas por antigüedad en su estación: [< 2 h, < 20 h, ≥ 20 h] (las barras del semáforo)
 const partes = (ps: P[]): [number, number, number] => { const c: [number, number, number] = [0, 0, 0]; for (const p of ps) c[['ok', 'warn', 'bad'].indexOf(nivel(p.hours))]++; return c; };
 
-/** `dueno` y `etapa`: de quién y qué etapa muestra (pantallas de piso), como el Dashboard. */
-export default function GraficosWip({ dueno, etapa, filtros, tabla }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; tabla?: boolean } = {}) {
-  const { d, pasos, fallo } = useDatos(0, dueno), [f, setF] = useFiltro<Filtro>(dueno === undefined ? 'wip-graficos' : null, { ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }), [dim, setDim] = useFiltro<Dim>(dueno === undefined ? 'wip-graficos-dim' : null, 'station'), [ver, setVer] = useState<{ titulo: string; ps: P[] }>();
-  const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
-  if (d === undefined) return <><PageHead title="Gráficos" /><p className="app-muted">Cargando el último corte…</p></>;
-  if (!d) return (
-    <>
-      <PageHead title="Gráficos" />
-      <p className="yc-card app-empty">{fallo ? `No se pudo leer el último corte de la base (${fallo}). ` : 'Aún no hay un WIP guardado. '}Carga el reporte en <Link to="/wip/carga">Cargar archivos</Link>.</p>
-    </>
-  );
-
-  const { ps } = filtrado, nombre = DIMS.find((x) => x.value === dim)!.label;
+/** Las gráficas de `ps` (ya filtradas). `onFiltrar`: filtrar desde el pastel o el reparto; `tabla`: en la TV, sin controles. */
+export function Graficas({ ps, corte, onFiltrar, tabla }: { ps: P[]; corte: string; onFiltrar?: (dim: 'station' | 'model' | 'mo', valor: string) => void; tabla?: boolean }) {
+  const [dim, setDim] = useFiltro<Dim>(tabla ? null : 'wip-graficos-dim', 'station'), [ver, setVer] = useState<{ titulo: string; ps: P[] }>();
+  const nombre = DIMS.find((x) => x.value === dim)!.label;
   const gs = agrupar(ps, dim), top = dim === 'tiempo' ? gs : gs.slice(0, 20);
   const abrir = (titulo: string, xs: P[]) => xs.length && setVer({ titulo, ps: xs });
   const pick = (label: string) => { const g = gs.find((x) => x.label === label); if (g) abrir(`${nombre}: ${label}`, g.ps); };
   // filtrar desde el pastel o el reparto: solo las dimensiones que tienen filtro arriba
   // «(sin dato)» es la etiqueta de agrupar, no un valor: filtrar por ella dejaría todo vacío
-  const filtrar1 = dim === 'station' || dim === 'model' || dim === 'mo' ? (label: string) => label !== '(sin dato)' && setF({ ...f, [dim]: [label] }) : undefined;
+  const filtrar1 = onFiltrar && (dim === 'station' || dim === 'model' || dim === 'mo') ? (label: string) => { if (label !== '(sin dato)') onFiltrar?.(dim, label); } : undefined;
   const sinPrev = dim === 'prev' && ps.length > 0 && ps.every((p) => !p.prev);
   const anim = (c: React.ReactNode) => <div className="app-anim app-gr-slide">{c}</div>;
   const slides: CarouselSlide[] = sinPrev || !ps.length ? [] : [
@@ -64,18 +53,9 @@ export default function GraficosWip({ dueno, etapa, filtros, tabla }: { dueno?: 
 
   return (
     <>
-      {/* en la TV (`tabla`): solo las gráficas, más grandes */}
-      {!tabla && <>
-      <PageHead title="Gráficos" sub="El último corte. Toca una barra para ver sus seriales o filtrar." />
-      <section className="yc-card app-wip-filters" aria-label="Filtros">
-        <Filtros f={f} set={setF} opciones={filtrado.opciones} conFlujo={pasos.length > 0} />
-        <QuitarFiltros n={filtrado.activos + (dim === 'station' ? 0 : 1)} onClick={() => { setF(FILTRO0); setDim('station'); }} />
-      </section>
-      </>}
-      {d.aviso && <p className="app-muted" role="status"><Badge tone="warn">Aviso</Badge> {d.aviso}</p>}
       <section className="yc-card yc-pad app-db-charts" aria-labelledby="gr-t">
         <div className="app-db-charts-head">
-          <h2 id="gr-t" className="app-h3">Por {nombre.toLowerCase()} <span className="app-muted">· {n(ps.length)} piezas · corte {d.corte}</span></h2>
+          <h2 id="gr-t" className="app-h3">Por {nombre.toLowerCase()} <span className="app-muted">· {n(ps.length)} piezas · corte {corte}</span></h2>
           {!tabla && <Segmented label="Por" value={dim} onChange={setDim} options={DIMS} />}
         </div>
         {sinPrev ? <p className="app-empty">Este WIP no trae la estación anterior (columna GROUP_NAME): la trae el reporte WIP por orden. Carga uno para ver este gráfico.</p>
@@ -83,6 +63,19 @@ export default function GraficosWip({ dueno, etapa, filtros, tabla }: { dueno?: 
           : <Ampliable label="los gráficos"><ChartCarousel key={dim} slides={slides} label={`Gráficos por ${nombre.toLowerCase()}`} auto={CICLO} /></Ampliable>}
       </section>
       {ver && <Seriales titulo={ver.titulo} ps={ver.ps} onClose={() => setVer(undefined)} />}
+    </>
+  );
+}
+
+/** Pantalla de piso: las gráficas del último corte. `dueno`, `etapa` y `filtros`: de quién y qué muestra, como el Dashboard. */
+export default function GraficosWip({ dueno, etapa, filtros }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso } = {}) {
+  const { d, pasos, fallo } = useDatos(0, dueno);
+  if (d === undefined) return <p className="app-muted">Cargando el último corte…</p>;
+  if (!d) return <p className="yc-card app-empty">{fallo ? `No se pudo leer el último corte de la base (${fallo}).` : 'Aún no hay un WIP guardado.'}</p>;
+  return (
+    <>
+      {d.aviso && <p className="app-muted" role="status"><Badge tone="warn">Aviso</Badge> {d.aviso}</p>}
+      <Graficas ps={filtrar(d.piezas, pasos, { ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }).ps} corte={d.corte} tabla />
     </>
   );
 }

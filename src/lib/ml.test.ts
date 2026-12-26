@@ -1,7 +1,7 @@
 // Datos inventados: encabezados de los reportes, sin valores reales.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bayes, detectar, encabezado, evaluar, forma, rasgos, type Ejemplo } from './ml.ts';
+import { bayes, detectar, encabezado, evaluar, faltan, forma, rasgos, reconocer, revisar, TIPOS, type Ejemplo, type Tipo } from './ml.ts';
 
 const wip = [['Reporte WIP', null], [], ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'ERROR_FLAG'], ['DEMO00001', 'DEMO-1', 'MO-A', 'FT', 'FT', '2026-12-02 08:00', 0]];
 
@@ -47,4 +47,26 @@ test('BOM: una lista de modelos sí; un reporte con órdenes (MO) que también t
   assert.equal(detectar([{ nombre: 'h', filas: [['Modelo'], ...mods.map((m) => [m])] }], []).tipo, 'BOM');
   assert.equal(detectar([{ nombre: 'h', filas: [['MO', 'MODEL', 'SAP_MODEL_NAME', 'PLAN_CODE', 'MO QTY', 'ON_LINE'], ...mods.map((m, i) => [`MO${i}`, m, m, 'P', '5', '1'])] }], []).tipo, 'WIPMO');
   assert.equal(detectar([{ nombre: 'h', filas: [['MO', 'MODEL', 'QTY'], ...mods.map((m, i) => [`MO${i}`, m, '5'])] }], []).tipo, 'desconocido'); // MO y MODEL solos no bastan // el resumen por orden del MES
+});
+
+test('asistente: otra hoja o renglón, otro reporte, o qué columnas faltan', () => {
+  const hoja = (t: Tipo, sin = 0) => { const h = TIPOS[t].firma.slice(sin); return { nombre: t, filas: [[...h], h.map(() => 'X1')] }; };
+  assert.deepEqual(faltan('WIP', TIPOS.WIP.firma.map((c) => ` ${c.toLowerCase()} `)), []);
+  const r = revisar('WIP', [{ nombre: 'Portada', filas: [['Hola']] }, { nombre: 'data', filas: wip }], []);
+  assert.deepEqual([r.propia?.hoja, r.propia?.fila, r.otro], ['data', 2, undefined]);
+  // cada reporte completo en la casilla de cualquier otro (un QM trae casi todo el TCQS)
+  const ts = (Object.keys(TIPOS) as Tipo[]).filter((t) => t !== 'BOM');
+  for (const a of ts) for (const b of ts) if (a !== b) { const x = revisar(b, [hoja(a)], []); assert.ok(x.propia || x.otro?.tipo === a, `${a} en la casilla de ${b}: ${x.otro?.tipo}`); }
+  // al correcto le falta una columna: no se manda a otro lado
+  for (const t of ts.filter((x) => x !== 'VINCULOS')) { const x = revisar(t, [hoja(t, 1)], []); assert.deepEqual([x.propia, x.otro, x.parecido], [undefined, undefined, t]); }
+  for (const t of ts) assert.equal(reconocer([hoja(t)], []).tipo, t);
+  // un reporte al que le falta una columna y trae SN_LINK no es el de vínculos
+  for (const t of ts.filter((x) => x !== 'VINCULOS' && x !== 'WIPMO')) {
+    const h = [...TIPOS[t].firma.filter((c) => c !== 'MO_NUMBER'), 'SERIAL_NUMBER', 'MODEL_NAME', 'SN_LINK'].filter((c, i, xs) => xs.indexOf(c) === i);
+    assert.equal(reconocer([{ nombre: 'h', filas: [h, h.map(() => 'X1')] }], []).tipo, t);
+  }
+  // sin MO_NUMBER y con modelos parece la lista de modelos, pero es un TCQS incompleto
+  const sinMo = TIPOS.TCQS.firma.filter((c) => c !== 'MO_NUMBER');
+  assert.equal(reconocer([{ nombre: 'h', filas: [[...sinMo], ...['AB123456', 'CD234567', 'EF345678'].map((m) => sinMo.map((c) => (c === 'MODEL_NAME' ? m : '1')))] }], []).tipo, 'TCQS');
+  assert.equal(revisar('TCQS', [{ nombre: 'h', filas: [['Nombre'], ['Ana']] }], []).parecido, 'desconocido');
 });

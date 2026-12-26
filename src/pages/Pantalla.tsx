@@ -9,7 +9,7 @@ import { setMetas } from '../lib/tcqs.ts';
 import { Qr } from '../components/label.tsx';
 
 // con «cuenta», el QR lleva a la misma vista dentro de la app (pide iniciar sesión)
-const RUTA = { piso: '/wip/piso', dashboard: '/wip', horas: '/wip/horas', reproducir: '/wip/horas', graficos: '/wip/graficos', comparativas: '/wip/comparativas' };
+const RUTA = { piso: '/wip/piso', dashboard: '/wip', horas: '/wip/horas', reproducir: '/wip/horas', graficos: '/wip#graficos', comparativas: '/wip/comparativas' };
 const guardado = () => { try { return localStorage.getItem('yc-pantalla-qr') !== 'no'; } catch { return true; } };
 
 const VISTAS = {
