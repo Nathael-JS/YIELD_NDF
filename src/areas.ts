@@ -29,8 +29,8 @@ const base = (a: AreaId) => [{ label: 'Carga de datos', to: `/${a}/carga`, icon:
 const consulta = (a: AreaId) => [{ label: 'Historial', to: `/${a}/historial`, icon: I.hist }, { label: 'Descargas', to: `/${a}/descargas`, icon: I.dl }];
 
 export const AREAS: Area[] = [
-  { id: 'wip', name: 'WIP', hint: 'Dónde está cada pieza y desde hace cuánto: flujo por estación y línea de tiempo.', icon: I.wip, files: ['WIP', 'WIPMO'],
-    flow: [...base('wip'), { label: 'WIP · piezas', to: '/wip/piezas', icon: I.wip }], views: [{ label: 'Dashboard', to: '/wip', icon: I.dash }, { label: 'Piso', to: '/wip/piso', icon: I.tv }, { label: 'Hora por hora', to: '/wip/horas', icon: I.tabla }, { label: 'Gráficos', to: '/wip/graficos', icon: I.yield }, { label: 'Comparativas', to: '/wip/comparativas', icon: I.comp }, ...consulta('wip')] },
+  { id: 'wip', name: 'WIP', hint: 'Dónde está cada pieza y desde hace cuánto: flujo por estación y línea de tiempo.', icon: I.wip, files: ['WIP', 'WIPMO', 'VINCULOS'],
+    flow: [...base('wip'), { label: 'WIP · piezas', to: '/wip/piezas', icon: I.wip }, { label: 'Subensambles', to: '/wip/subensambles', icon: I.tabla }], views: [{ label: 'Dashboard', to: '/wip', icon: I.dash }, { label: 'Piso', to: '/wip/piso', icon: I.tv }, { label: 'Hora por hora', to: '/wip/horas', icon: I.tabla }, { label: 'Gráficos', to: '/wip/graficos', icon: I.yield }, { label: 'Comparativas', to: '/wip/comparativas', icon: I.comp }, ...consulta('wip')] },
   { id: 'yield', name: 'YIELD', hint: 'FPY, Final Yield y NDF por estación, con gráficas y comparativas.', icon: I.yield, files: ['TCQS', 'FALLAS', 'QM', 'DFAN'],
     flow: [...base('yield'), { label: 'Yield por estación', to: '/yield/estaciones', icon: I.yield }],
     views: [{ label: 'Inicio', to: '/yield', icon: I.inicio }, { label: 'Gráficos', to: '/yield/graficos', icon: I.graf }, { label: 'Comparativas', to: '/yield/comparativas', icon: I.comp },

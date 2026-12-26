@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, stations, urgente, detalleWip, flujoDe, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe, gruposDe, llegadas, produccion, rangoPiso, enRango, readWipMo } from './wip.ts';
+import { agrupar, cambioPorEstacion, cruce, desde, estadoOf, nivel, ordenes, readWip, subensambles, stations, urgente, detalleWip, flujoDe, resumenWip, semana, tendencia, turno, ubicar, filtrar, FILTRO0, lugarDe, gruposDe, llegadas, produccion, rangoPiso, enRango, readWipMo } from './wip.ts';
 import type { Rec } from './tcqs.ts';
 
 const H = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'TARGET_QTY', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'HOUR', 'ERROR_FLAG'];
@@ -290,4 +290,15 @@ test('readWipMo: una fila por orden con sus piezas por estación, sin la fila de
   const headers = ['MO', 'MODEL', 'SAP_MODEL_NAME', 'PLAN_CODE', 'MO QTY', 'ON_LINE', 'FT', 'R_FT', 'TOTAL_GOOD_QTY', 'Total', 'Not input QTY'];
   const os = readWipMo({ headers, rows: [['DEMO1', 'M-1', 'M-1', 'PLAN', '20', '', '12', '1', '30', '33', '7'], ['Total', '', '', '', '', '', '12', '1', '30', '33', '']] });
   assert.deepEqual(os, [{ mo: 'DEMO1', model: 'M-1', qty: 20, buenas: 30, hold: 0, sinIniciar: 7, estaciones: [{ estacion: 'FT', n: 12 }, { estacion: 'R_FT', n: 1 }] }]);
+});
+
+test('subensambles: quita las consumidas y las de otros modelos; stock, reparación y retenidas aparte; lo no iniciado sale del WIP por orden', () => {
+  const p = (serial: string, model: string, mo: string, station: string, prev = '') => ({ serial, model, mo, station, prev, section: '', line: '', at: '2026-12-01 08:00:00', hours: 1, blocked: false, estado: estadoOf(station) });
+  const ps = [p('S1', 'SWB', 'A', 'STOCKIN'), p('S2', 'SWB', 'A', 'STOCKIN'), p('S3', 'SWB', 'A', 'R_VI'), p('G1', 'MGMT', 'B', 'STOCKIN'), p('G2', 'MGMT', 'B', 'HOLD-STOCKIN'), p('G3', 'MGMT', 'B', 'VI', 'AVI'), p('G4', 'MGMT', 'B', 'AVI'), p('S9', 'SWB', 'A', 'STOCKIN'), p('X1', 'OTRO', 'C', 'VI')];
+  const vinc = { headers: ['SERIAL_NUMBER', 'MODEL_NAME', 'SN_LINK'], rows: [['S9', 'SWB', 'ENS1'], ['G9', 'MGMT', 'ENS1'], ['S1', 'SWB', 'N/A']] };
+  const o = { buenas: 0, hold: 0, estaciones: [] };
+  const d = subensambles(ps, vinc, [{ ...o, mo: 'B', model: 'MGMT', qty: 10, sinIniciar: 6 }, { ...o, mo: 'D', model: 'SWB', qty: 5, sinIniciar: 5 }, { ...o, mo: 'E', model: 'SWB', qty: 5, sinIniciar: 0 }, { ...o, mo: 'C', model: 'OTRO', qty: 9, sinIniciar: 9 }]);
+  assert.deepEqual([d.enWip, d.consumidas, d.stock, d.rep, d.hold, d.proceso, d.posibles], [8, 1, 3, 1, 1, 2, 1]);
+  assert.ok(d.estaciones.indexOf('AVI') < d.estaciones.indexOf('VI')); assert.equal(d.estaciones.indexOf('R_VI'), d.estaciones.indexOf('VI') + 1); assert.equal(d.estaciones.at(-1), 'STOCKIN');
+  assert.deepEqual(d.grupos.map((g) => [g.model, g.ordenes.map((x) => [x.mo, x.qty, x.sinIniciar, x.total])]), [['MGMT', [['B', 10, 6, 10]]], ['SWB', [['A', undefined, 0, 3], ['D', 5, 5, 5]]]]);
 });

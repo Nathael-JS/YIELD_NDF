@@ -5,7 +5,7 @@ import { Badge, Button, FileChip, type Tone } from '../components/ui.tsx';
 import { loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveReparaciones, saveWipCorte } from '../lib/db.ts';
 import { readQc } from '../lib/reparaciones.ts';
 import { mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
-import { cambiosWip, detalleWip, local, readWip, resumenWip, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
+import { cambiosWip, detalleWip, local, readWip, resumenWip, VINC_REQUIRED, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
 import { shortDate, useApp, type FileType } from '../store.ts';
 import { Icon, PageHead } from './Layout.tsx';
 import { useArea } from '../areas.ts';
@@ -20,6 +20,7 @@ const SLOTS: { type: FileType; label: string; accept: string; hint: string; mult
   { type: 'WIP', label: 'WIP', accept: '.xlsx,.csv,.xls', hint: 'Reporte WIP del MES por pieza, general o de una o varias órdenes (.xlsx): dónde está cada una y desde hace cuánto', multiple: true },
   { type: 'QC', label: 'QC', accept: '.csv,.xlsx,.xls', hint: 'Cada falla con su prueba y reparación: P/N, RefDes, tester y código RC (.csv, .xlsx o .xls). Para el Reporte de fallas' },
   { type: 'WIPMO', label: 'WIP POR ORDEN', accept: '.xls,.xlsx,.csv', hint: 'Resumen del MES por orden (.xls): piezas de cada MO en cada estación. Se ve en WIP · piezas' },
+  { type: 'VINCULOS', label: 'VÍNCULOS DE SUBENSAMBLES', accept: '.xlsx,.csv,.xls', hint: 'Series ya usadas en un ensamble, con su SN_LINK (.xlsx, .csv o .xls). Se ve en Subensambles' },
 ];
 
 /** «(.csv, .xlsx o .xls)» → cada extensión en <code>, para que el formato se vea de un vistazo. */
@@ -47,10 +48,10 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
     try {
       const parts = await Promise.all(fs.map((x) => parseFile(x, donde).catch((e) => { throw new Error(`${x.name}: ${e instanceof Error ? e.message : 'no se pudo leer'}`); })));
       const todo = parts.length > 1 ? mergeParsed(parts) : parts[0];
-      const falta = type === 'WIPMO' ? WIPMO_REQUIRED.filter((h) => !todo.headers.includes(h)) : [];
-      if (falta.length) throw new Error(`${name}: no es el WIP por orden (faltan ${falta.join(', ')})`);
+      const falta = type === 'WIPMO' ? WIPMO_REQUIRED.filter((h) => !todo.headers.includes(h)) : type === 'VINCULOS' ? VINC_REQUIRED.filter((c) => !todo.headers.some((h) => h.toUpperCase() === c)) : [];
+      if (falta.length) throw new Error(`${name}: no es el ${type === 'VINCULOS' ? 'archivo de vínculos' : 'WIP por orden'} (faltan ${falta.join(', ')})`);
       // del WIP solo se guardan en el equipo las columnas que se usan (10 de 19): menos memoria y menos espacio
-      const f = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };
+      const f = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : type === 'VINCULOS' ? soloColumnas(todo, VINC_REQUIRED) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };
       setFile(type, f);
       // el QC (reparaciones) se guarda en la base sin quién reparó, proveedor ni lote
       if (type === 'QC') {
@@ -121,7 +122,7 @@ function Slot({ type, label, accept, hint, multiple }: (typeof SLOTS)[number]) {
 
 export default function Carga() {
   const files = useApp((s) => s.files), modelos = useApp((s) => s.modelos);
-  const go = useNavigate(), area = useArea(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => s.type !== 'WIPMO' && files[s.type]); // el WIP por orden no se valida: se ve en WIP · piezas
+  const go = useNavigate(), area = useArea(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => s.type !== 'WIPMO' && s.type !== 'VINCULOS' && files[s.type]); // el WIP por orden no se valida: se ve en WIP · piezas
   return (
     <>
       <PageHead title={`Carga de datos · ${area.name}`} sub={area.id === 'fallas' ? 'El QC se lee en este equipo y sus fallas se guardan en la base para el Reporte de fallas, sin quién reparó, proveedor ni lote.' : area.id === 'yield' ? 'Los archivos se leen en este equipo. El resumen del TCQS por día × modelo × estación se guarda solo en la base, con los modelos de Juliet que se actualizan en Base de datos.' : 'Los archivos se leen en este equipo y se quedan guardados en él hasta que cierres sesión.'} />

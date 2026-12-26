@@ -1196,3 +1196,15 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-cambio-tabla td:first-child { position: relative; }
 .app-cambio-barra { position: absolute; left: var(--space-3); bottom: 4px; max-width: calc(100% - var(--space-6)); height: 3px; border-radius: 2px; background: var(--line-strong); }
 .app-cambio-tabla tr:first-child .app-cambio-barra { background: var(--data-fail); }
+/* subensambles: matriz orden × estación (encabezados girados; color por tipo de estación) */
+.app-mx th, .app-mx td { border-top: 0; border-bottom: 1px solid var(--line); }
+.app-mx thead th { vertical-align: bottom; }
+.app-mx .is-rot { padding-block: var(--space-3) var(--space-2); text-align: right; }
+.app-mx .is-rot > span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); }
+.app-mx .is-rep { --mx-bg: var(--bad-bg); --mx-fg: var(--bad-fg); }
+.app-mx .is-hold { --mx-bg: var(--warn-bg); --mx-fg: var(--warn-fg); }
+.app-mx .is-stock { --mx-bg: var(--ok-bg); --mx-fg: var(--ok-fg); }
+.app-mx :is(.is-rep, .is-hold, .is-stock) { background: color-mix(in srgb, var(--mx-bg) 50%, transparent); color: var(--mx-fg); }
+.app-mx td:is(.is-rep, .is-hold, .is-stock):not(:empty) { background: var(--mx-bg); font-weight: 600; }
+.app-mx-grupo th { padding-top: var(--space-4); text-align: left; background: none; }
+.app-mx-total td { border-bottom-color: var(--line-strong); font-weight: 600; }
