@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validate, validateReparaciones, validateSub } from './validate.js';
+import { validate, validateReparaciones, validateSub, validateVinc } from './validate.js';
 
 const fila = { fecha: '2026-11-05', modelo: 'SA029400', estacion: 'FT', entradas: 5, primer_pase: 4, primera_falla: 1, segundo_pase: 1 };
 
@@ -79,4 +79,10 @@ test('validateSub: acepta el resumen, quita campos de más y rechaza repetidos, 
   const f = { modelo: 'SWB', orden: 'A', stock: 1, proceso: 0, rep: 0, hold: 0, consumidas: 2, sin_iniciar: null }, b = { corte: '2026-12-26 10:00', vinculos: '2026-12-26 09:00', filas: [f] };
   assert.deepEqual(validateSub({ ...b, filas: [{ ...f, serial: 'X' }] }), b);
   for (const mal of [null, { ...b, corte: '26/12/2026' }, { ...b, filas: [] }, { ...b, filas: [f, f] }, { ...b, filas: [{ ...f, stock: -1 }] }, { ...b, filas: [{ ...f, modelo: '' }] }]) assert.ok(validateSub(mal).error);
+});
+
+test('validateVinc: guarda solo el total; rechaza fechas malas o futuras y totales vacíos', () => {
+  const b = { corte: '2026-12-26 16:30', stockin: 3, assy: 0 }, ya = Date.parse('2026-12-26T18:00:00Z');
+  assert.deepEqual(validateVinc({ ...b, serial: 'X' }, ya), b);
+  for (const mal of [null, { ...b, corte: '2026-13-45 10:00' }, { ...b, corte: '2062-01-01 00:00' }, { ...b, stockin: -1 }, { ...b, stockin: 0 }, { ...b, assy: 1.5 }]) assert.ok(validateVinc(mal, ya).error);
 });

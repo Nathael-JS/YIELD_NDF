@@ -1,9 +1,11 @@
 // Stock y ensamble: el Excel de vínculos en un titular, tres gráficas y tres hallazgos. Las reglas, el límite, la ventana y el umbral
 // están en `src/lib/ensambles.ts` (CONFIG).
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TrendChart } from '../../components/charts.tsx';
-import { CONFIG, ensambles } from '../../lib/ensambles.ts';
+import { Badge } from '../../components/ui.tsx';
+import { loadCargasVinc, type CargaVinc } from '../../lib/db.ts';
+import { CONFIG, desdeDia, ensambles, porCarga } from '../../lib/ensambles.ts';
 import { useT } from '../../lib/i18n.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
@@ -13,6 +15,10 @@ const d1 = (x: number) => x.toLocaleString('es-MX', { maximumFractionDigits: 1 }
 
 export default function Ensambles() {
   const t = useT(), file = useApp((s) => s.files.VINCULOS), r = useMemo(() => file && ensambles(file), [file]), m = r?.metricas;
+  // los totales de cargas anteriores; sin base, la tendencia sale solo del archivo
+  const [cargas, setCargas] = useState<CargaVinc[]>([]), ref = m?.ref;
+  useEffect(() => { let vivo = true; if (ref) loadCargasVinc(desdeDia(ref)).then((x) => vivo && setCargas(x), () => {}); return () => { vivo = false; }; }, [ref]);
+  const real = useMemo(() => (m?.ref ? porCarga(cargas, m) : undefined), [cargas, m]);
   const head = <PageHead title="Stock y ensamble" sub="Piezas en stock y ya ensambladas, y desde cuándo"><Link className="yc-btn yc-btn-secondary" to="/wip/subensambles">Subensambles</Link></PageHead>;
   const carga = <Link to="/wip/carga">Cargar archivos</Link>;
   if (!r) return <>{head}<p className="yc-card app-empty">Falta el archivo de vínculos (qué series ya se usaron). Súbelo en {carga}.</p></>;
@@ -34,10 +40,11 @@ export default function Ensambles() {
           <p className="app-db-frase app-wip-tit">{`WIP total = ${n(m.total)} (STOCKIN: ${n(m.stockin)} / ASSY: ${n(m.assy)})`}
             {m.sobreLimite > 0 && <span className="is-warn">{`, ${n(m.sobreLimite)} sobre el límite de ${n(CONFIG.WIP_LIMIT!)}`}</span>}
             {m.promedio !== null && <span className={m.alertaEdad ? 'is-warn' : undefined}>{`. Antigüedad promedio = ${d1(m.promedio)} días`}</span>}
-            {`. Tendencia: ${m.rumbo ?? 'sin periodo anterior'}.`}</p>
+            {`. Tendencia: ${real?.parcial ? 'sin comparar' : (real ? real.rumbo : m.rumbo) ?? 'sin periodo anterior'}.`}</p>
           <p className="app-muted">{m.ref && <span>{`Días contados hasta ${m.ref.slice(0, 16)}, la fecha más reciente del archivo`}</span>}{avisos.map((a) => <span key={a}>{' · '}<span>{a}</span></span>)}</p>
         </div>
       </section>
+      {real?.parcial && <p className="app-muted" role="status"><Badge tone="warn">Archivo parcial</Badge> <span>{`Este WIP trae ${n(m.total)} piezas; uno anterior, ${n(real.previo)}`}</span>. <span>Puede ser de una sola orden o venir incompleto</span>.</p>}
       <div className="app-wip-dos">
         <section className="yc-card yc-pad app-db-acum" aria-labelledby="gr-t">
           <h2 id="gr-t" className="app-h3">{t('Piezas por grupo')}</h2>
@@ -63,8 +70,11 @@ export default function Ensambles() {
           </section>
         )}
       </div>
-      {m.serie.length > 0 && <TrendChart title={t('Piezas por día de entrada')} subtitle={`Últimos 7 días: ${n(m.ult7)} · los 7 anteriores: ${n(m.prev7)}`} yLabel="Piezas"
-        categories={m.serie.map((x) => `${x.dia.slice(8, 10)}/${x.dia.slice(5, 7)}`)} lines={[{ name: 'Piezas', values: m.serie.map((x) => x.n), tone: 'second' }]} />}
+      {real ? <TrendChart title={t('WIP por día de carga')} subtitle="Total del archivo en la última carga de cada día" yLabel="Piezas" targets={CONFIG.WIP_LIMIT ? [{ value: CONFIG.WIP_LIMIT, label: `Tope ${n(CONFIG.WIP_LIMIT)}`, arriba: true }] : []}
+        categories={real.serie.map((x) => `${x.dia.slice(8, 10)}/${x.dia.slice(5, 7)}`)} lines={[{ name: 'Piezas', values: real.serie.map((x) => x.piezas), tone: 'second' }]} />
+      : m.serie.length > 0 && <><TrendChart title={t('Piezas por día de entrada')} subtitle={`Últimos 7 días: ${n(m.ult7)} · los 7 anteriores: ${n(m.prev7)}`} yLabel="Piezas"
+        categories={m.serie.map((x) => `${x.dia.slice(8, 10)}/${x.dia.slice(5, 7)}`)} lines={[{ name: 'Piezas', values: m.serie.map((x) => x.n), tone: 'second' }]} />
+        <p className="app-muted">Son entradas, no el WIP de cada día: lo reciente pesa más. Con una carga de otro día se verá el total real.</p></>}
       <section className="yc-card app-db-aten" aria-labelledby="at-t">
         <h2 id="at-t" className="app-h3">{t('Qué atender')}</h2>
         <ul>{hallazgos.map((h) => <li key={h.a} className={`is-${h.tono}`}><i aria-hidden>{h.i}</i><span><strong>{h.a}</strong><small>{h.b}</small></span></li>)}</ul>

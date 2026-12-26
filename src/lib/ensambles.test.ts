@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CONFIG, ensambles } from './ensambles.ts';
+import { CONFIG, ensambles, porCarga } from './ensambles.ts';
 import type { Cell } from './files.ts';
 
 const headers = ['SERIAL_NUMBER', 'MO_NUMBER', 'MODEL_NAME', 'GROUP_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'SN_LINK', 'ESTATUS'];
@@ -48,4 +48,15 @@ test('ensambles: sin columnas lo dice; sin filas no falla', () => {
 test('ensambles: una fecha imposible cuenta como sin fecha y no rompe el reporte', () => {
   const m = de([f('A', '2026-03-01 10:00:00', 'STOCKIN'), f('B', '2026-13-45 10:00:00', 'L')]);
   assert.deepEqual([m.total, m.sinFecha, m.ref, m.promedio], [2, 1, '2026-03-01 10:00:00', 0]);
+});
+
+test('porCarga: un total por día, sin tapar el completo con uno parcial, y el archivo que se ve al final', () => {
+  const c = (corte: string, n: number) => ({ corte, stockin: n, assy: 0 }), hoy = { ref: '2026-03-20 10:00:00', total: 110 };
+  assert.equal(porCarga([], hoy), undefined);
+  assert.equal(porCarga([c('2026-03-20 09:00', 90), c('2026-03-01 09:00', 90), c('2026-03-21 09:00', 90)], hoy), undefined); // mismo día, fuera de la ventana y posterior
+  const r = porCarga([c('2026-03-18 15:00', 20), c('2026-03-18 08:00', 100), c('2026-03-19 08:00', 90), c('2026-03-19 16:00', 100)], hoy)!;
+  assert.deepEqual([r.serie, r.rumbo, r.parcial], [[{ dia: '2026-03-18', piezas: 100 }, { dia: '2026-03-19', piezas: 100 }, { dia: '2026-03-20', piezas: 110 }], 'sube', false]);
+  assert.equal(porCarga([c('2026-03-19 08:00', 100), c('2026-03-19 10:00', 60), c('2026-03-19 12:00', 35)], hoy)!.serie[0].piezas, 60); // cada vez más chicos: contra el mayor del día
+  const p = porCarga([c('2026-03-18 08:00', 100), c('2026-03-19 08:00', 100)], { ...hoy, total: 40 })!;
+  assert.deepEqual([p.parcial, p.previo, p.rumbo, p.serie.length], [true, 100, undefined, 2]);
 });

@@ -67,6 +67,15 @@ export function validateSub(b) {
   return { corte: b.corte, vinculos: b.vinculos, filas: [...filas.values()] };
 }
 
+/** Total de una carga de vínculos (2.46). Una fecha futura (error de captura en el Excel) quedaría siempre como la última: no se guarda; el margen de un día cubre la hora de planta contra UTC. */
+export function validateVinc(b, ahora = Date.now()) {
+  const t = b && FECHA_HORA.test(b.corte ?? '') ? Date.parse(`${b.corte.replace(' ', 'T')}Z`) : NaN;
+  if (Number.isNaN(t)) return { error: 'Corte inválido (AAAA-MM-DD HH:MM)' };
+  if (t > ahora + 864e5) return { error: `la fecha más reciente del archivo (${b.corte}) es futura` };
+  if (!entero(b.stockin) || !entero(b.assy) || !(b.stockin + b.assy)) return { error: 'Total inválido' };
+  return { corte: b.corte, stockin: b.stockin, assy: b.assy };
+}
+
 // WIP: ruta de un modelo (src/lib/ruta.ts): estaciones en orden, retornos de reparación y saltos; solo nombres de estación.
 const ESTACION = /^[A-Za-z0-9_.\-/]{1,80}$/;
 export function validateRuta(b) {

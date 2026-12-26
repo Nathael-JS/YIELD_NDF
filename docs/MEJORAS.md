@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.46.0 | Total por carga de vínculos | La tendencia salía de las entradas y casi siempre decía «sube» | Tabla `wip_vinc_cargas` (usuario, corte, STOCKIN, ASSY) y `porCarga()` en `ensambles.ts`: el último total de cada día contra el promedio de los 6 anteriores | `rumboWip`, `sinHuecos` y `TrendChart`; sin dependencias |
 | 2.45.0 | Stock y ensamble | Cuánto sigue en stock y cuánto ya está en un ensamble se sacaba a mano en Excel | `ensambles()` en `ensambles.ts`: ESTATUS desde SN_LINK, una fila por serie, días hasta la fecha máxima del archivo | El archivo de vínculos que ya se cargaba, `TrendChart` y las barras del Resumen; sin dependencias |
 | 2.44.0 | Resumen de WIP al punto | Tenía nueve bloques y varios decían lo mismo; no quedaba claro si el WIP estaba bajo control | `rumboWip`: el último turno contra el promedio de los 6 anteriores (±5 %); tope de Mantenimiento; `sinHuecos` quita los cortes parciales | `TrendChart` y las barras por antigüedad que ya existían; sin dependencias |
 | 2.43.0 | Predicción de uso del asistente | No se sabía qué páginas se usan, y llegar a la de siempre pedía entrar al área y buscarla en el menú | `habituales` en `uso.ts`: días distintos con visita a ±2 h, en `localStorage`; la tabla `uso` cuenta por día y página, sin usuario. Conteo, sin modelo que entrenar |
