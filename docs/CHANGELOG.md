@@ -13,7 +13,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 ### Corregido
 
 - **Base de datos y Cuentas en celular.** Ya caben en la pantalla; las tablas anchas se deslizan dentro de su recuadro.
-- **Barra superior en tableta y celulares angostos.** El buscador pasa a ícono hasta 960 px y los botones se juntan en celulares angostos, así que ya no se sale de la pantalla en ninguna página.
+- **Barra superior en tableta y celulares angostos.** El buscador pasa a ícono hasta 960 px y los botones se juntan en celulares angostos, así que ya no se sale de la pantalla en ninguna página. El ícono dice qué busca al pasar el cursor y a los lectores de pantalla.
 
 ## [2.43.0] — 2026-12-26
 
