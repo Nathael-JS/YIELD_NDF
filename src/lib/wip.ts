@@ -451,6 +451,16 @@ export function cuello<T extends { station: string; hours: number }>(ps: T[]) {
   return pct > 0.25 && prom > 8 ? { station, ps: xs, pct, prom, resto: ps.length > xs.length ? (suma(ps) - suma(xs)) / (ps.length - xs.length) : 0 } : undefined;
 }
 
+/** Sin los cortes parciales de en medio (menos de la mitad de piezas que el de antes y el de después: un WIP de una sola orden). */
+export const sinHuecos = <C extends { piezas: number }>(cs: C[]) => cs.filter((c, i) => !(i && i < cs.length - 1 && c.piezas < Math.min(cs[i - 1].piezas, cs[i + 1].piezas) / 2));
+/** ¿Sube, baja o sigue igual? El último valor contra el promedio de los 6 anteriores (o los que haya); menos de 5 % es estable. */
+export function rumboWip(vs: number[]): 'sube' | 'baja' | 'estable' | undefined {
+  const antes = vs.slice(-7, -1), prom = antes.reduce((a, b) => a + b, 0) / antes.length;
+  if (!prom) return undefined; // sin anteriores (NaN) o todos en 0
+  const x = vs.at(-1)! / prom - 1;
+  return x >= 0.05 ? 'sube' : x <= -0.05 ? 'baja' : 'estable';
+}
+
 /** Qué turno es un corte (fecha + turno); el de noche cruza la medianoche: antes de las 07:00 cuenta con la fecha del día anterior. */
 export const claveTurno = (corte: string) => { const t = turno(corte); return (t === 'pendiente' && corte.slice(11, 13) < '07' ? stamp(new Date(ms(corte) - 864e5)) : corte).slice(0, 10) + t; };
 

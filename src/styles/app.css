@@ -397,28 +397,24 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app-db-head strong { font: 600 22px var(--font-sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .app-db-head .yc-field { min-width: 220px; }
 .app-db-head[aria-label="Filtros"] { justify-content: start; }
-.app-db-sem { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: var(--space-6); align-items: start; }
-.app-db-sem-main { display: grid; gap: var(--space-3); min-inline-size: 0; }
-@media (max-width: 1100px) { .app-db-sem { grid-template-columns: minmax(0, 1fr); } }
-.app-db-acum { display: grid; gap: var(--space-2); }
+.app-db-frase.app-wip-tit { max-width: none; font-size: 21px; line-height: 28px; }
+.app-wip-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--space-4); }
+.app-db-acum { display: grid; gap: var(--space-2); align-content: start; }
+.app-db-acum h2 { margin: 0; }
+.app-db-acum .app-wip-ley { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; color: var(--ink-muted); font-size: 12px; }
+.app-wip-ley li { display: inline-flex; align-items: center; gap: 6px; } .app-wip-ley .app-db-acum-bar { inline-size: 12px; } .app-wip-ley i { flex: 1; }
 .app-db-acum ol { margin: 0; padding: 0; list-style: none; }
-.app-db-acum li + li { border-top: 1px solid var(--line); }
+.app-db-acum ol li + li { border-top: 1px solid var(--line); }
 .app-db-acum button { display: grid; grid-template-columns: 112px minmax(0, 1fr) 44px; gap: var(--space-3); align-items: center; inline-size: 100%; min-block-size: 36px; padding: 0 4px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); font-size: 12px; text-align: start; cursor: pointer; }
+.app-db-acum.app-wip-viejas button { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 84px; min-block-size: 52px; }
+.app-wip-viejas button > span:first-child > * { display: block; overflow: hidden; text-align: start; text-overflow: ellipsis; } .app-wip-viejas small { font-size: 12px; }
+.app-db-acum-bar i { flex-grow: 1; }
 .app-db-acum button:hover { background: var(--surface-100); } .app-db-acum button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
 .app-db-acum button > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-db-acum b { color: var(--ink); font-weight: 500; text-align: end; font-variant-numeric: tabular-nums; }
 .app-db-acum-bar { display: flex; gap: 1px; block-size: 6px; min-inline-size: 4px; border-radius: 3px; overflow: hidden; }
 .app-db-acum-bar .is-ok { background: var(--sem-ok); } .app-db-acum-bar .is-warn { background: var(--sem-warn); } .app-db-acum-bar .is-bad { background: var(--sem-bad); } .app-db-acum-bar .is-urg { background: repeating-linear-gradient(-45deg, var(--sem-bad) 0 4px, color-mix(in srgb, var(--sem-bad) 70%, #000) 4px 8px); }
-.app-db-sem .app-h3, .app-db-flow .app-h3 { margin: 0; }
-.app-db-bar { display: flex; gap: 2px; height: 16px; border-radius: var(--radius-pill); overflow: hidden; background: var(--surface-200); }
-.app-db-bar span { min-width: 0; transition: flex-grow .5s cubic-bezier(.2, .7, .2, 1); }
-.app-db-bar .is-ok { background: var(--sem-ok); } .app-db-bar .is-warn { background: var(--sem-warn); } .app-db-bar .is-bad { background: var(--sem-bad); }
-.app-db-bar .is-urg { background: repeating-linear-gradient(-45deg, var(--sem-bad) 0 6px, color-mix(in srgb, var(--sem-bad) 70%, #000) 6px 12px); }
-.app-db-units { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.app-db-units li { display: flex; align-items: center; gap: var(--space-2); }
-.app-db-units li > span { display: grid; font-size: 13px; } .app-db-units small { color: var(--ink-muted); font: 500 12px var(--font-mono); }
-.app-db-units .yc-unit { font-size: 16px; padding: 8px 14px 8px 10px; }
-@media (prefers-reduced-motion: reduce) { .app-db-bar span { transition: none; } }
+.app-db-flow .app-h3 { margin: 0; }
 .app-db-flow { display: grid; gap: var(--space-3); }
 /* ventana de detalle (`Ventana`): fondo sólido y encabezado fijo con «Cerrar» a la derecha */
 .app-det { max-height: calc(100vh - 48px); padding: 0; color: var(--ink); background: var(--surface-000); overflow: auto; }
@@ -845,7 +841,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-db-hola .is-warn { color: var(--warn-fg); } /* sem-warn no llega a 3:1 en claro */
 .app-db-hola .app-muted { margin: 0; font-size: 13px; }
 .app-db-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--brand-tint); color: var(--brand); font-size: 11.5px; }
-.app-db-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
 .app-db-aten { padding: var(--space-2); }
 .app-db-aten h2 { margin: var(--space-3) var(--space-4) var(--space-1); }
 .app-db-aten ul { margin: 0; padding: 0; list-style: none; }
@@ -864,10 +859,8 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-db-mas[open] > summary::after { content: "−"; }
 .app-db-mas > summary b { color: var(--ink); font-weight: 500; }
 .app-db-mas-body { display: grid; gap: var(--space-4); padding: 0 var(--space-4) var(--space-4); }
-.app-db-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); }
 @media (max-width: 760px) {
   .app-db-frase { font-size: 21px; line-height: 28px; }
-  .app-db-tres { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .app-db-aten li { grid-template-columns: 32px minmax(0, 1fr); } .app-db-aten .yc-link { grid-column: 2; justify-self: start; }
 }
 .app-db-charts-head .yc-seg::before { display: none; }
@@ -978,26 +971,12 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 /* Piso / TV: IBM Plex Sans en todo (también cifras y horas), se lee mejor de lejos */
 .app-pantalla:has(.app-piso), .app-piso { --font-sans: 'IBM Plex Sans', system-ui, sans-serif; --font-mono: var(--font-sans); font-family: var(--font-sans); }
 /* aviso de cuello de botella (Dashboard y WIP): solo aparece cuando una estación junta el WIP y va lenta */
-.app-cuello { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; padding: var(--space-4) var(--space-5, 20px); background: var(--surface-000); } /* unslop: superficie neutra; el rojo solo en el ícono y la barra */
-.app-cuello > svg { inline-size: 28px; block-size: 28px; fill: none; stroke: var(--bad-fg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.app-cuello > div { display: grid; gap: 6px; min-inline-size: 0; }
-.app-cuello b { font-size: 18px; font-weight: 500; } .app-cuello em { font-style: normal; }
-.app-cuello-barra { display: block; block-size: 6px; max-inline-size: 420px; border-radius: 99px; background: var(--surface-200); overflow: hidden; }
-.app-cuello-barra i { display: block; block-size: 100%; background: var(--bad-fg); }
-@media (max-width: 600px) { .app-cuello { grid-template-columns: auto minmax(0, 1fr); } .app-cuello > .yc-btn { grid-column: 1 / -1; } }
 /* turno anterior en Producción por hora: una marca corta por hora (lo que hizo el turno anterior en esa hora) y la diferencia del total */
 .app-pr-ant { position: absolute; left: 18%; right: 18%; height: 0; border-top: 3px solid var(--ink); border-radius: 2px; z-index: 2; pointer-events: none; }
 .app-pr-leg i.app-pr-ant-leg { height: 0; border-radius: 0; width: 12px; vertical-align: middle; border-top: 3px solid var(--ink); }
 .app-pr li.is-sin .app-pr-ant { opacity: .6; }
 .app-pr-dif { margin-inline-start: 6px; } .app-pr-dif.is-up { color: var(--ok-fg); } .app-pr-dif.is-down { color: var(--bad-fg); }
 /* Dashboard: WIP contra el último corte del turno anterior (total, cambio y las estaciones que más subieron o bajaron) */
-.app-db-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.4fr); align-items: center; gap: var(--space-3) var(--space-5, 20px); padding: var(--space-4) var(--space-5, 20px); }
-.app-db-vs h2, .app-db-vs p { margin: 0; }
-.app-db-vs-n { font-size: 24px; font-weight: 600; white-space: nowrap; } .app-db-vs-n .app-mono { font-size: inherit; } .app-db-vs-n b { margin-inline-start: 10px; font-size: 16px; }
-.app-db-vs-st { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
-.app-db-vs-st li { padding: 2px 10px; border-radius: 99px; background: var(--surface-200); }
-.app-db-vs .is-up { color: var(--warn-fg); } .app-db-vs .is-down { color: var(--ok-fg); } /* más WIP es más acumulado: sube en ámbar, baja en verde */
-@media (max-width: 700px) { .app-db-vs { grid-template-columns: 1fr; } }
 /* Aviso del administrador (hasta el 22 dic 2026, 00:00): ventana azul al entrar y chip para volver a verla */
 dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto; padding: 24px; color: var(--ink); background: var(--surface-000); border: 1px solid var(--info-fg); border-top-width: 5px; box-shadow: var(--shadow-panel); }
 .app-aviso::backdrop { background: rgb(0 0 0 / .55); }

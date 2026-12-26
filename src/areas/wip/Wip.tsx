@@ -5,7 +5,7 @@ import { cruce, desde, filtrar, lugarDe, nivel, ordenes, readWipMo, stations, ur
 import { useApp } from '../../store.ts';
 import { loadWipCortes } from '../../lib/db.ts';
 import { PageHead } from '../../pages/Layout.tsx';
-import { Apartado, Cuello, deLista, FILTRO0, Filtros, FlowTable, type Lista, type St, Kpis, Legend, n, OrderTable, QuitarFiltros, Seriales, UnitTable, useFlujo, useWip } from './wipParts.tsx';
+import { Apartado, deLista, FILTRO0, Filtros, FlowTable, type Lista, type St, Kpis, Legend, n, OrderTable, QuitarFiltros, Seriales, UnitTable, useFlujo, useWip } from './wipParts.tsx';
 import { useFiltro } from '../../lib/filtro.ts';
 
 const WipTimeline = lazy(() => import('./WipTimeline.tsx'));
@@ -66,7 +66,7 @@ function WipView() {
   // serial que llega desde Ctrl K (0.86): se pone en el buscador y se limpia el estado para que «atrás» no lo repita
   const loc = useLocation(), nav = useNavigate(), deK = (loc.state as { serial?: string } | null)?.serial;
   useEffect(() => { if (deK) { setQ(deK); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
-  const [vista, setVista] = useState<'estacion' | 'orden'>('estacion'), [tl, setTl] = useState(true), [lista, setLista] = useFiltro<Lista>('wip-piezas-lista', 'linea');
+  const [vista, setVista] = useState<'estacion' | 'orden'>('estacion'), [tl, setTl] = useState(false), [lista, setLista] = useFiltro<Lista>('wip-piezas-lista', 'linea');
   const [open, setOpen] = useState<string>(), [ver, setVer] = useState<{ titulo: string; ps: Pieza[] }>();
   const [verFiltros, setVerFiltros] = useState(false); // simple (0.89): los filtros se abren a pedido; el serial queda a la vista
   const [ultimo, setUltimo] = useState<string>(); // último corte guardado en la base: si el archivo es anterior, son datos antiguos
@@ -125,7 +125,6 @@ function WipView() {
         <QuitarFiltros n={filtros} onClick={() => { setF(FILTRO0); setQ(''); setWin('todo'); setLista('linea'); }} />
       </section>}
 
-      <Cuello ps={ps} onVer={(titulo, xs) => setVer({ titulo, ps: xs })} />
       <div className="app-kpi-franja"><Kpis ps={ps} terminadas={term2} onPick={(titulo, xs) => setVer({ titulo, ps: xs })} /></div>
 
       <section className="yc-card app-wip" aria-labelledby="wip-flow">

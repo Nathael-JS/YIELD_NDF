@@ -8,6 +8,18 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.44.0] — 2026-12-26
+
+### Cambiado
+
+- **Resumen de WIP al punto.** Un titular dice si el WIP sube, baja o sigue estable, si pasa del tope y cuántas piezas llevan más de 100 h. Abajo, tres gráficas (tendencia por turno contra el tope, dónde se acumula y las 5 piezas más antiguas) y hasta tres puntos por atender.
+- **Más detalle.** Los gráficos, el flujo por etapa y las rutas están en una sola sección, cerrada al entrar.
+- **Piezas.** La línea de tiempo empieza oculta; se abre con su botón.
+
+### Quitado
+
+- **Tarjetas repetidas del Resumen.** Producción por hora sigue en Hora por hora; las piezas en STOCKIN, en Piezas. El tiempo promedio de todo el WIP se quitó. El cuello de botella pasa a «Qué atender» y ya no sale en Piezas.
+
 ## [2.43.1] — 2026-12-26
 
 ### Corregido
