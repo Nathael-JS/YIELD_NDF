@@ -404,6 +404,15 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app-db-units .yc-unit { font-size: 16px; padding: 8px 14px 8px 10px; }
 @media (prefers-reduced-motion: reduce) { .app-db-bar span { transition: none; } }
 .app-db-flow { display: grid; gap: var(--space-3); }
+/* ventana de detalle (`Ventana`): fondo sólido y encabezado fijo con «Cerrar» a la derecha */
+.app-det { max-height: calc(100vh - 48px); padding: 0; color: var(--ink); background: var(--surface-000); overflow: auto; }
+.app-det[open] { animation: app-in .25s cubic-bezier(.2, .7, .2, 1); }
+.app-det::backdrop { background: var(--overlay); }
+.app-det-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); padding: var(--space-4) var(--space-6); background: var(--surface-000); border-bottom: 1px solid var(--line); }
+.app-det-head h2 { margin: 0; font: 600 20px/28px var(--font-mono); overflow-wrap: anywhere; }
+.app-item-k { font: 500 12px var(--font-sans); color: var(--ink-muted); }
+@media (max-width: 760px) { .app-det-head { padding: var(--space-3); } .app-det-head h2 { font-size: 16px; line-height: 24px; } }
+@media (prefers-reduced-motion: reduce) { .app-det[open] { animation: none; } }
 .app-ser { width: min(1000px, calc(100vw - 32px)); }
 .app-ser-sn { word-break: break-all; }
 .app-ser-t { margin: var(--space-4) var(--space-6) var(--space-6); max-height: 60vh; overflow: auto; }
@@ -1206,6 +1215,9 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-mx .is-stock { --mx-bg: var(--ok-bg); --mx-fg: var(--ok-fg); }
 .app-mx :is(.is-rep, .is-hold, .is-stock) { background: color-mix(in srgb, var(--mx-bg) 50%, transparent); color: var(--mx-fg); }
 .app-mx td:is(.is-rep, .is-hold, .is-stock):not(:empty) { background: var(--mx-bg); font-weight: 600; }
+/* el número es un botón que ocupa casi toda la celda, para tocarlo con el dedo */
+.app-mx td button { box-sizing: border-box; width: calc(100% + 16px); min-width: 32px; min-height: 28px; margin: -4px -8px; padding: 4px 8px; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; text-align: right; cursor: pointer; }
+.app-mx td button:hover { background: color-mix(in srgb, currentColor 12%, transparent); text-decoration: underline; }
 .app-mx-grupo th { padding-top: var(--space-4); text-align: left; background: none; }
 .app-mx-total td { border-bottom-color: var(--line-strong); font-weight: 600; }
 
