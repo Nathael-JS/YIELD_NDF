@@ -13,7 +13,7 @@ export default function Bonepile({ cortes }: { cortes: WipCorte[] }) {
   const [quien, setQuien] = useState<string>(), [modelo, setModelo] = useState(''), [elegido, setElegido] = useState<string>();
   const duenos = [...new Map(cortes.map((c) => [c.dueno ?? '', c.usuario]))].map(([value, label]) => ({ value, label: label || value }));
   const de = quien ?? (duenos.some((x) => x.value === usuario) ? usuario : duenos[0]?.value) ?? '';
-  const dias = useMemo(() => bonepile(cortes.filter((c) => (c.dueno ?? '') === de)).slice(-14), [cortes, de]);
+  const dias = useMemo(() => bonepile(cortes.filter((c) => (c.dueno ?? '') === de)).slice(-15), [cortes, de]), vis = dias.slice(-14); // se ven 14; el 15.º es contra lo que se compara el más viejo
   const modelos = [...new Set(dias.flatMap((d) => Object.keys(d.modelos)))].sort(), solo = modelos.includes(modelo) ? [modelo] : modelos;
   const suma = (d: (typeof dias)[number], ms: string[]) => [0, 1, 2].map((i) => ms.reduce((t, m) => t + (d.modelos[m]?.[i] ?? 0), 0));
   const i = Math.max(0, dias.findIndex((d) => d.dia === (elegido ?? dias.at(-1)?.dia))), dia = dias[i], antes = dias[i - 1];
@@ -31,7 +31,7 @@ export default function Bonepile({ cortes }: { cortes: WipCorte[] }) {
         </span>
       </div>
       {!modelos.length ? <p className="app-muted">Ninguna pieza en bonepile en los últimos días guardados.</p> : <>
-        <Columnas key={de} partes={partes} dias={dias.map((d) => ({ dia: d.dia, v: suma(d, solo) }))} dia={dia.dia} onDia={setElegido} />
+        <Columnas key={de} partes={partes} dias={vis.map((d) => ({ dia: d.dia, v: suma(d, solo) }))} dia={dia.dia} onDia={setElegido} />
         <p className="app-muted">{antes ? `WIP ${dia.corte.slice(0, 16)} contra el ${corta(antes.dia)}` : `WIP ${dia.corte.slice(0, 16)}, primer día guardado`}</p>
         {antes && dia.piezas * 2 < antes.piezas && <p className="app-muted" role="status"><Badge tone="warn">WIP parcial</Badge> Trae menos de la mitad de piezas que el día anterior: quizá es el WIP de una sola orden y las demás no bajaron.</p>}
         {!filas.length ? <p className="app-muted">Sin piezas en bonepile este día ni el anterior.</p> : <div className="yc-table-wrap"><table className="yc-table app-sd-t">
