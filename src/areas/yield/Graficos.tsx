@@ -28,7 +28,7 @@ export default function Graficos() {
   const junta = top.reduce((a, x) => a + x.ff, 0);
   return (
     <>
-      <PageHead title="Gráficos" sub="Pareto · Barras · Líneas · Histograma · Dispersión, con los datos de Juliet. «Ampliar» abre la gráfica con sus datos y comentarios." />
+      <PageHead title="Gráficos" sub="Amplía una gráfica para ver sus datos y comentarios" />
       {/* simple (0.93): lo que dicen las gráficas en una frase. shortcut: la frase se queda en español */}
       {list.length > 0 && (
         <section className="app-db-hola" aria-label="Resumen">

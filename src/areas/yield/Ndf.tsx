@@ -45,7 +45,7 @@ export function useUnidades(filtro: string | FiltroY) {
       {ver.us.length > MAX_FILAS && <p className="app-muted">Se muestran las primeras {MAX_FILAS.toLocaleString('es-MX')}; filtra por modelo o periodo para ver otras.</p>}
     </Ventana>
   );
-  const aviso = !marked && <p className="app-muted">Carga el reporte de primeras fallas (FirstFail) en <Link to="/yield/carga">Carga de datos</Link> para abrir sus seriales desde los paneles.</p>;
+  const aviso = !marked && <p className="app-muted">Carga el reporte de primeras fallas (FirstFail) en <Link to="/yield/carga">Cargar archivos</Link> para abrir sus seriales desde los paneles.</p>;
   return { abrir, ventana, aviso };
 }
 
@@ -135,7 +135,7 @@ export default function Ndf() {
 
   return (
     <>
-      <PageHead title="NDF" sub="No defect found: fallaron la primera vez y pasaron al re-probar sin reparación (2do pase del TCQS). Los códigos vienen del reporte de primeras fallas." />
+      <PageHead title="NDF" sub="Unidades que fallaron y pasaron al volver a probarlas, sin reparación" />
       {/* simple (0.94): la respuesta en una frase arriba; el resto de la página igual. shortcut: la frase se queda en español */}
       {ff > 0 && (
         <section className="app-db-hola" aria-label="Resumen">
@@ -150,7 +150,7 @@ export default function Ndf() {
           <section className="yc-card yc-pad app-sec" aria-labelledby="codigos">
             <h2 id="codigos" className="app-h3">Por qué fallan · <span className="app-mono">{where}</span></h2>
             {!read ? (
-              <p className="app-muted">Carga el reporte de <strong>primeras fallas</strong> (FirstFail) en <Link to="/yield/carga">Carga de datos</Link> para ver los códigos de error, los testers y los seriales.</p>
+              <p className="app-muted">Carga el reporte de <strong>primeras fallas</strong> (FirstFail) en <Link to="/yield/carga">Cargar archivos</Link> para ver los códigos de error, los testers y los seriales.</p>
             ) : !marked ? (
               <p className="app-muted"><Badge tone="bad">Faltan columnas</Badge> El archivo no trae <span className="app-mono">{read.missing.join(', ')}</span>.</p>
             ) : !codes.length ? <p className="app-muted">Sin primeras fallas en el archivo para {where}.</p> : (

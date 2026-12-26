@@ -22,7 +22,7 @@ export default function Inicio() {
   const go = useNavigate(), u = useUnidades(useMemo(() => ({ model: model ? [model] : [], mo: mo ? [mo] : [], group: [] }), [model, mo]));
   if (!all.length) return (
     <>
-      <PageHead title="Yield" sub="Carga el TCQS y el Excel de modelos del proyecto para ver yield, fallas y tendencias." />
+      <PageHead title="Resumen" sub="Carga el TCQS y la lista de modelos para empezar" />
       <section className="yc-card app-start">
         <h2 className="app-h3">Empieza en tres pasos</h2>
         <ol className="app-muted">
@@ -46,7 +46,7 @@ export default function Inicio() {
   return (
     <>
       {/* shortcut: el subtítulo es un solo texto y se queda en español, como la frase de abajo */}
-      <PageHead title="Yield" sub={`Proyecto Juliet · ${fecha}${ult ? ` · último archivo: ${ult.archivo} (${shortDate(new Date(ult.guardado_en))}, ${ult.usuario})` : ''}`} />
+      <PageHead title="Resumen" sub={`Proyecto Juliet · ${fecha}${ult ? ` · último archivo: ${ult.archivo} (${shortDate(new Date(ult.guardado_en))}, ${ult.usuario})` : ''}`} />
       {/* simple (0.92): la respuesta en una frase, tres cifras, lo que pide atención y el resto a pedido. shortcut: la frase se queda en español */}
       <section className="app-db-hola" aria-label="Resumen">
         <div>

@@ -58,7 +58,7 @@ export default function Subensambles() {
   const sinPiezas = d ? mos.filter((mo) => !d.grupos.some((g) => g.ordenes.some((o) => o.mo === mo))) : [];
   // las tarjetas también abren sus series; en 0 no hay qué abrir
   const abre = (titulo: string, t: TipoSub) => (d?.[t] ? () => setVer({ titulo, ps: d.libres.filter((p) => tipoSub(p.station) === t) }) : undefined);
-  const carga = <Link to="/wip/carga">Carga de datos</Link>;
+  const carga = <Link to="/wip/carga">Cargar archivos</Link>;
   return (
     <>
       <PageHead title="Subensambles" sub="Piezas que aún no se usan en un ensamble, por orden y estación" />

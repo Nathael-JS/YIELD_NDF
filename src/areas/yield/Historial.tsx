@@ -52,7 +52,7 @@ export default function Historial() {
   for (const c of cargas ?? []) (sessions.get(c.sesion) ?? sessions.set(c.sesion, []).get(c.sesion)!).push(c);
   return (
     <>
-      <PageHead title="Historial" sub="Todo lo cargado y guardado en la base, por sesión. Cada carga se abre en Yield con su rango de fechas." />
+      <PageHead title="Historial" sub="Las cargas guardadas. Abre una para verla en Yield con sus fechas." />
       {/* simple (0.94): lo guardado en una frase; los respaldos a pedido. shortcut: la frase se queda en español */}
       {!!cargas?.length && (
         <section className="app-db-hola" aria-label="Resumen">

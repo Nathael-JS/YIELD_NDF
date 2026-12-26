@@ -56,7 +56,7 @@ export default function Base() {
   const local = Object.values(files).filter(Boolean);
   return (
     <div className="app-ajustes">
-      <PageHead title="Base de datos" sub="Espacio, contenido y limpieza de la base (PostgreSQL) y de lo guardado en este equipo.">
+      <PageHead title="Base de datos" sub="Espacio, contenido y limpieza">
         <Button onClick={exportCsv}>Exportar resumen (CSV)</Button>
       </PageHead>
       {msg && <p className="app-muted" role={msg[0] === 'bad' ? 'alert' : 'status'}><Badge tone={msg[0]}>{msg[0] === 'ok' ? 'Listo' : 'Error'}</Badge> {msg[1]}</p>}

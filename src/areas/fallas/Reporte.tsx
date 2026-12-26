@@ -341,9 +341,9 @@ export default function ReporteFallas() {
   const ra = useMemo(() => antes && reporte(antes.filtradas, antes.ent, g, top), [antes, g, top]);
   return (
     <>
-      <PageHead title="Reporte de fallas" sub="Fallas del QC por P/N, descripción (ERROR_DESC), línea, RefDes, tester, código RC y periodo, con la tasa contra el TCQS del mismo día, modelo y estación, y el tiempo de la prueba a la reparación." />
+      <PageHead title="Reporte de fallas" sub="Qué componentes fallan, dónde y cuánto tardan en repararse" />
       {err && <p className="app-muted" role="status"><Badge tone="warn">Base</Badge> Sin conexión con la base: {err}. Se usa el archivo cargado.</p>}
-      {cargando ? <Esqueleto /> : !rs.length ? <p className="yc-card app-empty">Aún no hay fallas. Carga el QC en <Link to="/fallas/carga">Carga de datos</Link>.</p> : <>
+      {cargando ? <Esqueleto /> : !rs.length ? <p className="yc-card app-empty">Aún no hay fallas. Carga el QC en <Link to="/fallas/carga">Cargar archivos</Link>.</p> : <>
         <p className="app-muted">{deBase ? 'Datos de la base' : 'Datos del archivo cargado (no están en la base)'} · {alcance}</p>
         {cambio && <CambioCarga c={cambio} />}
         {controles}

@@ -1,5 +1,5 @@
 
-body { margin: 0; min-height: 100vh; background: var(--surface-100); color: var(--ink); font: 400 14px/21px var(--font-sans); -webkit-font-smoothing: antialiased; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 400 14px/21px var(--font-sans); -webkit-font-smoothing: antialiased; }
 *, *::before, *::after { box-sizing: border-box; }
 :where([class^="yc-"], [class*=" yc-"]) { font-family: var(--font-sans); }
 :where(.yc-btn, .yc-period-opt, .yc-icon-btn, .yc-dot, .yc-link, .yc-input) { font-family: inherit; font-size: inherit; color: inherit; }
@@ -47,7 +47,7 @@ body { margin: 0; min-height: 100vh; background: var(--surface-100); color: var(
 /* PeriodTabs */
 .yc-period { position: relative; display: inline-grid; grid-template-columns: repeat(var(--n, 3), minmax(150px, 1fr)); gap: var(--space-1); padding: var(--space-1); background: var(--surface-200); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 /* indicador que se desliza a la opción elegida */
-.yc-period::before { content: ""; position: absolute; top: var(--space-1); bottom: var(--space-1); left: var(--space-1); width: calc((100% - var(--space-1) * (var(--n) + 1)) / var(--n)); transform: translateX(calc(var(--i) * (100% + var(--space-1)))); background: var(--surface-000); border: 1px solid var(--brand); border-radius: var(--radius-md); box-shadow: var(--shadow-card); transition: transform var(--dur-2) var(--ease-spring); }
+.yc-period::before { content: ""; position: absolute; top: var(--space-1); bottom: var(--space-1); left: var(--space-1); width: calc((100% - var(--space-1) * (var(--n) + 1)) / var(--n)); transform: translateX(calc(var(--i) * (100% + var(--space-1)))); background: var(--surface-000); border: 1px solid var(--brand); border-radius: var(--radius-md); box-shadow: var(--shadow-card); transition: transform var(--dur-2) var(--ease-out); }
 .yc-period-opt { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 150px; padding: var(--space-2) var(--space-3); border: 1px solid transparent; border-radius: var(--radius-sm); background: none; text-align: left; cursor: pointer; }
 .yc-period-opt:hover:not(.is-on) { background: color-mix(in srgb, var(--surface-000) 50%, transparent); }
 .yc-period-label { font-weight: 600; }
@@ -216,7 +216,7 @@ body { margin: 0; min-height: 100vh; background: var(--surface-100); color: var(
 .yc-pareto-bar.is-tail { fill: color-mix(in srgb, var(--data-fail) 40%, transparent); }
 .yc-pareto-bar.is-tail.is-picked { fill: var(--brand); }
 .yc-tip { position: fixed; z-index: 100; display: grid; gap: 2px; min-width: 150px; max-width: 240px; padding: 10px 12px; transform: translateY(calc(-100% - 12px)); pointer-events: none;
-  background: color-mix(in srgb, var(--surface-000) 88%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-panel); font-size: 12.5px; line-height: 18px; color: var(--ink); }
+  background: var(--surface-000); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-panel); font-size: 12.5px; line-height: 18px; color: var(--ink); }
 .yc-tip.is-below { transform: translateY(16px); }
 .yc-tip strong { margin-bottom: 2px; font-weight: 600; overflow-wrap: anywhere; }
 .yc-tip span { display: flex; align-items: center; gap: 8px; color: var(--ink-muted); }
@@ -235,7 +235,7 @@ svg:has(.yc-col:hover, .yc-col.is-on) :is(.yc-col:hover, .yc-col.is-on) :is(.yc-
 /* Tablas de datos */
 .yc-table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .yc-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 20px; }
-.yc-table th { position: sticky; top: 0; z-index: 1; padding: var(--space-2) var(--space-3); background: color-mix(in srgb, var(--surface-200) 88%, transparent); backdrop-filter: blur(8px); color: var(--ink-muted); font-size: 12px; font-weight: 500; text-align: left; white-space: nowrap; }
+.yc-table th { position: sticky; top: 0; z-index: 1; padding: var(--space-2) var(--space-3); background: var(--surface-200); color: var(--ink-muted); font-size: 12px; font-weight: 500; text-align: left; white-space: nowrap; }
 .yc-table td { padding: var(--space-2) var(--space-3); border-top: 1px solid var(--line); white-space: nowrap; }
 .yc-table tbody tr { transition: background-color var(--dur-1); }
 .yc-table tbody tr:hover { background: var(--surface-200); }
@@ -286,7 +286,7 @@ svg:has(.yc-col:hover, .yc-col.is-on) :is(.yc-col:hover, .yc-col.is-on) :is(.yc-
 
 /* Segmented: opciones excluyentes a la vista */
 .yc-seg { position: relative; display: grid; gap: 2px; padding: 2px; background: var(--surface-200); border: 1px solid var(--line); border-radius: var(--radius-pill); }
-.yc-seg::before { content: ""; position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 2px * (var(--n) + 1)) / var(--n)); transform: translateX(calc(var(--i) * (100% + 2px))); background: var(--surface-000); border-radius: var(--radius-pill); box-shadow: var(--shadow-card); transition: transform var(--dur-2) var(--ease-spring); }
+.yc-seg::before { content: ""; position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 2px * (var(--n) + 1)) / var(--n)); transform: translateX(calc(var(--i) * (100% + 2px))); background: var(--surface-000); border-radius: var(--radius-pill); box-shadow: var(--shadow-card); transition: transform var(--dur-2) var(--ease-out); }
 .yc-seg button { position: relative; min-height: 32px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-muted); font: 500 12px var(--font-sans); cursor: pointer; }
 .yc-seg button:hover { color: var(--ink); }
 .yc-seg button[aria-pressed="true"] { color: var(--ink); }

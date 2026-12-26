@@ -19,7 +19,7 @@ function Marco({ titulo, sub, vista, falta, children }: { titulo: string; sub: s
   return (
     <>
       <PageHead title={titulo} sub={sub}>{vista}</PageHead>
-      {falta ? <p className="yc-card app-empty">{falta} <Link to="/yield/carga">Ir a Carga de datos</Link></p> : children}
+      {falta ? <p className="yc-card app-empty">{falta} <Link to="/yield/carga">Cargar archivos</Link></p> : children}
     </>
   );
 }
@@ -38,7 +38,7 @@ export function TcqsVsQm({ vista }: { vista: ReactNode }) {
   const falta = !QM ? 'Carga el QM para compararlo con el TCQS.' : !all.length ? 'Carga el TCQS para compararlo con el QM.' : qm?.missing.length ? `Al QM le faltan columnas: ${qm.missing.join(', ')}.` : undefined;
   const est = v?.porEstacion.slice(0, BARRAS) ?? [];
   return (
-    <Marco titulo="Comparativas · TCQS vs QM" sub="Mismo día × orden × estación en los dos archivos: entradas, 1er pase, 1ra falla y 2do pase. Ninguno trae serial." vista={vista} falta={falta}>
+    <Marco titulo="TCQS contra QM" sub="Las mismas cifras por día, orden y estación en los dos archivos" vista={vista} falta={falta}>
       {fil && v && <>
         <BarraFiltrosY f={f} set={setF} opciones={fil.opciones} activos={fil.activos} />
         {!v.dias.length ? <p className="yc-card app-empty">Sin días en común entre los dos archivos.</p> : <>
@@ -93,7 +93,7 @@ export function DefectVsFirstFail({ vista }: { vista: ReactNode }) {
   const notorios = useMemo(() => { const m = new Map<string, number>(); for (const x of filas) m.set(x.code, (m.get(x.code) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).slice(0, NOTORIOS); }, [filas]);
   const total = c ? c.conFalla.length + c.sinFalla.length + c.sinAnalizar.length : 0;
   return (
-    <Marco titulo="Comparativas · Defect vs FirstFail" sub="Cada serial + estación: si está en los dos archivos, solo en el Defect (analizado sin primera falla) o solo en el FirstFail (sin analizar)." vista={vista} falta={falta}>
+    <Marco titulo="Defect contra FirstFail" sub="Qué seriales están en los dos archivos y cuáles faltan por analizar" vista={vista} falta={falta}>
       {fil && c && <>
         <BarraFiltrosY f={f} set={setF} opciones={fil.opciones} activos={fil.activos} />
         <div className="yc-grid-kpi">

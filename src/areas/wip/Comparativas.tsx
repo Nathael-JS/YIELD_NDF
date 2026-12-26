@@ -37,7 +37,7 @@ export default function Comparativas({ dueno }: { dueno?: string } = {}) {
   const ta = filas.reduce((t, x) => t + x.a, 0), tb = filas.reduce((t, x) => t + x.b, 0), nombre = (v: string) => ops.find((o) => o.value === v)?.label.split(' · ')[0] ?? v;
   return (
     <>
-      <PageHead title="Comparativas · WIP" sub="Producción por hora (piezas que avanzaron de estación) de un día contra otro o de una semana contra otra." />
+      <PageHead title="Comparar días" sub="Piezas que avanzaron por hora, un día o una semana contra otra" />
       {/* simple (0.90): la respuesta en una frase; los días o semanas se cambian a pedido. shortcut: la frase se queda en español */}
       {!!ops.length && (
         <section className="app-db-hola" aria-label="Resumen">
@@ -64,7 +64,7 @@ export default function Comparativas({ dueno }: { dueno?: string } = {}) {
       </section>
       {fallo && <p className="app-muted" role="alert"><Badge tone="bad">Error</Badge> {fallo}</p>}
       {dias === undefined ? <Esqueleto /> : !ops.length ? (
-        <p className="yc-card app-empty">Aún no hay HxH guardado por día para esta cuenta. Se llena al cargar los WIP total del día: <Link to="/wip/carga">Carga de datos</Link>.</p>
+        <p className="yc-card app-empty">Faltan datos para comparar. Carga al menos dos WIP del mismo día en <Link to="/wip/carga">Cargar archivos</Link>.</p>
       ) : (
         <>
           <section className="yc-card yc-pad app-anim" aria-label="Gráfica comparativa">

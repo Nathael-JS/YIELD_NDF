@@ -92,12 +92,12 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
   const antes = useMemo(() => (!d?.antes || f.mo.length ? undefined : filasDe(d.antes.resumen).reduce((t, r) => t + r.piezas, 0)), [d, pasos, f]); // eslint-disable-line react-hooks/exhaustive-deps
   // contra el turno anterior: el mismo filtro (sin orden) sobre el resumen de su último corte
   const vsTurno = useMemo(() => (!d?.turnoAnt || f.mo.length ? undefined : contra(filtrado.ps, filasDe(d.turnoAnt.resumen))), [d, pasos, f, filtrado]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (d === undefined) return <><PageHead title="Dashboard · WIP" /><p className="app-muted">Cargando el último corte…</p></>;
+  if (d === undefined) return <><PageHead title="Resumen" /><p className="app-muted">Cargando el último corte…</p></>;
   if (!d) return (
     <>
-      <PageHead title="Dashboard · WIP" sub="Cuánto hay en proceso, desde hace cuánto y dónde está." />
-      <p className="yc-card app-empty">{fallo ? <>No se pudo leer el último corte de la base ({fallo}). Carga el WIP en <Link to="/wip/carga">Carga de datos</Link> para verlo desde este equipo.</>
-        : <>Aún no hay un WIP guardado. Carga el reporte en <Link to="/wip/carga">Carga de datos</Link>: se guarda solo y aparece aquí.</>}</p>
+      <PageHead title="Resumen" sub="Cuánto hay en proceso y dónde está" />
+      <p className="yc-card app-empty">{fallo ? <>No se pudo leer el último corte de la base ({fallo}). Carga el WIP en <Link to="/wip/carga">Cargar archivos</Link> para verlo desde este equipo.</>
+        : <>Aún no hay un WIP guardado. Carga el reporte en <Link to="/wip/carga">Cargar archivos</Link>: se guarda solo y aparece aquí.</>}</p>
     </>
   );
   const { ps, opciones, activos } = filtrado, t = turno(d.corte), edad = (ms(local()) - ms(d.corte)) / 36e5;
@@ -121,7 +121,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
   if (tabla) return <section className="yc-card yc-pad app-db-solo" aria-label="Por etapa y board">{arbol}</section>;
   return (
     <>
-      <PageHead title="Dashboard · WIP" sub="Cuánto hay en proceso, desde hace cuánto y dónde está. Toca un ícono para ver sus seriales.">
+      <PageHead title="Resumen" sub="Toca una cifra para ver sus seriales">
         {/* unslop: una sola acción principal */}
         <Link className="yc-btn yc-btn-quiet" to="/wip/graficos">{tr('Gráficos')}</Link>
         <Link className="yc-btn yc-btn-secondary" to="/wip/piezas">{tr('Ver pieza por pieza')}</Link>

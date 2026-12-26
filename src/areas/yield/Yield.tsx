@@ -38,7 +38,7 @@ export default function Yield() {
   useEffect(() => {
     if (focus) document.querySelector(`[data-station="${CSS.escape(focus)}"]`)?.scrollIntoView({ block: 'center' });
   }, [focus]);
-  if (!records.length) return <><PageHead title="Yield" /><NeedTcqs /></>;
+  if (!records.length) return <><PageHead title="Yield por estación" /><NeedTcqs /></>;
 
   const rs = fil.lista;
   const ps = periodsOf(rs, period);
@@ -52,7 +52,7 @@ export default function Yield() {
   const fpy = kpiList.find((k) => k.label === 'FPY')!, dF = +((fpy as { delta?: number }).delta ?? 0).toFixed(1), malas = st.filter((s) => diagnose(s)[1] !== 'ok' && diagnose(s)[1] !== 'neutral').length;
   return (
     <>
-      <PageHead title="Yield" sub={sub}>
+      <PageHead title="Yield por estación" sub={sub}>
         <PeriodTabs value={period} onChange={setPeriod} options={GRAINS} />
         <Select label="Periodo" value={cur?.[0] ?? WHOLE} onChange={setPick} options={[...[...ps].reverse().map(([value, label]) => ({ value, label })), { value: WHOLE, label: 'Todo el rango' }]} />
       </PageHead>

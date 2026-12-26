@@ -8,6 +8,23 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.36.0] — 2026-12-26
+
+### Cambiado
+
+- **Menú en tres grupos: Hoy, Análisis y Datos.** Es igual en WIP, Yield y Fallas. Dashboard ahora se llama Resumen; WIP · piezas, Piezas; Carga de datos, Cargar archivos; y Comparativas, Comparar días (WIP) o Comparar periodos (Yield).
+- **Validación y Piso salen del menú.** Validación se abre con «Validar datos» en Cargar archivos; Piso, desde Piso y pantallas (TV) en el menú de cuenta. Las dos siguen en Ctrl K y con la misma dirección.
+- **Tema más sobrio.** Fondo gris liso, tarjetas blancas con borde fino y azul solo en lo activo. Se van las manchas de color, el vidrio, los brillos y los rebotes.
+- **Títulos y notas más cortos.** Dicen qué hacer en la página en lugar de explicar cómo funciona.
+
+### Corregido
+
+- **Celular: la página ya no se mueve de lado.** La barra de arriba medía 20 px más que la pantalla.
+
+### Quitado
+
+- **Opción «Fondo sólido».** Ya no hace falta: el fondo es sólido para todos.
+
 ## [2.35.0] — 2026-12-26
 
 ### Cambiado

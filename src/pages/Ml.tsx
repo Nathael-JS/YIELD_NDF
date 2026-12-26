@@ -60,7 +60,7 @@ export default function Ml() {
 
   return (
     <>
-      <PageHead title="ML (experimental)" sub="Sube un Excel o CSV: muestra lo que leyó, qué parece y dónde encaja con lo que ya hay en el sistema. Cada confirmación le enseña." />
+      <PageHead title="ML (experimental)" sub="Sube un Excel o CSV y te dice qué archivo parece ser. Cada confirmación le enseña." />
       <div className="app-ml">
         <p className="app-ml-aviso"><Badge tone="info">En prueba</Badge> Revisa siempre su sugerencia antes de cargar. Acepta .xlsx, .csv y el .xls del MES; aprende los nombres de las columnas y la forma de los datos, nunca sus valores.</p>
         <ol className="app-ml-pasos" aria-label="Pasos">

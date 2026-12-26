@@ -66,7 +66,7 @@ function Periodos({ vista }: { vista: ReactNode }) {
 
   return (
     <>
-      <PageHead title="Comparativas" sub={`${label(cur)} contra ${mode === 'dia' ? 'el día anterior' : 'la semana anterior'} (${label(prev)}), con lo guardado en la base.`}>
+      <PageHead title="Comparar periodos" sub={`${label(cur)} contra ${mode === 'dia' ? 'el día anterior' : 'la semana anterior'} (${label(prev)}), con lo guardado en la base.`}>
         {vista}
         <PeriodTabs value={mode} onChange={(m) => { setMode(m as Mode); if (m === 'semana') soon.current?.showModal(); }}
           options={[{ id: 'dia', label: 'Día', hint: 'Contra el día anterior' }, { id: 'semana', label: 'Semana', hint: 'Lunes a sábado' }]} />
@@ -83,7 +83,7 @@ function Periodos({ vista }: { vista: ReactNode }) {
         <section className="yc-card yc-pad app-sec" role="status">
           <h2 className="app-h3">Faltan datos <Badge tone="warn">{missing.map(label).join(' y ')}</Badge></h2>
           <p className="app-muted">La base no tiene información de {missing.map(label).join(' ni de ')}: nunca se cargó o se borró. Carga el TCQS que la incluya (o restaura su respaldo en Historial) y vuelve aquí.</p>
-          <Button variant="primary" onClick={() => go('/yield/carga')}>Ir a Carga de datos</Button>
+          <Button variant="primary" onClick={() => go('/yield/carga')}>Cargar archivos</Button>
         </section>
       )}
       {rows && rb.length > 0 && ra.length > 0 && (
@@ -135,7 +135,7 @@ function Periodos({ vista }: { vista: ReactNode }) {
         {!review ? (
           <>
             <p className="app-muted">No hay revisión del TCQS para este rango: se hace al cargar el archivo. Carga el TCQS que lo incluya y vuelve aquí.</p>
-            <Button onClick={() => go('/yield/carga')}>Ir a Carga de datos</Button>
+            <Button onClick={() => go('/yield/carga')}>Cargar archivos</Button>
           </>
         ) : !bad.length ? (
           <p className="app-muted"><Badge tone="ok">Todo cuadra</Badge> {review.archivo}: las columnas del archivo coinciden con las fórmulas.</p>

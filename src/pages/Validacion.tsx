@@ -16,7 +16,7 @@ const CHECK: Partial<Record<Tone, string>> = { ok: 'OK', warn: 'Revisar', info: 
 export default function Validacion() {
   const area = useArea();
   if (area.id === 'fallas') return <ValidacionFallas />;
-  if (area.id === 'wip') return <><PageHead title="Validación · WIP" /><WipCheck empty /></>;
+  if (area.id === 'wip') return <><PageHead title="Validación" /><WipCheck empty /></>;
   return <ValidacionYield />;
 }
 
@@ -35,10 +35,10 @@ function ValidacionFallas() {
   const rs = q?.rows ?? [], rr = reporteRep(rs), pend = rs.filter((x) => !x.reparada).length, sinRef = rs.filter((x) => !x.refdes).length, sinPn = rs.filter((x) => !x.pn).length;
   return (
     <>
-      <PageHead title="Validación · Fallas" sub="Qué filas del QC se usan en el Reporte de fallas.">
+      <PageHead title="Validación" sub="Qué filas del QC se usan en el reporte">
         <Button variant="primary" disabled={!rs.length} onClick={() => go('/fallas')}>Ver reporte</Button>
       </PageHead>
-      {!q && <p className="yc-card app-empty">Carga el QC en <Link to="/fallas/carga">Carga de datos</Link>.</p>}
+      {!q && <p className="yc-card app-empty">Carga el QC en <Link to="/fallas/carga">Cargar archivos</Link>.</p>}
       {q && <div className="yc-grid-kpi">
         <KpiTile label="Filas del archivo" value={n(qc!.rows.length)} />
         <KpiTile label="Fallas" value={n(rr.total)} sub={`${n(rr.reparadas)} reparadas · ${n(rs.length)} filas por componente`} />
@@ -63,10 +63,10 @@ function ValidacionYield() {
   // El detalle fila por fila se guarda con la carga en la base; aquí solo el resultado. Una vez por archivo, no por pintada.
   const estimate = useMemo(() => file && congruence(file, (m) => !models || models.has(modelKey(m))), [file, models]);
   // el WIP se valida aparte: no espera al TCQS
-  if (!read) return <><PageHead title="Validación · Yield" /><NeedTcqs /></>;
+  if (!read) return <><PageHead title="Validación" /><NeedTcqs /></>;
   if (read.missing.length) return (
     <>
-      <PageHead title="Validación · Yield" />
+      <PageHead title="Validación" />
       <p className="yc-card app-empty"><Badge tone="bad">Faltan columnas</Badge> El TCQS no trae <span className="app-mono">{read.missing.join(', ')}</span>. Revisa que sea el reporte de yield por estación.</p>
     </>
   );
@@ -85,7 +85,7 @@ function ValidacionYield() {
   ];
   return (
     <>
-      <PageHead title="Validación · Yield" sub="Qué filas del TCQS se pueden usar y qué modelos son del proyecto Juliet.">
+      <PageHead title="Validación" sub="Qué filas del TCQS se usan y qué modelos son de Juliet">
         <Button variant="primary" disabled={!records.length} onClick={() => go('/yield/estaciones')}>Ver yield</Button>
       </PageHead>
       {db && <p className="app-muted" role="status"><Badge tone={db[0]}>Base</Badge> {db[1]}</p>}
@@ -153,7 +153,7 @@ function ValidacionYield() {
 function WipCheck({ empty }: { empty?: boolean }) {
   const { file, read, mine } = useWip();
   const go = useNavigate();
-  if (!file || !read) return empty ? <p className="yc-card app-empty">Carga el reporte WIP en <Link to="/wip/carga">Carga de datos</Link>.</p> : null;
+  if (!file || !read) return empty ? <p className="yc-card app-empty">Carga el reporte WIP en <Link to="/wip/carga">Cargar archivos</Link>.</p> : null;
   if (read.missing.length) return <p className="yc-card app-empty"><Badge tone="bad">WIP · faltan columnas</Badge> {file.name} no trae <span className="app-mono">{read.missing.join(', ')}</span>.</p>;
   const ps = mine(read.piezas), unicas = read.filas - read.bad.length - read.repetidas;
   const checks: [Tone, string, string][] = [
@@ -177,7 +177,7 @@ function WipCheck({ empty }: { empty?: boolean }) {
 }
 
 
-/** QM (0.76): se lee junto al TCQS; la comparación fila por fila está en Comparativas → TCQS vs QM. */
+/** QM (0.76): se lee junto al TCQS; la comparación fila por fila está en Comparar periodos → TCQS vs QM. */
 function QmCheck() {
   const QM = useApp((s) => s.files.QM), qm = useMemo(() => QM && readQm(QM), [QM]);
   if (!qm) return null;
