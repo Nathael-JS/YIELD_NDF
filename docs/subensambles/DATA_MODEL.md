@@ -72,3 +72,13 @@ El avance (empacadas / total) nunca dice 100 % si falta una pieza.
 | Fila sin serie, estación o fecha | No cuenta y avisa |
 | Empaque sin la pieza del otro modelo | Se listan sus series |
 | Falta una columna | No se carga; el asistente dice cuál |
+| Archivo más viejo que el cargado | No se carga |
+| Faltan más del 20 % de las piezas de antes | Pregunta antes de usarlo |
+
+## Qué cambió entre dos cargas
+
+Se compara por serie, solo lo que falta por empacar. Cada pieza cae en un caso: se empacó, es nueva, ya no viene, perdió su SHIP_NO, se movió o sigue igual.
+
+**La cuenta cierra:** antes − empacadas − ya no vienen + nuevas + perdieron su SHIP_NO = ahora. Igual por estación: antes + entraron − salieron = ahora.
+
+«Se movió» es cambiar de estación o volver a llegar a la misma, como en Hora por hora. Si volvió a la misma, no cuenta como entrada ni salida. Dos archivos con la misma hora de datos son una corrección: el segundo reemplaza al primero.

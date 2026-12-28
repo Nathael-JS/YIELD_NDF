@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validate, validateReparaciones, validateSub, validateVinc } from './validate.js';
+import { validate, validateReparaciones, validateSub, validateTotal, validateVinc } from './validate.js';
 
 const fila = { fecha: '2026-11-05', modelo: 'SA029400', estacion: 'FT', entradas: 5, primer_pase: 4, primera_falla: 1, segundo_pase: 1 };
 
@@ -85,4 +85,12 @@ test('validateVinc: guarda solo el total; rechaza fechas malas o futuras y total
   const b = { corte: '2026-12-26 16:30', stockin: 3, assy: 0 }, ya = Date.parse('2026-12-26T18:00:00Z');
   assert.deepEqual(validateVinc({ ...b, serial: 'X' }, ya), b);
   for (const mal of [null, { ...b, corte: '2026-13-45 10:00' }, { ...b, corte: '2062-01-01 00:00' }, { ...b, stockin: -1 }, { ...b, stockin: 0 }, { ...b, assy: 1.5 }]) assert.ok(validateVinc(mal, ya).error);
+});
+
+test('validateTotal: solo las columnas que se usan, celdas chicas y fecha no futura', () => {
+  const h = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'WIP_GROUP', 'IN_STATION_TIME', 'HOUR', 'ERROR_FLAG', 'SHIP_NO'], fila = ['S1', 'SWB', 'A', 'E1', '2026/12/26 08:00:00', 8.5, '0', null];
+  const b = { corte: '2026-12-26 16:30', nombre: 'total.xlsx', cargado: '2026-12-26 17:00:00', headers: h, rows: [fila] }, ya = Date.parse('2026-12-26T18:00:00Z');
+  assert.deepEqual(validateTotal({ ...b, otro: 1 }, ya), { corte: b.corte, nombre: b.nombre, cargado: b.cargado, datos: { headers: h, rows: [fila] } });
+  for (const mal of [null, { ...b, corte: '2062-01-01 00:00' }, { ...b, nombre: '' }, { ...b, cargado: 'ayer' }, { ...b, headers: [...h, 'CUSTOMER'] }, { ...b, headers: h.slice(1) }, { ...b, headers: [...h, 'ship_no'] },
+    { ...b, rows: [] }, { ...b, rows: [fila.slice(1)] }, { ...b, rows: [[...fila.slice(1), { x: 1 }]] }, { ...b, rows: [[...fila.slice(1), 'x'.repeat(81)]] }]) assert.ok(validateTotal(mal, ya).error);
 });

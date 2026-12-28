@@ -8,6 +8,18 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.48.0] — 2026-12-28
+
+### Agregado
+
+- **El último total de subensambles vuelve al iniciar sesión.** Se guarda en la base, por cuenta, con la carga anterior para compararlas. Solo las 9 columnas que se usan, y nadie más las ve en la app. Al salir se sigue borrando de este equipo. «Borrar archivo» lo quita también de la base.
+- **Qué cambió contra la carga anterior.** Subensambles dice cuántas piezas se empacaron, llegaron, se movieron o ya no vienen, cuántas entraron y salieron de cada estación, y de dónde a dónde. Cada número abre sus series y respeta el filtro de órdenes.
+- **HTML de Subensambles que se actualiza.** «Descargar HTML» baja un archivo que funciona sin internet, con las mismas cuentas que la app. Desde él se carga otro total, se ve qué cambió y se guarda una copia. Trae las series: compártelo solo con quien pueda verlas.
+
+### Cambiado
+
+- **Un total más viejo que el cargado ya no lo reemplaza**, y si a un archivo le faltan más del 20 % de las piezas que ya había, pregunta antes de usarlo.
+
 ## [2.47.0] — 2026-12-28
 
 ### Agregado

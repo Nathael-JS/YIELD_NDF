@@ -2,6 +2,7 @@
 import type { AreaId } from '../areas.ts';
 // cookie que JavaScript no puede leer, y ninguna clave vive en el navegador.
 import type { Congruencia, DbRow } from './tcqs.ts';
+import type { ParsedFile } from './files.ts';
 import type { FilaSub, Paso } from './wip.ts';
 
 /** Lo llama la app cuando el servidor dice que la sesión ya no vale (vencida o cerrada). */
@@ -26,6 +27,13 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 const post = <T>(path: string, data: unknown) => call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+
+/** Comprimido (gzip), para los cuerpos grandes; sin CompressionStream (navegador viejo), tal cual. */
+const postGz = async <T>(path: string, data: unknown) => {
+  if (typeof CompressionStream === 'undefined') return post<T>(path, data);
+  const body = await new Response(new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+  return call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' }, body });
+};
 
 export const DEPTOS = ['Calidad', 'Producto', 'Pruebas', 'IT', 'Producción'] as const;
 export interface Sesion { metas?: { fpy: number; min: number; wip?: number }; areas?: AreaId[]; depto?: string | null; nombre: string; usuario: string; sesion: string; admin: boolean; principal: boolean; mfa: boolean; debeCambiar: boolean; mfaPendiente: boolean }
@@ -82,15 +90,12 @@ export type WipDetalle = { serial: string; model: string; mo: string; station: s
 /** Guarda un corte; `repetido` = ese archivo con ese corte ya estaba. */
 /** Tope de piezas por corte entre en proceso y terminadas (server/validate.js, por los 5 MB del cuerpo). */
 export const MAX_PIEZAS_CORTE = 50000;
-/** El corte va comprimido (gzip): ~4 MB de JSON de un WIP total bajan a ~400 kB. Sin CompressionStream (navegador viejo), sin comprimir. */
+/** El corte va comprimido: ~4 MB de JSON de un WIP total bajan a ~400 kB. */
 /** Con `base` (el WIP anterior), `detalle` y `fin` traen solo lo que cambió, `quitar` los seriales que salieron y `total` los conteos completos. */
 export const saveWipCorte = async (c: { archivo: string; corte: string; piezas: number; terminadas: number; resumen: WipResumen; detalle: WipDetalle; fin: WipDetalle;
   base?: { archivo: string; corte: string }; quitar?: string[]; total?: [number, number] }) => {
-  type R = { id: number | null; repetido: boolean; movimientos?: number | null; antiguo?: string };
   loadWipCortes.olvidar();
-  if (typeof CompressionStream === 'undefined') return post<R>('/api/wip/cortes', c).finally(loadWipCortes.olvidar);
-  const body = await new Response(new Blob([JSON.stringify(c)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
-  return call<R>('/api/wip/cortes', { method: 'POST', headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' }, body }).finally(loadWipCortes.olvidar);
+  return postGz<{ id: number | null; repetido: boolean; movimientos?: number | null; antiguo?: string }>('/api/wip/cortes', c).finally(loadWipCortes.olvidar);
 };
 
 /** `detalle`: también las piezas con sus seriales (solo el Dashboard las usa). */
@@ -158,6 +163,11 @@ export const saveSubDia = (s: { corte: string; vinculos: string; filas: FilaSub[
 export interface CargaVinc { corte: string; stockin: number; assy: number }
 export const loadCargasVinc = (desde: string) => call<{ cargas: CargaVinc[] }>(`/api/wip/vinculos?desde=${desde}`).then((b) => b.cargas);
 /** `parcial`: no se guardó porque ese corte ya tiene más del doble de piezas. */
+/** El último total de subensambles y el anterior de esta cuenta, del más nuevo al más viejo (vuelven al iniciar sesión). */
+export const loadTotales = () => call<{ cargas: { corte: string; nombre: string; cargado: string; datos: ParsedFile }[] }>('/api/wip/total').then((b) => b.cargas);
+/** `antiguo`: el corte más nuevo que ya estaba guardado; entonces no se guardó este. */
+export const saveTotal = (t: ParsedFile & { corte: string; nombre: string; cargado: string }) => postGz<{ corte: string; antiguo: string | null }>('/api/wip/total', t);
+export const dropTotales = () => call('/api/wip/total', { method: 'DELETE' });
 export const saveCargaVinc = (c: CargaVinc) => post<{ corte: string; parcial: boolean }>('/api/wip/vinculos', c);
 
 // ── Respaldo general del sistema (0.66, super administrador) ──
@@ -185,7 +195,7 @@ export const loadUso = () => call<{ paginas: UsoPagina[]; desde: string | null; 
 export const contarVisita = (pagina: string) => post('/api/uso', { pagina });
 export const borrarEjemploMl = (id: number) => post('/api/ml/ejemplos', { accion: 'borrar', id });
 /** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */
-export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['wip_sub_dias', 'Subensambles por día'], ['wip_vinc_cargas', 'Totales de vínculos por carga'], ['yield_resumen', 'Resumen de Yield'],
+export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['wip_sub_dias', 'Subensambles por día'], ['wip_vinc_cargas', 'Totales de vínculos por carga'], ['wip_totales', 'Último total de subensambles'], ['yield_resumen', 'Resumen de Yield'],
   ['yield_cargas', 'Historial de cargas de Yield'], ['yield_modelos', 'Modelos del proyecto'], ['yield_comentarios', 'Comentarios de gráficas'],
   ['comentarios', 'Caja de comentarios (con adjuntos)'], ['comentario_archivos', 'Adjuntos de comentarios'], ['avisos', 'Avisos']];
 

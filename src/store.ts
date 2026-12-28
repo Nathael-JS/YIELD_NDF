@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware';
 import type { Period, Tone } from './components/ui.tsx';
 import { useMemo } from 'react';
 import type { ParsedFile } from './lib/files.ts';
-import { apiLogout, apiMe, loadModelos, setOnExpired, type Modelos, type Sesion } from './lib/db.ts';
+import { apiLogout, apiMe, loadModelos, loadTotales, setOnExpired, type Modelos, type Sesion } from './lib/db.ts';
 import { dropAll, dropFile, loadFiles, saveFile } from './lib/saved.ts';
 import { borrarFiltros } from './lib/filtro.ts';
 import { modelKey, readTcqs, setMetas } from './lib/tcqs.ts';
@@ -15,7 +15,7 @@ export const FILE_TYPES = ['TCQS', 'FALLAS', 'WIP', 'DN', 'TARIMAS', 'QM', 'DFAN
 export type FileType = (typeof FILE_TYPES)[number];
 
 /** `cargado`: hora local de la carga («2026-11-23 10:15:00»); los archivos guardados antes de 0.27 no la traen. */
-export interface LoadedFile extends ParsedFile { name: string; loadedAt: string; cargado?: string }
+export interface LoadedFile extends ParsedFile { name: string; loadedAt: string; cargado?: string; /** SUBTOTAL: la carga anterior, para ver qué cambió. */ antes?: LoadedFile }
 
 
 interface State {
@@ -56,6 +56,18 @@ export const marcarActividad = () => { try { localStorage.setItem('yc-actividad'
 
 const NADA = { principal: false, mfa: false, debeCambiar: false, mfaPendiente: false };
 
+/** Del total de subensambles se guardan en la base las dos últimas cargas: al entrar vuelven, en este equipo o en otro. */
+let recuperado: Promise<void> = Promise.resolve();
+/** Antes de cargar otro total: que ya esté el que había, para compararlos. */
+export const totalListo = () => recuperado;
+async function recuperar(s: Sesion) {
+  if (!s.areas?.includes('wip')) return;
+  const [xs] = await Promise.all([loadTotales().catch(() => []), locales]), st = useApp.getState();
+  const [ultimo, antes] = xs.map((x): LoadedFile => ({ ...x.datos, name: x.nombre, cargado: x.cargado, loadedAt: shortDate(new Date(x.cargado.replace(' ', 'T'))) }));
+  // gana la carga más reciente: la de este equipo pudo no llegar a la base; y si ya salió o entró otra cuenta, no se pone nada
+  if (ultimo && st.session === s.sesion && st.user && ultimo.cargado! > (st.files.SUBTOTAL?.cargado ?? '')) useApp.setState({ files: { ...st.files, SUBTOTAL: { ...ultimo, antes } } });
+}
+
 export const useApp = create<State>()(
   persist(
     (set) => ({
@@ -71,7 +83,7 @@ export const useApp = create<State>()(
       modelos: null,
       modelosListos: false,
       reloadModelos: () => loadModelos().then((m) => { set({ modelos: m.modelos.length ? m : null }); }).finally(() => set({ modelosListos: true })),
-      login: (s) => { setMetas(s.metas); set({ user: s.nombre, session: s.sesion, admin: s.admin, cuenta: s, db: null }); useApp.getState().reloadModelos().catch(() => {}); },
+      login: (s) => { setMetas(s.metas); set({ user: s.nombre, session: s.sesion, admin: s.admin, cuenta: s, db: null }); useApp.getState().reloadModelos().catch(() => {}); recuperado = recuperar(s); },
       // al salir se borran también los archivos guardados: el equipo puede ser compartido
       // lo que no se pudo subir a la base sale antes que el logout (la petición ya lleva la cookie de la sesión)
       logout: (avisar = true) => { if (avisar) canal?.postMessage('salir'); apiLogout().catch(() => {}); dropAll().catch(() => {}); borrarFiltros(); history.replaceState(history.state, '', location.pathname + location.search); /* los filtros después de «#» tampoco pasan a la siguiente cuenta */ set({ user: null, admin: false, cuenta: NADA, files: {}, savedKey: '', modelos: null, modelosListos: false }); },
@@ -98,11 +110,10 @@ if (useApp.getState().user) apiMe().then((s) => { if (useApp.getState().user) us
 
 // Recupera los archivos guardados al abrir la app (sin pisar uno que se haya cargado mientras tanto).
 // Fallar aquí solo significa volver a cargarlos.
-if (typeof indexedDB !== 'undefined') {
-  loadFiles().then((saved) => {
+const locales = typeof indexedDB === 'undefined' ? undefined
+  : loadFiles().then((saved) => {
     if (useApp.getState().user) useApp.setState((s) => ({ files: { ...Object.fromEntries(FILE_TYPES.filter((t) => saved[t]).map((t) => [t, saved[t]])), ...s.files } }));
   }).catch(() => {});
-}
 
 /** Filas del TCQS ya filtradas a los modelos del proyecto (si hay lista en la base). */
 export function useData() {

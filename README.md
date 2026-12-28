@@ -1,6 +1,6 @@
 # Yield Control
 
-App web para cargar, comparar, validar y cruzar los archivos de prueba de producción (TCQS, DATA ANALYSIS, QM) y ver yield, WIP, unidades y Pareto de fallas. Corre en local: los archivos se leen en el navegador y no se envían a ningún servidor.
+App web para cargar, comparar, validar y cruzar los archivos de prueba de producción (TCQS, DATA ANALYSIS, QM) y ver yield, WIP, unidades y Pareto de fallas. Los archivos se leen en el navegador; a la base solo llega lo que se guarda (resúmenes, piezas del WIP, reparaciones y el último total de subensambles): [qué se guarda](docs/BASE_DE_DATOS.md).
 
 ## Uso
 

@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { enviarACarga, faltan, rasgos, reconocer, revisar, TIPOS, tomarParaCargar, type Donde, type Tipo } from '../lib/ml.ts';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, type Tone } from '../components/ui.tsx';
-import { loadEjemplosMl, loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveEjemploMl, saveReparaciones, saveCargaVinc, saveSubDia, saveWipCorte } from '../lib/db.ts';
+import { loadEjemplosMl, loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveEjemploMl, saveReparaciones, saveCargaVinc, saveSubDia, saveTotal, dropTotales, saveWipCorte } from '../lib/db.ts';
 import { readQc } from '../lib/reparaciones.ts';
 import { leerHojas, mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
 import { ensambles } from '../lib/ensambles.ts';
-import { porEmpacar, readTotal, SIN_FILTRO, SUBTOTAL_COLUMNAS } from '../lib/empaque.ts';
+import { porEmpacar, relevo, SIN_FILTRO, SUBTOTAL_COLUMNAS } from '../lib/empaque.ts';
 import { cambiosWip, detalleWip, local, readWip, readWipMo, resumenSub, resumenWip, subensambles, VINC_COLUMNAS, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
-import { shortDate, useApp, type FileType } from '../store.ts';
+import { shortDate, useApp, type FileType, totalListo } from '../store.ts';
 import { Icon, PageHead } from './Layout.tsx';
 import { I, useArea, type Area } from '../areas.ts';
 import { useT } from '../lib/i18n.ts';
@@ -108,11 +108,17 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
       const falta = type === 'WIPMO' ? WIPMO_REQUIRED.filter((h) => !todo.headers.includes(h)) : []; // su lector distingue mayúsculas
       if (falta.length) throw new Error(`${name}: no es el WIP por orden (faltan ${falta.join(', ')})`);
       // del WIP solo se guardan en el equipo las columnas que se usan (10 de 19): menos memoria y menos espacio
-      const f = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : type === 'VINCULOS' ? soloColumnas(todo, VINC_COLUMNAS) : type === 'SUBTOTAL' ? soloColumnas(todo, SUBTOTAL_COLUMNAS) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };
+      const leido = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : type === 'VINCULOS' ? soloColumnas(todo, VINC_COLUMNAS) : type === 'SUBTOTAL' ? soloColumnas(todo, SUBTOTAL_COLUMNAS) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };
+      // otro total: contra el que ya había, que pudo venir de la base
+      const rel = type === 'SUBTOTAL' ? (await totalListo(), relevo(useApp.getState().files.SUBTOTAL, leido)) : undefined, f = rel?.file ?? leido;
+      if (rel?.faltan && !confirm(`En ${name} no vienen ${rel.faltan.toLocaleString('es-MX')} de las ${rel.de.toLocaleString('es-MX')} piezas que ya tenías. Puede ser un reporte parcial. ¿Usarlo de todos modos?`)) { setAyuda({ tono: 'warn', texto: `${name}: no se cargó; se queda el anterior.` }); return; }
       setFile(type, f);
       saveEjemploMl(type, rasgos(todo.headers, todo.rows), true).catch(() => {}); // aprende de la carga correcta; sin base no pasa nada
       if (type === 'WIP' || type === 'VINCULOS' || type === 'WIPMO') guardarSub();
-      if (type === 'SUBTOTAL') { const e = porEmpacar(readTotal(f), SIN_FILTRO); setSub(['ok', `${e.empacadas.toLocaleString('es-MX')} de ${e.total.toLocaleString('es-MX')} empacadas; faltan ${e.faltan.length.toLocaleString('es-MX')}.`]); }
+      if (rel) { const e = porEmpacar(rel.t, SIN_FILTRO); setSub(['ok', `${e.empacadas.toLocaleString('es-MX')} de ${e.total.toLocaleString('es-MX')} empacadas; faltan ${e.faltan.length.toLocaleString('es-MX')}.`]);
+        setDb(['info', 'Guardando en la base…']);
+        saveTotal({ headers: f.headers, rows: f.rows, corte: rel.corte, nombre: name.slice(0, 300), cargado: leido.cargado }).then((x) => setDb(x.antiguo ? ['warn', `No se guardó en la base: ya tiene uno más nuevo (${x.antiguo}).`] : ['ok', `Guardado en la base: datos al ${x.corte}. Vuelve al iniciar sesión.`]),
+          (e) => setDb(['warn', `No se guardó en la base: ${e.message} Al cerrar sesión se borra de este equipo.`])); }
       // el total de los vínculos (STOCKIN y ASSY), para la tendencia de Stock y ensamble
       if (type === 'VINCULOS') {
         const m = ensambles(f).metricas;
@@ -131,7 +137,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
       }
       // el WIP se guarda en el historial (un resumen por estación × modelo, sin seriales); si falla, se sigue usando en el equipo
       if (type === 'WIP') {
-        const r = readWip(f, f.cargado), corte = (r.corte || r.ultimo || f.cargado).slice(0, 16);
+        const r = readWip(f, f.cargado), corte = (r.corte || r.ultimo || leido.cargado).slice(0, 16);
         setDb(undefined);
         if (!r.missing.length && corte) {
           setDb(['info', 'Guardando en el historial…']);
@@ -161,6 +167,11 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
       setBusy(false);
     }
   }
+  function borrar() {
+    if (!confirm(type === 'SUBTOTAL' ? `¿Borrar ${f!.name} de este equipo y de la base? También se borra la carga anterior.` : `¿Quitar ${f!.name} de la carga? Lo guardado en el historial no se borra.`)) return;
+    setAyuda(undefined); setDb(undefined); setSub(undefined); removeFile(type);
+    if (type === 'SUBTOTAL') dropTotales().catch((e) => setDb(['warn', `No se borró de la base: ${e.message} Volverá al iniciar sesión.`]));
+  }
   const elegir = (xs: FileList | null, ...mas: { antes: NonNullable<typeof f> }[]) => { const fs = [...(xs ?? [])]; if (fs.length) load(...fs, ...mas); };
   const mal = ayuda && ayuda.tono !== 'ok';
   return (
@@ -184,7 +195,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
             <Button variant="quiet" disabled={busy} onClick={() => actualizar.current?.click()} title="Carga el WIP nuevo y envía al historial solo las piezas que cambiaron contra el anterior">Actualizar</Button>
           </>}
           {/* quita el archivo de la app; lo ya guardado en el historial se borra desde Historial */}
-          <Button variant="quiet" onClick={() => confirm(`¿Quitar ${f.name} de la carga? Lo guardado en el historial no se borra.`) && (setAyuda(undefined), setDb(undefined), setSub(undefined), removeFile(type))}>Borrar archivo</Button>
+          <Button variant="quiet" onClick={borrar}>Borrar archivo</Button>
         </>}
       </div>
     </li>

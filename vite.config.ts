@@ -1,5 +1,5 @@
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
-import { defineConfig } from 'vite';
+import { build, defineConfig, type Rolldown } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // la versión de la app (para «Novedades»): solo el número, no todo el package.json en el navegador
@@ -13,9 +13,17 @@ const ocr = { name: 'ocr', buildStart() {
     ['tesseract.js-core/tesseract-core-lstm.wasm.js', 'tesseract-core-lstm.wasm.js'], ['@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz', 'eng.traineddata.gz']]) copyFileSync(`node_modules/${de}`, `public/ocr/${a}`);
 } };
 
+// El HTML descargable de Subensambles es una página aparte, en un solo script: se compila aquí y la app lo recibe como texto (`import('virtual:informe')`).
+const informe = { name: 'informe', resolveId: (id: string) => (id === 'virtual:informe' ? '\0informe' : undefined), async load(id: string) {
+  if (id !== '\0informe') return;
+  const [r] = [await build({ configFile: false, publicDir: false, logLevel: 'error', plugins: [react()], define: { 'process.env.NODE_ENV': '"production"' },
+    build: { write: false, lib: { entry: 'src/informe/subensambles.tsx', formats: ['iife'], name: 'informe' } } })].flat() as Rolldown.RolldownOutput[];
+  return `export default ${JSON.stringify(r.output[0].code)}`;
+} };
+
 // en desarrollo la API la sirve `npm start` (server/index.js) en el puerto 3001
 export default defineConfig({
-  plugins: [react(), ocr], define: { __VERSION__: JSON.stringify(version) }, server: { proxy: { '/api': 'http://localhost:3001' } },
+  plugins: [react(), ocr, informe], define: { __VERSION__: JSON.stringify(version) }, server: { proxy: { '/api': 'http://localhost:3001' } },
   // los dos pesados (PDF y la escena 3D del login) se cargan aparte, solo cuando se usan
   build: { chunkSizeWarningLimit: 1300 },
 });

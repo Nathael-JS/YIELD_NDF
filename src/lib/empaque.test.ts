@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ESTADOS, porEmpacar, readTotal, SIN_FILTRO, type FiltroSub } from './empaque.ts';
+import { comparar, ESTADOS, porEmpacar, readTotal, relevo, SIN_FILTRO, SUBTOTAL_COLUMNAS, type FiltroSub } from './empaque.ts';
+// @ts-expect-error: JS del servidor, sin tipos
+import { TOTAL_COLUMNAS } from '../../server/validate.js';
 import type { Cell } from './files.ts';
 
 const H = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'GROUP_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'HOUR', 'ERROR_FLAG', 'SHIP_NO'];
@@ -56,3 +58,37 @@ test('lo que no cuadra se avisa: dos SHIP_NO, falla ya empacada, fila sin fecha 
   assert.equal(porEmpacar(x, SIN_FILTRO).pares, undefined); // un solo modelo
   assert.deepEqual(readTotal({ headers: H.slice(0, 8), rows: [] }).missing, ['SHIP_NO']);
 });
+
+// dos cargas: S3 se empaca, S4 sigue, S5 pasa a stock, M3 se repara, M4 ya no viene, S6 es nueva y S1 pierde su SHIP_NO
+const quita = (sn: string[]) => ROWS.filter((r) => !sn.includes(String(r[0])));
+const DESPUES: Cell[][] = [...quita(['S1', 'S3', 'S5', 'M3', 'M4']),
+  ['S1', 'SWB', 'A', 'VI', 'STOCKIN', '2026/12/01 08:00:00 ', 672, '0', ''], ['S3', 'SWB', 'A', 'VI', 'STOCKIN', '2026/12/27 10:00:00 ', 46, '0', 'E-9'], ['S5', 'SWB', 'C', 'VI', 'STOCKIN', '2026/12/28 20:00:00 ', 12, '0', 'N/A'],
+  ['M3', 'MGMT', 'B', 'E1', 'E2', '2026/12/29 07:00:00 ', 1, '0', 'N/A'], ['S6', 'SWB', 'C', '', 'E1', '2026/12/29 07:30:00 ', 0.5, '3', 'N/A']];
+const t2 = readTotal({ headers: H, rows: DESPUES });
+
+test('comparar: cada pieza en un caso y la cuenta cierra en total y por estación', () => {
+  const c = comparar(t.piezas, t2.piezas), sn = (ps: { serial: string }[]) => ps.map((p) => p.serial).sort();
+  assert.deepEqual([sn(c.empacadas), sn(c.nuevas), sn(c.fuera), sn(c.regresan), sn(c.mov)], [['S3'], ['S6'], ['M4'], ['S1'], ['M3', 'S5']]);
+  assert.deepEqual([sn(c.fallas), sn(c.resueltas), c.quietas], [['S6'], ['M3'], 2]); // sin moverse: S4 y M2
+  assert.equal(c.antes - c.empacadas.length - c.fuera.length + c.nuevas.length + c.regresan.length, c.ahora);
+  for (const e of c.estaciones) assert.equal(e.antes + e.entran.length - e.salen.length, e.ahora, e.e);
+  assert.equal(c.estaciones.reduce((s, e) => s + e.ahora, 0), c.ahora);
+  assert.equal(c.rutas.reduce((s, r) => s + r.ps.length, 0), c.pasos.length);
+  assert.deepEqual(comparar(t.piezas, t.piezas).pasos, []);
+});
+
+test('relevo: compara contra lo que había, no acepta uno más viejo y avisa si parece parcial', () => {
+  const de = (name: string, rows: Cell[][]) => ({ headers: H, rows, name, loadedAt: '' }), a = de('a', ROWS), b = de('b', DESPUES), ab = relevo(a, b).file;
+  assert.equal(relevo(undefined, a).file.antes, undefined);
+  assert.equal(ab.antes?.name, 'a');
+  assert.equal(relevo(ab, de('b2', DESPUES)).file.antes?.name, 'a'); // mismo corte: corrección
+  const c = relevo(ab, de('c', [...DESPUES, ['S7', 'SWB', 'C', '', 'E1', '2026/12/30 07:30:00 ', 0, '0', '']])).file;
+  assert.deepEqual([c.antes?.name, c.antes?.antes], ['b', undefined]); // solo dos cargas
+  assert.throws(() => relevo(b, a), /más viejo/);
+  assert.throws(() => relevo(a, de('x', [])), /no trae piezas/);
+  assert.throws(() => relevo(a, { ...a, headers: ['A'] }), /faltan columnas/);
+  assert.equal(relevo(a, b).faltan, 0); // 1 de 9
+  assert.equal(relevo(a, de('p', DESPUES.slice(-3))).faltan, 7);
+});
+
+test('las columnas que acepta el servidor son las que guarda la app', () => assert.deepEqual([...TOTAL_COLUMNAS].sort(), [...SUBTOTAL_COLUMNAS].sort()));
