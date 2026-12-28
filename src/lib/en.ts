@@ -2,6 +2,20 @@
 // `{}` es un dato (número, nombre, palabra) que también se traduce si está en el diccionario. En el inglés, `{}` va en el
 // mismo orden y `{1}`, `{2}`… si cambia de orden.
 export const MAS: Record<string, string> = {
+  // Subensambles: qué cambió y HTML (2.48)
+  'Los cambios contra la carga anterior solo usan el filtro de órdenes; los demás filtros no los cambian.': 'Changes against the previous upload only use the orders filter; the other filters do not affect them.',
+  'De {#} a {#} por empacar': 'From {} to {} left to pack', 'Del {} al {}': 'From {} to {}', 'Ahora': 'Now', 'Se empacaron': 'Packed', 'Perdieron su SHIP_NO': 'Lost their SHIP_NO',
+  'Se movieron': 'Moved', 'Sin moverse': 'Did not move', 'Fallas nuevas': 'New failures', 'Fallas resueltas': 'Failures cleared', 'Movimiento por estación': 'Movement by station', 'De dónde a dónde': 'From where to where',
+  'Tabla de movimiento por estación': 'Movement by station table', 'Tabla de dónde a dónde': 'From where to where table', 'Tabla por orden': 'By order table', 'Lista de series': 'Serial list',
+  'Estaba en': 'Was at', 'Ahora en': 'Now at', 'Entraron a {}': 'Moved into {}', 'Salieron de {}': 'Moved out of {}', 'Empacada': 'Packed', 'Ya no viene': 'No longer listed',
+  'Es la primera carga: al subir el siguiente archivo aparece aquí qué cambió.': 'This is the first upload: when you upload the next file, the changes show here.', 'cargado {}': 'uploaded {}', 
+  'No se pudo generar el HTML. Revisa la conexión y vuelve a intentarlo.': 'Could not create the HTML. Check your connection and try again.',
+  'Subensambles por empacar': 'Subassemblies to pack', 'Actualizar con otro archivo': 'Update with another file', 'Guardar copia': 'Save a copy', 'Usarlo de todos modos': 'Use it anyway', 'Descartar': 'Discard', 'Faltaban': 'Were left', 'Faltan': 'Left', 'Faltan de {}': 'Left in {}',
+  '{} cargado. Guarda una copia para no perderlo al cerrar.': '{} loaded. Save a copy so it is not lost when you close.', 'En {} no vienen {#} de las {#} piezas que ya tenías. Puede ser un reporte parcial.': '{} is missing {} of the {} units you already had. It may be a partial report.',
+  'Este archivo no se conecta a internet. Contiene las series: compártelo solo con quien pueda verlas.': 'This file does not connect to the internet. It contains serials: share it only with people allowed to see them.',
+  '{} es del {}, más viejo que el que ya tienes ({}). No se cambió nada.': '{} is from {}, older than the one you have ({}). Nothing changed.', '{}: no trae piezas con serie, estación y fecha. No se cambió nada.': '{}: it has no units with serial, station and date. Nothing changed.', '{}: le faltan columnas: {}. No se cambió nada.': '{}: missing columns: {}. Nothing changed.',
+  'Guardado en la base: datos al {}. Vuelve al iniciar sesión.': 'Saved to the database: data as of {}. It comes back when you sign in.', 'No se guardó en la base: ya tiene uno más nuevo ({}).': 'Not saved to the database: it already has a newer one ({}).',
+  'No se guardó en la base: {} Al cerrar sesión se borra de este equipo.': 'Not saved to the database: {} It is deleted from this computer when you sign out.', 'No se borró de la base: {} Volverá al iniciar sesión.': 'Not deleted from the database: {} It will come back when you sign in.', '{}: no se cargó; se queda el anterior.': '{}: not loaded; the previous one stays.', 'Último total de subensambles': 'Latest subassembly total',
   // Subensambles por empacar (2.47)
   'Todas ({#})': 'All ({})', 'Todos ({#})': 'All ({})',
   'Lo que falta por empacar, por orden y estación': 'What is left to pack, by order and station', 'Por empacar': 'To pack', 'Por empacar, con estos filtros': 'To pack, with these filters', '{#} de {#} empacadas': '{} of {} packed',

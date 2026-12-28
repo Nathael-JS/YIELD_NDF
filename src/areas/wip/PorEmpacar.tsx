@@ -7,7 +7,10 @@ import type { SubDia } from '../../lib/db.ts';
 import { CAMPOS_SUB, ESTADOS, porEmpacar, readTotal, SIN_FILTRO, type EstadoSub, type FiltroSub, type PiezaSub } from '../../lib/empaque.ts';
 import { useFiltroUrl } from '../../lib/filtro.ts';
 import { PageHead } from '../../pages/Layout.tsx';
-import type { LoadedFile } from '../../store.ts';
+import { useApp, type LoadedFile } from '../../store.ts';
+import { conIngles } from '../../lib/i18n.ts';
+import { download } from '../../lib/download.ts';
+import CambiosSub from './CambiosSub.tsx';
 import MatrizSub, { type VerSub } from './MatrizSub.tsx';
 import SubHistorial from './SubHistorial.tsx';
 import { n, QuitarFiltros, Seriales } from './wipParts.tsx';
@@ -37,11 +40,20 @@ function Grafica({ id, titulo, filas, elegidas, onElegir }: { id: string; titulo
   );
 }
 
+/** El HTML con sus datos dentro (`src/informe/subensambles.tsx`): se compila con la app y solo se baja al pedirlo. */
+async function bajarHtml(file: LoadedFile, corte: string) {
+  const [{ default: js }, { htmlDoc }] = await Promise.all([import('virtual:informe'), import('../../pages/report.tsx')]);
+  const h = htmlDoc('Subensambles por empacar', `<div id="root"></div><script type="application/json" id="datos">${JSON.stringify(file).replace(/</g, '\\u003c')}</script>`, js.replace(/<\/script/gi, '<\\/script'));
+  download(`subensambles-${corte.slice(0, 10)}.html`, new Blob([useApp.getState().idioma === 'en' ? conIngles(h) : h], { type: 'text/html' }));
+}
+
 export default function PorEmpacar({ file, dias, err }: { file: LoadedFile; dias?: SubDia[]; err?: string }) {
-  const t = useMemo(() => readTotal(file), [file]), [f, setF] = useFiltroUrl(CAMPOS_SUB), d = useMemo(() => porEmpacar(t, f), [t, f]);
-  const [ver, setVer] = useState<VerSub>(), cuenta = useCuenta(d.faltan.length), set = (x: Partial<FiltroSub>) => setF({ ...f, ...x });
+  const t = useMemo(() => readTotal(file), [file]), antes = useMemo(() => file.antes && readTotal(file.antes), [file]), [f, setF] = useFiltroUrl(CAMPOS_SUB), d = useMemo(() => porEmpacar(t, f), [t, f]);
+  const [ver, setVer] = useState<VerSub>(), [html, setHtml] = useState<'busy' | 'mal'>(), cuenta = useCuenta(d.faltan.length), set = (x: Partial<FiltroSub>) => setF({ ...f, ...x });
   const ops = useMemo(() => { const u = (k: 'mo' | 'prev') => [...new Set(t.piezas.filter((p) => k === 'mo' || !p.ship).map((p) => p[k]))].filter(Boolean).sort(); return { mo: u('mo'), prev: u('prev') }; }, [t]);
-  const carga = <Link to="/wip/carga">Cargar archivos</Link>, head = <PageHead title="Subensambles" sub="Lo que falta por empacar, por orden y estación"><Link className="yc-btn yc-btn-secondary" to="/wip/ensambles">Stock y ensamble</Link></PageHead>;
+  const carga = <Link to="/wip/carga">Cargar archivos</Link>, head = <PageHead title="Subensambles" sub="Lo que falta por empacar, por orden y estación">
+    {t.piezas.length > 0 && !t.missing.length && <Button variant="secondary" loading={html === 'busy'} onClick={() => { setHtml('busy'); bajarHtml(file, t.corte).then(() => setHtml(undefined), () => setHtml('mal')); }}>Descargar HTML</Button>}
+    <Link className="yc-btn yc-btn-secondary" to="/wip/ensambles">Stock y ensamble</Link></PageHead>;
   if (t.missing.length || !t.piezas.length) return <>{head}<p className="yc-card app-empty"><span>{t.missing.length ? `Al archivo le faltan columnas: ${t.missing.join(', ')}` : 'El archivo no trae piezas con serie, estación y fecha'}</span>. Revísalo en {carga}.</p></>;
   const activos = CAMPOS_SUB.filter((k) => f[k].length).length, otros = activos > (f.mo.length ? 1 : 0), faltan = d.faltan.length;
   const abre = (titulo: string, ps: PiezaSub[]) => (ps.length ? () => setVer({ titulo, ps }) : undefined), de = (e: EstadoSub) => abre(e, d.faltan.filter((p) => p.tipo === e));
@@ -50,6 +62,7 @@ export default function PorEmpacar({ file, dias, err }: { file: LoadedFile; dias
   return (
     <div className="app-pe">
       {head}
+      {html === 'mal' && <p className="app-muted" role="alert">No se pudo generar el HTML. Revisa la conexión y vuelve a intentarlo.</p>}
       <section className="yc-card app-wip-filters" aria-label="Filtros">
         <MultiSelect label="Órdenes" todos="Todas" value={f.mo} options={ops.mo} onChange={(mo) => set({ mo })} />
         <MultiSelect label="Estado" value={f.tipo} options={[...ESTADOS]} onChange={(tipo) => set({ tipo })} />
@@ -64,7 +77,7 @@ export default function PorEmpacar({ file, dias, err }: { file: LoadedFile; dias
           <p><b>{`${n(d.empacadas)} de ${n(d.total)} empacadas`}</b> <span>{`(${pct(d.empacadas, d.total)})`}</span>{d.empacadas > 0 && <> <button type="button" className="yc-link" onClick={abre('Empacadas', d.suyas.filter((p) => p.ship))}>Ver series</button></>}</p>
           {faltan > 0 && <Barra partes={d.estados} />}
           <ul className="app-wip-ley">{ESTADOS.map((e) => <li key={e}><span className="app-db-acum-bar" aria-hidden><i className={TONO[e]} /></span><span>{e}</span> <b>{n(d.estados[e])}</b></li>)}</ul>
-          <p className="app-muted"><span>{`Datos al ${t.corte.slice(0, 16)}`}</span>{avisos.map((a) => <span key={a}>{' · '}<span>{a}</span></span>)}</p>
+          <p className="app-muted"><span>{`Datos al ${t.corte.slice(0, 16)}`}</span>{' · '}<span>{file.name}</span>{' · '}<span>{`cargado ${file.loadedAt}`}</span>{avisos.map((a) => <span key={a}>{' · '}<span>{a}</span></span>)}</p>
         </div>
       </section>
       <div className="yc-grid-kpi">
@@ -73,6 +86,8 @@ export default function PorEmpacar({ file, dias, err }: { file: LoadedFile; dias
         <KpiTile label="Con falla" value={n(d.estados['Con falla'])} sub="ERROR_FLAG ≠ 0" onClick={de('Con falla')} />
         <KpiTile label="Más de 100 h" value={n(d.viejas.length)} sub={`${pct(d.viejas.length, faltan)} de lo que falta`} onClick={abre('Más de 100 h', d.viejas)} />
       </div>
+      {antes && otros && <p className="app-muted" role="status">Los cambios contra la carga anterior solo usan el filtro de órdenes; los demás filtros no los cambian.</p>}
+      {antes ? <CambiosSub antes={antes} ahora={t} mo={f.mo} onVer={setVer} /> : <p className="app-muted">Es la primera carga: al subir el siguiente archivo aparece aquí qué cambió.</p>}
       <div className="app-pe-tres">
         <Grafica id="pe-mo" titulo="Por orden" elegidas={f.mo} onElegir={(mo) => set({ mo })} filas={d.porOrden.map((g) => ({ ...g, sub: `${g.model} · ${pct(g.empacadas, g.qty)} empacado` }))} />
         <Grafica id="pe-est" titulo="Dónde están" elegidas={f.station} onElegir={(station) => set({ station })} filas={parte(d.porEstacion)} />

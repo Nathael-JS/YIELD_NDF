@@ -68,12 +68,30 @@ export function validateSub(b) {
 }
 
 /** Total de una carga de vínculos (2.46). Una fecha futura (error de captura en el Excel) quedaría siempre como la última: no se guarda; el margen de un día cubre la hora de planta contra UTC. */
+const corteMalo = (corte, ahora) => {
+  const t = FECHA_HORA.test(corte ?? '') ? Date.parse(`${corte.replace(' ', 'T')}Z`) : NaN;
+  return Number.isNaN(t) ? 'Corte inválido (AAAA-MM-DD HH:MM)' : t > ahora + 864e5 ? `la fecha más reciente del archivo (${corte}) es futura` : null;
+};
 export function validateVinc(b, ahora = Date.now()) {
-  const t = b && FECHA_HORA.test(b.corte ?? '') ? Date.parse(`${b.corte.replace(' ', 'T')}Z`) : NaN;
-  if (Number.isNaN(t)) return { error: 'Corte inválido (AAAA-MM-DD HH:MM)' };
-  if (t > ahora + 864e5) return { error: `la fecha más reciente del archivo (${b.corte}) es futura` };
+  const mal = corteMalo(b?.corte, ahora);
+  if (mal) return { error: mal };
   if (!entero(b.stockin) || !entero(b.assy) || !(b.stockin + b.assy)) return { error: 'Total inválido' };
   return { corte: b.corte, stockin: b.stockin, assy: b.assy };
+}
+
+/** Las que se guardan del total de subensambles: las mismas de SUBTOTAL_COLUMNAS (src/lib/empaque.ts); cualquier otra se rechaza. */
+export const TOTAL_COLUMNAS = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'WIP_GROUP', 'IN_STATION_TIME', 'HOUR', 'ERROR_FLAG', 'SHIP_NO', 'GROUP_NAME'];
+export function validateTotal(b, ahora = Date.now()) {
+  const mal = corteMalo(b?.corte, ahora);
+  if (mal) return { error: mal };
+  if (!corto(b.nombre, 300) || !b.nombre.trim()) return { error: 'Nombre de archivo inválido' };
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(b.cargado ?? '')) return { error: 'Hora de carga inválida' };
+  const { headers: h, rows } = b, n = Array.isArray(h) ? h.length : 0;
+  if (n < 8 || n > 9 || !h.every((x) => typeof x === 'string' && TOTAL_COLUMNAS.includes(x.toUpperCase())) || new Set(h.map((x) => x.toUpperCase())).size !== n) return { error: 'Columnas inválidas' };
+  if (!Array.isArray(rows) || !rows.length || rows.length > 50000) return { error: 'Entre 1 y 50,000 filas' };
+  const celda = (v) => v === null || typeof v === 'boolean' || Number.isFinite(v) || corto(v, 80);
+  const i = rows.findIndex((r) => !Array.isArray(r) || r.length !== n || !r.every(celda));
+  return i < 0 ? { corte: b.corte, nombre: b.nombre, cargado: b.cargado, datos: { headers: h, rows } } : { error: `Fila ${i + 1} inválida` };
 }
 
 // WIP: ruta de un modelo (src/lib/ruta.ts): estaciones en orden, retornos de reparación y saltos; solo nombres de estación.

@@ -9,7 +9,7 @@ import pg from 'pg';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
 import { aplicarCambios, cruceRep, movimientos, termina } from './hxh.js';
-import { PAGINAS_USO, validate, validateCorte, validateRuta, validateSub, validateVinc, validateFeedback, validateReparaciones } from './validate.js';
+import { PAGINAS_USO, validate, validateCorte, validateRuta, validateSub, validateTotal, validateVinc, validateFeedback, validateReparaciones } from './validate.js';
 import { cambioFallas } from './cambioFallas.js';
 
 const DIST = resolve('dist');
@@ -168,6 +168,8 @@ create table if not exists wip_sub_dias (dueno text not null, dia text not null,
   hold int not null, consumidas int not null, sin_iniciar int, corte text not null, vinculos text not null, primary key (dueno, dia, modelo, orden));
 -- 2.46: total de cada carga de vínculos (Stock y ensamble); corte = la fecha más reciente del archivo; sin series
 create table if not exists wip_vinc_cargas (dueno text not null, corte text not null, stockin int not null, assy int not null, primary key (dueno, corte));
+-- 2.48: el último total de subensambles de cada cuenta y el anterior, para compararlos; datos = solo las 9 columnas que se usan
+create table if not exists wip_totales (dueno text not null, corte text not null, nombre text not null, cargado text not null, datos jsonb not null, primary key (dueno, corte));
 -- 2.31: entradas y salidas de reparación por hora (regla: cruceRep en server/hxh.js). null = esa hora es de antes y ya no tiene sus movimientos
 alter table wip_hxh_dias add column if not exists rep_in int;
 alter table wip_hxh_dias add column if not exists rep_out int;
@@ -477,7 +479,7 @@ async function uso(req, res, me) {
 /** Respaldo general: las tablas de datos completas (no las cuentas, sesiones, intentos ni respaldos de 7 días), para guardarlo fuera
  * y cargarlo después de un borrado completo. En orden de carga (las que dependen de otra van después). */
 const RESPALDO = ['yield_cargas', 'yield_resumen', 'yield_modelos', 'yield_comentarios',
-  'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'fallas', 'reparaciones', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos', 'ml_ejemplos'];
+  'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_totales', 'fallas', 'reparaciones', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos', 'ml_ejemplos'];
 const CONFIG = ['wip_flujo', 'wip_rutas', 'ajustes', 'accesos', 'ml_ejemplos']; // ml_ejemplos: lo aprendido no se borra con los datos
 
 /** Estado y limpieza de la base (solo administradores; borrar, respaldo general y cargarlo: solo el super administrador). */
@@ -497,7 +499,7 @@ async function database(req, res, me) {
       db.query('select pg_database_size(current_database())::bigint as bytes'),
       // conteo exacto (n_live_tup de pg_stat se actualiza con retraso); son tablas chicas
       db.query(`select t as tabla, (xpath('/row/c/text()', query_to_xml('select count(*) as c from ' || t, false, true, '')))[1]::text::int as filas,
-        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_flujo', 'wip_rutas', 'fallas', 'reparaciones', 'comentarios', 'comentario_archivos', 'avisos', 'accesos', 'ajustes', 'sesiones', 'intentos']) as t`),
+        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_totales', 'wip_flujo', 'wip_rutas', 'fallas', 'reparaciones', 'comentarios', 'comentario_archivos', 'avisos', 'accesos', 'ajustes', 'sesiones', 'intentos']) as t`),
       db.query(`select to_char(min(fecha), 'YYYY-MM-DD') desde, to_char(max(fecha), 'YYYY-MM-DD') hasta, count(*)::int filas from yield_resumen`),
     ]);
     return json(res, 200, { bytes: Number(g.bytes), tablas: tablas.map((t) => ({ ...t, bytes: Number(t.bytes) })), resumen: r });
@@ -708,6 +710,31 @@ async function wip(req, res, me, url) {
     const { rowCount } = await db.query(`insert into wip_vinc_cargas as t (dueno, corte, stockin, assy) values ($1, $2, $3, $4)
       on conflict (dueno, corte) do update set stockin = excluded.stockin, assy = excluded.assy where (excluded.stockin + excluded.assy) * 2 >= t.stockin + t.assy`, [me.usuario, v.corte, v.stockin, v.assy]);
     return json(res, 200, { corte: v.corte, parcial: !rowCount });
+  }
+  if (url.pathname === '/api/wip/total') {
+    // el último total de subensambles y el anterior, solo los propios (traen series): vuelven al iniciar sesión en cualquier equipo
+    if (req.method === 'GET') {
+      const { rows } = await db.query('select corte, nombre, cargado, datos from wip_totales where dueno = $1 order by corte desc limit 2', [me.usuario]);
+      return json(res, 200, { cargas: rows });
+    }
+    if (req.method === 'DELETE') return json(res, 200, { borradas: (await db.query('delete from wip_totales where dueno = $1', [me.usuario])).rowCount });
+    if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
+    const v = validateTotal(await body(req, 12 * 1024 * 1024));
+    if (v.error) return json(res, 400, v);
+    const c = await db.connect();
+    try {
+      await c.query('begin');
+      await c.query('select pg_advisory_xact_lock(hashtext($1))', [`total:${me.usuario}`]); // dos cargas a la vez: una espera a la otra
+      const { rows: [u] } = await c.query('select max(corte) corte from wip_totales where dueno = $1', [me.usuario]);
+      const antiguo = u.corte > v.corte ? u.corte : null; // otro equipo ya guardó uno más nuevo
+      if (!antiguo) {
+        await c.query(`insert into wip_totales (dueno, corte, nombre, cargado, datos) values ($1, $2, $3, $4, $5)
+          on conflict (dueno, corte) do update set nombre = excluded.nombre, cargado = excluded.cargado, datos = excluded.datos`, [me.usuario, v.corte, v.nombre, v.cargado, JSON.stringify(v.datos)]);
+        await c.query('delete from wip_totales where dueno = $1 and corte not in (select corte from wip_totales where dueno = $1 order by corte desc limit 2)', [me.usuario]);
+      }
+      await c.query('commit');
+      return json(res, 200, { corte: v.corte, antiguo });
+    } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
   }
   if (url.pathname === '/api/wip/hxh') {
     // movimientos agregados por hora (de su llegada; las salidas, a la hora del corte), estación de salida y de llegada y modelo

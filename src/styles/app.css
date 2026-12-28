@@ -1215,3 +1215,18 @@ dialog.app-aviso { width: min(560px, calc(100vw - 32px)); margin: 14vh auto auto
 .app-sd-d { display: block; color: var(--ink-muted); font-size: 11px; }
 .yc-table .app-sd-g > * { font-weight: 600; text-align: left; background: var(--surface-200); color: var(--ink); }
 .yc-table .app-sd-g > .num { text-align: right; }
+
+/* Subensambles: qué cambió contra la carga anterior (página y HTML descargable) */
+.app-cu { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+.app-cu h2, .app-cu p { margin: 0; } .app-cu h3, .app-pe > section > .app-h3 { margin: 0 0 var(--space-2); }
+.app-cu-p { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: var(--space-4); margin: var(--space-4) 0; padding: 0; list-style: none; }
+.app-cu-p li { display: grid; gap: var(--space-1); color: var(--ink-muted); font-size: 13px; }
+.app-cu-p b { color: var(--ink); font: 600 28px/1.1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.app-cu-p .app-muted { font-size: inherit; }
+.app-cu-s { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); margin: 0; padding: 0; list-style: none; color: var(--ink-muted); font-size: 13px; }
+.app-cu-n { font: inherit; font-variant-numeric: tabular-nums; }
+.app-cu-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--space-6); align-items: start; }
+.app-cu-t td { border-top: 1px solid var(--line-strong); font-weight: 600; }
+.app-cu-alto { max-block-size: 420px; overflow: auto; }
+/* al imprimir el HTML se ocultan los botones, pero estos son las cifras */
+@media print { button.app-cu-n { display: inline !important; } button.yc-kpi { display: grid !important; } .app-cu-alto { max-block-size: none; } }
