@@ -74,7 +74,7 @@ export const useApp = create<State>()(
       login: (s) => { setMetas(s.metas); set({ user: s.nombre, session: s.sesion, admin: s.admin, cuenta: s, db: null }); useApp.getState().reloadModelos().catch(() => {}); },
       // al salir se borran también los archivos guardados: el equipo puede ser compartido
       // lo que no se pudo subir a la base sale antes que el logout (la petición ya lleva la cookie de la sesión)
-      logout: (avisar = true) => { if (avisar) canal?.postMessage('salir'); apiLogout().catch(() => {}); dropAll().catch(() => {}); borrarFiltros(); set({ user: null, admin: false, cuenta: NADA, files: {}, savedKey: '', modelos: null, modelosListos: false }); },
+      logout: (avisar = true) => { if (avisar) canal?.postMessage('salir'); apiLogout().catch(() => {}); dropAll().catch(() => {}); borrarFiltros(); history.replaceState(history.state, '', location.pathname + location.search); /* los filtros después de «#» tampoco pasan a la siguiente cuenta */ set({ user: null, admin: false, cuenta: NADA, files: {}, savedKey: '', modelos: null, modelosListos: false }); },
       setPeriod: (period) => set({ period }),
       setFile: (t, f) => { saveFile(t, f).catch(() => {}); set((s) => ({
         db: t === 'TCQS' ? null : s.db, // el aviso «Guardado en el historial» era del TCQS anterior

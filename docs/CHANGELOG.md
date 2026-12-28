@@ -13,7 +13,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 ### Agregado
 
 - **Subensambles: lo que falta por empacar.** Con el archivo nuevo «Total de subensambles» (WIP → Cargar archivos), la página dice cuántas piezas faltan por empacar, en qué estado, en qué orden y estación, y cuánto llevan esperando. Sin ese archivo, se queda como antes.
-- **Filtros que se comparten.** Tocar una fila de las gráficas filtra toda la página. Los filtros van en la dirección después de `#`: se copian con el enlace y no llegan al servidor. Quien lo abre necesita tener cargado el mismo archivo. Si no ha entrado, los conserva al iniciar sesión.
+- **Filtros que se comparten.** Tocar una fila de las gráficas filtra toda la página. Los filtros van en la dirección después de `#`: se copian con el enlace y no llegan al servidor. Quien lo abre necesita tener cargado el mismo archivo. Si no ha entrado, los conserva al iniciar sesión; al salir se borran.
 - **Total, Empacadas y Por empacar en la tabla.** Cada número abre sus series; las empacadas salen con su SHIP_NO.
 
 ### Corregido
