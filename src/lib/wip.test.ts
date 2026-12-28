@@ -99,7 +99,7 @@ test('detalleWip: solo los campos que se guardan, horas a un decimal', () => {
   assert.deepEqual(detalleWip([p]), [{ serial: 'S1', model: 'M', mo: 'O', station: 'TEST', prev: 'ASSY', at: '2026-11-27 10:00:00', hours: 2.3, blocked: false }]);
 });
 
-test('flujoDe: piezas en su etapa/board/estación en el orden de la ruta, tono por la más vieja, urgentes y «Sin etapa»', () => {
+test('flujoDe: piezas en su etapa/board/estación en el orden de la ruta, tono por la de en medio, urgentes y «Sin etapa»', () => {
   const pasos = [{ stage: 'SMT', board: 'SWB', model: 'M1', station: 'SPI' }, { stage: 'SMT', board: 'SWB', model: 'M1', station: 'AOI' }, { stage: 'SYS', board: 'FA', model: 'M2', station: 'FT' }];
   const ps = [{ model: 'M1', station: 'AOI', hours: 1 }, { model: 'M1', station: 'AOI', hours: 30 }, { model: 'M2', station: 'FT', hours: 150 }, { model: 'X', station: 'RARA', hours: 5 },
     { model: 'M2', station: 'R_FT', hours: 3 }, { model: 'M1', station: 'LINK_CARRIER_B', hours: 0.5 }];
@@ -107,6 +107,9 @@ test('flujoDe: piezas en su etapa/board/estación en el orden de la ruta, tono p
   assert.deepEqual(stages.map((s) => [s.stage, s.boards.map((b) => [b.board, b.stations.map((x) => `${x.station}:${x.n}:${x.tone}:${x.urgent}`)])]), [
     ['SMT', [['SWB', ['SPI:0:idle:0', 'AOI:2:bad:0', 'LINK_CARRIER_B:1:ok:0']]]], ['SYS', [['FA', ['FT:1:bad:1', 'R_FT:1:warn:0']]]], ['Sin etapa', [['', ['RARA:1:warn:0']]]]]);
   assert.equal(piezasDe('SMT', 'SWB', 'AOI').length, 2);
+  // una sola pieza vieja no pinta la estación: cuenta la de en medio, y la vieja queda en `seg`, `urgent` y `max`
+  const x = flujoDe(pasos, [1, 1.5, 400].map((hours) => ({ model: 'M1', station: 'SPI', hours }))).stages[0].boards[0].stations[0];
+  assert.deepEqual([x.tone, x.urgent, x.seg, x.med, x.max], ['ok', 1, [2, 0, 0, 1], 1.5, 400]);
   assert.equal(flujoDe([], ps).stages[0].stage, 'Sin etapa');
 });
 

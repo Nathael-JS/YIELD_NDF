@@ -1283,3 +1283,12 @@ summary.yc-btn > svg { fill: none; stroke: currentColor; stroke-width: 2; }
 .app-estado p { flex: 1; margin: 0; color: var(--ink-muted); } .app-estado b { color: var(--warn-fg); font-weight: 600; } .app-main .app-estado a { color: var(--nav-active-ink); font-weight: 500; white-space: nowrap; }
 .app-estado button { width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); font-size: 18px; line-height: 1; cursor: pointer; } .app-estado button:hover { background: var(--hover); color: var(--ink); }
 .yc-bar-v.is-fijo { opacity: 1; paint-order: stroke; stroke: var(--surface-000); stroke-width: 3px; stroke-linejoin: round; } .app-main a.app-menu-item { color: var(--ink); }
+
+/* 2.54: recordatorio de carga en la barra superior; a los 10 s queda su ícono y se abre al pasar o enfocar */
+.app-recuerda { display: flex; align-items: center; flex: none; height: 32px; max-width: 240px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--brand) 40%, var(--line)); border-radius: var(--radius-md); background: var(--brand-tint); font-size: 13px; white-space: nowrap; }
+.app-recuerda a { display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 7px; color: var(--nav-active-ink); text-decoration: none; } .app-recuerda a:hover span { text-decoration: underline; } .app-recuerda svg { width: 16px; height: 16px; }
+.app-recuerda button { width: 28px; height: 28px; padding: 0; border: 0; background: none; color: var(--ink-muted); font-size: 18px; line-height: 1; cursor: pointer; } .app-recuerda :focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--radius-sm); }
+.app-recuerda.is-corto:not(:hover, :focus-within) { max-width: 32px; } @media (min-width: 761px) and (max-width: 960px) { .app-recuerda a span { display: none; } }
+body:has(.app-estado) .app-recuerda { display: none; } /* Resumen ya lo dice en su barra */
+@media (max-width: 760px) { .app-recuerda { position: fixed; right: var(--space-4); bottom: var(--space-4); height: 40px; box-shadow: var(--shadow-panel); } .app-recuerda button { width: 40px; height: 40px; } .app-recuerda.is-corto { display: none; } }
+@media (prefers-reduced-motion: no-preference) { .app-recuerda { transition: max-width var(--dur-3) var(--ease-out); animation: yc-fade var(--dur-2) both; } }

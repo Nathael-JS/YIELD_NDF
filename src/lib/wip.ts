@@ -247,7 +247,7 @@ export const semana = (corte: string) => periodOf(corte.slice(0, 10), 'semana');
 export const detalleWip = (ps: Pieza[]) => ps.map((p) => ({ serial: p.serial, model: p.model, mo: p.mo, station: p.station, prev: p.prev, at: p.at, hours: Math.round(p.hours * 10) / 10, blocked: p.blocked }));
 
 /** Flujo del Dashboard: las piezas en su etapa → board → estación (con la estructura de flujo), en el orden de la ruta.
- * Tono de cada estación = el de su pieza más vieja. Ver dentro cómo se ubican reparaciones, holds y estaciones fuera del reporte. */
+ * Tono de cada estación = el de su pieza de en medio (por horas): la mitad o más lleva ese tiempo. Ver dentro cómo se ubican reparaciones, holds y estaciones fuera del reporte. */
 /** `todas`: piezas que solo ubican estaciones (sin contar), para que el flujo se vea completo aunque haya filtros. */
 export function flujoDe<P extends { model: string; station: string; hours: number }>(pasos: Paso[], ps: P[], todas: P[] = []) {
   const porClave = new Map<string, P[]>(), clave = (a: string, b: string, c: string) => `${a}\u0000${b}\u0000${c}`;
@@ -268,8 +268,8 @@ export function flujoDe<P extends { model: string; station: string; hours: numbe
     const s = stages.find((y) => y.stage === x.stage) ?? (stages.push({ stage: x.stage, boards: [] }), stages[stages.length - 1]);
     const b = s.boards.find((y) => y.board === x.board) ?? (s.boards.push({ board: x.board, stations: [] }), s.boards[s.boards.length - 1]);
     if (b.stations.some((y) => y.station === x.station)) continue;
-    const mias = porClave.get(clave(x.stage, x.board, x.station)) ?? [], max = Math.max(0, ...mias.map((p) => p.hours));
-    b.stations.push({ station: x.station, n: mias.length, tone: mias.length ? nivel(max) : 'idle', urgent: mias.filter((p) => urgente(p.hours)).length });
+    const mias = porClave.get(clave(x.stage, x.board, x.station)) ?? [], hs = mias.map((p) => p.hours).sort((a, b) => a - b), med = hs[hs.length >> 1] ?? 0, urgent = hs.filter(urgente).length;
+    b.stations.push({ station: x.station, n: mias.length, tone: hs.length ? nivel(med) : 'idle', urgent, seg: [...(['ok', 'warn', 'bad'] as const).map((k) => hs.filter((h) => nivel(h) === k && !urgente(h)).length), urgent], med, max: hs.at(-1) ?? 0 });
   }
   return { stages, piezasDe: (stage: string, board: string, station: string) => porClave.get(clave(stage, board, station)) ?? [] };
 }

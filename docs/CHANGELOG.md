@@ -8,6 +8,19 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.54.0] — 2026-12-28
+
+### Agregado
+- **Etapas y boards que se pliegan** en «Por etapa y board», con «Expandir todo» y «Colapsar todo». Lo plegado se recuerda en la pestaña.
+- **Barra por etapa** con la proporción de piezas por tiempo: menos de 2 h, 2 a 20, 20 a 100 y más de 100.
+- **Resumen fijo arriba del árbol:** piezas, etapas, estaciones activas, piezas de cada color y buscador de estación.
+- **Detalle al pasar o enfocar una estación:** piezas, horas de la mitad y de la más antigua, y piezas por tiempo. También sale en pantalla completa, donde antes no se veía el de las gráficas.
+
+### Cambiado
+- **El color de cada estación es el de la mitad de sus piezas,** no el de la más vieja: una pieza olvidada ya no pinta de rojo una estación que fluye. Si trae alguna de más de 100 h, lleva «!».
+- **Estaciones en columnas iguales,** con el número primero y el nombre después; las de 5 piezas o menos van atenuadas. El color lleva también una forma.
+- **El recordatorio de carga del WIP** pasa a la barra superior y ya no tapa la página: a los 10 s queda en ícono y a los 30 s se va. En celular sigue abajo, en una línea.
+
 ## [2.53.0] — 2026-12-28
 
 ### Agregado

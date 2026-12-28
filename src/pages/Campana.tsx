@@ -25,26 +25,25 @@ export function tocaRecordar(ahora: number, ultimo: number, posponer: number, mi
 }
 
 function Recordatorio({ ajuste, ultimo, admin }: { ajuste?: Ajuste; ultimo: number; admin: boolean }) {
-  const [ahora, setAhora] = useState(Date.now()), [posponer, setPosponer] = useState(0), t = useT();
+  const [ahora, setAhora] = useState(Date.now()), [posponer, setPosponer] = useState(0), [corto, setCorto] = useState(false), t = useT();
   useEffect(() => { const t = setInterval(() => setAhora(Date.now()), admin ? 1000 : 30e3); return () => clearInterval(t); }, [admin]);
   // el aviso solo dentro del área WIP (en Yield estorbaba); el cronómetro del administrador, en todas
   const enWip = useLocation().pathname.startsWith('/wip');
   const toca = !!ajuste?.activo && tocaRecordar(ahora, ultimo, posponer, ajuste.minutos), min = (ajuste?.minutos ?? 60) * 6e4;
-  // temporal: se va solo a los 30 s y vuelve en otro ciclo
-  useEffect(() => { if (!toca) return; const t = setTimeout(() => setPosponer(Date.now() + min), 30e3); return () => clearTimeout(t); }, [toca, min]);
+  // temporal: a los 10 s queda solo su ícono, a los 30 s se va y vuelve en otro ciclo
+  useEffect(() => { if (!toca) return; setCorto(false); const a = setTimeout(() => setCorto(true), 10e3), b = setTimeout(() => setPosponer(Date.now() + min), 30e3); return () => { clearTimeout(a); clearTimeout(b); }; }, [toca, min]);
   const falta = Math.max(0, Math.max(ultimo + min, posponer) - ahora), mmss = `${Math.floor(falta / 6e4)}:${String(Math.floor(falta / 1e3) % 60).padStart(2, '0')}`;
   return (
     <>
       {admin && ajuste && <Link to="/base#recordatorio" className="app-crono" title="Próximo recordatorio de carga (solo lo ve un administrador)">{ajuste.activo ? (toca ? 'ahora' : mmss) : 'apagado'}</Link>}
+      {/* en la barra, no flotando: así no tapa nada de la página */}
       {toca && enWip && (
-        <div className="yc-card app-recordatorio" role="status">
-          <b>{t('Recuerda cargar el WIP')}</b>
-          <span className="app-muted">El último que cargaste tiene más de {ajuste!.minutos} min. Sirve el WIP total o el de una sola orden (MO).</span>
-          <span className="yc-row">
-            <Link className="yc-btn yc-btn-primary" to="/wip/carga" onClick={() => setPosponer(Date.now() + min)}>{t('Cargar ahora')}</Link>
-            <button type="button" className="yc-btn yc-btn-quiet" onClick={() => setPosponer(Date.now() + min)}>{t('Más tarde')}</button>
-          </span>
-        </div>
+        <span className={`app-recuerda${corto ? ' is-corto' : ''}`} role="status">
+          <Link to="/wip/carga" title={`El último que cargaste tiene más de ${ajuste!.minutos} min. Sirve el WIP total o el de una sola orden (MO).`} onClick={() => setPosponer(Date.now() + min)}>
+            <Icon d="M12 16V6m0 0-4 4m4-4 4 4M5 19h14" /><span>{t('Recuerda cargar el WIP')}</span>
+          </Link>
+          <button type="button" aria-label={t('Más tarde')} title={t('Más tarde')} onClick={() => setPosponer(Date.now() + min)}>×</button>
+        </span>
       )}
     </>
   );
