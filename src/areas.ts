@@ -4,14 +4,15 @@ import { useLocation } from 'react-router-dom';
 import type { FileType } from './store.ts';
 
 export type AreaId = 'yield' | 'wip' | 'fallas';
-export type Item = { label: string; to: string; icon: string };
+/** `alias`: otras palabras con las que se busca (Ctrl K); `grupo`: en qué grupo del buscador sale una página que no está en el menú. */
+export type Item = { label: string; to: string; icon: string; alias?: string; grupo?: 'Análisis' | 'Operación' };
 export interface Area {
   id: AreaId; name: string; hint: string; icon: string;
   /** Archivos que se cargan en esta área (Cargar archivos y Validación muestran solo estos). */
   files: FileType[];
-  /** Menú lateral: lo de hoy, el análisis y los datos. */
+  /** Menú lateral y buscador: vistas principales (Ctrl 1, 2, 3), análisis y operación. */
   menu: { titulo: string; items: Item[] }[];
-  /** Páginas fuera del menú: Validación se abre desde Cargar archivos, Hora por hora y Comparar días desde Flujo y acumulación, Stock y ensamble desde Subensambles, Gráficos (WIP) desde Resumen y Piso desde Pantallas; todas salen en Ctrl K. */
+  /** Páginas fuera del menú: Validación se abre desde Cargar archivos, Comparar días desde Flujo y acumulación, Stock y ensamble desde Subensambles, Gráficos (WIP) desde Resumen y Piso desde Pantallas; todas salen en Ctrl K. */
   otras: Item[];
 }
 
@@ -25,17 +26,18 @@ export const I = {
   areas: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', dash: 'M3 17a9 9 0 0 1 18 0M12 17l4-6M12 17h.01M3 20h18', tabla: 'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14', tv: 'M3 5h18v11H3zM8 20h8M12 16v4', falla: 'M12 9v4m0 4h.01M10.3 4.2 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z',
 };
 
-const menu = (a: AreaId, hoy: Item[], analisis: Item[] = []) => [
-  { titulo: 'Hoy', items: hoy },
+const menu = (a: AreaId, vistas: Item[], analisis: Item[] = []) => [
+  { titulo: 'Vistas principales', items: vistas },
   { titulo: 'Análisis', items: [{ label: 'Historial', to: `/${a}/historial`, icon: I.hist }, ...analisis] },
-  { titulo: 'Datos', items: [{ label: 'Cargar archivos', to: `/${a}/carga`, icon: I.carga }, { label: 'Descargas', to: `/${a}/descargas`, icon: I.dl }] },
+  { titulo: 'Operación', items: [{ label: 'Cargar archivos', to: `/${a}/carga`, icon: I.carga, alias: 'subir' }, { label: 'Descargas', to: `/${a}/descargas`, icon: I.dl, alias: 'exportar' }] },
 ];
-const valid = (a: AreaId): Item => ({ label: 'Validación', to: `/${a}/validacion`, icon: I.valid });
+const valid = (a: AreaId): Item => ({ label: 'Validación', to: `/${a}/validacion`, icon: I.valid, grupo: 'Operación' });
 
 export const AREAS: Area[] = [
   { id: 'wip', name: 'WIP', hint: 'Dónde está cada pieza y desde hace cuánto', icon: I.wip, files: ['WIP', 'WIPMO', 'VINCULOS', 'SUBTOTAL'],
-    menu: menu('wip', [{ label: 'Resumen', to: '/wip', icon: I.dash }, { label: 'Flujo y acumulación', to: '/wip/piezas', icon: I.wip }, { label: 'Subensambles', to: '/wip/subensambles', icon: I.tabla }]),
-    otras: [valid('wip'), { label: 'Hora por hora', to: '/wip/horas', icon: I.reloj }, { label: 'Comparar días', to: '/wip/comparativas', icon: I.comp }, { label: 'Stock y ensamble', to: '/wip/ensambles', icon: I.dash }, { label: 'Gráficos', to: '/wip#graficos', icon: I.graf }, { label: 'Piso', to: '/wip/piso', icon: I.tv }] },
+    menu: menu('wip', [{ label: 'Resumen', to: '/wip', icon: I.dash }, { label: 'Flujo y acumulación', to: '/wip/piezas', icon: I.wip, alias: 'piezas' }, { label: 'Hora por hora', to: '/wip/horas', icon: I.reloj, alias: 'hxh' }],
+      [{ label: 'Subensambles', to: '/wip/subensambles', icon: I.tabla }]),
+    otras: [valid('wip'), { label: 'Comparar días', to: '/wip/comparativas', icon: I.comp, grupo: 'Análisis' }, { label: 'Stock y ensamble', to: '/wip/ensambles', icon: I.dash, grupo: 'Análisis' }, { label: 'Gráficos', to: '/wip#graficos', icon: I.graf, grupo: 'Análisis' }, { label: 'Piso', to: '/wip/piso', icon: I.tv, grupo: 'Operación', alias: 'tv pantalla' }] },
   { id: 'yield', name: 'Yield', hint: 'FPY, Final Yield y NDF por estación', icon: I.yield, files: ['TCQS', 'FALLAS', 'QM', 'DFAN'],
     menu: menu('yield', [{ label: 'Resumen', to: '/yield', icon: I.dash }, { label: 'NDF', to: '/yield/ndf', icon: I.ndf }],
       [{ label: 'Comparar periodos', to: '/yield/comparativas', icon: I.comp }, { label: 'Gráficos', to: '/yield/graficos', icon: I.graf }]),

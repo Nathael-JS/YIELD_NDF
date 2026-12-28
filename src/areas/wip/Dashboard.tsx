@@ -12,7 +12,7 @@ import { FlowMap, RouteMap } from '../../components/flow.tsx';
 import { loadWipCorte, loadWipCortes, loadWipFlujo, loadWipRutas, type FiltrosPiso, type WipCorte, type WipDetalle, type WipResumen, type WipRuta } from '../../lib/db.ts';
 import { mapaDe } from '../../lib/ruta.ts';
 import { claveTurno, contra, cuello, desfasados, detalleWip, filtrar, flujoDe, local, lugarDe, nivel, readWip, rumboWip, semana, sinHuecos, turno, urgente, type Filtro, type Paso } from '../../lib/wip.ts';
-import { PageHead } from '../../pages/Layout.tsx';
+import { PageHead, useMenu } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
 import { Apartado, deLista, dur, FILTRO0, Filtros, n, QuitarFiltros, Seriales, type Lista } from './wipParts.tsx';
 import { useFiltro } from '../../lib/filtro.ts';
@@ -74,10 +74,11 @@ export function useDatos(sel = 0, dueno?: string) {
 
 /** `dueno`, `etapa` y `filtros` (modelo, MO, estación): de quién y qué muestra (pantallas de piso); `tabla`: solo «Por etapa y board» (TV). */
 export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; tabla?: boolean } = {}) {
-  const tr = useT(), graf = useLocation().hash === '#graficos', ir = useNavigate(); // los gráficos se abren con su botón o con /wip#graficos
+  const tr = useT(), loc = useLocation(), graf = loc.hash === '#graficos', ir = useNavigate(), acciones = useMenu(), abre = (loc.state as { abre?: string } | null)?.abre; // los gráficos se abren con su botón o con /wip#graficos
   const [quien, setQuien] = useState<string | undefined>(dueno), [sel, setSel] = useState(0), datos = useDatos(sel, quien), { pasos, fallo, rutas, antiguo, cortes, duenos } = datos, [verAntiguo, setVerAntiguo] = useState(false), d = verAntiguo && antiguo ? antiguo : datos.d, [f, setF] = useFiltro<Filtro>(dueno === undefined ? 'wip-dashboard' : null, { ...FILTRO0, ...filtros, stage: etapa ? [etapa] : [] }), [ver, setVer] = useState<{ titulo: string; ps: P[] }>(), [lista, setLista] = useFiltro<Lista>(dueno === undefined ? 'wip-dashboard-lista' : null, 'linea');
   // simple (0.88): filtros y corte se abren a pedido; «Más detalle» también lo abre /wip#graficos
-  const [panel, setPanel] = useState<'' | 'filtros' | 'corte'>(''), [detalle, setDetalle] = useState(graf);
+  const [panel, setPanel] = useState<'' | 'filtros' | 'corte'>(''), [detalle, setDetalle] = useState(graf), [callado, setCallado] = useState(false);
+  useEffect(() => { if (abre === 'corte') { setPanel('corte'); ir(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]); // «Cambiar corte» desde Ctrl K
   const mas = useRef<HTMLDetailsElement>(null), listo = !!d;
   useEffect(() => { if (graf && listo) { setDetalle(true); requestAnimationFrame(() => mas.current?.scrollIntoView({ block: 'start' })); } }, [graf, listo]);
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
@@ -123,6 +124,9 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
       s: `De ${n(vsTurno.antes)} a ${n(ps.length)}${vsTurno.sube[0] ? ` · donde más subió: ${vsTurno.sube[0][0]} (+${n(vsTurno.sube[0][1])})` : ''}`, ps: ps.filter((p) => p.station === vsTurno.sube[0]?.[0]), v: `${vsTurno.sube[0]?.[0]}` },
     bloq.length > 0 && { k: 'bloq', tono: 'warn', i: '⏸', t: `Libera ${bloq.length === 1 ? 'la pieza bloqueada' : `las ${n(bloq.length)} piezas bloqueadas`}`, s: `No avanzan hasta que se liberen · la mayoría en ${masEn(bloq)}`, ps: bloq, v: 'Bloqueadas' },
   ].filter((x) => !!x).slice(0, 3);
+  const nFiltros = activos + (lista === 'linea' ? 0 : 1), hayCortes = duenos.length > 1 || porTurno(cortes).length > 1;
+  /** Una cifra del titular que abre sus seriales (sin piezas guardadas, solo el texto). */
+  const cifra = (texto: string, xs: P[], titulo: string) => (xs.length ? <button type="button" className="app-cifra" aria-haspopup="dialog" title={tr('Ver seriales')} onClick={() => setVer({ titulo, ps: xs })}>{texto}</button> : texto);
   const arbol = (
     <Ampliable label="el flujo por etapa y board" className="app-db-tree">
       <div className="app-db-tree-t">
@@ -137,24 +141,29 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
   return (
     <>
       <PageHead title="Resumen" sub="Toca una cifra para ver sus seriales">
-        <Link className="yc-btn yc-btn-secondary" to="/wip/piezas">{tr('Ver pieza por pieza')}</Link>
+        <details {...acciones} className="app-menu">
+          <summary className="yc-btn yc-btn-secondary">{tr('Acciones')}{nFiltros > 0 && <b className="app-db-n" title={tr('Filtros')}>{nFiltros}</b>}<svg viewBox="0 0 24 24" aria-hidden><path d="M7 10l5 5 5-5" /></svg></summary>
+          <div className="app-menu-pop is-right">
+            <button type="button" className="app-menu-item" aria-expanded={panel === 'filtros'} onClick={() => setPanel(panel === 'filtros' ? '' : 'filtros')}>{tr('Filtros')}{nFiltros > 0 && <b className="app-db-n">{nFiltros}</b>}</button>
+            <button type="button" className="app-menu-item" aria-expanded={panel === 'corte'} onClick={() => setPanel(panel === 'corte' ? '' : 'corte')}>{tr('Cambiar corte')}</button>
+            <Link className="app-menu-item" to="/wip/piezas">{tr('Ver pieza por pieza')}</Link>
+            <Link className="app-menu-item" to="/wip/descargas">{tr('Descargas')}</Link>
+          </div>
+        </details>
         <Link className="yc-btn yc-btn-primary" to="/wip/carga">{tr('Cargar WIP')}</Link>
       </PageHead>
       {/* shortcut: la frase lleva cifras dentro y se queda en español con el idioma en inglés; traducirla con un patrón si se pide */}
       <section className="app-db-hola" aria-label="Resumen">
         <div>
-          <p className="app-db-frase app-wip-tit">{rumbo ? `WIP ${{ sube: 'al alza', baja: 'a la baja', estable: 'estable' }[rumbo]}:` : 'WIP actual:'} <em className={tope && cuantas > tope ? 'is-warn' : undefined}>{`${n(cuantas)} ${cuantas === 1 ? 'pieza' : 'piezas'}`}</em>{activos > 0 && !sinDetalle && ' con los filtros'}
+          <p className="app-db-frase app-wip-tit">{rumbo ? `WIP ${{ sube: 'al alza', baja: 'a la baja', estable: 'estable' }[rumbo]}:` : 'WIP actual:'} <em className={tope && cuantas > tope ? 'is-warn' : undefined}>{cifra(`${n(cuantas)} ${cuantas === 1 ? 'pieza' : 'piezas'}`, ps, 'En proceso')}</em>{activos > 0 && !sinDetalle && ' con los filtros'}
             {tope > 0 && (cuantas > tope ? <span className="is-warn">{`, ${n(cuantas - tope)} sobre el tope de ${n(tope)}`}</span> : `, dentro del tope de ${n(tope)}`)}
-            {urg.length > 0 && <>{' · '}<span className="is-warn">{`${n(urg.length)} con más de 100 h sin moverse`}</span></>}</p>
+            {urg.length > 0 && <>{' · '}<span className="is-warn">{cifra(`${n(urg.length)} con más de 100 h sin moverse`, urg, 'Urgentes · más de 100 h')}</span></>}</p>
           <p className="app-muted">{tr(sel ? 'Corte elegido' : 'Último corte')} <span className="app-mono">{d.corte}</span> · {TURNO[t]} · {semana(d.corte)[1]} · <span className={edad > 24 ? 'is-warn' : undefined}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</span> · {d.fuente === 'base' ? 'guardado en la base' : 'cargado en este equipo'}</p>
-        </div>
-        <div className="yc-row">
-          <Button aria-expanded={panel === 'filtros'} onClick={() => setPanel(panel === 'filtros' ? '' : 'filtros')}>{tr('Filtros')}{activos + (lista === 'linea' ? 0 : 1) > 0 && <b className="app-db-n">{activos + (lista === 'linea' ? 0 : 1)}</b>}</Button>
-          {(duenos.length > 1 || porTurno(cortes).length > 1) && <Button aria-expanded={panel === 'corte'} onClick={() => setPanel(panel === 'corte' ? '' : 'corte')}>{tr('Cambiar corte')}</Button>}
         </div>
       </section>
       {panel === 'corte' && (
         <section className="yc-card app-db-head" aria-label="Corte">
+          {!hayCortes && <p className="app-muted">Solo hay un corte guardado.</p>}
           {duenos.length > 1 && <Select label={tr('WIP de')} value={d.dueno ?? ''} onChange={(x) => { setQuien(x); setSel(0); }} options={duenos} />}
           {porTurno(cortes).length > 1 && <Select label={tr('Ver fecha y turno')} value={String(sel)} onChange={(v) => setSel(Number(v))} options={[{ value: '0', label: 'Último corte' }, ...porTurno(cortes)]} />}
         </section>
@@ -162,7 +171,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
       {panel === 'filtros' && (
         <section className="yc-card app-wip-filters" aria-label="Filtros">
           <Filtros f={f} set={setF} opciones={opciones} conFlujo={pasos.length > 0} />
-          <QuitarFiltros n={activos + (lista === 'linea' ? 0 : 1)} onClick={() => { setF(FILTRO0); setLista('linea'); }} />
+          <QuitarFiltros n={nFiltros} onClick={() => { setF(FILTRO0); setLista('linea'); }} />
         </section>
       )}
       {d.aviso && <p className="app-muted" role="status"><Badge tone="warn">{verAntiguo ? 'Datos antiguos' : 'Aviso'}</Badge> {d.aviso}</p>}
@@ -175,19 +184,18 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
 
       {/* sobre los datos, no hallazgos: dicen si se puede confiar en el titular */}
       {incompleto && <p className="app-muted" role="status"><Badge tone="warn">Archivo parcial</Badge> <span>{`Este WIP trae ${n(enCorte)} piezas; uno anterior, ${n(antesN)}`}</span>. <span>Puede ser de una sola orden o venir incompleto</span>. <Link to="/wip/carga">{tr('Cargar WIP')}</Link></p>}
-      {sinCargar && <p className="app-muted" role="status"><Badge tone="info">Aviso</Badge> <span>{`${dur(edad)} sin cargar un WIP`}</span>. <span>Lo que se movió después no aparece</span>. <Link to="/wip/carga">{tr('Cargar WIP')}</Link></p>}
 
       {!ps.length && !(sinDetalle && cuantas) ? <p className="yc-card app-empty">Ninguna pieza con estos filtros.</p> : <>
       {serie.length < 2 ? <p className="yc-card app-empty">Hacen falta al menos dos turnos con un WIP guardado para ver la tendencia.</p> : (
         <TrendChart title={tr('Piezas en proceso por turno')} subtitle={activos ? 'Todo el WIP, sin los filtros' : undefined} yLabel="Piezas" categories={serie.map((c) => `${c.corte.slice(8, 10)}/${c.corte.slice(5, 7)} ${{ T1: 'T1', T2: 'T2', pendiente: 'noche' }[turno(c.corte)]}`)}
-          lines={[{ name: 'En proceso', values: serie.map((c) => c.piezas), tone: 'second' }]} targets={META_WIP ? [{ value: META_WIP, label: `Tope ${n(META_WIP)}`, arriba: true }] : []} />
+          lines={[{ name: 'En proceso', values: serie.map((c) => c.piezas), tone: 'second' }]} targets={META_WIP ? [{ value: META_WIP, label: `Tope ${n(META_WIP)}`, arriba: true }] : []} valores />
       )}
       {ps.length > 0 && <div className="app-wip-dos">
         <section className="yc-card yc-pad app-db-acum" aria-labelledby="acum-t">
           <h2 id="acum-t" className="app-h3">{tr('Dónde se acumula')}</h2>
           {/* cada barra partida por antigüedad (el semáforo de los íconos) */}
           <ol>{ests.map(([st, xs]) => (
-            <li key={st}><button type="button" onClick={() => setVer({ titulo: st, ps: xs })} aria-label={`${st}: ${xs.length} · ${tr('Ver seriales')}`}>
+            <li key={st}><button type="button" onClick={() => setVer({ titulo: st, ps: xs })} aria-label={`${st}: ${n(xs.length)} · ${tr('Ver seriales')}`}>
               <span className="app-mono" title={st}>{st}</span>
               <span className="app-db-acum-bar" style={{ inlineSize: `${(xs.length / mayorEst) * 100}%` }}>{SEM.map(([k]) => <i key={k} className={`is-${k}`} style={{ flexGrow: xs.filter((p) => grupo(p.hours) === k).length }} />)}</span>
               <b className="app-mono">{n(xs.length)}</b>
@@ -232,6 +240,14 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
           {!rutas.length && <p className="app-muted">Sin rutas de flujo: agrégalas desde la imagen del MES en <Link to="/base">Base de datos</Link>.</p>}
         </div>}
       </details>
+      {/* barra de estado: abajo y a la vista, sin empujar ni tapar el titular */}
+      {sinCargar && !callado && (
+        <div className="app-estado">
+          <p role="status"><b>{`${dur(edad)} sin cargar un WIP`}</b> <span>Lo que se movió después no aparece</span></p>
+          <Link to="/wip/carga">{tr('Cargar WIP')}</Link>
+          <button type="button" aria-label={tr('Ocultar aviso')} title={tr('Ocultar aviso')} onClick={() => setCallado(true)}>×</button>
+        </div>
+      )}
       {ver && <Seriales titulo={ver.titulo} ps={ver.ps} onClose={() => setVer(undefined)} />}
     </>
   );

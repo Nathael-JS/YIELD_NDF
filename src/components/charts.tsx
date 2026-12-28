@@ -218,6 +218,8 @@ export interface BarChartProps extends Frame {
   series?: Series[];
   /** Solo TrendChart: líneas sobre la misma escala. */
   lines?: Series[];
+  /** Solo TrendChart con una línea: escribe el valor sobre cada punto, si caben. */
+  valores?: boolean;
   /** Metas punteadas (p. ej. FPY 95 %). */
   targets?: ChartTarget[];
   /** Solo BarChart: una fila por categoría, para nombres largos (estaciones). */
@@ -282,6 +284,7 @@ function BarsAndLines({ kind, categories: cats, series = [], lines = [], targets
             {/* la segunda línea va punteada: no depende solo del color */}
             <polyline className={`yc-trend-line yc-stroke-${tone}${j ? ' is-dash' : ''}`} pathLength={j ? undefined : 1} points={lp(s)} />
             {cats.map((_, i) => <circle key={i} className={`yc-line-dot yc-stroke-${tone}`} cx={xc(i)} cy={yPos(r, s.values[i] || 0)} r={3.5} />)}
+            {p.valores && !j && g >= 44 && cats.map((_, i) => <text key={`v${i}`} className="yc-bar-v is-fijo" x={xc(i)} y={yPos(r, s.values[i] || 0) + ((s.values[i - 1] ?? Infinity) > s.values[i] && (s.values[i + 1] ?? Infinity) > s.values[i] && i ? 18 : -10)} textAnchor="middle">{fmt(s.values[i] || 0)}</text>)}
           </g>
         );
       })}

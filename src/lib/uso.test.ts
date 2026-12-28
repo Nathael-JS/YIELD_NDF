@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { AREAS } from '../areas.ts';
 import { anotar, habituales, PAGINAS, type Visita } from './uso.ts';
 // @ts-expect-error: el servidor es JavaScript sin tipos
 import { PAGINAS_USO } from '../../server/validate.js';
@@ -26,4 +27,8 @@ test('anotar: una visita por media hora y nada de hace más de 28 días', () => 
 
 test('el servidor cuenta las mismas páginas que tiene la app', () => {
   assert.deepEqual([...PAGINAS_USO].sort(), PAGINAS.map((p) => p.to).sort());
+});
+
+test('buscador: cada página fuera del menú tiene un grupo que existe (sin él no saldría)', () => {
+  for (const a of AREAS) for (const it of a.otras) assert.ok(a.menu.some((g) => g.titulo === it.grupo), it.to);
 });

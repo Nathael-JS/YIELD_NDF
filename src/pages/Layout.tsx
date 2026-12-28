@@ -4,7 +4,7 @@ import { Esqueleto } from '../components/ui.tsx';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { areaOf, areasDe, I, type Area, type Item } from '../areas.ts';
 import { contarVisita, saveSummary } from '../lib/db.ts';
-import { guardarVisita, PAGINAS } from '../lib/uso.ts';
+import { guardarVisita, leerVisitas, PAGINAS } from '../lib/uso.ts';
 import { congruence, daily, modelKey, type Rec } from '../lib/tcqs.ts';
 import { useApp, useData } from '../store.ts';
 import { useT } from '../lib/i18n.ts';
@@ -26,8 +26,8 @@ const cambiarTema = () => {
 const leer = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento: solo esta vez */ } };
 
-/** Menú desplegable con <details>: se cierra al hacer clic fuera, con Escape y al cambiar de página. */
-function useMenu() {
+/** Menú desplegable con <details>: se cierra al hacer clic fuera, con Escape y al cambiar de página; el foco vuelve a su botón. */
+export function useMenu() {
   const ref = useRef<HTMLDetailsElement>(null), path = useLocation().pathname;
   useEffect(() => { if (ref.current) ref.current.open = false; }, [path]);
   useEffect(() => {
@@ -35,26 +35,26 @@ function useMenu() {
     document.addEventListener('pointerdown', f);
     return () => document.removeEventListener('pointerdown', f);
   }, []);
-  const onClick = (e: React.MouseEvent) => { if ((e.target as Element).closest('.app-menu-pop :is(a, button)') && ref.current) ref.current.open = false; };
+  const onClick = (e: React.MouseEvent) => { if ((e.target as Element).closest('.app-menu-pop :is(a, button)') && ref.current) { ref.current.open = false; ref.current.querySelector('summary')?.focus(); } };
   const onKeyDown = (e: React.KeyboardEvent) => { if (e.key === 'Escape' && ref.current?.open) { ref.current.open = false; ref.current.querySelector('summary')?.focus(); } };
   return { ref, onKeyDown, onClick };
 }
 
 const nombreDe = (f: string) => (f === 'WIPMO' ? 'WIP por orden' : f === 'VINCULOS' ? 'Vínculos' : f === 'SUBTOTAL' ? 'Total de subensambles' : f);
 
-/** Menú lateral del área en tres grupos: hoy, análisis y datos. Se contrae a íconos (se recuerda);
+/** Menú lateral del área en tres grupos: vistas principales, análisis y operación. Se contrae a íconos con su nombre al pasar o enfocar (se recuerda);
  * en pantallas angostas es un cajón que abre ☰. Abajo, qué archivos del área están cargados. */
 function Side({ area, abierto, cerrar }: { area: Area; abierto: boolean; cerrar: () => void }) {
   const t = useT(), files = useApp((s) => s.files), path = useLocation().pathname;
   const [corto, setCorto] = useState(() => leer('yc-side') === 'corto');
   const cargados = area.files.filter((f) => files[f]);
-  const grupo = ({ titulo, items }: Area['menu'][number]) => (
+  const grupo = ({ titulo, items }: Area['menu'][number], g: number) => (
     <div key={titulo} className="app-side-g" role="group" aria-label={t(titulo)}>
       <span className="app-side-k" aria-hidden>{t(titulo)}</span>
-      {items.map((it) => ( // Validación es el paso 2 de Cargar archivos y Hora por hora y Comparar días salen de Flujo y acumulación: marcan esa entrada
-        <Link key={it.to} to={it.to} className="app-side-link" aria-current={it.to === path.replace(/validacion$/, 'carga').replace(/^\/wip\/(comparativas|horas)$/, '/wip/piezas') ? 'page' : undefined} title={corto ? t(it.label) : undefined}>
+      {items.map((it, i) => ( // Validación es el paso 2 de Cargar archivos y Comparar días sale de Flujo y acumulación: marcan esa entrada
+        <Link key={it.to} to={it.to} className="app-side-link" aria-current={it.to === path.replace(/validacion$/, 'carga').replace('/wip/comparativas', '/wip/piezas') ? 'page' : undefined} aria-label={corto ? t(it.label) : undefined} aria-keyshortcuts={g || i > 2 ? undefined : `Control+${i + 1}`}>
           <span className="app-rail-ico"><Icon d={it.icon} /></span>
-          <span className="app-side-txt">{t(it.label)}</span>
+          <span className="app-side-txt">{t(it.label)}</span>{!g && i < 3 && <kbd aria-hidden>{`Ctrl ${i + 1}`}</kbd>}
         </Link>
       ))}
     </div>
@@ -71,7 +71,7 @@ function Side({ area, abierto, cerrar }: { area: Area; abierto: boolean; cerrar:
         )}
         <button type="button" className="app-side-toggle" aria-pressed={corto} onClick={() => { setCorto(!corto); guardar('yc-side', corto ? 'largo' : 'corto'); }}
           aria-label={corto ? t('Mostrar nombres del menú') : t('Contraer el menú')}>
-          <Icon d="M15 6l-6 6 6 6" /><span className="app-side-txt">{t('Contraer')}</span>
+          <Icon d="M15 6l-6 6 6 6" /><span className="app-side-txt">{t(corto ? 'Mostrar nombres del menú' : 'Contraer')}</span>
         </button>
       </nav>
       {abierto && <div className="app-side-velo" onClick={cerrar} aria-hidden />}
@@ -100,34 +100,67 @@ function AvisoAdmin() {
   );
 }
 
-type Opcion = { grupo: string; label: string; hint?: string; run: () => void };
-/** Paleta de comandos (Ctrl K): páginas, órdenes del TCQS cargado y acciones; flechas para moverse, Enter abre, Esc cierra. */
-function Paleta({ opciones, onClose }: { opciones: (q: string) => Opcion[]; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null), [q, setQ] = useState(''), [sel, setSel] = useState(0);
-  useEffect(() => { ref.current?.showModal(); }, []);
-  const xs = opciones(q.trim().toLowerCase()), k = Math.min(sel, xs.length - 1);
-  const correr = (o?: Opcion) => { if (!o) return; ref.current?.close(); o.run(); };
+type Opcion = { grupo: string; label: string; hint?: string; busca?: string; run: () => void };
+const llano = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const LUPA = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5';
+/** Buscador de la barra (Ctrl K): se escribe ahí mismo y los resultados bajan en un panel a la derecha, sin velo. No es una ventana: la página se
+ * sigue leyendo y usando, y en pantallas anchas el contenido le hace sitio. Flechas para moverse, Enter abre, Esc cierra y devuelve el foco. */
+function Buscador({ opciones }: { opciones: (q: string) => Opcion[] }) {
+  const t = useT(), caja = useRef<HTMLDivElement>(null), campo = useRef<HTMLInputElement>(null), antes = useRef<HTMLElement | null>(null);
+  const [abierto, setAbierto] = useState(false), [q, setQ] = useState(''), [sel, setSel] = useState(0);
+  const xs = abierto ? opciones(q.trim()) : [], k = Math.min(sel, xs.length - 1), grupos = [...new Set(xs.map((o) => o.grupo))];
+  const abrir = () => { campo.current?.focus(); setAbierto(true); };
+  const cerrar = (volver: boolean) => {
+    setAbierto(false); setQ(''); setSel(0);
+    const a = antes.current; antes.current = null;
+    if (volver) { if (a?.isConnected) a.focus(); else campo.current?.blur(); }
+  };
+  const correr = (o?: Opcion) => { if (!o) return; cerrar(true); o.run(); };
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'k') return;
+      e.preventDefault();
+      if (!document.querySelector('dialog:modal')) { abrir(); campo.current?.select(); } // detrás de una ventana no se puede usar
+    };
+    const fuera = (e: PointerEvent) => { if (!caja.current?.contains(e.target as Node)) cerrar(false); };
+    document.addEventListener('keydown', tecla); document.addEventListener('pointerdown', fuera);
+    return () => { document.removeEventListener('keydown', tecla); document.removeEventListener('pointerdown', fuera); };
+  }, []);
+  useEffect(() => { document.getElementById(`paleta-${k}`)?.scrollIntoView({ block: 'nearest' }); }, [k, abierto]);
   return (
-    <dialog ref={ref} className="yc-card app-paleta" aria-label="Buscar" onClose={onClose} onClick={(e) => e.target === ref.current && ref.current?.close()}>
-      <div className="app-paleta-fila"><Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5" />
-      <input className="app-paleta-q" autoFocus value={q} placeholder="Buscar página, orden, serial o acción…" role="combobox" aria-expanded aria-controls="paleta-l" aria-activedescendant={xs.length ? `paleta-${k}` : undefined}
-        onChange={(e) => { setQ(e.target.value); setSel(0); }}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setSel((k + (e.key === 'ArrowDown' ? 1 : -1) + xs.length) % Math.max(xs.length, 1)); }
-          if (e.key === 'Enter') { e.preventDefault(); correr(xs[k]); }
-        }} /></div>
-      <ul id="paleta-l" role="listbox" className="app-paleta-l" aria-label="Resultados">
-        {xs.map((o, i) => (
-          <li key={`${o.grupo}-${o.label}`} id={`paleta-${i}`} role="option" aria-selected={i === k} className={i === k ? 'is-on' : undefined} onPointerMove={() => setSel(i)} onClick={() => correr(o)}>
-            {(i === 0 || xs[i - 1].grupo !== o.grupo) && <span className="app-paleta-g">{o.grupo}</span>}
-            <span className="app-paleta-t">{o.label}</span>{o.hint && <span className="app-paleta-h">{o.hint}</span>}
-            {i === k && <Icon d="M5 12h14M13 6l6 6-6 6" />}
-          </li>
-        ))}
-        {!xs.length && <li className="app-paleta-vacio"><Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5" />Sin resultados.</li>}
-      </ul>
-      <p className="app-paleta-pie"><kbd>↑</kbd><kbd>↓</kbd> moverse · <kbd>↵</kbd> abrir · <kbd>Esc</kbd> cerrar</p>
-    </dialog>
+    <div ref={caja} role="search" className={`app-busca${abierto ? ' is-open' : ''}`} onBlur={(e) => { if (abierto && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) cerrar(false); }}>
+      <div className="app-buscar" onClick={abrir}>
+        <Icon d={LUPA} />
+        <input ref={campo} value={q} placeholder={t('Buscar orden, serial o página')} aria-label={t('Buscar orden, serial o página')} aria-keyshortcuts="Control+K" autoComplete="off" spellCheck={false}
+          role="combobox" aria-expanded={abierto} aria-haspopup="listbox" aria-controls={xs.length ? 'paleta-l' : undefined} aria-activedescendant={xs.length ? `paleta-${k}` : undefined}
+          onFocus={(e) => { if (e.relatedTarget) antes.current = e.relatedTarget as HTMLElement; }}
+          onChange={(e) => { setQ(e.target.value); setSel(0); setAbierto(true); }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!abierto) setAbierto(true); else setSel((k + (e.key === 'ArrowDown' ? 1 : -1) + xs.length) % Math.max(xs.length, 1)); }
+            if (e.key === 'Enter') { e.preventDefault(); if (abierto) correr(xs[k]); else setAbierto(true); }
+            if (e.key === 'Escape') cerrar(true);
+          }} />
+        {abierto ? <button type="button" aria-label={t('Cerrar')} onClick={(e) => { e.stopPropagation(); cerrar(true); }}><Icon d="M6 6l12 12M18 6L6 18" /></button> : <kbd aria-hidden>Ctrl K</kbd>}
+      </div>
+      {abierto && (
+        <div className="app-paleta" onMouseDown={(e) => e.preventDefault()}>{/* el foco se queda en el campo */}
+          {xs.length > 0 && <div id="paleta-l" role="listbox" className="app-paleta-l" aria-label={t('Resultados')} translate="no">{/* ya traducidos con t() */}
+            {grupos.map((g) => (
+              <div key={g} role="group" aria-label={g}>
+                <span className="app-paleta-g" aria-hidden>{g}</span>
+                {xs.map((o, i) => o.grupo === g && (
+                  <div key={o.label} id={`paleta-${i}`} role="option" aria-selected={i === k} onPointerMove={() => setSel(i)} onClick={() => correr(o)}>
+                    <span className="app-paleta-t">{o.label}</span>{o.hint && <span className="app-paleta-h">{o.hint}</span>}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>}
+          <p className={xs.length ? 'yc-sr-only' : 'app-paleta-vacio'} role="status">{xs.length ? `${xs.length} resultados` : 'Sin resultados.'}</p>
+          <p className="app-paleta-pie"><kbd>↑</kbd><kbd>↓</kbd> moverse · <kbd>↵</kbd> abrir · <kbd>Esc</kbd> cerrar</p>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -145,7 +178,7 @@ export default function Layout() {
   useAutoSave(records);
   useEffect(() => { document.documentElement.lang = idioma; }, [idioma]);
   const permitidas = useApp((s) => s.cuenta.areas);
-  const [cajon, setCajon] = useState(false), [paleta, setPaleta] = useState(false);
+  const [cajon, setCajon] = useState(false);
   const path = useLocation().pathname;
   useEffect(() => setCajon(false), [path]);
   // la entrada marca «Última» el área usada al final, se haya llegado por tarjeta, menú, Ctrl K o atajo
@@ -158,10 +191,11 @@ export default function Layout() {
   }, [path, usuario, blocked]);
   const disponibles = useMemo(() => areasDe(permitidas), [permitidas]);
   const ordenes = useMemo(() => ordenesDe(records), [records]);
-  // Ctrl K abre la paleta; 1, 2 y 3 cambian de área (fuera de campos de texto)
+  // Ctrl 1, 2 y 3 abren las vistas principales del área; 1, 2 y 3 solos cambian de área (fuera de campos de texto). Con Alt no: AltGr llega como Ctrl + Alt
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaleta(true); return; }
+      const vista = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey ? area?.menu[0].items[Number(e.key) - 1] : undefined;
+      if (vista) { e.preventDefault(); if (!document.querySelector('dialog:modal')) go(vista.to); return; }
       if (e.key === 'Escape') setCajon(false);
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest?.('input, textarea, select, [contenteditable], dialog')) return;
       const a = disponibles[Number(e.key) - 1];
@@ -169,27 +203,36 @@ export default function Layout() {
     };
     document.addEventListener('keydown', f);
     return () => document.removeEventListener('keydown', f);
-  }, [disponibles, go]);
+  }, [disponibles, go, area]);
   const menuArea = useMenu(), menuUser = useMenu();
   if (!user) return <Navigate to={path === '/' ? '/login' : { pathname: '/login', search: `?next=${encodeURIComponent(path)}`, hash: location.hash }} replace />; // el QR de la TV (con cuenta) vuelve a su vista
-  const opciones = (q: string): Opcion[] => {
-    const paginas: Opcion[] = [
-      ...disponibles.flatMap((a) => [...a.menu.flatMap((g) => g.items), ...a.otras].map((it) => ({ grupo: t('Páginas'), label: `${a.name} › ${t(it.label)}`, run: () => go(it.to) }))),
-      ...[{ label: 'Comentarios', to: '/comentarios' }, { label: 'Pantallas', to: '/pantallas' }, { label: 'Seguridad de tu cuenta', to: '/seguridad' }, ...(admin ? [{ label: 'ML (experimental)', to: '/ml' }] : []), ...(admin ? ADMIN : [])]
-        .map((it) => ({ grupo: t('Páginas'), label: t(it.label), run: () => go(it.to) })),
+  const opciones = (escrito: string): Opcion[] => {
+    const palabras = llano(escrito).split(/\s+/).filter(Boolean), casa = (o: Opcion) => palabras.every((w) => llano(`${o.label} ${o.busca ?? ''}`).includes(w));
+    // las páginas del área abierta (o la última) van en sus tres grupos; las de otras áreas y las de la cuenta, solo al escribir
+    const foco = area ?? disponibles.find((a) => a.id === leer('yc-area')) ?? disponibles[0], wip = disponibles.some((a) => a.id === 'wip');
+    const deArea: Opcion[] = !foco ? [] : foco.menu.flatMap(({ titulo, items }, g) => [...items, ...foco.otras.filter((it) => it.grupo === titulo)].map((it, i) => (
+      { grupo: t(titulo), label: t(it.label), hint: it.to === path ? t('Aquí') : !g && area ? `Ctrl ${i + 1}` : undefined, busca: `${foco.name} ${it.label} ${it.alias ?? ''}`, run: () => go(it.to) })));
+    const resto: Opcion[] = !palabras.length ? [] : [
+      ...disponibles.filter((a) => a !== foco).flatMap((a) => [...a.menu.flatMap((g) => g.items), ...a.otras].map((it) => ({ grupo: a.name, label: `${a.name} › ${t(it.label)}`, busca: `${it.label} ${it.alias ?? ''}`, run: () => go(it.to) }))),
+      ...[{ label: 'Comentarios', to: '/comentarios' }, { label: 'Pantallas', to: '/pantallas' }, { label: 'Seguridad de tu cuenta', to: '/seguridad' }, ...(admin ? [{ label: 'ML (experimental)', to: '/ml' }, ...ADMIN] : [])]
+        .map((it) => ({ grupo: t('Cuenta'), label: t(it.label), busca: it.label, run: () => go(it.to) })),
     ];
+    // sin escribir nada: las tres últimas páginas abiertas en este navegador
+    const vistas = palabras.length || !usuario ? [] : [...new Set(leerVisitas(usuario).sort((a, b) => b[0] - a[0]).map(([, p]) => p))].filter((p) => p !== path);
+    const recientes: Opcion[] = vistas.flatMap((to) => PAGINAS.filter((p) => p.to === to && disponibles.some((a) => a.id === p.area))).slice(0, 3).map((p) => ({ grupo: t('Recientes'), label: `${p.nombre} › ${t(p.label)}`, run: () => go(p.to) }));
     // órdenes solo al escribir: con miles, la lista sin filtro no sirve
-    const deOrden: Opcion[] = q.length < 2 ? [] : ordenes.filter((o) => o.toLowerCase().includes(q)).slice(0, 8)
+    const deOrden: Opcion[] = escrito.length < 2 ? [] : ordenes.filter((o) => o.toLowerCase().includes(escrito.toLowerCase())).slice(0, 8)
       .map((o) => ({ grupo: t('Órdenes'), label: o, hint: 'Yield', run: () => go('/yield', { state: { mo: o } }) }));
     // seriales (0.86): no se cargan aquí; se abre WIP · piezas ya filtrado por lo escrito
-    const serial = q.replace(/\s+/g, '').toUpperCase();
-    const deSerial: Opcion[] = serial.length >= 4 && /\d/.test(serial) && disponibles.some((a) => a.id === 'wip')
+    const serial = escrito.replace(/\s+/g, '').toUpperCase();
+    const deSerial: Opcion[] = serial.length >= 4 && /\d/.test(serial) && wip
       ? [{ grupo: t('Seriales'), label: serial, hint: t('Buscar en Flujo y acumulación'), run: () => go('/wip/piezas', { state: { serial } }) }] : [];
     const acciones: Opcion[] = [
-      { grupo: t('Acciones'), label: idioma === 'en' ? 'Cambiar a español' : 'Switch to English', run: () => setIdioma(idioma === 'en' ? 'es' : 'en') },
-      { grupo: t('Acciones'), label: t('Salir'), run: () => logout() },
-    ];
-    return [...paginas.filter((o) => o.label.toLowerCase().includes(q)).slice(0, 10), ...deOrden, ...deSerial, ...acciones.filter((o) => o.label.toLowerCase().includes(q))];
+      ...(wip ? [['Buscar un serial', '/wip/piezas', 'serial'], ['Cambiar corte', '/wip', 'corte'], ['Exportar Flujo y acumulación', '/wip/piezas', 'exportar']].map(([label, to, abre]) => ({ label: t(label), busca: `WIP ${label}`, run: () => go(to, { state: { abre } }) })) : []),
+      { label: idioma === 'en' ? 'Cambiar a español' : 'Switch to English', run: () => setIdioma(idioma === 'en' ? 'es' : 'en') },
+      { label: t('Salir'), run: () => logout() },
+    ].map((o) => ({ grupo: t('Acciones rápidas'), ...o }));
+    return [...deOrden, ...deSerial, ...recientes, ...deArea.filter(casa), ...acciones.filter(casa), ...resto.filter(casa)]; // una orden que existe va antes que el serial, que no se comprueba
   };
   const iniciales = user.split(/[\s.@]+/).filter((w) => w.length > 2).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   if (area && permitidas && !permitidas.includes(area.id)) return <Navigate to="/" replace />; // área sin permiso: al inicio
@@ -210,9 +253,7 @@ export default function Layout() {
             <Link to="/" className="app-menu-item"><Icon d={I.areas} />{t('Todas las áreas')}</Link>
           </div>
         </details>
-        <button type="button" className="app-buscar" onClick={() => setPaleta(true)} aria-keyshortcuts="Control+K" aria-label={t('Buscar orden, serial o página')} title={t('Buscar orden, serial o página')}>
-          <Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5" /><span>{t('Buscar orden, serial o página')}</span><kbd>Ctrl K</kbd>
-        </button>
+        <Buscador opciones={opciones} />
         <button type="button" className="app-nov-btn" onClick={cambiarTema} aria-label={t('Cambiar a modo claro u oscuro')} title={t('Modo claro / oscuro')}>
           <Icon d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" />
         </button>
@@ -237,7 +278,6 @@ export default function Layout() {
         </details>
       </header>
       {area && <Side key={area.id} area={area} abierto={cajon} cerrar={() => setCajon(false)} />}
-      {paleta && <Paleta opciones={opciones} onClose={() => setPaleta(false)} />}
       {Date.now() < AVISO_HASTA && <AvisoAdmin />}
       <div className={`app-body${area ? '' : ' is-home'}`}><main className="app-main"><ChartDefs />{blocked ? <Seguridad /> : <Suspense fallback={<Esqueleto />}><Outlet key={metas} /></Suspense>}</main></div>
     </>

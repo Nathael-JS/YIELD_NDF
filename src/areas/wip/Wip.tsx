@@ -92,13 +92,20 @@ function WipView() {
   const [quien, setQuien] = useState<string>(), [sel, setSel] = useState(0), datos = useDatos(sel, quien), { pasos, cortes, duenos, fallo } = datos;
   const [f, setF] = useFiltro<Filtro>('wip-piezas', FILTRO0), [q, setQ] = useFiltro('wip-piezas-q', ''), [win, setWin] = useFiltro<Ventana>('wip-piezas-win', 'todo');
   // serial que llega desde Ctrl K (0.86): se pone en el buscador y se limpia el estado para que «atrás» no lo repita
-  const loc = useLocation(), nav = useNavigate(), deK = (loc.state as { serial?: string } | null)?.serial;
+  const loc = useLocation(), nav = useNavigate(), { serial: deK, abre } = (loc.state ?? {}) as { serial?: string; abre?: string };
   const [vista, setVista] = useState<'estacion' | 'orden'>('estacion'), [elegido, setDetalle] = useFiltro<Detalle>('wip-piezas-detalle', 'resumen'), [grupo, setGrupo] = useFiltro<Grupo | ''>('wip-piezas-grupo', ''), [marcas, setMarcas] = useFiltro<Marca[]>('wip-piezas-marcas', []);
   useEffect(() => { if (deK) { setQ(deK); setGrupo(''); setMarcas([]); setSel(0); setQuien(undefined); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
   const [open, setOpen] = useState<string>(), [ver, setVer] = useState<{ titulo: string; ps: Pieza[] }>();
   const [verFiltros, setVerFiltros] = useState(false); // simple (0.89): los filtros se abren a pedido; el serial queda a la vista
   const [winH, setWinH] = useFiltro<VentanaHoras | undefined>('wip-piezas-horas', undefined), tabla = useRef<HTMLElement>(null), menu = useRef<HTMLDetailsElement>(null);
 
+  // «Buscar un serial» y «Exportar» desde Ctrl K: esperan a que la página tenga sus datos
+  const campo = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!abre || !campo.current) return;
+    if (abre === 'exportar') { menu.current!.open = true; menu.current!.querySelector('summary')?.focus(); } else campo.current.focus();
+    nav(loc.pathname + loc.hash, { replace: true, state: null });
+  });
   // El estado actual sale del corte guardado; del archivo de este equipo si es igual de nuevo o más (trae sección y empaque) o si el corte es de otra cuenta
   const d = datos.d, propio = !usuario || d?.dueno === usuario;
   const mio = file && read && !read.missing.length && !sel && !quien && d !== undefined && (!d || d.fuente === 'archivo' || !propio || read.corte.slice(0, 16) >= d.corte.slice(0, 16)) ? read : undefined;
@@ -234,7 +241,7 @@ function WipView() {
       {hd && conAvance.size > 1 && <Produccion corte={hd.corte} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} movs={h.movsF} antes={h.movsAntF} stock={h.a.total.map((y) => y.v)} ventana={{ cols: h.cols, nombre: VENTANAS_HORAS.find((y) => y.value === v)!.label, v }} />}
 
       <section className="yc-card app-fp-barra" aria-label="Buscar y filtrar">
-        <input className="yc-input app-wip-serial" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar serial…" aria-label="Serial" />
+        <input ref={campo} className="yc-input app-wip-serial" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar serial…" aria-label="Serial" />
         <Button aria-expanded={verFiltros} onClick={() => setVerFiltros(!verFiltros)}><span>Filtros</span>{abiertos > 0 && <b className="app-db-n">{abiertos}</b>}</Button>
         {chips.length > 0 && <ul aria-label="Filtros activos">{chips.map((c) => <li key={c.k}><button type="button" className="app-fp-chip" title="Quitar este filtro" onClick={c.quitar}><span>{c.campo}</span> <b>{c.valor}</b> <span aria-hidden>×</span></button></li>)}
           <li><Button variant="quiet" onClick={quitarTodo}>Quitar todos</Button></li></ul>}
