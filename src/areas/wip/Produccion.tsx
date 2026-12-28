@@ -14,9 +14,25 @@ const ESTADO: Record<EstadoHora, string> = { alza: 'Alza', normal: 'Normal', baj
 
 /** Dashboard: pide los movimientos del turno del corte. Hora por hora: le pasa los suyos ya filtrados (`movs`), su ventana
  * (`ventana`) y, al reproducir, la hora en curso (`paso`): las horas que siguen aún no se ven y el resumen va hasta esa hora. */
+/** Piezas en proceso en el corte de cada hora, bajo las barras y con sus mismas columnas. Va aparte y con su escala: junto a las barras (decenas
+ * contra miles) una de las dos no se leería. Entre horas sin corte la línea es punteada. */
+function Stock({ vs }: { vs: (number | undefined)[] }) {
+  const con = vs.flatMap((v, i) => (v === undefined ? [] : [{ i, v }])), lo = Math.min(...con.map((x) => x.v)), hi = Math.max(...con.map((x) => x.v)), y = (v: number) => (hi === lo ? 36 : 62 - ((v - lo) / (hi - lo)) * 52);
+  if (con.length < 2) return null;
+  return (
+    <div className="app-pr-stock">
+      <h3>En proceso, en el corte de cada hora</h3>
+      <div>
+        <svg viewBox={`0 0 ${vs.length} 100`} preserveAspectRatio="none" aria-hidden>{con.slice(1).map((x, k) => <line key={x.i} x1={con[k].i + 0.5} y1={y(con[k].v)} x2={x.i + 0.5} y2={y(x.v)} vectorEffect="non-scaling-stroke" strokeDasharray={x.i - con[k].i > 1 ? '4 4' : undefined} />)}</svg>
+        <ol>{vs.map((v, i) => <li key={i} className={v === undefined ? 'is-sin' : undefined}>{v === undefined ? <span className="yc-sr-only">sin corte</span> : <><i style={{ top: `${y(v)}%` }} /><span className="app-mono">{n(v)}</span></>}</li>)}</ol>
+      </div>
+    </div>
+  );
+}
+
 /** `antes`: los movimientos del turno anterior (Hora por hora los da ya filtrados); sin `movs`, se piden aquí. */
-export default function Produccion({ corte, dueno, conCorte, movs: dados, antes: dadosAnt, ventana, paso }: {
-  corte: string; dueno?: string; conCorte: Set<string>; movs?: WipMov[]; antes?: WipMov[]; ventana?: { cols: string[]; nombre: string; v: VentanaHoras }; paso?: number;
+export default function Produccion({ corte, dueno, conCorte, movs: dados, antes: dadosAnt, ventana, paso, stock }: {
+  corte: string; dueno?: string; conCorte: Set<string>; movs?: WipMov[]; antes?: WipMov[]; ventana?: { cols: string[]; nombre: string; v: VentanaHoras }; paso?: number; /** Piezas en proceso en el corte de cada hora (sin corte: undefined). */ stock?: (number | undefined)[];
 }) {
   const tr = useT(), t = turno(corte), v = ventana?.v ?? (t === 'pendiente' ? '12' : t), propia = ventanaHoras(corte, v), cols = ventana?.cols ?? porHora([], propia.ini, propia.horas).cols;
   const colsAnt = colsAnterior(cols, v), nombreAnt = v === 'T1' || v === 'T2' ? tr('turno anterior') : `${cols.length} ${tr('h anteriores')}`;
@@ -76,6 +92,7 @@ export default function Produccion({ corte, dueno, conCorte, movs: dados, antes:
               ))}
             </ol>
           </div>
+          {stock && <Stock vs={stock} />}
         </>
       )}
     </section>

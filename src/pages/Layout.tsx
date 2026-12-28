@@ -51,8 +51,8 @@ function Side({ area, abierto, cerrar }: { area: Area; abierto: boolean; cerrar:
   const grupo = ({ titulo, items }: Area['menu'][number]) => (
     <div key={titulo} className="app-side-g" role="group" aria-label={t(titulo)}>
       <span className="app-side-k" aria-hidden>{t(titulo)}</span>
-      {items.map((it) => ( // Validación es el paso 2 de Cargar archivos y Comparar días es una vista de Hora por hora: marcan esa entrada
-        <Link key={it.to} to={it.to} className="app-side-link" aria-current={it.to === path.replace(/validacion$/, 'carga').replace('/wip/comparativas', '/wip/horas') ? 'page' : undefined} title={corto ? t(it.label) : undefined}>
+      {items.map((it) => ( // Validación es el paso 2 de Cargar archivos y Hora por hora y Comparar días salen de Flujo y acumulación: marcan esa entrada
+        <Link key={it.to} to={it.to} className="app-side-link" aria-current={it.to === path.replace(/validacion$/, 'carga').replace(/^\/wip\/(comparativas|horas)$/, '/wip/piezas') ? 'page' : undefined} title={corto ? t(it.label) : undefined}>
           <span className="app-rail-ico"><Icon d={it.icon} /></span>
           <span className="app-side-txt">{t(it.label)}</span>
         </Link>
@@ -184,7 +184,7 @@ export default function Layout() {
     // seriales (0.86): no se cargan aquí; se abre WIP · piezas ya filtrado por lo escrito
     const serial = q.replace(/\s+/g, '').toUpperCase();
     const deSerial: Opcion[] = serial.length >= 4 && /\d/.test(serial) && disponibles.some((a) => a.id === 'wip')
-      ? [{ grupo: t('Seriales'), label: serial, hint: t('Buscar en Piezas'), run: () => go('/wip/piezas', { state: { serial } }) }] : [];
+      ? [{ grupo: t('Seriales'), label: serial, hint: t('Buscar en Flujo y acumulación'), run: () => go('/wip/piezas', { state: { serial } }) }] : [];
     const acciones: Opcion[] = [
       { grupo: t('Acciones'), label: idioma === 'en' ? 'Cambiar a español' : 'Switch to English', run: () => setIdioma(idioma === 'en' ? 'es' : 'en') },
       { grupo: t('Acciones'), label: t('Salir'), run: () => logout() },

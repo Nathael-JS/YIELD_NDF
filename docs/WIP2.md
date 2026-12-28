@@ -104,7 +104,8 @@ Sigue a [WIP.md](WIP.md) (W1–W7 terminados). Todo va a **un solo PR**, que se 
 ## Fase 2d (0.60, 30 nov)
 
 - **Hora por hora** por turno y listado etapa · board · estación, con el avance entre cortes y los movimientos HxH ([HxH.md](HxH.md)).
-- **Reparación y retenidas** en su propio apartado del Resumen; en Piezas, en su propio grupo al final de la tabla.
+- **Reparación y retenidas** en su propio apartado del Resumen; en Flujo y acumulación, en su propio grupo al final de la tabla.
+- **Flujo y acumulación** (`/wip/piezas`, 2.51.0) une Piezas y Hora por hora. ↘ y ↗ son las piezas que entraron y salieron de la estación en esa hora; «avance» son las que pasaron de una estación a otra; el avance del último corte es lo guardado hasta él menos lo guardado hasta el anterior.
 - **Gráficos** como módulo propio, con pastel y carrusel automático.
 
 ## Pendientes de la fase 2

@@ -359,3 +359,11 @@ test('atasco: el cuello de botella; si no hay, la que suma más horas; nunca una
   assert.deepEqual(atasco([...p('A', 6, 2), ...p('B', 5, 90), ...p('C', 5, 3), ...p('D', 5, 3), ...p('E', 5, 3)]), { station: 'B', cuello: false });
   assert.equal(atasco([...p('A', 12, 20), ...p('R_A', 12, 20)]), undefined);
 });
+
+test('proximoCorte: último + mediana de los lapsos; sin tres lapsos normales no se estima', async () => {
+  const { proximoCorte, avanzaron } = await import('./wip.ts'), c = (...xs: string[]) => xs.map((corte) => ({ corte }));
+  assert.equal(proximoCorte(c('2026-12-28 07:35', '2026-12-27 22:00', '2026-12-27 21:00', '2026-12-27 20:00', '2026-12-27 18:55')), '2026-12-28 08:35'); // la noche no cuenta
+  assert.equal(proximoCorte(c('2026-12-28 07:35', '2026-12-28 06:35')), undefined);
+  assert.equal(proximoCorte([]), undefined);
+  assert.equal(avanzaron([{ desde: 'A', hacia: 'B', n: 3 }, { desde: '', hacia: 'A', n: 5 }, { desde: 'B', hacia: '', n: 2 }, { desde: 'B', hacia: 'B', n: 9 }]), 3);
+});
