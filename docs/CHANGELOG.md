@@ -8,6 +8,23 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.53.0] — 2026-12-28
+
+### Agregado
+- **Buscar sin tapar la página.** Ctrl K escribe en la barra y los resultados bajan a un lado, sin velo; la página se acomoda para que el WIP se siga leyendo.
+- **Buscador por grupos.** Recientes, vistas principales, análisis, operación y acciones rápidas (buscar un serial, cambiar corte, exportar). Un serial sale antes que las páginas.
+- **Ctrl 1, 2 y 3** abren las vistas principales del área. 1, 2 y 3 solos siguen cambiando de área.
+- **Nombres en el menú contraído** al pasar el cursor o al enfocar con el teclado.
+- **Cifras que se tocan en el Resumen.** El total y las piezas con más de 100 h abren sus seriales.
+- **Valores en la gráfica del Resumen**, cuando caben.
+
+### Cambiado
+- **Menú lateral con los mismos grupos que el buscador.** Hora por hora pasa a vistas principales y Subensambles a análisis.
+- **Un solo menú Acciones en el Resumen** con filtros, corte, pieza por pieza y descargas; Cargar WIP queda como botón principal.
+- **El aviso de horas sin cargar un WIP** pasa a una barra abajo que se puede ocultar.
+- **Barra superior más baja**, de 56 a 48 px.
+- **Estaciones y seriales completos** en «Dónde se acumula» y «Las 5 más antiguas», con una flecha que indica que se abren.
+
 ## [2.52.0] — 2026-12-28
 
 ### Agregado
