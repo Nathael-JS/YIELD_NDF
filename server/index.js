@@ -864,8 +864,8 @@ async function account(req, res, path) {
   }
   const b = await body(req);
   const ip = ipDe(req);
-  // el segundo paso cuenta contra la misma cuenta que el primero
-  const ticket = path === '/api/login/codigo' ? verify(b.ticket, SECRET) : null, cuenta = (ticket ? `id:${ticket.uid}` : String(b.usuario ?? '').trim().toLowerCase()).slice(0, 80);
+  // el segundo paso cuenta contra la misma cuenta que el primero; sin «:», lo escrito no puede imitar las claves internas (id:5, seg:5)
+  const ticket = path === '/api/login/codigo' ? verify(b.ticket, SECRET) : null, cuenta = (ticket ? `id:${ticket.uid}` : String(b.usuario ?? '').trim().toLowerCase().replaceAll(':', '')).slice(0, 80);
   if (path === '/api/login/codigo' && ticket?.paso !== 'mfa') return json(res, 401, { error: 'Vuelve a iniciar sesión' });
   const intento = await intentar(ip, cuenta);
   if (!intento) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });

@@ -69,6 +69,9 @@ test('el MFA pide la contraseña y la lista de cuentas es solo del administrador
   assert.equal((await post('/api/accesos', { accion: 'pedir', dueno: 'nadie' }, h)).status, 400);
   assert.equal((await post('/api/accesos', { accion: 'pedir', dueno: 'jefa.prueba' }, h)).status, 200);
   assert.deepEqual((await cuentas()).sort(), ['demo', 'jefa.prueba']);
+  const { rows: [{ id }] } = await q.query("select id from usuarios where usuario = 'demo'");
+  for (let i = 0; i < 11; i++) await entrar(`seg:${id}`, 'mala', '10.5.0.1'); // sin sesión no se gastan los intentos de otra cuenta
+  assert.equal((await post('/api/seguridad/clave', { actual: 'mala' }, h)).status, 400);
   for (let i = 0; i < 10; i++) await post('/api/seguridad/clave', { actual: 'mala' }, h);
   assert.equal((await post('/api/seguridad/clave', { actual: 'mala' }, h)).status, 429);
 });
