@@ -451,6 +451,15 @@ export function cuello<T extends { station: string; hours: number }>(ps: T[]) {
   return pct > 0.25 && prom > 8 ? { station, ps: xs, pct, prom, resto: ps.length > xs.length ? (suma(ps) - suma(xs)) / (ps.length - xs.length) : 0 } : undefined;
 }
 
+/** La estación de la línea que más frena: el cuello de botella si lo hay; si no, la que suma más horas de espera entre todas sus piezas (con más de una estación). */
+export function atasco<T extends { station: string; hours: number }>(ps: T[]) {
+  const linea = ps.filter((p) => estadoOf(p.station) === 'Línea'), h = new Map<string, number>();
+  for (const p of linea) h.set(p.station, (h.get(p.station) ?? 0) + p.hours);
+  if (h.size < 2) return undefined;
+  const c = cuello(linea);
+  return { station: c?.station ?? [...h].sort((a, b) => b[1] - a[1])[0][0], cuello: !!c };
+}
+
 /** Sin los cortes parciales de en medio (WIP de una sola orden, aunque sean dos seguidos): menos de la mitad que el mayor de los 3 de antes y que el de los 3 de después. */
 export const sinHuecos = <C extends { piezas: number }>(cs: C[]) => {
   const mayor = (xs: C[]) => Math.max(0, ...xs.map((x) => x.piezas));

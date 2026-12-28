@@ -352,3 +352,10 @@ test('rumboWip y sinHuecos: último contra el promedio de los 6 anteriores, sin 
   assert.deepEqual(v([500, 40, 45, 510]), [500, 510]); // dos seguidos
   assert.deepEqual(v([100, 40, 42]), [100, 40, 42]); // una baja real se queda
 });
+
+test('atasco: el cuello de botella; si no hay, la que suma más horas; nunca una retenida ni con una sola estación', async () => {
+  const { atasco } = await import('./wip.ts'), p = (station: string, k: number, hours: number) => Array.from({ length: k }, () => ({ station, hours }));
+  assert.deepEqual(atasco([...p('A', 12, 20), ...p('B', 5, 1), ...p('HOLD-A', 50, 500)]), { station: 'A', cuello: true });
+  assert.deepEqual(atasco([...p('A', 6, 2), ...p('B', 5, 90), ...p('C', 5, 3), ...p('D', 5, 3), ...p('E', 5, 3)]), { station: 'B', cuello: false });
+  assert.equal(atasco([...p('A', 12, 20), ...p('R_A', 12, 20)]), undefined);
+});
