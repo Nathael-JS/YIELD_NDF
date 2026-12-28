@@ -8,6 +8,24 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.50.0] — 2026-12-28
+
+### Agregado
+
+- **Piezas: lo urgente primero.** Arriba, cuántas piezas llevan más de 100 h, qué parte del total son y cuál es la más antigua; un botón deja solo esas en la tabla.
+- **Tarjetas que filtran.** «En proceso» muestra en una barra sus tres partes, que suman el total: en línea, retenidas, y reparación y bonepile. Esas y «Bloqueadas» filtran la tabla al tocarlas.
+- **Filtros a la vista.** Cada filtro activo sale como etiqueta junto al buscador, se quita al tocarla y la barra sigue visible al bajar.
+- **Tabla de flujo por estación.** Barra con la proporción de cada tiempo, fila de totales, orden por columna y la estación que más frena resaltada. La línea de tiempo ahora está en la misma tabla, con mapa de calor. Tocar «bloqueadas» deja solo esas y abre la estación.
+- **Origen de los datos y glosario** en el botón «i».
+
+### Cambiado
+
+- **Piezas abre con todas las piezas en proceso**, no solo las de la línea. Las retenidas y las de reparación van al final, en su propio grupo.
+- **Un solo nombre para cada estado**: «Retenidas» en vez de «Hold» y «Bonepile» en vez de «Bonpile», también en el Resumen y en el reporte HTML.
+- **«Más antigua» distingue lo urgente**: solo lo que pasa de 100 h lleva fondo rojo; de 20 a 100 h, solo el ícono.
+- **Pantallas dice «Conectada»** en vez de «En línea», que ahora es solo el estado de una pieza.
+- **La columna FPY no aparece sin un TCQS cargado.** Con él, una estación sin prueba dice «Sin datos».
+
 ## [2.49.0] — 2026-12-28
 
 ### Agregado

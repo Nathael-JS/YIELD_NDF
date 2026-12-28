@@ -104,7 +104,7 @@ Sigue a [WIP.md](WIP.md) (W1–W7 terminados). Todo va a **un solo PR**, que se 
 ## Fase 2d (0.60, 30 nov)
 
 - **Hora por hora** por turno y listado etapa · board · estación, con el avance entre cortes y los movimientos HxH ([HxH.md](HxH.md)).
-- **Reparación y hold** en su propio apartado (WIP · piezas y Dashboard).
+- **Reparación y retenidas** en su propio apartado del Resumen; en Piezas, en su propio grupo al final de la tabla.
 - **Gráficos** como módulo propio, con pastel y carrusel automático.
 
 ## Pendientes de la fase 2
