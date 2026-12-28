@@ -8,6 +8,18 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.52.0] — 2026-12-28
+
+### Agregado
+- **Recordar mi usuario.** Guarda solo el usuario en el equipo, nunca la contraseña, y solo si la contraseña fue correcta.
+- **¿Olvidaste tu contraseña?** Explica cómo pedir una temporal al administrador.
+- **Turno y planta en el pie del login.** La planta sale de la variable `PLANTA` al compilar; sin ella no aparece.
+
+### Cambiado
+- **Login rediseñado.** Campos con más contraste, botón Entrar más grande, cuenta de prueba como botón discreto e idioma arriba con los dos nombres.
+- **Vista de ejemplo más grande.** Barras por estación con su antigüedad, cuello de botella siempre a la vista y leyenda con los cuatro rangos de WIP.
+- **Los campos vacíos avisan en su lugar**, con el foco en el primero que falta. El estado del servidor se anuncia al lector de pantalla.
+
 ## [2.51.0] — 2026-12-28
 
 ### Agregado
