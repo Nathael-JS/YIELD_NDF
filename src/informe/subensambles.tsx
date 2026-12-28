@@ -33,7 +33,7 @@ function Informe({ inicial }: { inicial: LoadedFile }) {
     download(`subensambles-${t.corte.slice(0, 10)}.html`, new Blob([`<!doctype html>\n${doc.documentElement.outerHTML}`], { type: 'text/html' }));
     setSinGuardar(false);
   };
-  const faltaban = (orden: string) => antes!.piezas.filter((p) => !p.ship && p.mo === orden).length;
+  const faltaban = (mo: string, model: string) => antes!.piezas.filter((p) => !p.ship && p.mo === mo && p.model === model).length;
   return (
     <main className="app-main app-pe">
       <header className="app-head"><div><h1>Subensambles por empacar</h1><p><span>{`Datos al ${t.corte.slice(0, 16)}`}</span>{' · '}<span>{f.name}</span></p></div>
@@ -50,7 +50,7 @@ function Informe({ inicial }: { inicial: LoadedFile }) {
       <section aria-labelledby="or"><h2 id="or" className="app-h3">Por orden</h2><div className="yc-table-wrap" tabIndex={0} role="region" aria-label="Tabla por orden"><table className="yc-table">
         <thead><tr><th scope="col">Orden</th><th scope="col">Modelo</th><th scope="col" className="num">Total</th><th scope="col" className="num">Empacadas</th>{antes && <th scope="col" className="num">Faltaban</th>}<th scope="col" className="num">Faltan</th></tr></thead>
         <tbody>{e.grupos.flatMap((g) => g.ordenes).map((o) => { const ps = e.faltan.filter((p) => p.mo === o.mo && p.model === o.model); return (
-          <tr key={`${o.model}|${o.mo}`}><td className="code">{o.mo}</td><td className="code">{o.model}</td><td className="num">{n(o.qty)}</td><td className="num">{n(o.empacadas)}</td>{antes && <td className="num">{n(faltaban(o.mo))}</td>}<td className="num"><Num v={n(ps.length)} titulo={`Faltan de ${o.mo}`} ps={ps} onVer={setVer} /></td></tr>); })}</tbody>
+          <tr key={`${o.model}|${o.mo}`}><td className="code">{o.mo}</td><td className="code">{o.model}</td><td className="num">{n(o.qty)}</td><td className="num">{n(o.empacadas)}</td>{antes && <td className="num">{n(faltaban(o.mo, o.model))}</td>}<td className="num"><Num v={n(ps.length)} titulo={`Faltan de ${o.mo}`} ps={ps} onVer={setVer} /></td></tr>); })}</tbody>
       </table></div></section>
       <p className="app-muted">Este archivo no se conecta a internet. Contiene las series: compártelo solo con quien pueda verlas.</p>
       {ver && <Series {...ver} onClose={() => setVer(undefined)} />}

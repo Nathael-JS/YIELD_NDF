@@ -86,6 +86,7 @@ export default function PorEmpacar({ file, dias, err }: { file: LoadedFile; dias
         <KpiTile label="Con falla" value={n(d.estados['Con falla'])} sub="ERROR_FLAG ≠ 0" onClick={de('Con falla')} />
         <KpiTile label="Más de 100 h" value={n(d.viejas.length)} sub={`${pct(d.viejas.length, faltan)} de lo que falta`} onClick={abre('Más de 100 h', d.viejas)} />
       </div>
+      {antes && otros && <p className="app-muted" role="status">Los cambios contra la carga anterior solo usan el filtro de órdenes; los demás filtros no los cambian.</p>}
       {antes ? <CambiosSub antes={antes} ahora={t} mo={f.mo} onVer={setVer} /> : <p className="app-muted">Es la primera carga: al subir el siguiente archivo aparece aquí qué cambió.</p>}
       <div className="app-pe-tres">
         <Grafica id="pe-mo" titulo="Por orden" elegidas={f.mo} onElegir={(mo) => set({ mo })} filas={d.porOrden.map((g) => ({ ...g, sub: `${g.model} · ${pct(g.empacadas, g.qty)} empacado` }))} />
