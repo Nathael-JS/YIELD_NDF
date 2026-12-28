@@ -34,6 +34,8 @@ export const porTurno = (cs: WipCorte[]) => {
     .map((c) => ({ value: String(c.id), label: `${c.corte.slice(8, 10)}/${c.corte.slice(5, 7)} · ${{ T1: 'Turno 1', T2: 'Turno 2', pendiente: 'Fuera de turno' }[turno(c.corte)]} · ${c.corte.slice(11, 16)}` }));
 };
 /** El último corte de la base (o el elegido: `sel` = id, el último de un turno pasado); sin base o sin cortes, el WIP cargado en este equipo. */
+/** De quién es la serie que se ve sin elegir cuenta: la propia o, si no hay, la más reciente. */
+export const serieDe = (todos: WipCorte[], usuario?: string) => (usuario && todos.some((c) => c.dueno === usuario) ? usuario : todos[0]?.dueno);
 export function useDatos(sel = 0, dueno?: string) {
   const usuario = useApp((s) => s.cuenta.usuario), file = useApp((s) => s.files.WIP), [d, setD] = useState<Datos | null>(), [pasos, setPasos] = useState<Paso[]>([]), [fallo, setFallo] = useState<string>(), [rutas, setRutas] = useState<WipRuta[]>([]), [cortes, setCortes] = useState<WipCorte[]>([]), [antiguo, setAntiguo] = useState<Datos | null>(null), [duenos, setDuenos] = useState<{ value: string; label: string }[]>([]);
   useEffect(() => {
@@ -51,7 +53,7 @@ export function useDatos(sel = 0, dueno?: string) {
       setFallo(undefined);
       // la serie es la del dueño del último corte (con acceso compartido o como administrador se ven varios: no se mezclan)
       // la serie de un solo dueño (no se mezclan): la elegida; si no, la propia (también la del administrador); si no hay, la más reciente
-      const yo = usuario && todos.some((c) => c.dueno === usuario) ? usuario : todos[0]?.dueno, de = dueno !== undefined && todos.some((c) => c.dueno === dueno) ? dueno : yo;
+      const yo = serieDe(todos, usuario), de = dueno !== undefined && todos.some((c) => c.dueno === dueno) ? dueno : yo;
       const cs = todos.filter((c) => c.dueno === de), propio = todos.find((c) => c.dueno === (usuario ?? yo));
       setDuenos([...new Map(todos.map((c) => [c.dueno, c.usuario])).entries()].map(([value, nombre]) => ({ value, label: value ? `${nombre} (${value})${value === usuario ? ' · tú' : ''}` : 'Sin dueño (antes de 0.61)' })));
       setCortes(cs);

@@ -356,6 +356,17 @@ export function produccion(movs: { desde: string; hacia: string; hora: string; n
   return { horas: por.map((p) => ({ ...p, estado: estado(p) })), prom };
 }
 
+/** Qué modelos avanzaron en cada hora, de más a menos (la misma regla de avance que `produccion`). */
+export function modelosPorHora(movs: { desde: string; hacia: string; hora: string; n: number; modelo: string }[]) {
+  const m = new Map<string, Map<string, number>>();
+  for (const x of movs) {
+    if (!x.desde || !x.hacia || x.desde === x.hacia) continue;
+    const h = m.get(x.hora) ?? m.set(x.hora, new Map()).get(x.hora)!;
+    h.set(x.modelo, (h.get(x.modelo) ?? 0) + x.n);
+  }
+  return new Map([...m].map(([h, por]) => [h, [...por].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))]));
+}
+
 /** Rango aceptable por hora en el Piso: el de la pantalla (mínimo y máximo) o, si no hay, la meta ±15 % (sin meta, el promedio ±15 %). */
 export function rangoPiso(meta: number | undefined, prom: number, rango?: [number, number]): [number, number] {
   if (rango) return rango;
