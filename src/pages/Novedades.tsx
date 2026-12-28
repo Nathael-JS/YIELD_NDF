@@ -7,7 +7,6 @@ import md from '../../docs/CHANGELOG.md?raw';
 import { Badge, Button, Segmented } from '../components/ui.tsx';
 import type { Aviso, Respuesta } from '../lib/db.ts';
 import { mayor, novedades } from '../lib/novedades.ts';
-import { AVISO_HASTA, ENLACE } from './Layout.tsx';
 
 type Tab = 'todo' | 'avisos' | 'respuestas' | 'versiones';
 const fecha = (s: string) => new Date(s).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
@@ -23,8 +22,8 @@ export default function Novedades({ visto, vistoResp, avisos, respuestas, onVaci
   }, [onClose]);
   const lista = novedades(md, 8), [limpio, setLimpio] = useState(false), [tab, setTab] = useState<Tab>('todo');
   const nuevas = limpio ? [] : lista.filter((v) => !visto || mayor(v.version, visto));
-  const ver = (t: Tab) => tab === 'todo' || tab === t, enlace = Date.now() < AVISO_HASTA;
-  const vacio = (limpio || !avisos.length) && !enlace && !respuestas.length && !nuevas.length;
+  const ver = (t: Tab) => tab === 'todo' || tab === t;
+  const vacio = (limpio || !avisos.length) && !respuestas.length && !nuevas.length;
   return createPortal(
     <aside ref={ref} className="app-linea app-buzon" aria-labelledby="nov-t" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <header><b id="nov-t">Buzón</b><span className="app-muted">Versión {__VERSION__}</span><button type="button" className="yc-btn yc-btn-quiet" autoFocus onClick={onClose}>Cerrar</button></header>
@@ -39,10 +38,6 @@ export default function Novedades({ visto, vistoResp, avisos, respuestas, onVaci
             {a.tipo === 'aviso' ? <p className="app-muted">Lo avisa {a.autor}.</p> : <p className="app-muted">Descarga o respalda lo que necesites antes de esa fecha (Historial → Generar respaldo; Descargas). Lo avisa {a.autor}.</p>}
           </div>
         ))}
-        {ver('avisos') && enlace && (
-          <div className="app-nov-aviso"><Badge tone="info">Nuevo enlace</Badge>
-            <p>El sistema de Render pasa a ser de pruebas. Entra al nuevo: <a href={ENLACE} target="_blank" rel="noreferrer">{ENLACE}</a></p></div>
-        )}
         {ver('respuestas') && respuestas.map((r) => (
           <Link key={r.id} to="/comentarios" className={`app-buzon-resp${Date.parse(r.respondido) > vistoResp ? ' is-new' : ''}`} onClick={onClose}>
             <small className="app-muted">Respuesta a «{r.texto.length > 60 ? `${r.texto.slice(0, 60)}…` : r.texto}» · <span className="app-mono">{fecha(r.respondido)}</span></small>

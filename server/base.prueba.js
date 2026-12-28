@@ -53,6 +53,26 @@ test('muchos intentos a la vez no se saltan el límite', async () => {
   assert.ok(r.filter((x) => x === 401).length <= 10, `${r.filter((x) => x === 401).length} comprobados`);
 });
 
+test('el mismo QC tres veces a la vez: las tres responden y no se duplica', async () => {
+  const cookie = (await entrar('demo', CLAVE, '10.4.0.1')).headers.get('set-cookie').split(';')[0], vacio = { modelo: '', mo: '', tester: '', linea: '', descripcion: '', rc: '', rcDesc: '', refdes: '', pn: '', reparada: '' };
+  const qc = { archivo: 'qc.xlsx', filas: Array.from({ length: 300 }, (_, i) => ({ ...vacio, prueba: '2026-12-01 08:00:00', serial: `R${i}`, estacion: 'FT', codigo: 'C' })) };
+  assert.deepEqual(await Promise.all([1, 2, 3].map(() => post('/api/reparaciones', qc, { cookie }).then((r) => r.status))), [200, 200, 200]);
+  assert.equal((await q.query('select count(*)::int n from reparaciones')).rows[0].n, 300);
+});
+
+test('el MFA pide la contraseña y la lista de cuentas es solo del administrador', async () => {
+  const cookie = (await entrar('demo', CLAVE, '10.4.0.1')).headers.get('set-cookie').split(';')[0], h = { cookie };
+  assert.equal((await post('/api/seguridad/mfa/iniciar', {}, h)).status, 400);
+  assert.equal((await post('/api/seguridad/mfa/iniciar', { actual: CLAVE }, h)).status, 200);
+  const cuentas = async () => (await (await fetch(`${B}/api/accesos`, { headers: h })).json()).usuarios.map((u) => u.usuario);
+  assert.deepEqual(await cuentas(), ['demo']);
+  assert.equal((await post('/api/accesos', { accion: 'pedir', dueno: 'nadie' }, h)).status, 400);
+  assert.equal((await post('/api/accesos', { accion: 'pedir', dueno: 'jefa.prueba' }, h)).status, 200);
+  assert.deepEqual((await cuentas()).sort(), ['demo', 'jefa.prueba']);
+  for (let i = 0; i < 10; i++) await post('/api/seguridad/clave', { actual: 'mala' }, h);
+  assert.equal((await post('/api/seguridad/clave', { actual: 'mala' }, h)).status, 429);
+});
+
 test('una conexión que cierra la base no tumba el servidor', async () => {
   await fetch(`${B}/api/salud`);
   await q.query('select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()');

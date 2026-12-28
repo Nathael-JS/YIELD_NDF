@@ -19,9 +19,10 @@ export default function Accesos() {
       <h2 id="acc-t" className="app-h3">Acceso compartido</h2>
       <p className="app-muted">Cada quien ve solo los WIP y el Yield que cargó. {admin ? 'Como administrador ves todo; aquí das o quitas acceso entre cuentas.' : 'Para ver lo de otra cuenta, pídelo: un administrador lo aprueba.'}</p>
       <div className="yc-row app-acc-form">
-        <Select label="Ver los archivos de" value={dueno} onChange={setDueno} options={opciones} />
+        {admin ? <Select label="Ver los archivos de" value={dueno} onChange={setDueno} options={opciones} />
+          : <label className="yc-field">Usuario de la otra cuenta<input className="yc-input" value={dueno} onChange={(e) => setDueno(e.target.value)} placeholder="ID de empleado o correo" autoCapitalize="none" autoComplete="off" spellCheck={false} /></label>}
         {admin && <Select label="Quién los verá" value={lector} onChange={setLector} options={opciones} />}
-        <Button variant="primary" disabled={!dueno || (admin && !lector)} onClick={() => (admin ? act({ accion: 'dar', dueno, lector }, `${nombre(lector)} ya ve los archivos de ${nombre(dueno)}.`) : act({ accion: 'pedir', dueno }, `Pedido enviado: un administrador lo revisa.`))}>
+        <Button variant="primary" disabled={!dueno.trim() || (admin && !lector)} onClick={() => (admin ? act({ accion: 'dar', dueno, lector }, `${nombre(lector)} ya ve los archivos de ${nombre(dueno)}.`) : act({ accion: 'pedir', dueno: dueno.trim().toLowerCase() }, `Pedido enviado: un administrador lo revisa.`))}>
           {admin ? 'Dar acceso' : 'Pedir acceso'}</Button>
       </div>
       {d && d.accesos.length > 0 && (

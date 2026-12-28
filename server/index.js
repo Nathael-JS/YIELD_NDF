@@ -306,14 +306,12 @@ async function reparaciones(req, res, s, url) {
     const v = validateReparaciones(await body(req, 32 * 1024 * 1024)); // 50 mil filas del QC pasan de 16 MB sin comprimir
     if (v.error) return json(res, 400, v);
     const horas = v.filas.map((f) => f.prueba).sort(), estaciones = [...new Set(v.filas.map((f) => f.estacion))];
-    const c = await db.connect();
-    let cambio;
-    try {
-      await c.query('begin');
+    const cambio = await tx(async (c) => {
+      await c.query('select pg_advisory_xact_lock(hashtext($1))', [`qc:${s.usuario}`]); // el mismo QC dos veces a la vez: en fila
       // lo que había en el rango y las estaciones que se reemplazan: la carga anterior, para «qué cambió»
       const { rows: viejas } = await c.query(`select to_char(prueba, 'YYYY-MM-DD HH24:MI:SS') prueba, serial, codigo, pn, estacion, modelo, reparada is not null reparada
         from reparaciones where dueno = $1 and prueba between $2 and $3 and estacion = any($4)`, [s.usuario, horas[0], horas.at(-1), estaciones]);
-      cambio = { ...cambioFallas(viejas, v.filas), archivo: v.archivo, desde: horas[0].slice(0, 10), hasta: horas.at(-1).slice(0, 10), estaciones, subida: new Date().toISOString(), usuario: s.nombre };
+      const cambio = { ...cambioFallas(viejas, v.filas), archivo: v.archivo, desde: horas[0].slice(0, 10), hasta: horas.at(-1).slice(0, 10), estaciones, subida: new Date().toISOString(), usuario: s.nombre };
       await c.query(`delete from reparaciones where dueno = $1 and prueba between $2 and $3 and estacion = any($4)`, [s.usuario, horas[0], horas.at(-1), estaciones]);
       await c.query(`insert into reparaciones (dueno, prueba, serial, modelo, mo, estacion, tester, linea, codigo, descripcion, rc, rc_desc, refdes, pn, reparada, archivo, usuario)
         select $1, x.prueba::timestamp, x.serial, x.modelo, x.mo, x.estacion, x.tester, x.linea, x.codigo, x.descripcion, x.rc, x.rc_desc, x.refdes, x.pn, x.reparada::timestamp, $3, $4
@@ -321,8 +319,8 @@ async function reparaciones(req, res, s, url) {
           refdes text, pn text, reparada text)`, [s.usuario, JSON.stringify(v.filas), v.archivo, s.nombre]);
       await c.query(`insert into ajustes (clave, valor, usuario) values ($1, $2, $3) on conflict (clave) do update set valor = excluded.valor, usuario = excluded.usuario, guardado = now()`,
         [`fallas_cambio:${s.usuario}`, JSON.stringify(cambio), s.usuario]);
-      await c.query('commit');
-    } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
+      return cambio;
+    });
     return json(res, 200, { filas: v.filas.length, cambio });
   }
   if (req.method === 'DELETE') {
@@ -374,9 +372,15 @@ const WEAK = 'La contraseña debe tener al menos 12 caracteres';
 
 async function security(req, res, s, path) {
   const b = await body(req);
-  if (path === '/api/seguridad/clave') {
+  if (path === '/api/seguridad/clave' || path === '/api/seguridad/mfa/iniciar') {
+    // una sesión abierta no basta para cambiar la contraseña ni el MFA: quien la tome podría dejar fuera a su dueño
+    const intento = await intentar(ipDe(req), `seg:${s.uid}`);
+    if (!intento) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
     const { rows: [u] } = await db.query('select clave from usuarios where id = $1', [s.uid]);
     if (!(await checkPassword(String(b.actual ?? ''), u.clave))) return json(res, 400, { error: 'La contraseña actual no es correcta' });
+    await acierto(intento);
+  }
+  if (path === '/api/seguridad/clave') {
     if (!strong(b.nueva)) return json(res, 400, { error: WEAK });
     if (b.nueva === b.actual) return json(res, 400, { error: 'La nueva contraseña debe ser distinta' });
     await db.query('update usuarios set clave = $2, debe_cambiar = false, clave_vence = null where id = $1', [s.uid, await hashPassword(b.nueva)]);
@@ -833,6 +837,7 @@ async function wip(req, res, me, url) {
 
 /** Intentos fallidos en 15 min (en la base: valen tras reiniciar y entre instancias). Por cuenta, porque la IP de x-forwarded-for la puede
  * inventar quien ataca; por IP, con más margen: toda la planta puede salir por la misma. */
+const ipDe = (req) => req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
 const MAX_FALLOS = { cuenta: 10, ip: 50 };
 /** Anota el intento ANTES de comprobarlo (muchos a la vez no se saltan el límite) y devuelve su id, o null si ya no se permite.
  * Desde la dirección de su último ingreso solo cuenta el límite por IP: así nadie bloquea desde fuera una cuenta ajena. */
@@ -858,7 +863,7 @@ async function account(req, res, path) {
     return s ? json(res, 200, me(s)) : json(res, 401, { error: 'Sesión vencida' });
   }
   const b = await body(req);
-  const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
+  const ip = ipDe(req);
   // el segundo paso cuenta contra la misma cuenta que el primero
   const ticket = path === '/api/login/codigo' ? verify(b.ticket, SECRET) : null, cuenta = (ticket ? `id:${ticket.uid}` : String(b.usuario ?? '').trim().toLowerCase()).slice(0, 80);
   if (path === '/api/login/codigo' && ticket?.paso !== 'mfa') return json(res, 401, { error: 'Vuelve a iniciar sesión' });
@@ -999,12 +1004,13 @@ async function backups(req, res, me, url) {
 async function accesos(req, res, me) {
   if (req.method === 'GET') {
     const { rows } = await db.query(`select dueno, lector, estado, creado from accesos where $1 or dueno = $2 or lector = $2 order by estado, creado desc`, [me.admin, me.usuario]);
-    const { rows: usuarios } = await db.query('select usuario, nombre from usuarios where activo order by nombre');
+    // la lista completa, solo al administrador; a los demás, los nombres de las cuentas con las que ya comparten
+    const { rows: usuarios } = await db.query('select usuario, nombre from usuarios where ($1 and activo) or usuario = any($2) order by nombre', [me.admin, [me.usuario, ...rows.flatMap((r) => [r.dueno, r.lector])]]);
     return json(res, 200, { accesos: rows, usuarios });
   }
-  const b = await body(req), dueno = String(b.dueno ?? ''), lector = b.accion === 'pedir' ? me.usuario : String(b.lector ?? '');
+  const b = await body(req), dueno = String(b.dueno ?? '').trim(), lector = b.accion === 'pedir' ? me.usuario : String(b.lector ?? '');
   const { rows: [n] } = await db.query('select count(*)::int n from usuarios where usuario = any($1)', [[dueno, lector]]);
-  if (!dueno || !lector || dueno === lector || n.n !== 2) return json(res, 400, { error: 'Cuentas inválidas' });
+  if (!dueno || !lector || dueno === lector || n.n !== 2) return json(res, 400, { error: b.accion === 'pedir' ? 'No hay otra cuenta con ese usuario' : 'Cuentas inválidas' });
   if (b.accion === 'pedir') await db.query(`insert into accesos (dueno, lector) values ($1, $2) on conflict do nothing`, [dueno, lector]);
   else if (b.accion === 'dar') {
     if (!me.admin) return json(res, 403, { error: 'Solo un administrador da acceso' });
@@ -1040,7 +1046,7 @@ const huella = (k) => createHash('sha256').update(k).digest();
 /** Enlace sin inicio de sesión: la llave del enlace (solo se guarda su huella) abre una sesión de solo lectura de 30 días para esa pantalla. */
 async function entrarPantalla(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-  const b = await body(req), ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
+  const b = await body(req), ip = ipDe(req);
   const intento = await intentar(ip);
   if (!intento) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
   // k: la llave de la TV; q: la del QR (celular, 12 h)

@@ -7,6 +7,7 @@ import { BarChart, ParetoChart, PieChart, TrendChart } from '../../components/ch
 import { Badge, ChartCarousel, Esqueleto, KpiTile, Select, type CarouselSlide } from '../../components/ui.tsx';
 import ChartZoom from '../yield/ChartZoom.tsx';
 import type { Slide } from '../yield/slides.tsx';
+import { num as n } from '../../lib/chart.ts';
 import { loadReparaciones, type CambioFallas, type ReparacionDb } from '../../lib/db.ts';
 import { cambios, categoria, deQc, frases, grano, picos, reporte, type Entrada, type Reporte } from '../../lib/fallas.ts';
 import Papa from 'papaparse';
@@ -16,7 +17,6 @@ import { accionesRep, MAS_DE, readQc, reporteRep, type Reparacion, type ReporteR
 import { useApp } from '../../store.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 
-const n = (x: number) => x.toLocaleString('es-MX');
 const pct = (x?: number) => (x === undefined ? '—' : (Math.round(x * 1000) / 10).toLocaleString('es-MX', { minimumFractionDigits: 1 }));
 const corto = (s: string) => new Date(`${s}T12:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '');
 // los comentarios van por gráfica, fechas y filtros; los filtros como código corto (la clave cabe en 200 caracteres)

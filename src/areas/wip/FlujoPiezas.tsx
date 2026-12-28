@@ -2,18 +2,14 @@
 // estación» por una columna por rango de antigüedad o por hora. El reporte HTML usa `FlowTable` (wipParts.tsx), que no necesita JavaScript.
 import { Fragment, useMemo, useState } from 'react';
 import { Badge } from '../../components/ui.tsx';
-import { atasco, nivel, RANGOS, urgente, type Pieza } from '../../lib/wip.ts';
+import { SEMAFORO } from '../../lib/tiempos.ts';
+import { atasco, nivel, RANGOS, type Pieza } from '../../lib/wip.ts';
 import { pctText } from '../../lib/tcqs.ts';
 import { dur, Hours, n, NOMBRE, TONE, UnitTable, type St } from './wipParts.tsx';
 
 const MAX_UNITS = 100; // piezas por estación a la vista (las más antiguas primero)
-/** Las cuatro criticidades de planta, sin traslaparse: suman las piezas de la estación. */
-const NIVELES = [
-  { k: 'ok', corto: '< 2 h', largo: 'menos de 2 h', es: (h: number) => nivel(h) === 'ok' }, { k: 'warn', corto: '2–20 h', largo: 'de 2 a 20 h', es: (h: number) => nivel(h) === 'warn' },
-  { k: 'bad', corto: '20–100 h', largo: 'de 20 a 100 h', es: (h: number) => nivel(h) === 'bad' && !urgente(h) }, { k: 'urg', corto: '> 100 h, urgente', largo: 'más de 100 h', es: urgente },
-] as const;
 const Muestra = ({ k }: { k: string }) => <span className="app-db-acum-bar" aria-hidden><i className={`is-${k}`} /></span>;
-export const LeyendaTiempo = () => <ul className="app-wip-ley app-fp-ley" aria-label="Color por tiempo en la estación">{NIVELES.map((x) => <li key={x.k}><Muestra k={x.k} /><span>{x.corto}</span></li>)}</ul>;
+export const LeyendaTiempo = () => <ul className="app-wip-ley app-fp-ley" aria-label="Color por tiempo en la estación">{SEMAFORO.map((x) => <li key={x.k}><Muestra k={x.k} /><span>{x.corto}</span></li>)}</ul>;
 
 const enRango = (ps: Pieza[], i: number) => ps.filter((p) => p.hours >= (i ? RANGOS[i - 1][1] : 0) && p.hours < RANGOS[i][1]);
 /** Color del rango por su límite de arriba (el mismo semáforo). */
@@ -23,7 +19,7 @@ export type Detalle = 'resumen' | 'antiguedad' | 'horas';
 export interface FlujoHoras { cols: string[]; serie: (id: string) => { v?: number }[]; mov: (id: string, hora: string) => { e: number; s: number } | undefined; claves: string[]; total: { v?: number }[]; avance: number; desf: Set<string> }
 type Ver = (titulo: string, ps: Pieza[]) => void;
 
-const partes = (ps: Pieza[]) => NIVELES.map((x) => ({ ...x, ps: ps.filter((p) => x.es(p.hours)) })).filter((x) => x.ps.length);
+const partes = (ps: Pieza[]) => SEMAFORO.map((x) => ({ ...x, ps: ps.filter((p) => x.es(p.hours)) })).filter((x) => x.ps.length);
 const Barra = ({ ps }: { ps: Pieza[] }) => <span className="app-db-acum-bar" aria-hidden>{partes(ps).map((x) => <i key={x.k} className={`is-${x.k}`} style={{ flexGrow: x.ps.length }} />)}</span>;
 /** ↘ entraron · ↗ salieron, y la diferencia (lo que se acumuló o se liberó). */
 const Movio = ({ e, s, neto }: { e: number; s: number; neto?: boolean }) => !e && !s ? <span className="app-muted">0</span> : (

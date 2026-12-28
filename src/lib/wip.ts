@@ -4,6 +4,9 @@
 import type { Cell, ParsedFile } from './files.ts';
 import type { FlowStage } from '../components/flow.tsx';
 import { by, META_FPY, MIN_SAMPLE, periodOf, text, type Rec } from './tcqs.ts';
+import { nivel, turno, TURNOS, urgente } from './tiempos.ts';
+export { nivel, turno, urgente };
+export type { Nivel, Turno } from './tiempos.ts';
 
 export const WIP_REQUIRED = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'ERROR_FLAG'] as const;
 /** Opcionales. HOUR: horas en la estación (reporte general); sin ella (reporte por orden) se cuentan hasta la hora de carga.
@@ -137,11 +140,6 @@ export function ordenes(ps: Pieza[], terminadas: Pieza[], ocultas: Pieza[]) {
   return [...m.values()].sort((a, b) => b.n - a.n || a.mo.localeCompare(b.mo));
 }
 
-/** Criticidad por horas en la estación: verde < 2 h, naranja < 20 h, rojo desde 20 h; urgente pasando de 100 h. */
-export type Nivel = 'ok' | 'warn' | 'bad';
-export const nivel = (h: number): Nivel => (h < 2 ? 'ok' : h < 20 ? 'warn' : 'bad');
-export const urgente = (h: number) => h > 100;
-
 export type Ventana = 'hora' | 'turno' | 'dia' | 'semana' | 'todo';
 /** Desde cuándo cuenta la ventana, respecto al corte del archivo: llegaron a su estación desde entonces. */
 export function desde(corte: string, v: Ventana) {
@@ -234,12 +232,6 @@ export function filtrar<P extends { model: string; mo: string; station: string }
   return { ps: resto.map((x) => x.p), opciones, activos: CAMPOS.filter((k) => f[k].length).length };
 }
 
-/** Turno de un corte («2026-11-27 10:15»): T1 07:00–15:00 · T2 15:00–22:30 · pendiente de 22:30 a 07:00 (aún sin definir). */
-export type Turno = 'T1' | 'T2' | 'pendiente';
-export function turno(corte: string): Turno {
-  const m = +corte.slice(11, 13) * 60 + +corte.slice(14, 16);
-  return m >= 7 * 60 && m < 15 * 60 ? 'T1' : m >= 15 * 60 && m < 22 * 60 + 30 ? 'T2' : 'pendiente';
-}
 /** Semana ISO del corte: [«2026-W48», «Sem 48»]. */
 export const semana = (corte: string) => periodOf(corte.slice(0, 10), 'semana');
 
@@ -316,7 +308,7 @@ export function cambioPorEstacion(antes: { estacion: string; piezas: number; blo
 /** Ventana de Hora por hora: el turno del día del corte (T1 07:00–15:00, T2 15:00–22:30) o las últimas 8, 12 o 24 horas hasta el corte. */
 export type VentanaHoras = 'T1' | 'T2' | '8' | '12' | '24';
 export function ventanaHoras(corte: string, v: VentanaHoras) {
-  if (v === 'T1' || v === 'T2') return { ini: ms(`${corte.slice(0, 10)} ${v === 'T1' ? '07' : '15'}:00:00`), horas: 8 };
+  if (v === 'T1' || v === 'T2') return { ini: ms(`${corte.slice(0, 10)} 00:00:00`) + TURNOS[v].ini * 6e4, horas: 8 };
   const horas = Number(v);
   return { ini: Math.ceil(ms(corte) / 36e5) * 36e5 - horas * 36e5, horas };
 }

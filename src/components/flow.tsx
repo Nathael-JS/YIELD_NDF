@@ -1,6 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useFiltro } from '../lib/filtro.ts';
 import { useTip } from './charts.tsx';
+import { num } from '../lib/chart.ts';
+import { SEMAFORO } from '../lib/tiempos.ts';
 // Flujo de unidades para piso (sistema de diseño): UnitIcon (ícono de producto con el color del tiempo en la estación, late si hay urgentes)
 // y FlowMap (árbol Process Stage → Board → estaciones con su conteo y el tiempo de sus piezas). Estilos en yc.css («Flujo de unidades»).
 
@@ -28,9 +30,8 @@ export interface FlowStation { station: string; n: number; tone: UnitTone; urgen
 export interface FlowBoard { board: string; stations: FlowStation[] }
 export interface FlowStage { stage: string; boards: FlowBoard[] }
 
-const TIEMPOS = [['ok', 'Fluye', 'menos de 2 h'], ['warn', 'Se acumula', '2 a 20 h'], ['bad', 'Crítica', '20 a 100 h'], ['urg', 'Urgente', 'más de 100 h']] as const;
+const TIEMPOS = SEMAFORO.map((x, i) => [x.k, ['Fluye', 'Se acumula', 'Crítica', 'Urgente'][i], x.largo] as const);
 const POCAS = 5; // con estas piezas o menos, la estación se atenúa
-const num = (x: number) => x.toLocaleString('es-MX');
 const suma = (xs: FlowStation[]) => xs.reduce((a, x) => a + x.n, 0), segDe = (xs: FlowStation[]) => TIEMPOS.map((_, i) => xs.reduce((a, x) => a + x.seg[i], 0));
 /** Barra partida por el tiempo de las piezas en su estación. */
 const Partes = ({ seg }: { seg: number[] }) => (

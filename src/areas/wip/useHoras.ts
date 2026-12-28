@@ -1,12 +1,13 @@
 // Los datos por hora del WIP, para la página Flujo y acumulación y para Hora por hora (reproducción, llegadas y TV):
 // el último corte guardado en cada hora, los movimientos (HxH) y las piezas de cada estación, con los filtros de quien lo usa.
 import { useEffect, useMemo, useState } from 'react';
+import { TURNOS } from '../../lib/tiempos.ts';
 import { loadWipCorte, loadWipHxh, type WipCorte, type WipMov, type WipResumen } from '../../lib/db.ts';
 import { avance, colsAnterior, desfasados, filtrar, porHora, ventanaHoras, type Filtro, type Paso, type VentanaHoras } from '../../lib/wip.ts';
 import { conIngles } from '../../lib/i18n.ts';
 import { useApp } from '../../store.ts';
 
-export const VENTANAS_HORAS: { value: VentanaHoras; label: string }[] = [{ value: 'T1', label: 'Turno 1 · 7–15' }, { value: 'T2', label: 'Turno 2 · 15–22:30' }, { value: '8', label: '8 h' }, { value: '12', label: '12 h' }, { value: '24', label: '24 h' }];
+export const VENTANAS_HORAS: { value: VentanaHoras; label: string }[] = [{ value: 'T1', label: TURNOS.T1.corto }, { value: 'T2', label: TURNOS.T2.corto }, { value: '8', label: '8 h' }, { value: '12', label: '12 h' }, { value: '24', label: '24 h' }];
 const resumenes = new Map<number, Promise<WipResumen>>(); // un corte guardado no cambia: se pide una vez por sesión
 
 /** `clave`: a qué fila va una estación de un modelo ('' = no cuenta); constante entre dibujos. `sel`: un turno pasado (solo sus movimientos). */

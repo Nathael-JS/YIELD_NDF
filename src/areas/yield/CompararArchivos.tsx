@@ -4,6 +4,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, KpiTile } from '../../components/ui.tsx';
 import { BarChart } from '../../components/charts.tsx';
+import { num as n } from '../../lib/chart.ts';
 import { cruzarDfan, cumple, FILTROY0, filtrarY, readDfan, readQm, validarQm } from '../../lib/analisis.ts';
 import { readFails } from '../../lib/fails.ts';
 import { useApp, useData } from '../../store.ts';
@@ -11,7 +12,6 @@ import { PageHead } from '../../pages/Layout.tsx';
 import { BarraFiltrosY } from '../wip/wipParts.tsx';
 import { useFiltro } from '../../lib/filtro.ts';
 
-const n = (v: number) => v.toLocaleString('es-MX');
 const FILAS = 200, BARRAS = 15, NOTORIOS = 5;
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 

@@ -11,6 +11,7 @@ import { useT } from '../../lib/i18n.ts';
 import { FlowMap, RouteMap } from '../../components/flow.tsx';
 import { loadWipCorte, loadWipCortes, loadWipFlujo, loadWipRutas, type FiltrosPiso, type WipCorte, type WipDetalle, type WipResumen, type WipRuta } from '../../lib/db.ts';
 import { mapaDe } from '../../lib/ruta.ts';
+import { SEMAFORO, TURNOS } from '../../lib/tiempos.ts';
 import { claveTurno, contra, cuello, desfasados, detalleWip, filtrar, flujoDe, local, lugarDe, nivel, readWip, rumboWip, semana, sinHuecos, turno, urgente, type Filtro, type Paso } from '../../lib/wip.ts';
 import { PageHead, useMenu } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
@@ -20,8 +21,7 @@ import { useFiltro } from '../../lib/filtro.ts';
 export type P = WipDetalle[number];
 interface Datos { fuente: 'base' | 'archivo'; dueno?: string; corte: string; archivo: string; piezas: P[]; terminadas: number; fin: P[]; antes?: { corte: string; resumen: WipResumen }; turnoAnt?: { corte: string; resumen: WipResumen }; aviso?: string }
 export const ms = (s: string) => Date.parse(`${s.replace(' ', 'T')}Z`); // horas de planta, como local()
-const TURNO = { T1: 'Turno 1 · 07:00–15:00', T2: 'Turno 2 · 15:00–22:30', pendiente: 'Turno pendiente · 22:30–07:00' };
-const SEM = [['ok', 'Menos de 2 h'], ['warn', '2 a 20 h'], ['bad', '20 a 100 h'], ['urg', 'Más de 100 h · urgente']] as const;
+const TURNO = { T1: TURNOS.T1.largo, T2: TURNOS.T2.largo, pendiente: 'Turno pendiente · 22:30–07:00' };
 /** Las dos estaciones con más piezas del grupo, para decir dónde se juntan. */
 const masEn = (ps: { station: string }[]) => { const c = new Map<string, number>(); for (const p of ps) c.set(p.station, (c.get(p.station) ?? 0) + 1); return [...c].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([s]) => s).join(' y '); };
 const grupo = (h: number) => (urgente(h) ? 'urg' : nivel(h));
@@ -202,11 +202,11 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
           <ol>{ests.map(([st, xs]) => (
             <li key={st}><button type="button" onClick={() => setVer({ titulo: st, ps: xs })} aria-label={`${st}: ${n(xs.length)} · ${tr('Ver seriales')}`}>
               <span className="app-mono" title={st}>{st}</span>
-              <span className="app-db-acum-bar" style={{ inlineSize: `${(xs.length / mayorEst) * 100}%` }}>{SEM.map(([k]) => <i key={k} className={`is-${k}`} style={{ flexGrow: xs.filter((p) => grupo(p.hours) === k).length }} />)}</span>
+              <span className="app-db-acum-bar" style={{ inlineSize: `${(xs.length / mayorEst) * 100}%` }}>{SEMAFORO.map(({ k }) => <i key={k} className={`is-${k}`} style={{ flexGrow: xs.filter((p) => grupo(p.hours) === k).length }} />)}</span>
               <b className="app-mono">{n(xs.length)}</b>
             </button></li>
           ))}</ol>
-          <ul className="app-wip-ley" aria-label="Colores">{SEM.map(([k, label]) => <li key={k}><span className="app-db-acum-bar"><i className={`is-${k}`} /></span>{label}</li>)}</ul>
+          <ul className="app-wip-ley" aria-label="Colores">{SEMAFORO.map(({ k, corto }) => <li key={k}><span className="app-db-acum-bar"><i className={`is-${k}`} /></span>{corto}</li>)}</ul>
         </section>
         <section className="yc-card yc-pad app-db-acum app-wip-viejas" aria-labelledby="viejas-t">
           <h2 id="viejas-t" className="app-h3">{tr('Las 5 más antiguas en su estación')}</h2>
