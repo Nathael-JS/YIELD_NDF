@@ -33,7 +33,7 @@ const menu = (a: AreaId, hoy: Item[], analisis: Item[] = []) => [
 const valid = (a: AreaId): Item => ({ label: 'Validación', to: `/${a}/validacion`, icon: I.valid });
 
 export const AREAS: Area[] = [
-  { id: 'wip', name: 'WIP', hint: 'Dónde está cada pieza y desde hace cuánto', icon: I.wip, files: ['WIP', 'WIPMO', 'VINCULOS'],
+  { id: 'wip', name: 'WIP', hint: 'Dónde está cada pieza y desde hace cuánto', icon: I.wip, files: ['WIP', 'WIPMO', 'VINCULOS', 'SUBTOTAL'],
     menu: menu('wip', [{ label: 'Resumen', to: '/wip', icon: I.dash }, { label: 'Piezas', to: '/wip/piezas', icon: I.wip }, { label: 'Subensambles', to: '/wip/subensambles', icon: I.tabla }, { label: 'Hora por hora', to: '/wip/horas', icon: I.reloj }]),
     otras: [valid('wip'), { label: 'Comparar días', to: '/wip/comparativas', icon: I.comp }, { label: 'Stock y ensamble', to: '/wip/ensambles', icon: I.dash }, { label: 'Gráficos', to: '/wip#graficos', icon: I.graf }, { label: 'Piso', to: '/wip/piso', icon: I.tv }] },
   { id: 'yield', name: 'Yield', hint: 'FPY, Final Yield y NDF por estación', icon: I.yield, files: ['TCQS', 'FALLAS', 'QM', 'DFAN'],

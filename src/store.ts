@@ -11,7 +11,7 @@ import { modelKey, readTcqs, setMetas } from './lib/tcqs.ts';
 
 // Los modelos de Juliet (BOM) viven en la base (`modelos`); se actualizan en Base de datos.
 // FALLAS = reporte de primeras fallas por unidad (códigos de error), para la página NDF; WIP = reporte WIP del MES por pieza
-export const FILE_TYPES = ['TCQS', 'FALLAS', 'WIP', 'DN', 'TARIMAS', 'QM', 'DFAN', 'WIPMO', 'QC', 'VINCULOS'] as const; // QM y DFAN: DATA ANALYSIS y QM (Análisis)
+export const FILE_TYPES = ['TCQS', 'FALLAS', 'WIP', 'DN', 'TARIMAS', 'QM', 'DFAN', 'WIPMO', 'QC', 'VINCULOS', 'SUBTOTAL'] as const; // QM y DFAN: DATA ANALYSIS y QM (Análisis)
 export type FileType = (typeof FILE_TYPES)[number];
 
 /** `cargado`: hora local de la carga («2026-11-23 10:15:00»); los archivos guardados antes de 0.27 no la traen. */
@@ -74,7 +74,7 @@ export const useApp = create<State>()(
       login: (s) => { setMetas(s.metas); set({ user: s.nombre, session: s.sesion, admin: s.admin, cuenta: s, db: null }); useApp.getState().reloadModelos().catch(() => {}); },
       // al salir se borran también los archivos guardados: el equipo puede ser compartido
       // lo que no se pudo subir a la base sale antes que el logout (la petición ya lleva la cookie de la sesión)
-      logout: (avisar = true) => { if (avisar) canal?.postMessage('salir'); apiLogout().catch(() => {}); dropAll().catch(() => {}); borrarFiltros(); set({ user: null, admin: false, cuenta: NADA, files: {}, savedKey: '', modelos: null, modelosListos: false }); },
+      logout: (avisar = true) => { if (avisar) canal?.postMessage('salir'); apiLogout().catch(() => {}); dropAll().catch(() => {}); borrarFiltros(); history.replaceState(history.state, '', location.pathname + location.search); /* los filtros después de «#» tampoco pasan a la siguiente cuenta */ set({ user: null, admin: false, cuenta: NADA, files: {}, savedKey: '', modelos: null, modelosListos: false }); },
       setPeriod: (period) => set({ period }),
       setFile: (t, f) => { saveFile(t, f).catch(() => {}); set((s) => ({
         db: t === 'TCQS' ? null : s.db, // el aviso «Guardado en el historial» era del TCQS anterior

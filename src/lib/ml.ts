@@ -4,6 +4,7 @@
 import type { Cell } from './files.ts';
 import { FAIL_REQUIRED } from './fails.ts';
 import { modelsFrom, REQUIRED } from './tcqs.ts';
+import { SUBTOTAL_REQUIRED } from './empaque.ts';
 import { VINC_REQUIRED, WIP_REQUIRED, WIPMO_REQUIRED } from './wip.ts';
 import { QC_REQUIRED } from './reparaciones.ts';
 import { DFAN_REQUIRED, QM_REQUIRED } from './analisis.ts';
@@ -20,6 +21,8 @@ export const TIPOS = {
   BOM: { nombre: 'Modelos de Juliet (BOM)', firma: [] as readonly string[], ruta: '/base', donde: 'Base de datos → Modelos' },
   // al final: sus 3 columnas también pueden venir en otro reporte, y en un empate gana el primero
   VINCULOS: { nombre: 'Vínculos de subensambles', firma: VINC_REQUIRED, ruta: '/wip/carga', donde: 'WIP → Cargar archivos (Vínculos)' },
+  // después de WIP: un WIP completo también trae estas columnas, y en un empate gana el primero
+  SUBTOTAL: { nombre: 'Total de subensambles', firma: SUBTOTAL_REQUIRED, ruta: '/wip/carga', donde: 'WIP → Cargar archivos (Total de subensambles)' },
 } as const;
 export type Tipo = keyof typeof TIPOS;
 export const LISTA = Object.keys(TIPOS) as Tipo[];

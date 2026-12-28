@@ -177,7 +177,7 @@ export const borrarTodo = () => post<{ filas: Record<string, number> }>('/api/ba
 export const vaciarTablas = (tablas: string[]) => post<{ tablas: string[]; antes: number }>('/api/base', { accion: 'vaciarTablas', tablas }).finally(loadWipCortes.olvidar);
 export const compactar = () => post<{ antes: number; despues: number }>('/api/base', { accion: 'compactar' });
 /** ML (experimental): ejemplos confirmados (solo rasgos). */
-export interface EjemploMl { id: number; tipo: 'TCQS' | 'FALLAS' | 'WIP' | 'QM' | 'DFAN' | 'WIPMO' | 'BOM' | 'QC' | 'VINCULOS'; rasgos: string[]; usuario?: string; creado: string }
+export interface EjemploMl { id: number; tipo: 'TCQS' | 'FALLAS' | 'WIP' | 'QM' | 'DFAN' | 'WIPMO' | 'BOM' | 'QC' | 'VINCULOS' | 'SUBTOTAL'; rasgos: string[]; usuario?: string; creado: string }
 export const loadEjemplosMl = () => call<{ ejemplos: EjemploMl[] }>('/api/ml/ejemplos').then((b) => b.ejemplos);
 export const saveEjemploMl = (tipo: EjemploMl['tipo'], rasgos: string[], auto?: boolean) => post<{ repetido?: boolean }>('/api/ml/ejemplos', { tipo, rasgos, auto }); // repetido: ya estaba aprendido; auto: de una carga correcta
 export interface UsoPagina { pagina: string; visitas: number }

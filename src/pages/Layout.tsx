@@ -40,7 +40,7 @@ function useMenu() {
   return { ref, onKeyDown, onClick };
 }
 
-const nombreDe = (f: string) => (f === 'WIPMO' ? 'WIP por orden' : f === 'VINCULOS' ? 'Vínculos' : f);
+const nombreDe = (f: string) => (f === 'WIPMO' ? 'WIP por orden' : f === 'VINCULOS' ? 'Vínculos' : f === 'SUBTOTAL' ? 'Total de subensambles' : f);
 
 /** Menú lateral del área en tres grupos: hoy, análisis y datos. Se contrae a íconos (se recuerda);
  * en pantallas angostas es un cajón que abre ☰. Abajo, qué archivos del área están cargados. */
@@ -171,7 +171,7 @@ export default function Layout() {
     return () => document.removeEventListener('keydown', f);
   }, [disponibles, go]);
   const menuArea = useMenu(), menuUser = useMenu();
-  if (!user) return <Navigate to={path === '/' ? '/login' : `/login?next=${encodeURIComponent(path)}`} replace />; // el QR de la TV (con cuenta) vuelve a su vista
+  if (!user) return <Navigate to={path === '/' ? '/login' : { pathname: '/login', search: `?next=${encodeURIComponent(path)}`, hash: location.hash }} replace />; // el QR de la TV (con cuenta) vuelve a su vista
   const opciones = (q: string): Opcion[] => {
     const paginas: Opcion[] = [
       ...disponibles.flatMap((a) => [...a.menu.flatMap((g) => g.items), ...a.otras].map((it) => ({ grupo: t('Páginas'), label: `${a.name} › ${t(it.label)}`, run: () => go(it.to) }))),
@@ -200,7 +200,7 @@ export default function Layout() {
         {area && <button type="button" className="app-hamb" aria-expanded={cajon} aria-controls="app-side" aria-label={t('Menú')} onClick={() => setCajon(!cajon)}><Icon d="M4 7h16M4 12h16M4 17h16" /></button>}
         <Link to="/" className="yc-nav-mark">Line Control</Link>
         <details ref={menuArea.ref} onKeyDown={menuArea.onKeyDown} onClick={menuArea.onClick} className="app-menu app-areas">
-          <summary className={`app-area-btn${area ? '' : ' is-home'}`}><Icon d={area?.icon ?? I.areas} /><span>{area ? area.name : t('Áreas')}</span><Icon d="M7 10l5 5 5-5" /></summary>
+          <summary className={`app-area-btn${area ? '' : ' is-home'}`} aria-label={area ? area.name : t('Áreas')}><Icon d={area?.icon ?? I.areas} /><span>{area ? area.name : t('Áreas')}</span><Icon d="M7 10l5 5 5-5" /></summary>
           <div className="app-menu-pop">
             {disponibles.map((a, i) => (
               <Link key={a.id} to={`/${a.id}`} className="app-menu-area" aria-current={a.id === area?.id ? 'true' : undefined}>

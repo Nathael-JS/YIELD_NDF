@@ -2,6 +2,17 @@
 // `{}` es un dato (número, nombre, palabra) que también se traduce si está en el diccionario. En el inglés, `{}` va en el
 // mismo orden y `{1}`, `{2}`… si cambia de orden.
 export const MAS: Record<string, string> = {
+  // Subensambles por empacar (2.47)
+  'Todas ({#})': 'All ({})', 'Todos ({#})': 'All ({})',
+  'Lo que falta por empacar, por orden y estación': 'What is left to pack, by order and station', 'Por empacar': 'To pack', 'Por empacar, con estos filtros': 'To pack, with these filters', '{#} de {#} empacadas': '{} of {} packed',
+  'Empacadas': 'Packed', 'Con falla': 'With failure', 'Pares posibles': 'Possible pairs', 'con el stock de todas las órdenes': 'using the stock of all orders',
+  'listas para empacar': 'ready to pack', 'Más de 100 h': 'Over 100 h', '{#} % de lo que falta': '{} % of what is left',
+  '{} · {#} % empacado': '{} · {} % packed', 'Cuánto llevan esperando': 'How long they have waited', 'Hasta 24 h': 'Up to 24 h', '24 a 100 h': '24 to 100 h',
+  '100 a 500 h': '100 to 500 h', 'Más de 500 h': 'Over 500 h', 'Viene de': 'Coming from', 'Llegó desde': 'Arrived from',
+  'Nada con estos filtros.': 'Nothing with these filters.', 'Datos al {}': 'Data as of {}', 'Ver series': 'See serials', '{#} filas sin serie, estación o fecha (no se cuentan)': '{} rows without serial, station or date (not counted)',
+  '{#} series con más de un SHIP_NO': '{} serials with more than one SHIP_NO', '{#} empacadas con falla': '{} packed with a failure', '{#} piezas ya empacadas sin la del otro modelo': '{} packed units without the one of the other model', 'Empaques incompletos': 'Incomplete packs',
+  'El archivo no trae piezas con serie, estación y fecha': 'The file has no units with serial, station and date', '. Revísalo en': '. Check it in', 'Orden por estación': 'Order by station', 'Total de subensambles': 'Subassembly total',
+  'Todas las piezas de subensamble, con su SHIP_NO si ya se empacaron (.xlsx, .csv o .xls). Con él, Subensambles muestra lo que falta por empacar': 'All subassembly units, with their SHIP_NO if already packed (.xlsx, .csv or .xls). With it, Subassemblies shows what is left to pack', '{#} de {#} empacadas; faltan {#}.': '{} of {} packed; {} left.',
   // Stock y ensamble (2.45)
   'Stock y ensamble': 'Stock and assembly', 'Piezas en stock y ya ensambladas, y desde cuándo': 'Units in stock and already assembled, and since when',
   'WIP total = {#} (STOCKIN: {#} / ASSY: {#})': 'Total WIP = {} (STOCKIN: {} / ASSY: {})', ', {#} sobre el límite de {#}': ', {} over the limit of {}', '. Antigüedad promedio = {#} días': '. Average age = {} days',
