@@ -36,6 +36,12 @@ function useSalud() {
   }, []);
   return s;
 }
+/** El turno de ahora; se revisa cada minuto porque un equipo puede pasar horas en esta pantalla. */
+function useTurno() {
+  const [s, setS] = useState(() => turno(local()));
+  useEffect(() => { const id = setInterval(() => setS(turno(local())), 60_000); return () => clearInterval(id); }, []);
+  return s;
+}
 const SALUD: Record<Salud, string> = {
   cargando: 'Revisando el servidor…', ok: 'Servidor en línea', 'sin-base': 'Servidor sin base de datos', 'sin-servidor': 'Sin servidor: modo local',
 };
@@ -46,7 +52,7 @@ export default function Login() {
   const [guardado] = useState(recordado), [recordar, setRecordar] = useState(!!guardado);
   const [ticket, setTicket] = useState<string>(); // segundo paso: código de la app autenticadora
   const [cargando, setCargando] = useState(false), [ver, setVer] = useState(false), [mayus, setMayus] = useState(false);
-  const salud = useSalud();
+  const salud = useSalud(), ahora = useTurno();
   const t = useT();
   const next = new URLSearchParams(location.search).get('next');
   if (user) return <Navigate to={next && /^\/(?![/\\])/.test(next) ? next + location.hash : '/'} replace />; // solo rutas propias
@@ -132,7 +138,7 @@ export default function Login() {
         {(salud === 'sin-base' || salud === 'sin-servidor') && <p className="app-login-nota">La cuenta de prueba entra sin servidor, con datos solo en este equipo.</p>}
         <div className="app-login-foot">
           <span role="status" className={`app-login-salud is-${salud}`}>{SALUD[salud]}</span>
-          <span>{[__PLANTA__, t(TURNO[turno(local())])].filter(Boolean).join(' · ')}</span>
+          <span>{[__PLANTA__, t(TURNO[ahora])].filter(Boolean).join(' · ')}</span>
           <span>v{__VERSION__}</span>
         </div>
       </section>
