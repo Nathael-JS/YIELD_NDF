@@ -232,7 +232,7 @@ export default function Layout() {
       { label: idioma === 'en' ? 'Cambiar a español' : 'Switch to English', run: () => setIdioma(idioma === 'en' ? 'es' : 'en') },
       { label: t('Salir'), run: () => logout() },
     ].map((o) => ({ grupo: t('Acciones rápidas'), ...o }));
-    return [...deSerial, ...recientes, ...deArea.filter(casa), ...acciones.filter(casa), ...deOrden, ...resto.filter(casa)];
+    return [...deOrden, ...deSerial, ...recientes, ...deArea.filter(casa), ...acciones.filter(casa), ...resto.filter(casa)]; // una orden que existe va antes que el serial, que no se comprueba
   };
   const iniciales = user.split(/[\s.@]+/).filter((w) => w.length > 2).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   if (area && permitidas && !permitidas.includes(area.id)) return <Navigate to="/" replace />; // área sin permiso: al inicio
