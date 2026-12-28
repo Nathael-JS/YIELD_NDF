@@ -37,15 +37,18 @@ export const porTurno = (cs: WipCorte[]) => {
 export function useDatos(sel = 0, dueno?: string) {
   const usuario = useApp((s) => s.cuenta.usuario), file = useApp((s) => s.files.WIP), [d, setD] = useState<Datos | null>(), [pasos, setPasos] = useState<Paso[]>([]), [fallo, setFallo] = useState<string>(), [rutas, setRutas] = useState<WipRuta[]>([]), [cortes, setCortes] = useState<WipCorte[]>([]), [antiguo, setAntiguo] = useState<Datos | null>(null), [duenos, setDuenos] = useState<{ value: string; label: string }[]>([]);
   useEffect(() => {
+    let vivo = true; // si se elige otro corte o cuenta antes de que llegue este, no lo pisa
     const delArchivo = (aviso?: string): Datos | null => {
       if (!file) return null;
       const r = readWip(file, file.cargado);
       return r.missing.length ? null : { fuente: 'archivo', corte: (r.corte || r.ultimo).slice(0, 16), archivo: file.name, piezas: detalleWip(r.piezas), terminadas: r.terminadas.length, fin: detalleWip(r.terminadas), aviso };
     };
-    loadWipFlujo().then((f) => setPasos(f.pasos), () => {});
-    loadWipRutas().then(setRutas, () => {});
-    const sinBase = (e: Error) => { setFallo(e.message); setD(delArchivo(`Sin conexión con la base (${e.message}): se muestra el WIP cargado en este equipo.`)); };
+    loadWipFlujo().then((f) => vivo && setPasos(f.pasos), () => {});
+    loadWipRutas().then((r) => vivo && setRutas(r), () => {});
+    const sinBase = (e: Error) => { if (!vivo) return; setFallo(e.message); setD(delArchivo(`Sin conexión con la base (${e.message}): se muestra el WIP cargado en este equipo.`)); };
     loadWipCortes().then(async (todos) => {
+      if (!vivo) return;
+      setFallo(undefined);
       // la serie es la del dueño del último corte (con acceso compartido o como administrador se ven varios: no se mezclan)
       // la serie de un solo dueño (no se mezclan): la elegida; si no, la propia (también la del administrador); si no hay, la más reciente
       const yo = usuario && todos.some((c) => c.dueno === usuario) ? usuario : todos[0]?.dueno, de = dueno !== undefined && todos.some((c) => c.dueno === dueno) ? dueno : yo;
@@ -63,11 +66,13 @@ export function useDatos(sel = 0, dueno?: string) {
       const ta = cs.slice(k + 1).find((x) => !desf.has(x.id) && claveTurno(x.corte) !== claveTurno(c0.corte));
       const [c, a, b] = await Promise.all([loadWipCorte(c0.id, true), prev ? loadWipCorte(prev.id).catch(() => undefined) : undefined,
         ta && ta.id !== prev?.id ? loadWipCorte(ta.id).catch(() => undefined) : undefined]);
+      if (!vivo) return;
       const antes = a && prev && { corte: prev.corte, resumen: a.resumen }, rt = ta && (ta.id === prev?.id ? a : b), turnoAnt = rt && ta && { corte: ta.corte, resumen: rt.resumen };
       setD(c.detalle?.length ? { fuente: 'base', dueno: c0.dueno, corte: c0.corte, archivo: c0.archivo, piezas: c.detalle!, terminadas: c0.terminadas, fin: c.fin ?? [], antes, turnoAnt }
         : k === 0 && delArchivo('El último corte de la base es de antes de 0.45 y no trae sus piezas.') || { fuente: 'base', dueno: c0.dueno, corte: c0.corte, archivo: c0.archivo, piezas: [], terminadas: c0.terminadas, fin: [],
           aviso: k ? 'Este corte es de antes de 0.64: solo guardó su resumen, sin piezas. Desde 0.64 se guarda el último de cada turno.' : 'El último corte de la base no trae sus piezas: vuelve a cargar el WIP.' });
     }).catch(sinBase); // también si falla leer el corte (dentro del then)
+    return () => { vivo = false; };
   }, [file, usuario, sel, dueno]);
   return { d, pasos, fallo, rutas, cortes, antiguo, duenos };
 }

@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware';
 import type { Period, Tone } from './components/ui.tsx';
 import { useMemo } from 'react';
 import type { ParsedFile } from './lib/files.ts';
-import { apiLogout, apiMe, loadModelos, loadTotales, setOnExpired, type Modelos, type Sesion } from './lib/db.ts';
+import { apiLogout, apiMe, loadModelos, loadTotales, setOnExpired, type Modelos, type Sesion, olvidarTodo } from './lib/db.ts';
 import { dropAll, dropFile, loadFiles, saveFile } from './lib/saved.ts';
 import { borrarFiltros } from './lib/filtro.ts';
 import { modelKey, readTcqs, setMetas } from './lib/tcqs.ts';
@@ -86,7 +86,7 @@ export const useApp = create<State>()(
       login: (s) => { setMetas(s.metas); set({ user: s.nombre, session: s.sesion, admin: s.admin, cuenta: s, db: null }); useApp.getState().reloadModelos().catch(() => {}); recuperado = recuperar(s); },
       // al salir se borran también los archivos guardados: el equipo puede ser compartido
       // lo que no se pudo subir a la base sale antes que el logout (la petición ya lleva la cookie de la sesión)
-      logout: (avisar = true) => { if (avisar) canal?.postMessage('salir'); apiLogout().catch(() => {}); dropAll().catch(() => {}); borrarFiltros(); history.replaceState(history.state, '', location.pathname + location.search); /* los filtros después de «#» tampoco pasan a la siguiente cuenta */ set({ user: null, admin: false, cuenta: NADA, files: {}, savedKey: '', modelos: null, modelosListos: false }); },
+      logout: (avisar = true) => { if (avisar) canal?.postMessage('salir'); apiLogout().catch(() => {}); dropAll().catch(() => {}); borrarFiltros(); olvidarTodo(); history.replaceState(history.state, '', location.pathname + location.search); /* los filtros después de «#» tampoco pasan a la siguiente cuenta */ set({ user: null, admin: false, cuenta: NADA, files: {}, savedKey: '', modelos: null, modelosListos: false }); },
       setPeriod: (period) => set({ period }),
       setFile: (t, f) => { saveFile(t, f).catch(() => {}); set((s) => ({
         db: t === 'TCQS' ? null : s.db, // el aviso «Guardado en el historial» era del TCQS anterior

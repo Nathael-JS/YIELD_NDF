@@ -8,6 +8,24 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.55.0] — 2026-12-28
+
+### Agregado
+- **Pruebas del servidor con base de datos** (`npm run test:db`, con `TEST_DATABASE_URL`): corte que falla a medias, límite del login, cuenta de prueba y conexión cerrada.
+
+### Cambiado
+- **La cuenta de prueba queda desactivada** salvo que el servidor tenga `DEMO=1`. Su botón y su contraseña ya no llegan al navegador; solo salen en desarrollo.
+- **El límite de intentos del login es por cuenta:** 10 en 15 minutos. Por red sube de 5 a 50, para que los errores de una persona no bloqueen a toda la planta. Desde la red de tu último ingreso, los fallos de otros no te bloquean.
+
+### Corregido
+- **Un corte WIP se guarda todo o nada.** Si algo falla a medias, se puede volver a cargar sin perder su HxH.
+- **El servidor sigue en pie** cuando la base cierra una conexión en reposo.
+- **Al cambiar rápido de corte o de cuenta,** se queda el último elegido, no la respuesta que llegó tarde.
+- **Un archivo que se estaba leyendo al cerrar sesión** ya no queda guardado en el equipo.
+- **Si se suelta otro archivo mientras se lee uno,** se queda el último.
+- **La lista de cortes** se olvida al cerrar sesión.
+- **Una petición mal formada** responde 400 y no 500.
+
 ## [2.54.0] — 2026-12-28
 
 ### Agregado
@@ -2040,7 +2058,7 @@ Rediseño, fase 6: revisión de contraste y de pantallas chicas.
 ## [0.12.0] — 2026-11-08
 
 ### Cambiado
-- **Login:** vuelve la cuenta de prueba **demo / yield2026**, siempre activa. Con servidor es una cuenta real (se crea al arrancar) y usa Neon; sin servidor (sitio estático, sin base o sin conexión) entra en modo local, sin Neon.
+- **Login:** vuelve la cuenta de prueba **demo**, siempre activa. Con servidor es una cuenta real (se crea al arrancar) y usa Neon; sin servidor (sitio estático, sin base o sin conexión) entra en modo local, sin Neon.
 
 ### Quitado
 - «Crear cuenta» en el login y `POST /api/signup`. Las cuentas se manejan desde Cuentas (administradores) y la cuenta principal desde Render.
@@ -2080,7 +2098,7 @@ Rediseño, fase 6: revisión de contraste y de pantallas chicas.
 - **Pantallas · Login:** entra contra el servidor; al vencer la sesión la app vuelve al login.
 
 ### Quitado
-- Usuario de prueba (`demo` / `yield2026`) y la lista local de solicitudes.
+- Usuario de prueba (`demo`) y la lista local de solicitudes.
 
 ## [0.9.0] — 2026-11-08 · sistema de diseño v21
 

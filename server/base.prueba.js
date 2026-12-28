@@ -1,0 +1,68 @@
+// Servidor real contra una base desechable: TEST_DATABASE_URL=postgres://…/algo_test npm run test:db
+// No corre con `npm test`: necesita PostgreSQL. Crea tablas y cuentas; el nombre de la base debe terminar en «_test».
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { after, before, test } from 'node:test';
+import pg from 'pg';
+
+const URL_BASE = process.env.TEST_DATABASE_URL ?? '', PORT = 3989, B = `http://127.0.0.1:${PORT}`;
+assert.match(new URL(URL_BASE || 'x:').pathname, /_test$/, 'TEST_DATABASE_URL debe apuntar a una base desechable cuyo nombre termine en «_test»');
+const q = new pg.Client(URL_BASE), CLAVE = 'yield2026';
+let srv;
+const arrancar = async (DEMO) => {
+  srv = spawn(process.execPath, ['server/index.js'], { stdio: 'ignore', env: { ...process.env, DATABASE_URL: URL_BASE, MIGRATION_URL: '', PORT, DEMO, SESSION_SECRET: 'solo-para-pruebas', ADMIN_USER: 'jefa.prueba', ADMIN_PASSWORD: 'temporal-de-prueba' } });
+  for (let i = 0; i < 100; i++) { if ((await fetch(`${B}/api/salud`).then((r) => r.json(), () => ({}))).base) return; await new Promise((r) => setTimeout(r, 100)); } // salud espera a que la base quede lista
+  throw new Error('El servidor no arrancó');
+};
+const parar = () => new Promise((r) => { if (srv.exitCode !== null) return r(); srv.once('exit', r); srv.kill(); });
+const post = (ruta, cuerpo, h = {}) => fetch(B + ruta, { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(cuerpo) });
+const entrar = (usuario, clave, ip = '10.0.0.1') => post('/api/login', { usuario, clave }, { 'x-forwarded-for': ip });
+
+before(async () => { await q.connect(); await arrancar('1'); });
+after(async () => { await parar(); await q.end(); });
+
+test('un corte que falla a medias se puede volver a cargar con su HxH', async () => {
+  const cookie = (await entrar('demo', CLAVE)).headers.get('set-cookie').split(';')[0];
+  await q.query(`truncate wip_cortes, wip_hxh, wip_hxh_dias`);
+  const corte = (h, est) => ({ archivo: `${h}.xlsx`, corte: `2026-12-01 ${h}`, piezas: 20, terminadas: 0, fin: [], resumen: [{ estacion: 'A', modelo: 'M1', piezas: 20, bloqueadas: 0, horas: 1, max: 1 }],
+    detalle: Array.from({ length: 20 }, (_, i) => ({ serial: `S${i}`, model: 'M1', mo: 'O1', station: i < 8 ? est : 'A', prev: '', at: '2026-12-01 07:30:00', hours: 1, blocked: false })) });
+  const subir = (c) => post('/api/wip/cortes', c, { cookie });
+  assert.equal((await subir(corte('08:00', 'A'))).status, 200);
+  await q.query(`create or replace function falla() returns trigger language plpgsql as $$ begin raise exception 'a propósito'; end $$`);
+  await q.query('create trigger falla before insert on wip_hxh for each row execute function falla()');
+  try { assert.equal((await subir(corte('09:00', 'B'))).status, 500); } finally { await q.query('drop trigger falla on wip_hxh'); }
+  const r = await (await subir(corte('09:00', 'B'))).json();
+  assert.deepEqual([r.repetido, r.movimientos], [false, 8]);
+  assert.equal((await (await subir(corte('09:00', 'B'))).json()).repetido, true);
+});
+
+test('el límite del login cuenta por cuenta, aunque cambie la dirección', async () => {
+  await q.query('delete from intentos');
+  for (let i = 0; i < 10; i++) assert.equal((await entrar('jefa.prueba', 'mala', `10.1.0.${i}`)).status, 401);
+  assert.equal((await entrar('jefa.prueba', 'mala', '10.1.0.99')).status, 429);
+  assert.equal((await entrar('demo', CLAVE, '10.1.0.1')).status, 200); // las demás cuentas siguen entrando
+  // desde la dirección de su último ingreso no la bloquean los fallos de otros; desde una desconocida, sí
+  for (let i = 0; i < 10; i++) await entrar('demo', 'mala', `10.2.0.${i}`);
+  assert.equal((await entrar('demo', CLAVE, '10.2.0.99')).status, 429);
+  assert.equal((await entrar('demo', CLAVE, '10.1.0.1')).status, 200);
+});
+
+test('muchos intentos a la vez no se saltan el límite', async () => {
+  await q.query('delete from intentos');
+  const r = await Promise.all(Array.from({ length: 40 }, (_, i) => entrar('jefa.prueba', 'mala', `10.3.0.${i}`).then((x) => x.status)));
+  assert.ok(r.filter((x) => x === 401).length <= 10, `${r.filter((x) => x === 401).length} comprobados`);
+});
+
+test('una conexión que cierra la base no tumba el servidor', async () => {
+  await fetch(`${B}/api/salud`);
+  await q.query('select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()');
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal((await fetch(`${B}/api/salud`)).status, 200);
+});
+
+test('sin DEMO=1 la cuenta de prueba no entra y sus sesiones se cierran', async () => {
+  const cookie = (await entrar('demo', CLAVE)).headers.get('set-cookie').split(';')[0];
+  await parar(); await arrancar('');
+  assert.equal((await entrar('demo', CLAVE)).status, 403);
+  assert.equal((await fetch(`${B}/api/me`, { headers: { cookie } })).status, 401);
+});

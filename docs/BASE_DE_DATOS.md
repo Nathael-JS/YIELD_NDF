@@ -77,6 +77,7 @@ sudo -u postgres psql -c "create role yield_app login password 'CAMBIAR'" -c "cr
 | `MIGRATION_URL` | Opcional (0.74): conexión del **dueño** de las tablas, solo para crearlas y migrarlas al arrancar, vaciar y compactar. Con ella, `DATABASE_URL` puede ser un usuario de permisos mínimos ([Dos usuarios](#dos-usuarios-074)) | `postgres://neondb_owner:…` |
 | `ADMIN_USER` | Usuario de la **cuenta principal** (super administrador). Ningún otro administrador puede desactivarla ni quitarle el rol | `nombre.apellido@empresa.com` |
 | `ADMIN_PASSWORD` | Contraseña **temporal** para crear la cuenta principal la primera vez. Después se borra | una clave larga |
+| `DEMO` | Opcional (2.55): `1` activa la cuenta de prueba `demo`, con contraseña pública. Sin ella se desactiva al arrancar y se cierran sus sesiones. Nunca en producción | vacío |
 | `SESSION_SECRET` | Firma las sesiones. Sin ella, las sesiones se pierden al reiniciar. En Render se genera sola | 64 caracteres al azar |
 | `PORT` | Puerto (Render lo pone solo) | `3001` |
 | `LISTEN_HOST` | Opcional (0.78.1): en qué dirección escucha Node. `127.0.0.1` detrás de Nginx; sin ella, en todas | `127.0.0.1` |
@@ -147,9 +148,9 @@ Cuenta principal: admin creada; pedirá cambiar la contraseña y configurar el M
 psql "$DATABASE_URL" -c "select usuario, activo, admin, mfa is not null as mfa from usuarios order by admin desc, usuario"
 ```
 
-**Cuenta de prueba.** El servidor mantiene activa la cuenta `demo` con una contraseña pública. Quítala antes de entregar a producción con usuarios reales: en `server/index.js`, junto a la creación de la cuenta principal.
+**Cuenta de prueba.** Solo existe con `DEMO=1` (2.55). Sin esa variable, el servidor la desactiva en cada arranque; lo que haya guardado se conserva.
 
-**Límite de intentos:** 5 contraseñas incorrectas desde la misma dirección en 15 minutos bloquean el login de esa dirección durante 15 minutos.
+**Límite de intentos:** en 15 minutos, 10 contraseñas o códigos incorrectos de una cuenta la bloquean, y 50 desde la misma dirección bloquean esa dirección. El límite por cuenta no aplica desde la dirección de su último ingreso, para que nadie la bloquee desde fuera. Se libera al pasar los 15 minutos.
 
 ## 7. Tablas
 
@@ -175,7 +176,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `comentarios` | Caja de comentarios: feedback, recomendaciones y fallos de cada cuenta, con su estado |
 | `comentario_archivos` | Adjuntos de los comentarios (imágenes y Excel, 2 MB c/u, hasta 3): se borran con su comentario y en el vaciado a los 90 días |
 | `sesiones` | Sesiones abiertas (0.63): la cookie solo vale si su sesión sigue aquí; cerrar sesión o restablecer la contraseña la borra. Desde 0.67 guarda IP, navegador y última actividad (Sesiones activas); desde 0.68, `pantalla` marca las sesiones de solo lectura de una TV |
-| `intentos` | Intentos fallidos de entrar por dirección (5 en 15 min bloquean); se limpian solos al día |
+| `intentos` | Intentos fallidos de entrar, por cuenta (`cuenta`, 2.55; 10 en 15 min bloquean) y por dirección (50); se limpian solos al día |
 | `wip_hxh_dias` | HxH por día (0.66): por usuario y hora, piezas que avanzaron, terminaron y se movieron,, en proceso, y las que entraron y salieron de reparación (`rep_in`, `rep_out`; 2.31, null = hora anterior sin ese dato). Se suma con cada WIP; el vaciado no la borra (Comparativas y días anteriores) |
 | `wip_sub_dias` | Subensambles por día (2.32): por usuario, día, modelo y orden, piezas en stock, proceso, reparación, retenidas, consumidas y sin iniciar (null = sin WIP por orden), con la hora del WIP y de los vínculos usados. Sin series. La última carga del día reemplaza a la anterior |
 | `wip_vinc_cargas` | Total de cada carga de vínculos (2.46): por usuario y corte (la fecha más reciente del archivo), piezas en STOCKIN y en ASSY. Sin series ni órdenes. El mismo corte se guarda una vez |
@@ -268,7 +269,7 @@ En Render: *Shell* del servicio → `npm run check` (ya tiene `DATABASE_URL`).
 | «Cuenta principal: … no existe» en el log | Falta `ADMIN_PASSWORD` la primera vez | Ponla, reinicia, entra y luego bórrala |
 | Todos salen de su sesión al reiniciar | Falta `SESSION_SECRET` | Ponla en el entorno (Render la genera) |
 | El código de 6 dígitos no pasa | Hora desfasada, o la entrada del teléfono es de otra base | Revisa `timedatectl` (`System clock synchronized: yes`) y la hora automática del teléfono; o reinicia el MFA (paso 6) |
-| «Demasiados intentos. Espera 15 minutos.» | 5 contraseñas incorrectas desde la misma dirección | Espera 15 min o reinicia el servidor |
+| «Demasiados intentos. Espera 15 minutos.» | 10 contraseñas incorrectas de la cuenta, o 50 desde la misma dirección | Espera 15 min |
 | La página sale en blanco | Falta compilar | `npm run build` |
 | «Archivo demasiado grande (máx. 5 MB)» al guardar | El cuerpo de la petición pasa de 5 MB | Un WIP guarda hasta 25,000 piezas por corte |
 

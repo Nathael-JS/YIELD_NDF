@@ -22,6 +22,17 @@ const db = process.env.DATABASE_URL ? new pg.Pool({ connectionString: process.en
 const own = process.env.MIGRATION_URL && db ? new pg.Pool({ connectionString: process.env.MIGRATION_URL, max: 1 }) : db;
 /** Respaldos vencidos (7 días): se borran al arrancar, al ver Base de datos y en cada uso de respaldos. */
 const purge = () => db.query("delete from yield_respaldos where vence < now(); delete from uso where dia < current_date - 90");
+// sin esto, una conexión que la base cierra (Neon al dormirse, un reinicio) tumba el proceso: el grupo abre otra en la siguiente consulta
+for (const p of new Set([db, own])) {
+  p?.on('error', (e) => console.error('Conexión en reposo cerrada:', e.message));
+  p?.on('connect', (c) => c.on('error', () => {})); // la que está en uso: su consulta ya falla con el error
+}
+/** Corre `f` en una transacción: se guarda todo o nada. */
+async function tx(f, pool = db) {
+  const c = await pool.connect();
+  try { await c.query('begin'); const r = await f(c); await c.query('commit'); return r; }
+  catch (e) { await c.query('rollback').catch(() => {}); throw e; } finally { c.release(); }
+}
 const ready = own?.query(`create table if not exists yield_resumen (
   fecha date not null, modelo text not null, estacion text not null,
   entradas int not null, primer_pase int not null, primera_falla int not null, segundo_pase int not null,
@@ -115,6 +126,9 @@ create table if not exists uso (dia date not null, pagina text not null, visitas
 create table if not exists sesiones (sid text primary key, uid int not null references usuarios on delete cascade, creada timestamptz not null default now(), vence timestamptz not null);
 create index if not exists sesiones_uid on sesiones (uid);
 create table if not exists intentos (ip text not null, t timestamptz not null default now());
+alter table intentos add column if not exists cuenta text;
+alter table intentos add column if not exists id bigserial;
+alter table usuarios add column if not exists ultima_ip text;
 create index if not exists intentos_ip on intentos (ip, t);
 -- 0.67: de dónde y cuándo se usa cada sesión (sesiones activas: cada quien cierra las suyas; el administrador, cualquiera)
 alter table sesiones add column if not exists ip text;
@@ -199,9 +213,14 @@ update wip_hxh_dias d set rep_in = x.i, rep_out = x.o from (
   // cuenta principal (super administrador) desde el entorno: ADMIN_USER (y ADMIN_PASSWORD si hay que crearla)
   .then(async () => {
     // si la cuenta ya existe (creada desde «Crear cuenta») se activa como administradora y conserva su contraseña
-    // cuenta de prueba siempre activa: demo / yield2026 (pública; quitarla cuando se entregue a producción)
-    await own.query(`insert into usuarios (usuario, nombre, clave, activo) values ('demo', 'Usuario de prueba', $1, true) on conflict (usuario) do update set activo = true`, [await hashPassword('yield2026')]);
-    await own.query(`update usuarios set areas = array_append(areas, 'fallas') where usuario = 'demo' and not 'fallas' = any(areas)`); // la de prueba también ve FALLAS (2.8)
+    // cuenta de prueba (contraseña pública): solo con DEMO=1; sin ella se desactiva y se cierran sus sesiones
+    if (process.env.DEMO === '1') {
+      await own.query(`insert into usuarios (usuario, nombre, clave, activo, areas) values ('demo', 'Usuario de prueba', $1, true, '{wip,yield,fallas}') on conflict (usuario) do update set activo = true`, [await hashPassword('yield2026')]);
+      console.warn('Cuenta de prueba activa (DEMO=1): su contraseña es pública');
+    } else {
+      await own.query(`update usuarios set activo = false where usuario = 'demo'`);
+      await own.query(`delete from sesiones where uid in (select id from usuarios where usuario = 'demo')`);
+    }
     if (!PRINCIPAL) return console.log('Cuenta principal: falta ADMIN_USER');
     const { rowCount } = await own.query('update usuarios set activo = true, admin = true where usuario = $1', [PRINCIPAL]);
     if (rowCount) return console.log(`Cuenta principal: ${PRINCIPAL} activada como administradora (con su propia contraseña)`);
@@ -228,7 +247,7 @@ const json = (res, code, body) => {
   res.end(gz ? gzipSync(s) : s);
 };
 
-async function body(req, limit = LIMIT) {
+async function leerCuerpo(req, limit = LIMIT) {
   let size = 0; const parts = [];
   const grande = () => Object.assign(new Error(`Archivo demasiado grande (máx. ${limit / 1024 / 1024} MB)`), { code: 413 });
   for await (const c of req) { size += c.length; if (size > limit) throw grande(); parts.push(c); }
@@ -238,6 +257,7 @@ async function body(req, limit = LIMIT) {
   }
   return JSON.parse(Buffer.concat(parts).toString('utf8'));
 }
+const body = async (req, limit) => { const b = await leerCuerpo(req, limit); if (!b || typeof b !== 'object') throw new SyntaxError('Se esperaba un objeto JSON'); return b; };
 
 const NOPE = 'Usuario o contraseña incorrectos'; // nunca decir cuál de los dos falló
 
@@ -327,7 +347,7 @@ const PIEZAS = (t) => `(${t}.piezas + ${t}.terminadas)`;
 const HAY_OTRO_MAS_NUEVO = `exists (select 1 from wip_cortes y where y.dueno = x.dueno and ${TURNO_SQL('y')} = ${TURNO_SQL('x')} and (y.corte > x.corte or (y.corte = x.corte and y.id > x.id))
   and ${PIEZAS('y')} between ${PIEZAS('x')} / 2 and ${PIEZAS('x')} * 2)`;
 /** HxH por día: suma los movimientos de este corte por hora (de su llegada) y anota las piezas en proceso de la hora del corte. */
-async function sumarDias(dueno, corte, ms, piezas) {
+async function sumarDias(db, dueno, corte, ms, piezas) {
   const h = new Map();
   for (const m of ms) {
     const k = (m.llego || corte).slice(0, 13), x = h.get(k) ?? h.set(k, { a: 0, t: 0, m: 0, i: 0, o: 0 }).get(k);
@@ -762,53 +782,70 @@ async function wip(req, res, me, url) {
   if (req.method === 'POST') {
     const b = await body(req, 12 * 1024 * 1024), v = validateCorte(b); // un WIP total trae ~25 mil piezas (~4 MB)
     if (v.error) return json(res, 400, { error: v.error });
-    // «Actualizar»: llegan solo las piezas que cambiaron contra el corte guardado del WIP anterior (`base`); aquí se arma completo.
-    // 409 si esa base ya no tiene sus piezas o los conteos no cuadran: el equipo envía entonces el corte completo.
-    if (b.base) {
-      const q = b.quitar;
-      if (typeof b.base.archivo !== 'string' || b.base.archivo.length > 300 || typeof b.base.corte !== 'string' || b.base.corte.length > 20 || !Array.isArray(q) || q.length > 50000 || !q.every((x) => typeof x === 'string' && x.length <= 60)
-        || !Array.isArray(b.total) || !b.total.every((x) => Number.isInteger(x) && x >= 0)) return json(res, 400, { error: 'Actualización inválida' });
-      const { rows: [base] } = await db.query(`select corte, detalle, fin from wip_cortes where dueno = $1 and archivo = $2 and left(corte, 16) = $3 and jsonb_array_length(detalle) > 0`, [me.usuario, b.base.archivo, b.base.corte.slice(0, 16)]);
-      if (!base) return json(res, 409, { error: 'Sin base para actualizar' });
-      Object.assign(v, aplicarCambios(base, v, q));
-      if (v.detalle.length !== b.total[0] || v.fin.length !== b.total[1] || v.detalle.length + v.fin.length > 50000) return json(res, 409, { error: 'La base no cuadra' });
-    }
-    const { rows: [c] } = await db.query(`insert into wip_cortes (archivo, usuario, corte, piezas, terminadas, resumen, detalle, fin, dueno) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-      on conflict (dueno, archivo, corte) do nothing returning id`, [v.archivo, me.nombre, v.corte, v.piezas, v.terminadas, JSON.stringify(v.resumen), JSON.stringify(v.detalle), JSON.stringify(v.fin), me.usuario]);
-    if (!c) return json(res, 200, { id: null, repetido: true });
-    // las pantallas con datos de esta cuenta se actualizan solas (en menos de 15 s)
-    await db.query('update pantallas set actualizada = now() where coalesce(dueno, creador) = $1', [me.usuario]);
-    // HxH: solo si es el corte más reciente, contra el anterior que aún tiene sus piezas. Luego se vacían las piezas de los anteriores
-    // que no son el último de su turno (el resumen se queda).
-    // shortcut: un corte más viejo que el último se guarda sin HxH; si se cargan desordenados, cargar en orden.
-    // un corte más viejo que el último: datos antiguos. Se guarda su resumen (Hora por hora lo muestra como desfasado si se pide);
-    // sus piezas no (se ven del archivo cargado, en WIP y Dashboard)
-    // todo contra los cortes del mismo dueño: los de otro usuario no se tocan
-    const { rows: [despues] } = await db.query('select max(corte) ultimo from wip_cortes where corte > $1 and dueno = $2', [v.corte, me.usuario]);
-    if (despues.ultimo) {
-      // solo si en su turno ya hay uno más nuevo: el último de un turno pasado se queda con sus piezas (Dashboard por fecha y turno)
-      await db.query(`update wip_cortes x set detalle = '[]', fin = '[]' where id = $1 and ${HAY_OTRO_MAS_NUEVO}`, [c.id]);
-      await sumarDias(me.usuario, v.corte, [], v.piezas);
-      return json(res, 200, { id: c.id, repetido: false, movimientos: null, antiguo: despues.ultimo });
-    }
-    // solo contra cortes del mismo alcance (entre la mitad y el doble de piezas): un WIP de una orden no se compara con el total
-    // ni le vacía sus piezas, y cada alcance conserva las de su último corte
-    const n = v.detalle.length + v.fin.length, alcance = `id <> $2 and dueno = $4 and jsonb_array_length(detalle) > 0 and jsonb_array_length(detalle) + jsonb_array_length(fin) between $3 / 2 and $3 * 2`;
-    const { rows: [ant] } = await db.query(`select corte, detalle, fin from wip_cortes where corte <= $1 and ${alcance} order by corte desc, id desc limit 1`, [v.corte, c.id, n, me.usuario]);
-    let ms = ant ? movimientos([...ant.detalle, ...ant.fin], [...v.detalle, ...v.fin]) : [];
-    if (ms.length > 0.5 * n) ms = []; // aun así casi todo «cambia»: no son comparables
-    if (ms.length) await db.query(`insert into wip_hxh (corte, serial, modelo, orden, desde, hacia, llego, dueno) select $1, x.*, $3 from jsonb_to_recordset($2) x(serial text, modelo text, orden text, desde text, hacia text, llego text) on conflict do nothing`, [v.corte, JSON.stringify(ms), me.usuario]);
-    await sumarDias(me.usuario, v.corte, ms, v.piezas);
-    // de los anteriores del mismo alcance, se vacían las piezas de los que no son el último de su turno
-    await db.query(`update wip_cortes x set detalle = '[]', fin = '[]' where corte <= $1 and ${alcance} and ${HAY_OTRO_MAS_NUEVO}`, [v.corte, c.id, n, me.usuario]);
-    return json(res, 200, { id: c.id, repetido: false, movimientos: ant ? ms.length : null });
+    // todo o nada: si algo falla a medias, el corte no queda guardado sin su HxH (al reintentar saldría «repetido»); dos a la vez, en fila
+    const [codigo, r] = await tx(async (t) => {
+      await t.query('select pg_advisory_xact_lock(hashtext($1))', [`corte:${me.usuario}`]);
+      // «Actualizar»: llegan solo las piezas que cambiaron contra el corte guardado del WIP anterior (`base`); aquí se arma completo.
+      // 409 si esa base ya no tiene sus piezas o los conteos no cuadran: el equipo envía entonces el corte completo.
+      if (b.base) {
+        const q = b.quitar;
+        if (typeof b.base.archivo !== 'string' || b.base.archivo.length > 300 || typeof b.base.corte !== 'string' || b.base.corte.length > 20 || !Array.isArray(q) || q.length > 50000 || !q.every((x) => typeof x === 'string' && x.length <= 60)
+          || !Array.isArray(b.total) || !b.total.every((x) => Number.isInteger(x) && x >= 0)) return [400, { error: 'Actualización inválida' }];
+        const { rows: [base] } = await t.query(`select corte, detalle, fin from wip_cortes where dueno = $1 and archivo = $2 and left(corte, 16) = $3 and jsonb_array_length(detalle) > 0`, [me.usuario, b.base.archivo, b.base.corte.slice(0, 16)]);
+        if (!base) return [409, { error: 'Sin base para actualizar' }];
+        Object.assign(v, aplicarCambios(base, v, q));
+        if (v.detalle.length !== b.total[0] || v.fin.length !== b.total[1] || v.detalle.length + v.fin.length > 50000) return [409, { error: 'La base no cuadra' }];
+      }
+      const { rows: [c] } = await t.query(`insert into wip_cortes (archivo, usuario, corte, piezas, terminadas, resumen, detalle, fin, dueno) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        on conflict (dueno, archivo, corte) do nothing returning id`, [v.archivo, me.nombre, v.corte, v.piezas, v.terminadas, JSON.stringify(v.resumen), JSON.stringify(v.detalle), JSON.stringify(v.fin), me.usuario]);
+      if (!c) return [200, { id: null, repetido: true }];
+      // las pantallas con datos de esta cuenta se actualizan solas (en menos de 15 s)
+      await t.query('update pantallas set actualizada = now() where coalesce(dueno, creador) = $1', [me.usuario]);
+      // HxH: solo si es el corte más reciente, contra el anterior que aún tiene sus piezas. Luego se vacían las piezas de los anteriores
+      // que no son el último de su turno (el resumen se queda).
+      // shortcut: un corte más viejo que el último se guarda sin HxH; si se cargan desordenados, cargar en orden.
+      // un corte más viejo que el último: datos antiguos. Se guarda su resumen (Hora por hora lo muestra como desfasado si se pide);
+      // sus piezas no (se ven del archivo cargado, en WIP y Dashboard)
+      // todo contra los cortes del mismo dueño: los de otro usuario no se tocan
+      const { rows: [despues] } = await t.query('select max(corte) ultimo from wip_cortes where corte > $1 and dueno = $2', [v.corte, me.usuario]);
+      if (despues.ultimo) {
+        // solo si en su turno ya hay uno más nuevo: el último de un turno pasado se queda con sus piezas (Dashboard por fecha y turno)
+        await t.query(`update wip_cortes x set detalle = '[]', fin = '[]' where id = $1 and ${HAY_OTRO_MAS_NUEVO}`, [c.id]);
+        await sumarDias(t, me.usuario, v.corte, [], v.piezas);
+        return [200, { id: c.id, repetido: false, movimientos: null, antiguo: despues.ultimo }];
+      }
+      // solo contra cortes del mismo alcance (entre la mitad y el doble de piezas): un WIP de una orden no se compara con el total
+      // ni le vacía sus piezas, y cada alcance conserva las de su último corte
+      const n = v.detalle.length + v.fin.length, alcance = `id <> $2 and dueno = $4 and jsonb_array_length(detalle) > 0 and jsonb_array_length(detalle) + jsonb_array_length(fin) between $3 / 2 and $3 * 2`;
+      const { rows: [ant] } = await t.query(`select corte, detalle, fin from wip_cortes where corte <= $1 and ${alcance} order by corte desc, id desc limit 1`, [v.corte, c.id, n, me.usuario]);
+      let ms = ant ? movimientos([...ant.detalle, ...ant.fin], [...v.detalle, ...v.fin]) : [];
+      if (ms.length > 0.5 * n) ms = []; // aun así casi todo «cambia»: no son comparables
+      if (ms.length) await t.query(`insert into wip_hxh (corte, serial, modelo, orden, desde, hacia, llego, dueno) select $1, x.*, $3 from jsonb_to_recordset($2) x(serial text, modelo text, orden text, desde text, hacia text, llego text) on conflict do nothing`, [v.corte, JSON.stringify(ms), me.usuario]);
+      await sumarDias(t, me.usuario, v.corte, ms, v.piezas);
+      // de los anteriores del mismo alcance, se vacían las piezas de los que no son el último de su turno
+      await t.query(`update wip_cortes x set detalle = '[]', fin = '[]' where corte <= $1 and ${alcance} and ${HAY_OTRO_MAS_NUEVO}`, [v.corte, c.id, n, me.usuario]);
+      return [200, { id: c.id, repetido: false, movimientos: ant ? ms.length : null }];
+    });
+    return json(res, codigo, r);
   }
   return json(res, 405, { error: 'Método no permitido' });
 }
 
-/** Intentos fallidos de entrar por IP: 5 en 15 min bloquean (en la base: valen tras reiniciar y entre instancias). */
-const limited = async (ip) => (await db.query(`select count(*)::int n from intentos where ip = $1 and t > now() - interval '15 minutes'`, [ip])).rows[0].n >= 5;
-const failed = async (ip) => { await db.query('insert into intentos (ip) values ($1)', [ip]); await db.query(`delete from intentos where t < now() - interval '1 day'`); };
+/** Intentos fallidos en 15 min (en la base: valen tras reiniciar y entre instancias). Por cuenta, porque la IP de x-forwarded-for la puede
+ * inventar quien ataca; por IP, con más margen: toda la planta puede salir por la misma. */
+const MAX_FALLOS = { cuenta: 10, ip: 50 };
+/** Anota el intento ANTES de comprobarlo (muchos a la vez no se saltan el límite) y devuelve su id, o null si ya no se permite.
+ * Desde la dirección de su último ingreso solo cuenta el límite por IP: así nadie bloquea desde fuera una cuenta ajena. */
+async function intentar(ip, cuenta = null) {
+  const { rows: [{ id }] } = await db.query('insert into intentos (ip, cuenta) values ($1, $2) returning id', [ip, cuenta]);
+  const { rows: [n] } = await db.query(`select count(*) filter (where ip = $1)::int ip, count(*) filter (where cuenta = $2)::int cuenta,
+    exists (select 1 from usuarios where usuario = $2 and ultima_ip = $1) conocida from intentos where t > now() - interval '15 minutes'`, [ip, cuenta]);
+  if (n.ip <= MAX_FALLOS.ip && (n.conocida || n.cuenta <= MAX_FALLOS.cuenta)) return id;
+  await acierto(id); // un intento bloqueado no alarga el bloqueo
+  return null;
+}
+/** El intento no fue un fallo: se quita. De paso se borran los de hace más de un día. */
+const acierto = (id) => db.query(`delete from intentos where id = $1 or t < now() - interval '1 day'`, [id]);
 
 async function account(req, res, path) {
   if (path === '/api/logout') {
@@ -822,17 +859,22 @@ async function account(req, res, path) {
   }
   const b = await body(req);
   const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
-  if (await limited(ip)) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
+  // el segundo paso cuenta contra la misma cuenta que el primero
+  const ticket = path === '/api/login/codigo' ? verify(b.ticket, SECRET) : null, cuenta = (ticket ? `id:${ticket.uid}` : String(b.usuario ?? '').trim().toLowerCase()).slice(0, 80);
+  if (path === '/api/login/codigo' && ticket?.paso !== 'mfa') return json(res, 401, { error: 'Vuelve a iniciar sesión' });
+  const intento = await intentar(ip, cuenta);
+  if (!intento) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
   let u;
   if (path === '/api/login/codigo') {
     // segundo paso: el ticket prueba que la contraseña ya fue correcta hace menos de 5 min
-    const t = verify(b.ticket, SECRET);
-    ({ rows: [u] } = t?.paso === 'mfa' ? await db.query('select id, nombre, activo, mfa, clave_vence < now() vencida from usuarios where id = $1', [t.uid]) : { rows: [] });
+    ({ rows: [u] } = await db.query('select id, nombre, activo, mfa, clave_vence < now() vencida from usuarios where id = $1', [ticket.uid]));
     if (!u?.activo || !u.mfa) return json(res, 401, { error: 'Vuelve a iniciar sesión' });
-    if (!checkTotp(u.mfa, b.codigo)) { await failed(ip); return json(res, 401, { error: 'Código incorrecto' }); }
+    if (!checkTotp(u.mfa, b.codigo)) return json(res, 401, { error: 'Código incorrecto' });
+    await acierto(intento);
   } else {
     ({ rows: [u] } = await db.query('select id, nombre, clave, activo, mfa, clave_vence < now() vencida from usuarios where usuario = $1', [String(b.usuario ?? '').trim().toLowerCase()]));
-    if (!u || !(await checkPassword(String(b.clave ?? ''), u.clave))) { await failed(ip); return json(res, 401, { error: NOPE }); }
+    if (!u || !(await checkPassword(String(b.clave ?? ''), u.clave))) return json(res, 401, { error: NOPE });
+    await acierto(intento);
     if (!u.activo) return json(res, 403, { error: 'Tu cuenta está desactivada. Habla con el administrador.' });
     if (u.vencida) return json(res, 403, { error: 'Tu contraseña temporal venció (dura 1 día). Pide una nueva al administrador.' });
     if (u.mfa) return json(res, 200, { paso: 'codigo', ticket: sign({ uid: u.id, paso: 'mfa' }, SECRET, Date.now(), 5 * 60e3) });
@@ -841,7 +883,7 @@ async function account(req, res, path) {
   if (u.vencida) return json(res, 403, { error: 'Tu contraseña temporal venció (dura 1 día). Pide una nueva al administrador.' });
   const sid = randomUUID(), token = sign({ uid: u.id, nombre: u.nombre, sid }, SECRET);
   await db.query(`delete from sesiones where vence < now()`);
-  await db.query('update usuarios set ultimo_ingreso = now() where id = $1', [u.id]);
+  await db.query('update usuarios set ultimo_ingreso = now(), ultima_ip = $2 where id = $1', [u.id, ip]);
   await db.query(`insert into sesiones (sid, uid, vence, ip, agente) values ($1, $2, now() + make_interval(hours => $3), $4, $5)`, [sid, u.id, HOURS, ip, String(req.headers['user-agent'] ?? '').slice(0, 300)]);
   res.setHeader('set-cookie', cookie(token, HOURS * 3600));
   const s = await current({ headers: { cookie: `yc_sesion=${token}` } });
@@ -999,12 +1041,14 @@ const huella = (k) => createHash('sha256').update(k).digest();
 async function entrarPantalla(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
   const b = await body(req), ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
-  if (await limited(ip)) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
+  const intento = await intentar(ip);
+  if (!intento) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
   // k: la llave de la TV; q: la del QR (celular, 12 h)
   const nombre = typeof b.nombre === 'string' ? b.nombre.toLowerCase() : '', q = typeof b.q === 'string' ? b.q : '', k = q || (typeof b.k === 'string' ? b.k : '');
   const { rows: [p] } = /^[a-z0-9-]{1,60}$/.test(nombre) && k.length >= 30 ? await db.query(`select p.nombre, p.clave, p.qr, p.qr_k, u.id uid from pantallas p join usuarios u on u.usuario = coalesce(p.dueno, p.creador) and u.activo and (u.admin or 'wip' = any(u.areas)) where p.nombre = $1`, [nombre]) : { rows: [] };
   const ok = q ? p?.qr === 'enlace' && p.qr_k && timingSafeEqual(huella(p.qr_k), huella(k)) : p?.clave && timingSafeEqual(Buffer.from(p.clave, 'hex'), huella(k));
-  if (!ok) { await failed(ip); return json(res, 401, { error: q ? 'QR inválido o regenerado: escanea el de la pantalla otra vez' : 'Enlace inválido o regenerado: pide uno nuevo' }); }
+  if (!ok) return json(res, 401, { error: q ? 'QR inválido o regenerado: escanea el de la pantalla otra vez' : 'Enlace inválido o regenerado: pide uno nuevo' });
+  await acierto(intento);
   const sid = randomUUID(), horas = q ? 12 : 30 * 24;
   await db.query(`insert into sesiones (sid, uid, vence, ip, agente, pantalla, qr) values ($1, $2, now() + make_interval(hours => $3), $4, $5, $6, $7)`, [sid, p.uid, horas, ip, String(req.headers['user-agent'] ?? '').slice(0, 300), p.nombre, !!q]);
   res.setHeader('set-cookie', cookie(sign({ uid: p.uid, nombre: `Pantalla ${p.nombre}`, sid }, SECRET, Date.now(), horas * 36e5), horas * 3600, 'yc_pantalla'));
@@ -1291,8 +1335,9 @@ createServer(async (req, res) => {
     if (req.url.startsWith('/api/')) await api(req, res);
     else await file(req, res);
   } catch (e) {
-    json(res, e.code === 413 ? 413 : e instanceof SyntaxError ? 400 : 500, { error: e.code === 413 || e instanceof SyntaxError ? e.message : 'Error del servidor' });
-    if (e.code !== 413 && !(e instanceof SyntaxError)) console.error(e);
+    const mala = e instanceof SyntaxError || e instanceof URIError; // JSON o dirección mal formados: es de quien pide, no del servidor
+    json(res, e.code === 413 ? 413 : mala ? 400 : 500, { error: e.code === 413 || mala ? e.message : 'Error del servidor' });
+    if (e.code !== 413 && !mala) console.error(e);
   }
 }).listen(process.env.PORT || 3001, process.env.LISTEN_HOST, () => // LISTEN_HOST=127.0.0.1 detrás de Nginx; sin ella, todas las interfaces (Render)
   console.log(`Line Control en el puerto ${process.env.PORT || 3001}${db ? ' con base de datos' : ' sin base de datos'}`));

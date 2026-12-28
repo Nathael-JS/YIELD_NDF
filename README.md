@@ -12,7 +12,7 @@ npm install
 npm run dev
 ```
 
-Abre http://localhost:5173, entra con **demo** / **yield2026** (o tu cuenta) y carga el TCQS (.csv o .xlsx) y el Excel del build con el BOM de Juliet.
+Abre http://localhost:5173, usa el botón de la cuenta de prueba (solo sale en desarrollo; con base, pon `DEMO=1`) o tu cuenta, y carga el TCQS (.csv o .xlsx) y el Excel del build con el BOM de Juliet.
 
 ```bash
 npm test
@@ -41,7 +41,7 @@ src/
 
 Si al entrar sale «respondió una página y no la API», el servicio de Render es un **Static Site**: crea el Web Service con el Blueprint y borra el sitio estático.
 
-**Cuentas:** la de prueba `demo` / `yield2026` siempre está activa (quitarla antes de producción). Los administradores manejan las demás en **Cuentas** (menú superior).
+**Cuentas:** la de prueba (`demo`) solo existe si el servidor tiene `DEMO=1`; sin ella se desactiva al arrancar. Los administradores manejan las demás en **Cuentas** (menú superior).
 3. La tabla `yield_resumen` se crea sola al arrancar. Sin `DATABASE_URL` la app funciona igual y los botones de Neon avisan que falta.
 
 En local, con un Postgres o la misma cadena de Neon:
