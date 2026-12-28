@@ -8,6 +8,26 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.57.0] — 2026-12-28
+
+### Agregado
+- **Escala en la gráfica del Piso:** eje con números, franja del rango que cruza toda la gráfica y línea de promedio (o meta), las dos con su nombre.
+- **Modelos en cada barra:** los tres que más avanzaron en el turno llevan letra y el resto va junto; el desglose por hora sale con el cursor o el teclado.
+- **Cifras que se tocan:** En proceso, Urgentes y Bloqueadas muestran en qué estaciones están sus piezas. Al minuto vuelve la gráfica, salvo en pausa.
+- **Estado a la vista:** «En vivo» solo con datos de menos de 2 h, «Datos atrasados» o «PAUSADO».
+- **Trae solo el WIP nuevo:** la vista revisa cada minuto si hay otro corte; en pausa espera.
+
+### Cambiado
+- **Tres bandas en el Piso:** cabecera, gráfica y pie. Los filtros y botones van en el pie; en modo TV solo quedan Pausa y Salir, al mover el mouse.
+- **Orden de las cifras:** En proceso, Urgentes, Bloqueadas y Avanzaron, más chicas y con su contexto.
+- **El subtítulo son etiquetas:** turno, corte, antigüedad y horas que quedan. El aviso de datos atrasados es una barra con «Cargar WIP».
+- **Horas sin datos:** línea base con «Sin corte»; la hora en curso va rayada y no se califica.
+
+### Corregido
+- **La barra de controles tapaba las horas y la leyenda.**
+- **«Actualizar» sacaba del modo TV y quitaba la pausa.**
+- **En `/pantalla`, el Piso no llenaba el alto y el QR podía tapar la gráfica:** ahora llena la pantalla y el QR va bajo las cifras.
+
 ## [2.56.0] — 2026-12-28
 
 ### Agregado

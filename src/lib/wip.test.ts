@@ -370,3 +370,10 @@ test('proximoCorte: último + mediana de los lapsos; sin tres lapsos normales no
   assert.equal(proximoCorte([]), undefined);
   assert.equal(avanzaron([{ desde: 'A', hacia: 'B', n: 3 }, { desde: '', hacia: 'A', n: 5 }, { desde: 'B', hacia: '', n: 2 }, { desde: 'B', hacia: 'B', n: 9 }]), 3);
 });
+
+test('modelosPorHora: suma por modelo solo lo que avanzó y cuadra con produccion', async () => {
+  const { modelosPorHora, produccion } = await import('./wip.ts'), h = '2026-12-28 07', x = (desde: string, hacia: string, modelo: string, n: number) => ({ desde, hacia, modelo, n, hora: h });
+  const movs = [x('A', 'B', 'M1', 5), x('B', 'C', 'M2', 9), x('C', 'D', 'M1', 6), x('', 'A', 'M1', 50), x('A', 'A', 'M2', 50)];
+  assert.deepEqual(modelosPorHora(movs).get(h), [['M1', 11], ['M2', 9]]);
+  assert.equal(produccion(movs, [h], h).horas[0].avance, 20);
+});
