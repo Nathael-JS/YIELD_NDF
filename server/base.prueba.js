@@ -41,6 +41,16 @@ test('el límite del login cuenta por cuenta, aunque cambie la dirección', asyn
   for (let i = 0; i < 10; i++) assert.equal((await entrar('jefa.prueba', 'mala', `10.1.0.${i}`)).status, 401);
   assert.equal((await entrar('jefa.prueba', 'mala', '10.1.0.99')).status, 429);
   assert.equal((await entrar('demo', CLAVE, '10.1.0.1')).status, 200); // las demás cuentas siguen entrando
+  // desde la dirección de su último ingreso no la bloquean los fallos de otros; desde una desconocida, sí
+  for (let i = 0; i < 10; i++) await entrar('demo', 'mala', `10.2.0.${i}`);
+  assert.equal((await entrar('demo', CLAVE, '10.2.0.99')).status, 429);
+  assert.equal((await entrar('demo', CLAVE, '10.1.0.1')).status, 200);
+});
+
+test('muchos intentos a la vez no se saltan el límite', async () => {
+  await q.query('delete from intentos');
+  const r = await Promise.all(Array.from({ length: 40 }, (_, i) => entrar('jefa.prueba', 'mala', `10.3.0.${i}`).then((x) => x.status)));
+  assert.ok(r.filter((x) => x === 401).length <= 10, `${r.filter((x) => x === 401).length} comprobados`);
 });
 
 test('una conexión que cierra la base no tumba el servidor', async () => {

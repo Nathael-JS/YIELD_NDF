@@ -60,7 +60,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
   const pick = useRef<HTMLInputElement>(null), actualizar = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false), [db, setDb] = useState<[Tone, string]>(), [sub, setSub] = useState<[Tone, string]>();
   // el asistente: qué hizo o qué falta y, si el archivo es otro reporte, a dónde llevarlo
-  const [ayuda, setAyuda] = useState<Ayuda>(), { key } = useLocation(), ultima = useRef(0);
+  const [ayuda, setAyuda] = useState<Ayuda>(), { key } = useLocation(), ultima = useRef(0), puesta = useRef(0);
   useEffect(() => { const x = tomarParaCargar(type); if (x) load(x.donde, x.file); }, [key]); // viene del asistente o de ML; por `key`: puede ser otra fila de esta página
   useEffect(() => { if (entrega) load(...entrega); }, [entrega]);
 
@@ -87,8 +87,8 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
     const donde = args[0] instanceof File ? undefined : (args[0] as Donde), fs = args.filter((x): x is File => x instanceof File);
     const mal = fs.find((x) => fueraDe(accept, x));
     if (mal) { setAyuda({ tono: 'bad', texto: `${mal.name}: formato no aceptado (usa ${accept.split(',').join(', ')})` }); return; }
-    // una lectura larga no debe pisar a otra más nueva de la misma fila ni guardarse después de cerrar sesión
-    const esta = ++ultima.current, sesion = useApp.getState().session, vale = () => { const s = useApp.getState(); return esta === ultima.current && !!s.user && s.session === sesion; };
+    // una lectura larga no debe pisar a otra más nueva que ya se cargó (`puesta`) ni guardarse después de cerrar sesión
+    const esta = ++ultima.current, sesion = useApp.getState().session, vale = () => { const s = useApp.getState(); return esta >= puesta.current && !!s.user && s.session === sesion; };
     const avisar = (x?: [Tone, string]) => { if (vale()) setDb(x); };
     setBusy(true); setAyuda(undefined);
     const name = fs.length > 1 ? `${fs.length} archivos: ${fs.map((x) => x.name).join(', ')}` : fs[0].name;
@@ -117,6 +117,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
       const rel = type === 'SUBTOTAL' ? (await totalListo(), relevo(useApp.getState().files.SUBTOTAL, leido)) : undefined, f = rel?.file ?? leido;
       if (!vale()) return;
       if (rel?.faltan && !confirm(`En ${name} no vienen ${rel.faltan.toLocaleString('es-MX')} de las ${rel.de.toLocaleString('es-MX')} piezas que ya tenías. Puede ser un reporte parcial. ¿Usarlo de todos modos?`)) { setAyuda({ tono: 'warn', texto: `${name}: no se cargó; se queda el anterior.` }); return; }
+      puesta.current = esta;
       setFile(type, f);
       saveEjemploMl(type, rasgos(todo.headers, todo.rows), true).catch(() => {}); // aprende de la carga correcta; sin base no pasa nada
       if (type === 'WIP' || type === 'VINCULOS' || type === 'WIPMO') guardarSub();

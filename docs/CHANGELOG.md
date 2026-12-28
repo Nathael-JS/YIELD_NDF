@@ -15,7 +15,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 
 ### Cambiado
 - **La cuenta de prueba queda desactivada** salvo que el servidor tenga `DEMO=1`. Su botón y su contraseña ya no llegan al navegador; solo salen en desarrollo.
-- **El límite de intentos del login es por cuenta:** 10 en 15 minutos. Por red sube de 5 a 50, para que los errores de una persona no bloqueen a toda la planta.
+- **El límite de intentos del login es por cuenta:** 10 en 15 minutos. Por red sube de 5 a 50, para que los errores de una persona no bloqueen a toda la planta. Desde la red de tu último ingreso, los fallos de otros no te bloquean.
 
 ### Corregido
 - **Un corte WIP se guarda todo o nada.** Si algo falla a medias, se puede volver a cargar sin perder su HxH.

@@ -127,6 +127,8 @@ create table if not exists sesiones (sid text primary key, uid int not null refe
 create index if not exists sesiones_uid on sesiones (uid);
 create table if not exists intentos (ip text not null, t timestamptz not null default now());
 alter table intentos add column if not exists cuenta text;
+alter table intentos add column if not exists id bigserial;
+alter table usuarios add column if not exists ultima_ip text;
 create index if not exists intentos_ip on intentos (ip, t);
 -- 0.67: de dónde y cuándo se usa cada sesión (sesiones activas: cada quien cierra las suyas; el administrador, cualquiera)
 alter table sesiones add column if not exists ip text;
@@ -832,11 +834,18 @@ async function wip(req, res, me, url) {
 /** Intentos fallidos en 15 min (en la base: valen tras reiniciar y entre instancias). Por cuenta, porque la IP de x-forwarded-for la puede
  * inventar quien ataca; por IP, con más margen: toda la planta puede salir por la misma. */
 const MAX_FALLOS = { cuenta: 10, ip: 50 };
-const limited = async (ip, cuenta = null) => {
-  const { rows: [n] } = await db.query(`select count(*) filter (where ip = $1)::int ip, count(*) filter (where cuenta = $2)::int cuenta from intentos where t > now() - interval '15 minutes'`, [ip, cuenta]);
-  return n.ip >= MAX_FALLOS.ip || n.cuenta >= MAX_FALLOS.cuenta;
-};
-const failed = async (ip, cuenta = null) => { await db.query('insert into intentos (ip, cuenta) values ($1, $2)', [ip, cuenta]); await db.query(`delete from intentos where t < now() - interval '1 day'`); };
+/** Anota el intento ANTES de comprobarlo (muchos a la vez no se saltan el límite) y devuelve su id, o null si ya no se permite.
+ * Desde la dirección de su último ingreso solo cuenta el límite por IP: así nadie bloquea desde fuera una cuenta ajena. */
+async function intentar(ip, cuenta = null) {
+  const { rows: [{ id }] } = await db.query('insert into intentos (ip, cuenta) values ($1, $2) returning id', [ip, cuenta]);
+  const { rows: [n] } = await db.query(`select count(*) filter (where ip = $1)::int ip, count(*) filter (where cuenta = $2)::int cuenta,
+    exists (select 1 from usuarios where usuario = $2 and ultima_ip = $1) conocida from intentos where t > now() - interval '15 minutes'`, [ip, cuenta]);
+  if (n.ip <= MAX_FALLOS.ip && (n.conocida || n.cuenta <= MAX_FALLOS.cuenta)) return id;
+  await acierto(id); // un intento bloqueado no alarga el bloqueo
+  return null;
+}
+/** El intento no fue un fallo: se quita. De paso se borran los de hace más de un día. */
+const acierto = (id) => db.query(`delete from intentos where id = $1 or t < now() - interval '1 day'`, [id]);
 
 async function account(req, res, path) {
   if (path === '/api/logout') {
@@ -852,17 +861,20 @@ async function account(req, res, path) {
   const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
   // el segundo paso cuenta contra la misma cuenta que el primero
   const ticket = path === '/api/login/codigo' ? verify(b.ticket, SECRET) : null, cuenta = (ticket ? `id:${ticket.uid}` : String(b.usuario ?? '').trim().toLowerCase()).slice(0, 80);
-  if (await limited(ip, cuenta)) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
+  if (path === '/api/login/codigo' && ticket?.paso !== 'mfa') return json(res, 401, { error: 'Vuelve a iniciar sesión' });
+  const intento = await intentar(ip, cuenta);
+  if (!intento) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
   let u;
   if (path === '/api/login/codigo') {
     // segundo paso: el ticket prueba que la contraseña ya fue correcta hace menos de 5 min
-    const t = ticket;
-    ({ rows: [u] } = t?.paso === 'mfa' ? await db.query('select id, nombre, activo, mfa, clave_vence < now() vencida from usuarios where id = $1', [t.uid]) : { rows: [] });
+    ({ rows: [u] } = await db.query('select id, nombre, activo, mfa, clave_vence < now() vencida from usuarios where id = $1', [ticket.uid]));
     if (!u?.activo || !u.mfa) return json(res, 401, { error: 'Vuelve a iniciar sesión' });
-    if (!checkTotp(u.mfa, b.codigo)) { await failed(ip, cuenta); return json(res, 401, { error: 'Código incorrecto' }); }
+    if (!checkTotp(u.mfa, b.codigo)) return json(res, 401, { error: 'Código incorrecto' });
+    await acierto(intento);
   } else {
     ({ rows: [u] } = await db.query('select id, nombre, clave, activo, mfa, clave_vence < now() vencida from usuarios where usuario = $1', [String(b.usuario ?? '').trim().toLowerCase()]));
-    if (!u || !(await checkPassword(String(b.clave ?? ''), u.clave))) { await failed(ip, cuenta); return json(res, 401, { error: NOPE }); }
+    if (!u || !(await checkPassword(String(b.clave ?? ''), u.clave))) return json(res, 401, { error: NOPE });
+    await acierto(intento);
     if (!u.activo) return json(res, 403, { error: 'Tu cuenta está desactivada. Habla con el administrador.' });
     if (u.vencida) return json(res, 403, { error: 'Tu contraseña temporal venció (dura 1 día). Pide una nueva al administrador.' });
     if (u.mfa) return json(res, 200, { paso: 'codigo', ticket: sign({ uid: u.id, paso: 'mfa' }, SECRET, Date.now(), 5 * 60e3) });
@@ -871,7 +883,7 @@ async function account(req, res, path) {
   if (u.vencida) return json(res, 403, { error: 'Tu contraseña temporal venció (dura 1 día). Pide una nueva al administrador.' });
   const sid = randomUUID(), token = sign({ uid: u.id, nombre: u.nombre, sid }, SECRET);
   await db.query(`delete from sesiones where vence < now()`);
-  await db.query('update usuarios set ultimo_ingreso = now() where id = $1', [u.id]);
+  await db.query('update usuarios set ultimo_ingreso = now(), ultima_ip = $2 where id = $1', [u.id, ip]);
   await db.query(`insert into sesiones (sid, uid, vence, ip, agente) values ($1, $2, now() + make_interval(hours => $3), $4, $5)`, [sid, u.id, HOURS, ip, String(req.headers['user-agent'] ?? '').slice(0, 300)]);
   res.setHeader('set-cookie', cookie(token, HOURS * 3600));
   const s = await current({ headers: { cookie: `yc_sesion=${token}` } });
@@ -1029,12 +1041,14 @@ const huella = (k) => createHash('sha256').update(k).digest();
 async function entrarPantalla(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
   const b = await body(req), ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
-  if (await limited(ip)) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
+  const intento = await intentar(ip);
+  if (!intento) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
   // k: la llave de la TV; q: la del QR (celular, 12 h)
   const nombre = typeof b.nombre === 'string' ? b.nombre.toLowerCase() : '', q = typeof b.q === 'string' ? b.q : '', k = q || (typeof b.k === 'string' ? b.k : '');
   const { rows: [p] } = /^[a-z0-9-]{1,60}$/.test(nombre) && k.length >= 30 ? await db.query(`select p.nombre, p.clave, p.qr, p.qr_k, u.id uid from pantallas p join usuarios u on u.usuario = coalesce(p.dueno, p.creador) and u.activo and (u.admin or 'wip' = any(u.areas)) where p.nombre = $1`, [nombre]) : { rows: [] };
   const ok = q ? p?.qr === 'enlace' && p.qr_k && timingSafeEqual(huella(p.qr_k), huella(k)) : p?.clave && timingSafeEqual(Buffer.from(p.clave, 'hex'), huella(k));
-  if (!ok) { await failed(ip); return json(res, 401, { error: q ? 'QR inválido o regenerado: escanea el de la pantalla otra vez' : 'Enlace inválido o regenerado: pide uno nuevo' }); }
+  if (!ok) return json(res, 401, { error: q ? 'QR inválido o regenerado: escanea el de la pantalla otra vez' : 'Enlace inválido o regenerado: pide uno nuevo' });
+  await acierto(intento);
   const sid = randomUUID(), horas = q ? 12 : 30 * 24;
   await db.query(`insert into sesiones (sid, uid, vence, ip, agente, pantalla, qr) values ($1, $2, now() + make_interval(hours => $3), $4, $5, $6, $7)`, [sid, p.uid, horas, ip, String(req.headers['user-agent'] ?? '').slice(0, 300), p.nombre, !!q]);
   res.setHeader('set-cookie', cookie(sign({ uid: p.uid, nombre: `Pantalla ${p.nombre}`, sid }, SECRET, Date.now(), horas * 36e5), horas * 3600, 'yc_pantalla'));

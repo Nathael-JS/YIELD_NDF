@@ -150,7 +150,7 @@ psql "$DATABASE_URL" -c "select usuario, activo, admin, mfa is not null as mfa f
 
 **Cuenta de prueba.** Solo existe con `DEMO=1` (2.55). Sin esa variable, el servidor la desactiva en cada arranque; lo que haya guardado se conserva.
 
-**Límite de intentos:** en 15 minutos, 10 contraseñas o códigos incorrectos de una cuenta la bloquean, y 50 desde la misma dirección bloquean esa dirección. Se libera al pasar los 15 minutos.
+**Límite de intentos:** en 15 minutos, 10 contraseñas o códigos incorrectos de una cuenta la bloquean, y 50 desde la misma dirección bloquean esa dirección. El límite por cuenta no aplica desde la dirección de su último ingreso, para que nadie la bloquee desde fuera. Se libera al pasar los 15 minutos.
 
 ## 7. Tablas
 
