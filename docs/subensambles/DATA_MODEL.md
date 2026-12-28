@@ -59,6 +59,7 @@ Se evalúa en este orden; cada pieza cae en uno solo.
 | Pares posibles | `=MIN(stock SWB, stock MGMT)` | `pares` |
 | Más de 100 h | `=COUNTIFS(R,"N/A",K,">100")` | `viejas` |
 | Empaques incompletos | `=SUMPRODUCT((R<>"N/A")*(COUNTIF(R,R)=1))` | `incompletos` de `readTotal()` |
+| Faltaban | por empacar, con los mismos filtros, en la carga anterior | `conAntes()` |
 
 El avance (empacadas / total) nunca dice 100 % si falta una pieza.
 

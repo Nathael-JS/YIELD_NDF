@@ -1,6 +1,6 @@
 # Subensambles por empacar: diseño
 
-Usa el sistema visual de Line Control, sin dependencias nuevas. La página es `src/areas/wip/PorEmpacar.tsx`.
+Usa el sistema visual de Line Control, sin dependencias nuevas. La página es `src/areas/wip/PorEmpacar.tsx` y el HTML descargable, `src/informe/subensambles.tsx`; los dos dibujan `src/areas/wip/VistaSub.tsx`.
 
 ## 1. Orden de la pantalla
 
