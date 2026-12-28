@@ -13,6 +13,18 @@ export const MAS: Record<string, string> = {
   'Estaba en': 'Was at', 'Ahora en': 'Now at', 'Entraron a {}': 'Moved into {}', 'Salieron de {}': 'Moved out of {}', 'Empacada': 'Packed', 'Ya no viene': 'No longer listed',
   'Es la primera carga: al subir el siguiente archivo aparece aquí qué cambió.': 'This is the first upload: when you upload the next file, the changes show here.', 'cargado {}': 'uploaded {}', 
   'No se pudo generar el HTML. Revisa la conexión y vuelve a intentarlo.': 'Could not create the HTML. Check your connection and try again.',
+  // 2.52: login
+  'ID de empleado o correo': 'Employee ID or email',
+  'Escribe tu ID de empleado o correo': 'Enter your employee ID or email',
+  'Escribe tu contraseña': 'Enter your password',
+  'Recordar mi usuario': 'Remember my user',
+  '¿Olvidaste tu contraseña?': 'Forgot your password?',
+  'Pide una temporal a tu administrador de Line Control. Dura 1 día y al entrar eliges la nueva.': 'Ask your Line Control administrator for a temporary one. It lasts 1 day and you choose the new one when you sign in.',
+  'Por estación, en el orden de la ruta, con lo más atorado en rojo.': 'By station, in route order, with what is most stuck in red.',
+  'Vista de ejemplo, cifras inventadas': 'Example view, made-up figures',
+  'Ruta del modelo': 'Model route',
+  'Ensamble': 'Assembly',
+  '{} % de las piezas · la más antigua, {}': '{} % of the units · the oldest, {}',
   // 2.51: Flujo y acumulación
   'Flujo y acumulación': 'Flow and accumulation',
   'Qué está atorado ahora y cómo se movió en el turno': 'What is stuck now and how it moved during the shift',
@@ -189,7 +201,7 @@ export const MAS: Record<string, string> = {
   'Alza': 'Up', 'Normal': 'Normal', 'Baja': 'Low', 'Sin movimiento': 'No movement', 'sin movimiento': 'no movement', 'Estimado': 'Estimated', 'Sin datos': 'No data', 'est.': 'est.',
   'Colores': 'Colors', 'Turno 1': 'Shift 1', 'Turno 2': 'Shift 2', 'Fuera de turno': 'Off shift',
   // inicio de sesión y seguridad
-  'Iniciar sesión': 'Sign in', 'Usuario o correo': 'User or email', 'Contraseña': 'Password', 'Contraseña actual': 'Current password', 'Nueva contraseña': 'New password',
+  'Iniciar sesión': 'Sign in', 'Contraseña': 'Password', 'Contraseña actual': 'Current password', 'Nueva contraseña': 'New password',
   'Repite la nueva': 'Repeat the new one', 'Cambiar contraseña': 'Change password', 'Contraseña actualizada.': 'Password updated.', 'Debes cambiarla': 'You must change it',
   'Las dos contraseñas nuevas no coinciden': 'The two new passwords do not match', 'Primero cambia la contraseña.': 'Change your password first.',
   'La actual es temporal (la puso un administrador o viene de Render).': 'The current one is temporary (set by an administrator or from Render).',

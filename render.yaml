@@ -18,6 +18,9 @@ services:
       # opcional (0.74): el usuario dueño de las tablas, solo para crearlas, vaciarlas y compactarlas; DATABASE_URL queda con permisos mínimos
       - key: MIGRATION_URL
         sync: false
+      # opcional (2.52): nombre de la planta en el pie del login; se lee al compilar
+      - key: PLANTA
+        sync: false
       # firma las sesiones; Render la genera y no se ve en el repositorio
       - key: SESSION_SECRET
         generateValue: true

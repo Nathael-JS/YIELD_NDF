@@ -23,7 +23,7 @@ const informe = { name: 'informe', resolveId: (id: string) => (id === 'virtual:i
 
 // en desarrollo la API la sirve `npm start` (server/index.js) en el puerto 3001
 export default defineConfig({
-  plugins: [react(), ocr, informe], define: { __VERSION__: JSON.stringify(version) }, server: { proxy: { '/api': 'http://localhost:3001' } },
+  plugins: [react(), ocr, informe], define: { __VERSION__: JSON.stringify(version), __PLANTA__: JSON.stringify(process.env.PLANTA ?? '') }, server: { proxy: { '/api': 'http://localhost:3001' } },
   // los dos pesados (PDF y la escena 3D del login) se cargan aparte, solo cuando se usan
   build: { chunkSizeWarningLimit: 1300 },
 });
