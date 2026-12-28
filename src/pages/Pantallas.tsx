@@ -50,7 +50,7 @@ function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { val
     <li className="yc-card yc-pad app-pnt">
       <header className="yc-row">
         <b className="app-mono">{p.nombre}</b>
-        <Badge tone={p.en_linea ? 'ok' : 'neutral'}>{p.en_linea ? 'En línea' : p.visto ? `Vista ${new Date(p.visto).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}` : 'Sin abrir'}</Badge>
+        <Badge tone={p.en_linea ? 'ok' : 'neutral'}>{p.en_linea ? 'Conectada' : p.visto ? `Vista ${new Date(p.visto).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}` : 'Sin abrir'}</Badge>
         {admin && p.creador && <span className="app-muted">de {p.creador}</span>}
       </header>
       <div className="app-wip-filters">

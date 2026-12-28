@@ -14,6 +14,7 @@ export const MAS: Record<string, string> = {
   'Es la primera carga: al subir el siguiente archivo aparece aquí qué cambió.': 'This is the first upload: when you upload the next file, the changes show here.', 'cargado {}': 'uploaded {}', 
   'No se pudo generar el HTML. Revisa la conexión y vuelve a intentarlo.': 'Could not create the HTML. Check your connection and try again.',
   // 2.50: Piezas
+  'Conectada': 'Online',
   'Buscar serial…': 'Search serial…', '{#} pieza': '{} unit', 'Tabla de flujo por estación': 'Flow by station table',
   'Ver solo urgentes': 'Show urgent only',
   'Ver todas': 'Show all',

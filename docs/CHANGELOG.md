@@ -23,6 +23,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 - **Piezas abre con todas las piezas en proceso**, no solo las de la línea. Las retenidas y las de reparación van al final, en su propio grupo.
 - **Un solo nombre para cada estado**: «Retenidas» en vez de «Hold» y «Bonepile» en vez de «Bonpile», también en el Resumen y en el reporte HTML.
 - **«Más antigua» distingue lo urgente**: solo lo que pasa de 100 h lleva fondo rojo; de 20 a 100 h, solo el ícono.
+- **Pantallas dice «Conectada»** en vez de «En línea», que ahora es solo el estado de una pieza.
 - **La columna FPY no aparece sin un TCQS cargado.** Con él, una estación sin prueba dice «Sin datos».
 
 ## [2.49.0] — 2026-12-28

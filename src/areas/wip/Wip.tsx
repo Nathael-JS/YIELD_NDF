@@ -80,7 +80,7 @@ function WipView() {
   const pasos = useFlujo(), [f, setF] = useFiltro<Filtro>('wip-piezas', FILTRO0), [q, setQ] = useFiltro('wip-piezas-q', ''), [win, setWin] = useFiltro<Ventana>('wip-piezas-win', 'todo');
   // serial que llega desde Ctrl K (0.86): se pone en el buscador y se limpia el estado para que «atrás» no lo repita
   const loc = useLocation(), nav = useNavigate(), deK = (loc.state as { serial?: string } | null)?.serial;
-  useEffect(() => { if (deK) { setQ(deK); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
+  useEffect(() => { if (deK) { setQ(deK); setGrupo(''); setMarcas([]); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
   const [vista, setVista] = useState<'estacion' | 'orden'>('estacion'), [tl, setTl] = useState(false), [grupo, setGrupo] = useFiltro<Grupo | ''>('wip-piezas-grupo', ''), [marcas, setMarcas] = useFiltro<Marca[]>('wip-piezas-marcas', []);
   const [open, setOpen] = useState<string>(), [ver, setVer] = useState<{ titulo: string; ps: Pieza[] }>();
   const [verFiltros, setVerFiltros] = useState(false); // simple (0.89): los filtros se abren a pedido; el serial queda a la vista
