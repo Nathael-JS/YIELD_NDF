@@ -12,12 +12,13 @@ import { Link } from 'react-router-dom';
 import { Button, MultiSelect } from '../../components/ui.tsx';
 import { loadWipCortes, loadWipHxh, type FiltrosPiso, type WipMov } from '../../lib/db.ts';
 import { CAMPOS_PISO as CAMPOS, enRango, filtrar, gruposDe, llegadas, local, modelosPorHora, rangoPiso, porHora, produccion, turno, urgente, ventanaHoras, vigentes, type CampoPiso as Campo, type Filtro, type Pieza } from '../../lib/wip.ts';
-import { ms, useDatos } from './Dashboard.tsx';
+import { ms, serieDe, useDatos } from './Dashboard.tsx';
 import { dur, FILTRO0, n } from './wipParts.tsx';
 import { useTip } from '../../components/charts.tsx';
 import { niceRange } from '../../lib/chart.ts';
 import { Icon } from '../../pages/Layout.tsx';
 import { useFiltro } from '../../lib/filtro.ts';
+import { useApp } from '../../store.ts';
 
 const GRAFICA = 20, VIEJO = 2; // segundos de la gráfica; VIEJO: horas sin un WIP nuevo para avisar en grande
 const cuantos = (x: number, uno: string, varios: string) => `${n(x)} ${x === 1 ? uno : varios}`;
@@ -26,24 +27,25 @@ const TURNO = { T1: 'Turno 1', T2: 'Turno 2', pendiente: 'Fuera de turno' };
 
 export default function Piso(props: { dueno?: string; etapa?: string; filtros?: FiltrosPiso; meta?: number; rango?: [number, number] }) {
   // la pausa y el modo TV viven aquí: traer un WIP nuevo vuelve a montar el cuerpo y no debe quitarlos
-  const [vuelta, setVuelta] = useState(0), [pausa, setPausa] = useState(false), [tv, setTv] = useState(false), [, setMinuto] = useState(0), ultimo = useRef<number>(undefined), ajena = props.dueno !== undefined; // /pantalla ya se recarga sola
-  // cada minuto: al día la antigüedad y, si hay un WIP más nuevo, se trae solo (en pausa espera). Es lo que respalda «En vivo»
+  const [vuelta, setVuelta] = useState(0), [pausa, setPausa] = useState(false), [tv, setTv] = useState(false), [, setMinuto] = useState(0), visto = useRef<number | null>(undefined), usuario = useApp((s) => s.cuenta.usuario), ajena = props.dueno !== undefined; // /pantalla ya se recarga sola
+  // `visto`: el corte que está en pantalla (undefined mientras carga)
+  const recargar = () => { loadWipCortes.olvidar(); visto.current = undefined; setVuelta((v) => v + 1); };
+  // cada minuto: al día la antigüedad y, si hay un WIP más nuevo de la serie que se ve, se trae solo (en pausa espera). Es lo que respalda «En vivo»
   useEffect(() => {
-    const ver = (traer: boolean) => loadWipCortes().then((cs) => { if (traer && cs[0]?.id !== ultimo.current) setVuelta((v) => v + 1); ultimo.current = cs[0]?.id; }, () => {});
-    if (!ajena && ultimo.current === undefined) ver(false);
-    const t = setInterval(() => { setMinuto((m) => m + 1); if (ajena || document.hidden || pausa) return; loadWipCortes.olvidar(); ver(true); }, 60e3);
+    const t = setInterval(() => { setMinuto((m) => m + 1); if (ajena || document.hidden || pausa) return; loadWipCortes.olvidar(); loadWipCortes().then((cs) => { const de = serieDe(cs, usuario), id = cs.find((c) => c.dueno === de)?.id ?? null; if (visto.current !== undefined && id !== visto.current) recargar(); }, () => {}); }, 60e3);
     return () => clearInterval(t);
-  }, [pausa, ajena]);
+  }, [pausa, ajena, usuario]);
   // modo TV (0.112): sin menús ni barra de arriba y en pantalla completa; al salir de pantalla completa (Esc) también sale
   useEffect(() => { document.documentElement.toggleAttribute('data-tv', tv); }, [tv]);
   useEffect(() => { const h = () => { if (!document.fullscreenElement) setTv(false); }; document.addEventListener('fullscreenchange', h); return () => { document.removeEventListener('fullscreenchange', h); document.documentElement.removeAttribute('data-tv'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }; }, []);
   const modoTv = () => { const v = !tv; setTv(v); if (document.fullscreenEnabled) (v ? document.documentElement.requestFullscreen() : document.fullscreenElement ? document.exitFullscreen() : Promise.resolve()).catch(() => {}); };
-  return <Cuerpo key={vuelta} {...props} pausa={pausa} setPausa={setPausa} tv={tv} modoTv={modoTv} actualizar={() => { loadWipCortes.olvidar(); setVuelta((v) => v + 1); }} />;
+  return <Cuerpo key={vuelta} {...props} pausa={pausa} setPausa={setPausa} tv={tv} modoTv={modoTv} actualizar={recargar} visto={visto} />;
 }
 
-interface Control { pausa: boolean; setPausa: (v: boolean) => void; tv: boolean; modoTv: () => void; actualizar: () => void }
-function Cuerpo({ dueno, etapa, filtros, meta, rango, pausa, setPausa, tv, modoTv, actualizar }: Parameters<typeof Piso>[0] & Control) {
+interface Control { pausa: boolean; setPausa: (v: boolean) => void; tv: boolean; modoTv: () => void; actualizar: () => void; visto: { current: number | null | undefined } }
+function Cuerpo({ dueno, etapa, filtros, meta, rango, pausa, setPausa, tv, modoTv, actualizar, visto }: Parameters<typeof Piso>[0] & Control) {
   const { d, pasos, fallo, cortes } = useDatos(0, dueno);
+  useEffect(() => { if (d !== undefined) visto.current = cortes[0]?.id ?? null; }, [d, cortes, visto]);
   const [elegidos, setF] = useFiltro<Record<Campo, string[]>>(dueno === undefined && !filtros ? 'wip-piso' : null, filtros ?? { model: [], mo: [], station: [] }) /* los de la pantalla (Pantallas) */, [movs, setMovs] = useState<WipMov[]>();
   const f = useMemo(() => vigentes(elegidos, d?.piezas ?? []), [elegidos, d]);
   // paso: el grupo en turno; `ciclo` vuelve a lanzar la ola y la barra de tiempo
@@ -113,7 +115,7 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, pausa, setPausa, tv, modoT
 
   const bloq = ps.filter((p) => p.blocked), urg = ps.filter((p) => urgente(p.hours)), pct = (x: number) => `${ps.length ? Math.round((x / ps.length) * 100) : 0} %`, edad = (ms(local()) - ms(d.corte)) / 36e5;
   const activos = CAMPOS.filter(([k]) => f[k].length), ahora = local().slice(0, 13), i = cols.indexOf(ahora);
-  const viejo = edad > VIEJO;
+  const viejo = edad > VIEJO, delEquipo = d.fuente !== 'base'; // delEquipo: el archivo de este equipo (sin base o sin cortes guardados): no llega nada nuevo
   // el promedio para el rango, sin la hora en curso (apenas empieza y lo bajaría)
   const cerradas = prod?.horas.filter((h) => h.estado !== 'sin' && h.hora < ahora) ?? [], promCerradas = cerradas.length ? cerradas.reduce((t, h) => t + h.avance, 0) / cerradas.length : prod?.prom ?? 0;
   // fase 5 (A · hora grande): la hora en curso en grande; el color sale del ritmo (lo que va, llevado a 60 min), no de lo que va,
@@ -166,7 +168,7 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, pausa, setPausa, tv, modoT
             </div>
           )}
           <p className="app-piso-frase">{prod?.total ? <>{prod.deWip ? 'Llegaron' : 'Avanzaron'} <em><Cuenta v={prod.total} /> piezas</em> · <em>{n(Math.round(prod.prom))} por hora</em>{meta ? <em>{` de ${n(meta)} meta`}</em> : null}{etapa && !prod.deWip && ' (toda la línea)'}</> : prod ? <>Ninguna pieza avanzó en este turno</> : <>Cargando el turno…</>}</p>
-          <span className={`app-piso-estado is-${pausa ? 'pausa' : viejo ? 'viejo' : 'vivo'}`} role="status"><i aria-hidden />{pausa ? 'PAUSADO' : viejo ? 'Datos atrasados' : 'En vivo'}</span>
+          <span className={`app-piso-estado is-${pausa ? 'pausa' : viejo || delEquipo ? 'viejo' : 'vivo'}`} role="status"><i aria-hidden />{pausa ? 'PAUSADO' : viejo ? 'Datos atrasados' : delEquipo ? 'Archivo de este equipo' : 'En vivo'}</span>
           <ul className="app-piso-chips" aria-label="De cuándo son los datos">
             <li>{TURNO[turno(d.corte)]}</li><li>{`Corte ${d.corte.slice(0, 10) === ahora.slice(0, 10) ? '' : `${d.corte.slice(8, 10)}/${d.corte.slice(5, 7)} `}${d.corte.slice(11, 16)}`}</li>
             <li className={viejo ? 'is-viejo' : undefined}>{edad < 1 ? 'Hace menos de 1 h' : `Hace ${dur(edad)}`}</li>

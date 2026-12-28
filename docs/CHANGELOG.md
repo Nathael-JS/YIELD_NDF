@@ -14,7 +14,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 - **Escala en la gráfica del Piso:** eje con números, franja del rango que cruza toda la gráfica y línea de promedio (o meta), las dos con su nombre.
 - **Modelos en cada barra:** los tres que más avanzaron en el turno llevan letra y el resto va junto; el desglose por hora sale con el cursor o el teclado.
 - **Cifras que se tocan:** En proceso, Urgentes y Bloqueadas muestran en qué estaciones están sus piezas. Al minuto vuelve la gráfica, salvo en pausa.
-- **Estado a la vista:** «En vivo» solo con datos de menos de 2 h, «Datos atrasados» o «PAUSADO».
+- **Estado a la vista:** «En vivo» solo con datos de menos de 2 h, «Datos atrasados», «Archivo de este equipo» (sin la base) o «PAUSADO».
 - **Trae solo el WIP nuevo:** la vista revisa cada minuto si hay otro corte; en pausa espera.
 
 ### Cambiado
@@ -26,6 +26,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 ### Corregido
 - **La barra de controles tapaba las horas y la leyenda.**
 - **«Actualizar» sacaba del modo TV y quitaba la pausa.**
+- **El modo TV dentro de `/pantalla` dejaba la leyenda fuera de la pantalla.**
 - **En `/pantalla`, el Piso no llenaba el alto y el QR podía tapar la gráfica:** ahora llena la pantalla y el QR va bajo las cifras.
 
 ## [2.56.0] — 2026-12-28

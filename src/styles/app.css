@@ -1284,8 +1284,10 @@ body:has(.app-estado) .app-recuerda { display: none; } /* Resumen ya lo dice en 
 .app-piso-donde li { display: grid; grid-template-columns: minmax(0, 32%) 1fr 4.5em; align-items: center; gap: var(--space-3); } .app-piso-donde li > :first-child { overflow: hidden; text-overflow: ellipsis; } .app-piso-donde li > b { text-align: end; font-variant-numeric: tabular-nums; }
 .app-piso-tira { block-size: clamp(16px, 2.6vh, 34px); } .app-piso-tira i { display: block; block-size: 100%; border-radius: 0 4px 4px 0; background: var(--t); transform-origin: left; animation: app-piso-prog .5s var(--ease-out) both; }
 /* TV: todo cabe sin desplazarse; los filtros se van y Pausa y Salir quedan bajo las cifras, visibles al mover el mouse */
-:root[data-tv] .app-piso { block-size: calc(100dvh - 2 * var(--space-4)); min-block-size: 0; }
+.app-pantalla .app-piso-carga { display: none; } /* solo lectura, también en el celular */
 @media (min-width: 901px) {
+  :root[data-tv] .app-piso { block-size: calc(100dvh - 2 * var(--space-4)); min-block-size: 0; }
+  :root[data-tv] .app-pantalla .app-main { padding: 0; } :root[data-tv] .app-pantalla .app-piso { block-size: 100%; } /* ahí arriba siguen el encabezado y el aviso */
   :is(:root[data-tv], .app-pantalla) :is(.app-piso-filtros, .app-piso-act, .app-piso-carga) { display: none; }
   :is(:root[data-tv], .app-pantalla) .app-piso-vista { grid-row: 1 / span 2; grid-column: 2; }
   :is(:root[data-tv], .app-pantalla) .app-piso-ctl { grid-column: 1; grid-row: 2; padding: 0; border: 0; background: none; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
