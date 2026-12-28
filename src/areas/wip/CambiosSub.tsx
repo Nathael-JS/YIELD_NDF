@@ -1,8 +1,9 @@
 // Qué cambió entre la carga anterior del total de subensambles y la de ahora. La usan la página y el HTML descargable: por eso no toca el store ni la ruta.
 import { useMemo } from 'react';
+import { num as n } from '../../lib/chart.ts';
 import { comparar, type Paso, type PiezaSub, type Total } from '../../lib/empaque.ts';
 
-const n = (x: number) => x.toLocaleString('es-MX'), signo = (x: number) => (x > 0 ? `+${n(x)}` : x < 0 ? `−${n(-x)}` : '0');
+const signo = (x: number) => (x > 0 ? `+${n(x)}` : x < 0 ? `−${n(-x)}` : '0');
 export type AbrirSub = (v: { titulo: string; ps: PiezaSub[] }) => void;
 
 /** Un número que abre sus series; en 0 no hay qué abrir. */

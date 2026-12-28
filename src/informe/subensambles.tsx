@@ -6,13 +6,13 @@ import { createRoot } from 'react-dom/client';
 import VistaSub from '../areas/wip/VistaSub.tsx';
 import type { VerSub } from '../areas/wip/MatrizSub.tsx';
 import { Button } from '../components/ui.tsx';
+import { num as n } from '../lib/chart.ts';
 import { download } from '../lib/download.ts';
 import { readTotal, relevo, SIN_FILTRO, SUBTOTAL_COLUMNAS, type PiezaSub } from '../lib/empaque.ts';
 import { traducirPagina } from '../lib/traducir.ts';
 import { parseFile, soloColumnas } from '../lib/files.ts';
 import type { LoadedFile } from '../store.ts';
 
-const n = (x: number) => x.toLocaleString('es-MX');
 const original = document.documentElement.outerHTML; // antes de dibujar: de aquí sale la copia actualizada
 
 function Informe({ inicial }: { inicial: LoadedFile }) {

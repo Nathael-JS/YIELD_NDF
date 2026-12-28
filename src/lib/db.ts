@@ -41,7 +41,7 @@ export interface Sesion { metas?: { fpy: number; min: number; wip?: number }; ar
 export const apiLogin = (usuario: string, clave: string) => post<Sesion | { paso: 'codigo'; ticket: string }>('/api/login', { usuario, clave });
 export const apiCodigo = (ticket: string, codigo: string) => post<Sesion>('/api/login/codigo', { ticket, codigo });
 export const changePassword = (actual: string, nueva: string) => post('/api/seguridad/clave', { actual, nueva });
-export const mfaStart = () => post<{ secreto: string; uri: string }>('/api/seguridad/mfa/iniciar', {});
+export const mfaStart = (actual: string) => post<{ secreto: string; uri: string }>('/api/seguridad/mfa/iniciar', { actual });
 export const mfaConfirm = (codigo: string) => post('/api/seguridad/mfa/confirmar', { codigo });
 export const apiLogout = () => post('/api/logout', {});
 export const apiMe = () => call<Sesion>('/api/me');

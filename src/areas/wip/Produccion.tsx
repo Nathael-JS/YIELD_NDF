@@ -4,6 +4,7 @@
 import { Esqueleto } from '../../components/ui.tsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { TURNOS } from '../../lib/tiempos.ts';
 import { loadWipHxh, type WipMov } from '../../lib/db.ts';
 import { colsAnterior, porHora, produccion, turno, ventanaHoras, type EstadoHora, type VentanaHoras } from '../../lib/wip.ts';
 import { n } from './wipParts.tsx';
@@ -58,7 +59,7 @@ export default function Produccion({ corte, dueno, conCorte, movs: dados, antes:
       <header className="app-pr-head">
         <div>
           <h2 id="pr-t" className="app-h3">{tr('Producción por hora')}</h2>
-          <p className="app-muted">Piezas que avanzaron de estación en cada hora ({ventana?.nombre ?? (t === 'pendiente' ? 'últimas 12 h' : t === 'T1' ? 'Turno 1 · 7–15' : 'Turno 2 · 15–22:30')}), según el HxH{paso !== undefined ? ` · hasta las ${hora(cols[paso])}` : ''}.</p>
+          <p className="app-muted">Piezas que avanzaron de estación en cada hora ({ventana?.nombre ?? (t === 'pendiente' ? 'últimas 12 h' : TURNOS[t].corto)}), según el HxH{paso !== undefined ? ` · hasta las ${hora(cols[paso])}` : ''}.</p>
         </div>
         <ul className="app-pr-leg" aria-label="Colores">{(['alza', 'normal', 'baja', 'muerto', 'est', 'sin'] as const).map((e) => <li key={e}><i className={`is-${e}`} />{tr(e === 'est' ? 'Estimado' : ESTADO[e])}</li>)}
           {ant && <li><i className="app-pr-ant-leg" />{tr(v === 'T1' || v === 'T2' ? 'Turno anterior' : 'Horas anteriores')}</li>}</ul>

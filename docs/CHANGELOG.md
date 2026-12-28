@@ -8,6 +8,23 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.56.0] — 2026-12-28
+
+### Agregado
+- **«Ver más» en la ventana de seriales:** se abre con las 200 piezas de más tiempo y suma de 200 en 200, sin tope.
+
+### Cambiado
+- **Configurar el código de verificación pide tu contraseña,** aunque la sesión ya esté abierta. Tras 10 contraseñas incorrectas en Seguridad hay que esperar 15 minutos.
+- **La lista de cuentas solo la ve un administrador.** Para pedir acceso a los archivos de otra cuenta se escribe su usuario.
+- **Buscar un serial** filtra al dejar de teclear: con muchas piezas ya no se siente lento al escribir.
+- **Los cortes de 2, 20 y 100 h y los turnos** salen de un solo archivo (`src/lib/tiempos.ts`). La leyenda del Resumen dice lo mismo que la de Flujo y acumulación.
+
+### Corregido
+- **El mismo QC subido dos veces a la vez** ya no da error.
+
+### Quitado
+- **El aviso del cambio de enlace,** que venció el 22 de diciembre, y código y estilos sin uso.
+
 ## [2.55.0] — 2026-12-28
 
 ### Agregado

@@ -4,13 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart } from '../../components/charts.tsx';
 import { Badge, Button, Segmented, Select, Esqueleto } from '../../components/ui.tsx';
+import { TURNOS } from '../../lib/tiempos.ts';
 import { loadWipCortes, loadWipDias, type WipDia } from '../../lib/db.ts';
 import { comparar, semana } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
 import { n, VistasHoras } from './wipParts.tsx';
 
-const TURNOS: { value: 'T1' | 'T2' | 'dia'; label: string }[] = [{ value: 'T1', label: 'Turno 1 · 7–15' }, { value: 'T2', label: 'Turno 2 · 15–22:30' }, { value: 'dia', label: 'Todo el día' }];
+const OPCIONES: { value: 'T1' | 'T2' | 'dia'; label: string }[] = [{ value: 'T1', label: TURNOS.T1.corto }, { value: 'T2', label: TURNOS.T2.corto }, { value: 'dia', label: 'Todo el día' }];
 const HORAS = { T1: [7, 8, 9, 10, 11, 12, 13, 14], T2: [15, 16, 17, 18, 19, 20, 21, 22], dia: Array.from({ length: 24 }, (_, i) => i) };
 const hoy = () => new Date().toISOString().slice(0, 10), haceDias = (k: number) => new Date(Date.now() - k * 864e5).toISOString().slice(0, 10);
 const fecha = (f: string) => `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}`;
@@ -43,7 +44,7 @@ export default function Comparativas({ dueno }: { dueno?: string } = {}) {
         <section className="app-db-hola" aria-label="Resumen">
           <div>
             <p className="app-db-frase" role="status">{va === vb ? <>En {nombre(va)} avanzaron <em>{n(ta)} piezas</em>; hace falta otro {modo === 'dias' ? 'día' : 'semana'} con datos para comparar</> : <>{nombre(va)} {ta === tb ? <>avanzó lo mismo que {nombre(vb)}</> : <>avanzó <em className={ta < tb ? 'is-warn' : undefined}>{n(Math.abs(ta - tb))} piezas {ta > tb ? 'más' : 'menos'}</em> que {nombre(vb)}</>}{tb && ta !== tb ? ` (${ta > tb ? '+' : ''}${Math.round(((ta - tb) / tb) * 1000) / 10} %)` : ''}</>}.</p>
-            <p className="app-muted">{n(ta)} contra {n(tb)} piezas · {modo === 'semanas' ? 'promedio por hora de los días con datos' : TURNOS.find((t) => t.value === turno)!.label} · horas sin movimiento {filas.filter((x) => !x.a).length} / {filas.filter((x) => !x.b).length}</p>
+            <p className="app-muted">{n(ta)} contra {n(tb)} piezas · {modo === 'semanas' ? 'promedio por hora de los días con datos' : OPCIONES.find((t) => t.value === turno)!.label} · horas sin movimiento {filas.filter((x) => !x.a).length} / {filas.filter((x) => !x.b).length}</p>
           </div>
           <div className="yc-row"><Button aria-expanded={cambiar} onClick={() => setCambiar(!cambiar)}>{modo === 'dias' ? 'Cambiar días' : 'Cambiar semanas'}</Button></div>
         </section>
@@ -60,7 +61,7 @@ export default function Comparativas({ dueno }: { dueno?: string } = {}) {
       )}
       <section className="yc-card app-hh-bar" aria-label="Comparar y horas">
         <Segmented label="Comparar" value={modo} onChange={(x) => { setModo(x); setA(''); setB(''); }} options={[{ value: 'dias', label: 'Días' }, { value: 'semanas', label: 'Semanas' }]} />
-        <Segmented label="Horas" value={turno} onChange={setTurno} options={TURNOS} />
+        <Segmented label="Horas" value={turno} onChange={setTurno} options={OPCIONES} />
       </section>
       {fallo && <p className="app-muted" role="alert"><Badge tone="bad">Error</Badge> {fallo}</p>}
       {dias === undefined ? <Esqueleto /> : !ops.length ? (
@@ -68,7 +69,7 @@ export default function Comparativas({ dueno }: { dueno?: string } = {}) {
       ) : (
         <>
           <section className="yc-card yc-pad app-anim" aria-label="Gráfica comparativa">
-            <BarChart title={`Piezas que avanzaron por hora · ${nombre(va)} contra ${nombre(vb)}`} subtitle={modo === 'semanas' ? 'Promedio por hora de los días con datos de cada semana' : TURNOS.find((t) => t.value === turno)!.label}
+            <BarChart title={`Piezas que avanzaron por hora · ${nombre(va)} contra ${nombre(vb)}`} subtitle={modo === 'semanas' ? 'Promedio por hora de los días con datos de cada semana' : OPCIONES.find((t) => t.value === turno)!.label}
               categories={filas.map((x) => `${x.h}:00`)} series={[{ name: nombre(va), values: filas.map((x) => x.a), tone: 'pass' }, { name: nombre(vb), values: filas.map((x) => x.b), tone: 'second' }]} yLabel="Piezas" />
           </section>
           <details className="yc-card app-db-mas">

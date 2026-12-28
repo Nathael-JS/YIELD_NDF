@@ -4,20 +4,20 @@ import { Badge, Button, Segmented } from '../components/ui.tsx';
 import { apiCodigo, apiLogin } from '../lib/db.ts';
 import { marcarActividad, useApp } from '../store.ts';
 import { useT } from '../lib/i18n.ts';
-import { local, turno } from '../lib/wip.ts';
+import { SEMAFORO, turno } from '../lib/tiempos.ts';
+import { local } from '../lib/wip.ts';
 
 // Formulario y, a la derecha, una vista de EJEMPLO de la ruta (2.52). Antes de entrar no hay sesión: sus cifras son inventadas y van
 // marcadas así; lo único real es el estado del servidor, el turno y la planta (PLANTA, opcional, al compilar).
 
 // solo con `npm run dev`: al compilar vale null y ni el botón ni la contraseña llegan al navegador
 const DEMO = import.meta.env.DEV ? { user: 'demo', password: 'yield2026', name: 'Usuario de prueba' } : null;
-// vista de ejemplo (no son datos de la planta): etapa y estaciones con sus piezas por antigüedad, en el orden de TIEMPOS
+// vista de ejemplo (no son datos de la planta): etapa y estaciones con sus piezas por antigüedad, en el orden de SEMAFORO
 const EJEMPLO: { etapa: string; estaciones: [string, [number, number, number, number]][] }[] = [
   { etapa: 'SMT · TOP', estaciones: [['SMT_TOP', [16, 2, 0, 0]], ['AOI', [4, 8, 0, 0]]] },
   { etapa: 'Ensamble', estaciones: [['INPUT', [9, 19, 2, 0]], ['ASSY', [3, 9, 21, 12]], ['ICT', [2, 6, 11, 0]], ['FCT', [7, 1, 0, 0]]] },
 ];
 const CUELLO = { estacion: 'ASSY', espera: '5 d 2 h' };
-const TIEMPOS = [['ok', '< 2 h'], ['warn', '2–20 h'], ['bad', '20–100 h'], ['urg', '> 100 h, urgente']] as const; // los mismos cortes que en WIP
 const suma = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const PIEZAS = EJEMPLO.flatMap((e) => e.estaciones.map(([, xs]) => suma(xs))), TOTAL = suma(PIEZAS), MAYOR = Math.max(...PIEZAS);
 const TURNO = { T1: 'Turno 1', T2: 'Turno 2', pendiente: 'Fuera de turno' };
@@ -154,7 +154,7 @@ export default function Login() {
                 return (
                   <li key={st} className={cuello ? 'is-cuello' : undefined}>
                     <span className="app-login-st">{st}</span>
-                    <span className="app-login-barra" aria-hidden><span className="app-db-acum-bar" style={{ inlineSize: `${(n / MAYOR) * 100}%` }}>{xs.map((x, i) => x > 0 && <i key={i} className={`is-${TIEMPOS[i][0]}`} style={{ flexGrow: x }} />)}</span></span>
+                    <span className="app-login-barra" aria-hidden><span className="app-db-acum-bar" style={{ inlineSize: `${(n / MAYOR) * 100}%` }}>{xs.map((x, i) => x > 0 && <i key={i} className={`is-${SEMAFORO[i].k}`} style={{ flexGrow: x }} />)}</span></span>
                     <b>{n}<span className="yc-sr-only"> {t('piezas')}</span></b>
                     {cuello && <p><Badge tone="bad">Cuello de botella</Badge><span>{t(`${Math.round((n / TOTAL) * 100)} % de las piezas · la más antigua, ${CUELLO.espera}`)}</span></p>}
                   </li>
@@ -162,7 +162,7 @@ export default function Login() {
               })}</ol>
             </section>
           ))}
-          <footer><span>Tiempo en la estación</span>{TIEMPOS.map(([k, l]) => <span key={k}><span className="app-db-acum-bar" aria-hidden><i className={`is-${k}`} /></span><span>{l}</span></span>)}</footer>
+          <footer><span>Tiempo en la estación</span>{SEMAFORO.map(({ k, corto }) => <span key={k}><span className="app-db-acum-bar" aria-hidden><i className={`is-${k}`} /></span><span>{corto}</span></span>)}</footer>
         </div>
       </section>
     </main>

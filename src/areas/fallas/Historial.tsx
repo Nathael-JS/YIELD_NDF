@@ -2,11 +2,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Button, Esqueleto } from '../../components/ui.tsx';
+import { num as n } from '../../lib/chart.ts';
 import { borrarReparaciones, loadArchivosFallas } from '../../lib/db.ts';
 import { useApp } from '../../store.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 
-const n = (x: number) => x.toLocaleString('es-MX');
 
 export default function HistorialFallas() {
   type Archivo = Awaited<ReturnType<typeof loadArchivosFallas>>['archivos'][number];

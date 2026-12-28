@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, Segmented, Select } from '../../components/ui.tsx';
 import { avanzaron, CAMPOS, cruce, desde, estadoOf, filtrar, local, lugarDe, ordenes, proximoCorte, readWipMo, stations, turno, urgente, type Filtro, type Paso, type Pieza, type Ventana, type VentanaHoras } from '../../lib/wip.ts';
@@ -85,6 +85,16 @@ function PorOrdenMes() {
       )}
     </section>
   );
+}
+
+/** Lo escrito se ve al instante; la tabla se filtra al dejar de teclear (con 25 mil piezas, filtrar en cada letra se sentía). */
+function BuscarSerial({ campo, q, set }: { campo: RefObject<HTMLInputElement | null>; q: string; set: (q: string) => void }) {
+  const [v, setV] = useState(q), espera = useRef(0), enviado = useRef(q);
+  // cambió desde fuera (Ctrl K, «Quitar todos»); si es lo que se envió desde aquí, no se toca: quizá ya se escribió otra letra
+  useEffect(() => { if (q !== enviado.current) { clearTimeout(espera.current); enviado.current = q; setV(q); } }, [q]);
+  useEffect(() => () => clearTimeout(espera.current), []);
+  const escribe = (x: string) => { setV(x); clearTimeout(espera.current); espera.current = window.setTimeout(() => { enviado.current = x; set(x); }, 150); };
+  return <input ref={campo} className="yc-input app-wip-serial" type="search" value={v} onChange={(e) => escribe(e.target.value)} placeholder="Buscar serial…" aria-label="Serial" />;
 }
 
 function WipView() {
@@ -241,7 +251,7 @@ function WipView() {
       {hd && conAvance.size > 1 && <Produccion corte={hd.corte} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} movs={h.movsF} antes={h.movsAntF} stock={h.a.total.map((y) => y.v)} ventana={{ cols: h.cols, nombre: VENTANAS_HORAS.find((y) => y.value === v)!.label, v }} />}
 
       <section className="yc-card app-fp-barra" aria-label="Buscar y filtrar">
-        <input ref={campo} className="yc-input app-wip-serial" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar serial…" aria-label="Serial" />
+        <BuscarSerial campo={campo} q={q} set={setQ} />
         <Button aria-expanded={verFiltros} onClick={() => setVerFiltros(!verFiltros)}><span>Filtros</span>{abiertos > 0 && <b className="app-db-n">{abiertos}</b>}</Button>
         {chips.length > 0 && <ul aria-label="Filtros activos">{chips.map((c) => <li key={c.k}><button type="button" className="app-fp-chip" title="Quitar este filtro" onClick={c.quitar}><span>{c.campo}</span> <b>{c.valor}</b> <span aria-hidden>×</span></button></li>)}
           <li><Button variant="quiet" onClick={quitarTodo}>Quitar todos</Button></li></ul>}

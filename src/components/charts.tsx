@@ -2,6 +2,7 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { binCounts, fmt, niceRange, sturges } from '../lib/chart.ts';
+import { LIMITES } from '../lib/tiempos.ts';
 import { Button, useCuenta } from './ui.tsx';
 
 export type DataTone = 'pass' | 'second' | 'fail' | 'ndf';
@@ -150,7 +151,7 @@ const cut = (s: string) => (s.length > 24 ? `${s.slice(0, 23)}…` : s);
 
 /** `parts`: piezas por antigüedad [< 2 h, < 20 h, ≥ 20 h]; con ellas la barra va partida en el semáforo (fase 4, opción B). */
 export interface ParetoDatum { label: string; value: number; hint?: string; parts?: [number, number, number] }
-const SEM = [['ok', '< 2 h'], ['warn', '< 20 h'], ['bad', '≥ 20 h']] as const;
+const SEM = [['ok', `< ${LIMITES.ok} h`], ['warn', `< ${LIMITES.warn} h`], ['bad', `≥ ${LIMITES.warn} h`]] as const;
 /** `onPick`: clic en una barra (la elegida va en `picked`). La tabla de la página debe ofrecer lo mismo con teclado.
  * `limit`: solo las primeras barras; el % acumulado sigue siendo sobre el total (la línea no llega a 100 %). */
 export function ParetoChart({ data, title = 'Pareto', level = 1, subtitle, onPick, picked, limit }: {

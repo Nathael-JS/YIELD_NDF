@@ -3,6 +3,7 @@
 import type { Cell, ParsedFile } from './files.ts';
 import type { LoadedFile } from '../store.ts';
 import { text } from './tcqs.ts';
+import { LIMITES } from './tiempos.ts';
 import { columnasSub, CON_FALLA, ranks, readWip, urgente, type Pieza } from './wip.ts';
 
 export const SUBTOTAL_REQUIRED: readonly string[] = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'WIP_GROUP', 'IN_STATION_TIME', 'HOUR', 'ERROR_FLAG', 'SHIP_NO'];
@@ -15,7 +16,7 @@ export type EstadoSub = (typeof ESTADOS)[number];
 export interface PiezaSub extends Pieza { /** Vacío: falta por empacar. */ ship: string; tipo: EstadoSub }
 
 /** Horas en la estación; el corte de 100 h es el mismo de «urgente» en toda la app. */
-export const ESPERAS: readonly [string, number][] = [['Hasta 24 h', 24], ['24 a 100 h', 100], ['100 a 500 h', 500], ['Más de 500 h', Infinity]];
+export const ESPERAS: readonly [string, number][] = [['Hasta 24 h', 24], [`24 a ${LIMITES.urgente} h`, LIMITES.urgente], [`${LIMITES.urgente} a 500 h`, 500], ['Más de 500 h', Infinity]];
 const espera = (h: number) => ESPERAS.find(([, max]) => h <= max)![0];
 
 export const CAMPOS_SUB = ['mo', 'tipo', 'prev', 'station', 'espera', 'desde', 'hasta'] as const;

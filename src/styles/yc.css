@@ -2,7 +2,7 @@
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 400 14px/21px var(--font-sans); -webkit-font-smoothing: antialiased; }
 *, *::before, *::after { box-sizing: border-box; }
 :where([class^="yc-"], [class*=" yc-"]) { font-family: var(--font-sans); }
-:where(.yc-btn, .yc-period-opt, .yc-icon-btn, .yc-dot, .yc-link, .yc-input) { font-family: inherit; font-size: inherit; color: inherit; }
+:where(.yc-btn, .yc-period-opt, .yc-dot, .yc-link, .yc-input) { font-family: inherit; font-size: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .yc-pad { padding: var(--space-4); }
 .yc-row { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
@@ -155,8 +155,6 @@ body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); f
 .yc-pie-leg .is-c4 { color: var(--c4); } .yc-pie-leg .is-c5 { color: var(--c5); } .yc-pie-leg .is-otros { color: var(--c0); }
 @media (prefers-reduced-motion: no-preference) { .yc-pie-s { animation: yc-pie-in .7s cubic-bezier(.2, .7, .2, 1) both; } }
 @keyframes yc-pie-in { from { stroke-dasharray: 0 600; } }
-.yc-icon-btn { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-000); font-size: 18px; line-height: 1; cursor: pointer; }
-.yc-icon-btn:hover { background: var(--surface-200); }
 .yc-carousel-body { min-height: 160px; }
 .yc-carousel-dots { display: flex; justify-content: center; gap: var(--space-2); margin-top: var(--space-4); }
 .yc-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--line-strong); cursor: pointer; }
@@ -212,7 +210,6 @@ body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); f
 .yc-cross { stroke: var(--line-strong); stroke-dasharray: 3 3; opacity: 0; pointer-events: none; }
 .yc-focus { fill: var(--surface-000); stroke-width: 2.5; opacity: 0; pointer-events: none; }
 .yc-hover:hover :is(.yc-cross, .yc-focus) { opacity: 1; }
-.yc-pareto-zone { fill: var(--brand); opacity: .07; }
 .yc-pareto-bar.is-tail { fill: color-mix(in srgb, var(--data-fail) 40%, transparent); }
 .yc-pareto-bar.is-tail.is-picked { fill: var(--brand); }
 .yc-tip { position: fixed; z-index: 100; display: grid; gap: 2px; min-width: 150px; max-width: 240px; padding: 10px 12px; transform: translateY(calc(-100% - 12px)); pointer-events: none;
@@ -301,7 +298,6 @@ svg:has(.yc-col:hover, .yc-col.is-on) :is(.yc-col:hover, .yc-col.is-on) :is(.yc-
 /* QR (Pantalla y MFA): negro; el tamaño lo pone cada página */
 .yc-label-qr { display: block; fill: #000; }
 .yc-label-k { display: block; font-size: 12px; color: var(--ink-muted); }
-.yc-mono { font-family: var(--font-mono); }
 
 /* Flujo de unidades: UnitIcon (ícono de producto por tiempo en la estación) y FlowMap (etapa → board → estaciones) */
 .yc-unit { --u: var(--line-strong); display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; border: 1px solid transparent; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--u) 14%, transparent); color: var(--ink); font: 600 13px var(--font-mono); line-height: 1; }
@@ -358,7 +354,6 @@ button.yc-est:not(:disabled) { cursor: pointer; } button.yc-est:not(:disabled):h
   .yc-tree { animation: yc-fade var(--dur-2) both; } .yc-tree-fila > .app-db-acum-bar { transform-origin: left; animation: yc-crece var(--dur-3) var(--ease-out) both; }
 }
 @keyframes yc-crece { from { transform: scaleX(0); } }
-.yc-flow-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12px var(--font-mono); }
 @media (prefers-reduced-motion: reduce) { .yc-unit.is-urgent svg { animation: none; } button.yc-unit { transition: none; } }
 /* Mapa de ruta (RouteMap) en pasos: tarjetas por estación agrupadas por etapa · board; la raya de arriba es el tiempo; «↩» reparación, «↷» saltos. */
 .yc-route-groups { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-2); }
@@ -482,7 +477,6 @@ button.yc-est:not(:disabled) { cursor: pointer; } button.yc-est:not(:disabled):h
 .yc-table td .yc-unit svg { width: 16px; height: 16px; }
 .yc-table td button.yc-unit:hover { transform: none; background: var(--surface-200); }
 /* fase 4 (B semáforo): el color es el estado. Barras de falla en un solo rojo, sin zona teal; WIP partido por antigüedad */
-.yc-pareto-zone { display: none; }
 .yc-pareto-bar.is-top { fill: var(--data-fail); }
 .yc-pareto:has(.yc-pareto-seg) .yc-pareto-bar { fill: transparent; }
 .yc-pareto-seg { pointer-events: none; fill-opacity: .85; }

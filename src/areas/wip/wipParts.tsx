@@ -3,9 +3,9 @@ import type { FiltroY } from '../../lib/analisis.ts';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, KpiTile, MultiSelect, Segmented } from '../../components/ui.tsx';
-import { loadWipCorte, loadWipCortes, loadWipFlujo, type WipDetalle } from '../../lib/db.ts';
+import { loadWipCorte, loadWipCortes, type WipDetalle } from '../../lib/db.ts';
 import { modelKey, pctText } from '../../lib/tcqs.ts';
-import { CAMPOS, estadoOf, FILTRO0, nivel, readWip, urgente, type Estado, type Filtro, type ordenes, type Paso, type Pieza, type stations } from '../../lib/wip.ts';
+import { CAMPOS, estadoOf, FILTRO0, nivel, readWip, urgente, type Estado, type Filtro, type ordenes, type Pieza, type stations } from '../../lib/wip.ts';
 import { UnitIcon } from '../../components/flow.tsx';
 import { useT } from '../../lib/i18n.ts';
 import { useApp, useData } from '../../store.ts';
@@ -152,35 +152,29 @@ export function useWip(conBase = false) {
   return { file, read, records, mine };
 }
 
-const MAX_FILAS = 2000; // una ventana con más filas se vuelve lenta
+const FILAS = 200; // de cuántas en cuántas se dibujan: con miles, la ventana se vuelve lenta
 /** Lo que muestra la ventana de seriales (una pieza del WIP o del corte guardado). */
 type Serial = { serial: string; model: string; mo: string; station: string; hours: number; blocked: boolean; /** SHIP_NO, si ya se empacó. */ ship?: string; /** Dónde estaba en la carga anterior. */ desde?: string };
 /** Lista de seriales con su tiempo (ventana). */
 export function Seriales({ titulo, ps, onClose }: { titulo: string; ps: Serial[]; onClose: () => void }) {
+  const [ver, setVer] = useState(FILAS), orden = useMemo(() => [...ps].sort((a, b) => b.hours - a.hours), [ps]);
   const conShip = ps.some((p) => p.ship), conDesde = ps.some((p) => p.desde);
   return (
     <Ventana titulo={titulo} cuenta={`${n(ps.length)} ${ps.length === 1 ? 'pieza' : 'piezas'}`} onClose={onClose}>
       <div className="yc-table-wrap app-ser-t" tabIndex={0} role="region" aria-label={titulo}>
         <table className="yc-table">
           <thead><tr><th>Serial</th><th className="num">Tiempo ahí</th>{conDesde && <th>Estaba en</th>}<th>Estación</th><th>Estado</th><th>Modelo</th><th>Orden</th>{conShip && <th>SHIP_NO</th>}</tr></thead>
-          <tbody>{[...ps].sort((a, b) => b.hours - a.hours).slice(0, MAX_FILAS).map((p) => (
+          <tbody>{orden.slice(0, ver).map((p) => (
             <tr key={p.serial}><td className="code app-ser-sn">{p.serial}</td><td className="num"><Hours h={p.hours} /></td>{conDesde && <td className="code">{p.desde}</td>}<td className="code">{p.station}</td>
               <td>{p.blocked ? <Badge tone="bad">Bloqueada</Badge> : <Badge tone="neutral">{NOMBRE[estadoOf(p.station)]}</Badge>}</td><td className="code">{p.model}</td><td className="code">{p.mo}</td>{conShip && <td className="code">{p.ship}</td>}</tr>
           ))}</tbody>
         </table>
       </div>
-      {ps.length > MAX_FILAS && <p className="app-muted">Se muestran las {n(MAX_FILAS)} con más tiempo de {n(ps.length)}; usa los filtros para ver otras.</p>}
+      {ps.length > ver && <p className="app-muted yc-row app-ser-mas" role="status"><span>{`Se muestran las ${n(ver)} con más tiempo de ${n(ps.length)}.`}</span> <Button variant="quiet" onClick={() => setVer(ver + FILAS)}>{`Ver ${n(Math.min(FILAS, ps.length - ver))} más`}</Button></p>}
     </Ventana>
   );
 }
 
-
-/** La estructura de flujo guardada en la base (vacía si no hay base o no se ha cargado). */
-export function useFlujo() {
-  const [pasos, setPasos] = useState<Paso[]>([]);
-  useEffect(() => { loadWipFlujo().then((f) => setPasos(f.pasos), () => {}); }, []);
-  return pasos;
-}
 
 export const ETIQUETA: Record<keyof Filtro, [string, string]> = { stage: ['Etapa', 'Todas'], board: ['Board', 'Todos'], model: ['Modelo', 'Todos'], mo: ['Orden', 'Todas'], station: ['Estación', 'Todas'] };
 /** Etapa (Process Stage), board, modelo, orden y estación, cada uno con varios valores y su buscador. Al cambiar uno, los que siguen vuelven a «Todos».

@@ -3,6 +3,7 @@
 // los minutos del ajuste. El usuario no ve el cronómetro; el administrador sí (y lo cambia en Base de datos).
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { TURNOS } from '../lib/tiempos.ts';
 import { avisoAccion, loadAvisos, type Recordatorio as Ajuste } from '../lib/db.ts';
 import { mayor } from '../lib/novedades.ts';
 import { useApp } from '../store.ts';
@@ -21,7 +22,7 @@ const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } 
 /** En turno (07:00–22:30, hora de la PC) y pasado el tiempo desde el último WIP o desde «Más tarde». */
 export function tocaRecordar(ahora: number, ultimo: number, posponer: number, minutos: number) {
   const d = new Date(ahora), m = d.getHours() * 60 + d.getMinutes();
-  return m >= 7 * 60 && m < 22 * 60 + 30 && ahora >= Math.max(ultimo + minutos * 6e4, posponer);
+  return m >= TURNOS.T1.ini && m < TURNOS.T2.fin && ahora >= Math.max(ultimo + minutos * 6e4, posponer);
 }
 
 function Recordatorio({ ajuste, ultimo, admin }: { ajuste?: Ajuste; ultimo: number; admin: boolean }) {

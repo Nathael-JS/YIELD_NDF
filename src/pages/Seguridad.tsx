@@ -23,10 +23,11 @@ export default function Seguridad() {
     const form = e.currentTarget;
     run(() => changePassword(String(f.get('actual')), nueva).then(() => form.reset()), 'Contraseña actualizada.');
   };
-  const startMfa = async () => {
+  const startMfa = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     try {
-      const { secreto, uri } = await mfaStart();
-      setQr({ uri, secreto });
+      setQr(await mfaStart(String(new FormData(e.currentTarget).get('actual'))));
+      setMsg(undefined);
     } catch (e) {
       setMsg(['bad', (e as Error).message]);
     }
@@ -55,7 +56,10 @@ export default function Seguridad() {
         <h2 className="app-h3">2. Verificación en dos pasos (MFA) {cuenta.mfa ? <Badge tone="ok">Activa</Badge> : <Badge tone={admin ? 'warn' : 'neutral'}>{admin ? 'Obligatoria para administradores' : 'Opcional'}</Badge>}</h2>
         <p className="app-muted">Usa una app autenticadora (Google Authenticator, Microsoft Authenticator…). Al iniciar sesión, además de la contraseña te pedirá el código de 6 dígitos.</p>
         {cuenta.debeCambiar ? <p className="app-muted">Primero cambia la contraseña.</p> : !qr ? (
-          <Button onClick={startMfa}>{cuenta.mfa ? 'Configurar en otro teléfono' : 'Configurar MFA'}</Button>
+          <form className="app-form" onSubmit={startMfa}>
+            <label className="yc-field">Contraseña actual<input className="yc-input" name="actual" type="password" required autoComplete="current-password" /></label>
+            <Button type="submit">{cuenta.mfa ? 'Configurar en otro teléfono' : 'Configurar MFA'}</Button>
+          </form>
         ) : (
           <div className="app-mfa">
             <span className="app-mfa-qr"><Suspense fallback={null}><Qr text={qr.uri} /></Suspense></span>

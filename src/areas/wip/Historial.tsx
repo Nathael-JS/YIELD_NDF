@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Button, Esqueleto } from '../../components/ui.tsx';
+import { num as n } from '../../lib/chart.ts';
 import { loadWipCorte, loadWipCortes, type WipCorte, type WipResumen } from '../../lib/db.ts';
 import { local } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
@@ -10,7 +11,6 @@ import Bonepile from './Bonepile.tsx';
 import Tendencia from './Historico.tsx';
 import Reparacion from './Reparacion.tsx';
 
-const n = (x: number) => x.toLocaleString('es-MX');
 
 export default function HistorialWip() {
   const [cortes, setCortes] = useState<WipCorte[]>(), [err, setErr] = useState<string>();
