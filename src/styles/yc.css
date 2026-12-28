@@ -322,6 +322,7 @@ button.yc-unit:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-
 /* fila que se pliega: etapa o board */
 .yc-tree-fila { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 32px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-md); background: none; color: inherit; font: inherit; text-align: start; }
 button.yc-tree-fila:not(:disabled) { cursor: pointer; } button.yc-tree-fila:not(:disabled):hover { background: var(--surface-200); }
+.yc-tree-fila, .yc-est { scroll-margin-top: 220px; } /* que el foco no quede bajo la barra y el resumen fijos */
 .yc-tree-fila:focus-visible, .yc-est:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
 h3 > .yc-tree-fila { min-height: 40px; }
 .yc-tree-chev { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--ink-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } [aria-expanded="true"] > .yc-tree-chev { transform: rotate(90deg); }
