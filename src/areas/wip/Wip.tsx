@@ -94,7 +94,7 @@ function WipView() {
   // serial que llega desde Ctrl K (0.86): se pone en el buscador y se limpia el estado para que «atrás» no lo repita
   const loc = useLocation(), nav = useNavigate(), deK = (loc.state as { serial?: string } | null)?.serial;
   const [vista, setVista] = useState<'estacion' | 'orden'>('estacion'), [elegido, setDetalle] = useFiltro<Detalle>('wip-piezas-detalle', 'resumen'), [grupo, setGrupo] = useFiltro<Grupo | ''>('wip-piezas-grupo', ''), [marcas, setMarcas] = useFiltro<Marca[]>('wip-piezas-marcas', []);
-  useEffect(() => { if (deK) { setQ(deK); setGrupo(''); setMarcas([]); setSel(0); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
+  useEffect(() => { if (deK) { setQ(deK); setGrupo(''); setMarcas([]); setSel(0); setQuien(undefined); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
   const [open, setOpen] = useState<string>(), [ver, setVer] = useState<{ titulo: string; ps: Pieza[] }>();
   const [verFiltros, setVerFiltros] = useState(false); // simple (0.89): los filtros se abren a pedido; el serial queda a la vista
   const [winH, setWinH] = useFiltro<VentanaHoras | undefined>('wip-piezas-horas', undefined), tabla = useRef<HTMLElement>(null), menu = useRef<HTMLDetailsElement>(null);
@@ -149,13 +149,16 @@ function WipView() {
   const filas = (xs: St[]) => xs.map((s) => ({ ...s, id: `${s.section}|${s.name}` }));
   const enLinea = filas(porEtapa(stations(ps.filter((p) => p.estado === 'Línea'), records), pasos, records)), fuera = GRUPOS.slice(1).flatMap((g) => filas(stations(ps.filter((p) => grupoDe(p) === g.k), records).map((s) => ({ ...s, section: g.label }))));
   // por hora, también las estaciones que ya quedaron en cero pero tuvieron piezas o movimiento; no con filtros que el flujo no puede aplicar
-  const soloAhora = marcas.length > 0 || !!term || win !== 'todo', ids = new Set([...enLinea, ...fuera].map((s) => s.id));
+  const soloAhora = f.mo.length > 0 || marcas.length > 0 || !!term || win !== 'todo', ids = new Set([...enLinea, ...fuera].map((s) => s.id));
   const pasadas = detalle !== 'horas' || soloAhora || !hd ? [] : [...new Set([...h.a.claves, ...h.mov.claves])].filter((k) => !ids.has(k)).map((id): St => { const [section, name] = id.split('|'); return { ...VACIA, id, section, name, estado: estadoOf(name) }; }).filter((s) => !grupo || grupoDe({ station: s.name }) === grupo);
   const sinOrden = [...enLinea, ...pasadas.filter((s) => s.estado === 'Línea'), ...fuera, ...pasadas.filter((s) => s.estado !== 'Línea')], secs = [...new Set(sinOrden.map((s) => s.section))];
   const st = sinOrden.sort((a, b) => secs.indexOf(a.section) - secs.indexOf(b.section)), x = cruce(all.piezas, records);
   // el turno: hasta la hora del corte (las que faltan no se muestran)
   const pasaron = h.cols.filter((c) => c <= corte.slice(0, 13)), avTurno = avanzaron(h.movsF.filter((m) => pasaron.includes(m.hora)));
-  const flujo = hd && (h.enVentana.length > 0 || h.mov.total > 0) ? { cols: pasaron, serie: h.a.de, mov: h.mov.de, claves: [...h.mov.claves].filter((k) => !grupo || st.some((s) => s.section === k.split('|')[0])), total: h.a.total, avance: avTurno, desf: h.colDesf } : undefined;
+  // el total, solo del estado elegido
+  const delGrupo = (station: string) => !grupo || grupoDe({ station }) === grupo, series = [...h.a.claves].filter((k) => delGrupo(k.split('|')[1])).map(h.a.de);
+  const total = h.a.total.map((y, i) => ({ v: y.v === undefined ? undefined : series.reduce((t, xs) => t + (xs[i].v ?? 0), 0) }));
+  const flujo = hd && (h.enVentana.length > 0 || h.mov.total > 0) ? { cols: pasaron, serie: h.a.de, mov: h.mov.de, claves: [...h.mov.claves].filter((k) => delGrupo(k.split('|')[1])), total, avance: avanzaron(h.movsF.filter((m) => pasaron.includes(m.hora) && delGrupo(m.hacia))), desf: h.colDesf } : undefined;
   const avCorte = mvCorte && avanzaron(mvCorte[0].filter((m) => m.hacia && h.pasa(m.modelo, m.hacia))) - avanzaron(mvCorte[1].filter((m) => m.hacia && h.pasa(m.modelo, m.hacia)));
   const conAvance = new Set(h.movsF.filter((m) => m.desde && m.desde !== m.hacia && pasaron.includes(m.hora)).map((m) => m.hora)), prox = sel ? undefined : proximoCorte(cortes), turnos = porTurno(cortes).filter((y) => y.value !== String(cortes[0].id));
   const exportarHoras = () => { const ks = [...new Set([...st.map((s) => s.id), ...h.a.claves, ...h.mov.claves])], donde = (k: string) => { const [sec, est] = k.split('|'), [stage, ...b] = sec.split(' · '); return { stage, board: b.join(' · '), st: est }; };
@@ -271,7 +274,7 @@ function WipView() {
             </div>
           </details>
         </div>
-        {vista === 'estacion' && flujo && (f.mo.length > 0 || soloAhora) && <p className="app-muted" role="status"><Badge tone="info">Flujo</Badge> <span>Los cortes guardan totales por estación y modelo: el flujo del turno no aplica los filtros de orden, serial, urgentes, bloqueadas ni llegada.</span></p>}
+        {vista === 'estacion' && flujo && soloAhora && <p className="app-muted" role="status"><Badge tone="info">Flujo</Badge> <span>Los cortes guardan totales por estación y modelo: el flujo del turno no aplica los filtros de orden, serial, urgentes, bloqueadas ni llegada.</span></p>}
         {!(vista === 'orden' ? ps : st).length ? <p className="app-muted">Ninguna pieza con estos filtros.</p>
           : vista === 'orden' ? <OrderTable os={os} onPick={(o) => { setF({ ...f, mo: [o], station: [] }); setVista('estacion'); }} />
           : <FlujoPiezas st={st} base={base} detalle={detalle === 'horas' && !flujo ? 'resumen' : detalle} flujo={flujo} open={open} onOpen={setOpen} onVer={(titulo, xs) => setVer({ titulo, ps: xs })}
