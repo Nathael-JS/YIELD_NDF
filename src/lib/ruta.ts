@@ -26,8 +26,9 @@ export function mapaDe<P extends { station: string; hours: number }>(r: Ruta, ps
   const de = new Map<string, P[]>();
   for (const p of ps) { const k = esRep(p.station) ? p.station : base(p.station); (de.get(k) ?? de.set(k, []).get(k)!).push(p); }
   const parada = (station: string): RouteStop => {
-    const xs = de.get(station) ?? [];
-    return { station, n: xs.length, tone: xs.length ? nivel(Math.max(...xs.map((p) => p.hours))) : 'idle', urgent: xs.filter((p) => urgente(p.hours)).length };
+    // el color es el de la pieza de en medio, como en «Por etapa y board» (`flujoDe`); las urgentes se cuentan aparte
+    const hs = (de.get(station) ?? []).map((p) => p.hours).sort((a, b) => a - b);
+    return { station, n: hs.length, tone: hs.length ? nivel(hs[hs.length >> 1]) : 'idle', urgent: hs.filter(urgente).length };
   };
   const nodes: RouteNode[] = r.estaciones.map((e) => ({ ...parada(e.station), ...(e.rep ? { rep: parada(`R_${e.station}`) } : {}) }));
   // una estación fuera de la estructura («Sin etapa») toma la etapa y board de su vecina conocida (antes, o si no, después)

@@ -6,6 +6,7 @@ import { BarChart } from '../../components/charts.tsx';
 import { Badge, Button, Segmented, Select, Esqueleto } from '../../components/ui.tsx';
 import { TURNOS } from '../../lib/tiempos.ts';
 import { loadWipCortes, loadWipDias, type WipDia } from '../../lib/db.ts';
+import { useFiltro } from '../../lib/filtro.ts';
 import { comparar, semana } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
@@ -19,14 +20,20 @@ const fecha = (f: string) => `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)
 /** `dueno`: de quién muestra el HxH (pantallas de piso). */
 export default function Comparativas({ dueno }: { dueno?: string } = {}) {
   const usuario = useApp((s) => s.cuenta.usuario);
-  const [duenos, setDuenos] = useState<{ value: string; label: string }[]>([]), [quien, setQuien] = useState<string | undefined>(dueno);
+  const [duenos, setDuenos] = useState<{ value: string; label: string }[]>([]), [quienDe, setQuien] = useFiltro<string | undefined>(dueno ? null : 'wip-comp-quien', dueno);
   const [dias, setDias] = useState<WipDia[]>(), [fallo, setFallo] = useState<string>();
   const [cambiar, setCambiar] = useState(false);
-  const [modo, setModo] = useState<'dias' | 'semanas'>('dias'), [turno, setTurno] = useState<'T1' | 'T2' | 'dia'>('T1'), [a, setA] = useState(''), [b, setB] = useState('');
+  // la pantalla de piso (con `dueno`) no recuerda nada
+  const [{ modo, turno, a, b }, setF] = useFiltro<{ modo: 'dias' | 'semanas'; turno: 'T1' | 'T2' | 'dia'; a: string; b: string }>(dueno ? null : 'wip-comp', { modo: 'dias', turno: 'T1', a: '', b: '' });
+  const pon = (x: Partial<{ modo: 'dias' | 'semanas'; turno: 'T1' | 'T2' | 'dia'; a: string; b: string }>) => setF((f) => ({ ...f, ...x }));
   // los dueños visibles salen del listado de cortes (el servidor solo da los propios, los compartidos y, al administrador, todos)
   useEffect(() => { loadWipCortes().then((cs) => setDuenos([...new Map(cs.map((c) => [c.dueno, c.usuario])).entries()].map(([value, nombre]) => ({ value, label: value ? `${nombre} (${value})${value === usuario ? ' · tú' : ''}` : 'Sin dueño (antes de 0.61)' }))), () => {}); }, [usuario]);
-  const de = quien ?? (duenos.some((x) => x.value === usuario) ? usuario : duenos[0]?.value);
-  useEffect(() => { if (de === undefined) return; setDias(undefined); loadWipDias(haceDias(120), hoy(), de).then(setDias, (e) => setFallo(e.message)); }, [de]);
+  const quien = dueno ?? (duenos.some((x) => x.value === quienDe) ? quienDe : undefined), de = quien ?? (duenos.some((x) => x.value === usuario) ? usuario : duenos[0]?.value);
+  useEffect(() => { if (de === undefined) return;
+    let vivo = true; setDias(undefined); setFallo(undefined);
+    loadWipDias(haceDias(120), hoy(), de).then((x) => vivo && setDias(x), (e) => vivo && setFallo(e.message));
+    return () => { vivo = false; };
+  }, [de]);
   // días con datos (de más nuevo a más viejo) y sus semanas
   const fechas = useMemo(() => [...new Set((dias ?? []).filter((x) => x.avance || x.en_proceso != null).map((x) => x.hora.slice(0, 10)))].sort().reverse(), [dias]);
   const semanas = useMemo(() => { const m = new Map<string, { label: string; fs: string[] }>(); for (const f of fechas) { const [k, label] = semana(`${f} 00:00`); (m.get(k) ?? m.set(k, { label, fs: [] }).get(k)!).fs.push(f); } return [...m].map(([value, x]) => ({ value, label: x.label, fs: x.fs })); }, [fechas]);
@@ -39,7 +46,7 @@ export default function Comparativas({ dueno }: { dueno?: string } = {}) {
   return (
     <>
       <PageHead title="Hora por hora" sub="Piezas que avanzaron por hora, un día o una semana contra otra"><VistasHoras /></PageHead>
-      {/* simple (0.90): la respuesta en una frase; los días o semanas se cambian a pedido. shortcut: la frase se queda en español */}
+      {/* simple (0.90): la respuesta en una frase; los días o semanas se cambian a pedido. */}
       {!!ops.length && (
         <section className="app-db-hola" aria-label="Resumen">
           <div>
@@ -54,14 +61,14 @@ export default function Comparativas({ dueno }: { dueno?: string } = {}) {
         <section className="yc-card app-db-head" aria-label="Qué comparar">
           {duenos.length > 1 && <Select label="HxH de" value={de ?? ''} onChange={(x) => setQuien(x)} options={duenos} />}
           {!!ops.length && <>
-            <Select label={modo === 'dias' ? 'Día A' : 'Semana A'} value={va} onChange={setA} options={ops} />
-            <Select label={modo === 'dias' ? 'Día B' : 'Semana B'} value={vb} onChange={setB} options={ops} />
+            <Select label={modo === 'dias' ? 'Día A' : 'Semana A'} value={va} onChange={(x) => pon({ a: x })} options={ops} />
+            <Select label={modo === 'dias' ? 'Día B' : 'Semana B'} value={vb} onChange={(x) => pon({ b: x })} options={ops} />
           </>}
         </section>
       )}
       <section className="yc-card app-hh-bar" aria-label="Comparar y horas">
-        <Segmented label="Comparar" value={modo} onChange={(x) => { setModo(x); setA(''); setB(''); }} options={[{ value: 'dias', label: 'Días' }, { value: 'semanas', label: 'Semanas' }]} />
-        <Segmented label="Horas" value={turno} onChange={setTurno} options={OPCIONES} />
+        <Segmented label="Comparar" value={modo} onChange={(x) => pon({ modo: x, a: '', b: '' })} options={[{ value: 'dias', label: 'Días' }, { value: 'semanas', label: 'Semanas' }]} />
+        <Segmented label="Horas" value={turno} onChange={(x) => pon({ turno: x })} options={OPCIONES} />
       </section>
       {fallo && <p className="app-muted" role="alert"><Badge tone="bad">Error</Badge> {fallo}</p>}
       {dias === undefined ? <Esqueleto /> : !ops.length ? (

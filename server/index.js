@@ -1004,16 +1004,24 @@ async function backups(req, res, me, url) {
 async function accesos(req, res, me) {
   if (req.method === 'GET') {
     const { rows } = await db.query(`select dueno, lector, estado, creado from accesos where $1 or dueno = $2 or lector = $2 order by estado, creado desc`, [me.admin, me.usuario]);
-    // la lista completa, solo al administrador; a los demás, los nombres de las cuentas con las que ya comparten
-    const { rows: usuarios } = await db.query('select usuario, nombre from usuarios where ($1 and activo) or usuario = any($2) order by nombre', [me.admin, [me.usuario, ...rows.flatMap((r) => [r.dueno, r.lector])]]);
+    // la lista completa, solo al administrador; a los demás, los nombres de las cuentas con las que ya comparten o que les piden acceso.
+    // un pedido propio sin aprobar no muestra el nombre: así no se averigua de quién es una cuenta
+    const conocidas = [me.usuario, ...rows.flatMap((r) => (r.estado === 'dado' || r.dueno === me.usuario ? [r.dueno, r.lector] : []))];
+    const { rows: usuarios } = await db.query('select usuario, nombre from usuarios where ($1 and activo) or usuario = any($2) order by nombre', [me.admin, conocidas]);
     return json(res, 200, { accesos: rows, usuarios });
   }
   const b = await body(req), dueno = String(b.dueno ?? '').trim(), lector = b.accion === 'pedir' ? me.usuario : String(b.lector ?? '');
-  const { rows: [n] } = await db.query('select count(*)::int n from usuarios where usuario = any($1)', [[dueno, lector]]);
-  if (!dueno || !lector || dueno === lector || n.n !== 2) return json(res, 400, { error: b.accion === 'pedir' ? 'No hay otra cuenta con ese usuario' : 'Cuentas inválidas' });
-  if (b.accion === 'pedir') await db.query(`insert into accesos (dueno, lector) values ($1, $2) on conflict do nothing`, [dueno, lector]);
+  if (!dueno || !lector || dueno === lector || dueno.length > 80) return json(res, 400, { error: 'Cuentas inválidas' });
+  if (b.accion === 'pedir') {
+    // el pedido se guarda y se contesta igual exista o no la cuenta: la respuesta no dice qué usuarios hay. Quien lo aprueba sí lo ve
+    const { rows: [n] } = await db.query(`select count(*)::int n from accesos where lector = $1 and estado = 'pedido' and dueno <> $2`, [lector, dueno]);
+    if (n.n >= 20) return json(res, 429, { error: 'Ya tienes 20 pedidos sin respuesta. Cancela alguno para pedir otro.' });
+    await db.query(`insert into accesos (dueno, lector) values ($1, $2) on conflict do nothing`, [dueno, lector]);
+  }
   else if (b.accion === 'dar') {
     if (!me.admin) return json(res, 403, { error: 'Solo un administrador da acceso' });
+    const { rows: [n] } = await db.query('select count(*)::int n from usuarios where usuario = any($1)', [[dueno, lector]]);
+    if (n.n !== 2) return json(res, 400, { error: 'No hay una cuenta con ese usuario' });
     await db.query(`insert into accesos (dueno, lector, estado) values ($1, $2, 'dado') on conflict (dueno, lector) do update set estado = 'dado'`, [dueno, lector]);
   } else if (b.accion === 'quitar') {
     if (!me.admin && me.usuario !== dueno && me.usuario !== lector) return json(res, 403, { error: 'Sin permiso' });

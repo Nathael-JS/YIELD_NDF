@@ -29,11 +29,11 @@ export default function Graficos() {
   return (
     <>
       <PageHead title="Gráficos" sub="Amplía una gráfica para ver sus datos y comentarios" />
-      {/* simple (0.93): lo que dicen las gráficas en una frase. shortcut: la frase se queda en español */}
+      {/* simple (0.93): lo que dicen las gráficas en una frase. */}
       {list.length > 0 && (
         <section className="app-db-hola" aria-label="Resumen">
           <div>
-            <p className="app-db-frase">{ff && top.length ? <>{top.map((x) => x.name).join(' y ')} {top.length > 1 ? 'juntan' : 'tiene'} <em className="is-warn">el {Math.round((junta / ff) * 100)} %</em> de las {n(ff)} primeras fallas.</> : <>Sin primeras fallas del {shortDay(from!)} al {shortDay(to!)}.</>}</p>
+            <p className="app-db-frase">{ff && top.length ? <>{top[0].name}{top[1] && <> y {top[1].name}</>} {top.length > 1 ? 'juntan' : 'tiene'} <em className="is-warn">el {Math.round((junta / ff) * 100)} %</em> de las {n(ff)} primeras fallas.</> : <>Sin primeras fallas del {shortDay(from!)} al {shortDay(to!)}.</>}</p>
             <p className="app-muted">{list.length} gráficas · {shortDay(from!)} – {shortDay(to!)} · arrastra o usa las flechas para pasar de una a otra</p>
           </div>
         </section>

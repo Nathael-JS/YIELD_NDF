@@ -22,7 +22,7 @@ export default function Accesos() {
         {admin ? <Select label="Ver los archivos de" value={dueno} onChange={setDueno} options={opciones} />
           : <label className="yc-field">Usuario de la otra cuenta<input className="yc-input" value={dueno} onChange={(e) => setDueno(e.target.value)} placeholder="ID de empleado o correo" autoCapitalize="none" autoComplete="off" spellCheck={false} /></label>}
         {admin && <Select label="Quién los verá" value={lector} onChange={setLector} options={opciones} />}
-        <Button variant="primary" disabled={!dueno.trim() || (admin && !lector)} onClick={() => (admin ? act({ accion: 'dar', dueno, lector }, `${nombre(lector)} ya ve los archivos de ${nombre(dueno)}.`) : act({ accion: 'pedir', dueno: dueno.trim().toLowerCase() }, `Pedido enviado: un administrador lo revisa.`))}>
+        <Button variant="primary" disabled={!dueno.trim() || (admin && !lector)} onClick={() => (admin ? act({ accion: 'dar', dueno, lector }, `${nombre(lector)} ya ve los archivos de ${nombre(dueno)}.`) : act({ accion: 'pedir', dueno: dueno.trim().toLowerCase() }, 'Pedido enviado: un administrador lo revisa. Si no llega, revisa que el usuario esté bien escrito.'))}>
           {admin ? 'Dar acceso' : 'Pedir acceso'}</Button>
       </div>
       {d && d.accesos.length > 0 && (

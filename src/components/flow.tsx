@@ -55,9 +55,11 @@ export function FlowMap({ stages, vista, dur, onPick }: { stages: FlowStage[]; v
   const sale = (x: FlowStation) => (busca ? plano(x.station).includes(busca) : todas || x.n > 0);
   const arbol = stages.map((s, i) => ({ s, i, boards: s.boards.map((b) => ({ b, xs: todas && !busca ? b.stations : b.stations.filter(sale).sort((x, y) => y.n - x.n) })).filter((x) => x.xs.length) })).filter((x) => x.boards.length);
   const abierta = (k: string) => !!busca || !cerradas.includes(k), alternar = (k: string) => setCerradas(cerradas.includes(k) ? cerradas.filter((x) => x !== k) : [...cerradas, k]);
+  // `cerradas` se recuerda y puede traer etapas que este corte no tiene
+  const hayCerradas = arbol.some(({ s }) => !abierta(s.stage) || (s.boards.length > 1 && s.boards.some((b) => !abierta(`${s.stage}|${b.board}`))));
   const estacion = (stage: string, board: string, x: FlowStation) => {
     const cls = `yc-est is-${x.n ? x.tone : 'idle'}${x.n <= POCAS ? ' is-poca' : ''}`;
-    const body = <><i className={`yc-marca is-${x.n ? x.tone : 'idle'}`} aria-hidden /><b>{num(x.n)}</b>{' '}<span>{x.station}</span>{x.urgent > 0 && x.tone !== 'bad' && <em aria-hidden>!</em>}</>;
+    const body = <><i className={`yc-marca is-${x.n ? x.tone : 'idle'}`} aria-hidden /><b>{num(x.n)}</b>{' '}<span>{x.station}</span>{x.urgent > 0 && <em aria-hidden>!</em>}</>;
     if (!x.n) return <span className={cls}>{body}</span>;
     const datos = tip.on(x.station, [['Piezas', num(x.n)], ['La mitad lleva al menos', dur(x.med)], ['La más antigua', dur(x.max)], ...TIEMPOS.flatMap(([k, , l], i): [string, string, string][] => (x.seg[i] ? [[l, num(x.seg[i]), `var(--sem-${k === 'urg' ? 'bad' : k})`]] : []))]);
     return <button type="button" className={cls} {...datos} disabled={!onPick} onClick={() => onPick?.(stage, board, x.station)} aria-haspopup="dialog"
@@ -68,7 +70,7 @@ export function FlowMap({ stages, vista, dur, onPick }: { stages: FlowStage[]; v
     <div className="yc-tree-bar">
       <p><b>{num(suma(est))}</b> <span>piezas</span> · <b>{stages.length - etapas0.length}</b> <span>etapas</span> · <b>{est.length - vacias}</b> <span>estaciones activas</span></p>
       <input className="yc-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar estación" aria-label="Buscar estación" />
-      <button type="button" className="yc-btn yc-btn-quiet" disabled={!!busca || !cerradas.length} onClick={() => setCerradas([])}>Expandir todo</button>
+      <button type="button" className="yc-btn yc-btn-quiet" disabled={!!busca || !hayCerradas} onClick={() => setCerradas([])}>Expandir todo</button>
       <button type="button" className="yc-btn yc-btn-quiet" disabled={!!busca || stages.every((s) => cerradas.includes(s.stage))} onClick={() => setCerradas(stages.map((s) => s.stage))}>Colapsar todo</button>
       <ul aria-label="Colores">{TIEMPOS.map(([k, l, t], i) => <li key={k}><i className={`yc-marca is-${k}`} aria-hidden /><b>{num(seg[i])}</b> <span>{l}</span> <small>{t}</small></li>)}</ul>
     </div>

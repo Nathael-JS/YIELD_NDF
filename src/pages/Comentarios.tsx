@@ -2,6 +2,7 @@
 // Cada quien ve los suyos; el administrador ve todos, les responde (llega al buzón de la campana), les cambia el estado y los borra. Se guardan en la base (tablas comentarios).
 import { useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button, Segmented, type Tone } from '../components/ui.tsx';
+import { confirmar } from '../lib/confirmar.ts';
 import { archivoUrl, feedbackAccion, loadFeedback, sendFeedback, type Feedback, type TipoComentario } from '../lib/db.ts';
 import { shortDate, useApp } from '../store.ts';
 import { PageHead } from './Layout.tsx';
@@ -74,7 +75,7 @@ export default function Comentarios() {
                     <td className="app-fb-acc">
                       <Button variant="quiet" onClick={() => { const r = prompt('Respuesta (le llega al buzón de quien lo escribió)', c.respuesta ?? ''); if (r?.trim()) act({ accion: 'responder', id: c.id, respuesta: r }); }}>Responder</Button>
                       {(['nuevo', 'visto', 'resuelto'] as const).filter((e) => e !== c.estado).map((e) => <Button key={e} variant="quiet" onClick={() => act({ accion: 'estado', id: c.id, estado: e })}>Marcar {ESTADO[e][1].toLowerCase()}</Button>)}
-                      <Button variant="quiet" onClick={() => confirm('¿Borrar este comentario y sus archivos?') && act({ accion: 'borrar', id: c.id })}>Borrar</Button>
+                      <Button variant="quiet" onClick={async () => await confirmar('¿Borrar este comentario y sus archivos?') && act({ accion: 'borrar', id: c.id })}>Borrar</Button>
                     </td>
                   )}
                 </tr>

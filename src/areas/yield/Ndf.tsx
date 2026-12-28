@@ -136,7 +136,7 @@ export default function Ndf() {
   return (
     <>
       <PageHead title="NDF" sub="Unidades que fallaron y pasaron al volver a probarlas, sin reparación" />
-      {/* simple (0.94): la respuesta en una frase arriba; el resto de la página igual. shortcut: la frase se queda en español */}
+      {/* simple (0.94): la respuesta en una frase arriba; el resto de la página igual. */}
       {ff > 0 && (
         <section className="app-db-hola" aria-label="Resumen">
           <div>

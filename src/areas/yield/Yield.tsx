@@ -91,7 +91,7 @@ export default function Yield() {
         <PeriodTabs value={period} onChange={setPeriod} options={GRAINS} />
         <Select label="Periodo" value={cur?.[0] ?? WHOLE} onChange={setPick} options={[...[...ps].reverse().map(([value, label]) => ({ value, label })), { value: WHOLE, label: 'Todo el rango' }]} />
       </PageHead>
-      {/* simple (0.92): la respuesta en una frase; las cifras en una franja. shortcut: la frase se queda en español */}
+      {/* simple (0.92): la respuesta en una frase; las cifras en una franja. */}
       <section className="app-db-hola" aria-label="Resumen">
         <div>
           <p className="app-db-frase">{cur ? `En ${cur[1]}` : 'En todo el rango'}{!st.some((x) => x.input) ? ' no hay entradas con estos filtros' : <>, FPY de <em>{fpy.value} %</em>{dF ? <> · <em className={dF < 0 ? 'is-warn' : undefined}>{dF > 0 ? '▲' : '▼'} {Math.abs(dF)} pts</em></> : ''}{malas ? <> y <em className="is-warn">{malas === 1 ? 'una estación' : `${malas} estaciones`}</em> bajo meta</> : ''}</>}.</p>

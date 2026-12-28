@@ -27,10 +27,10 @@ export default function HistorialWip() {
       <PageHead title="Historial" sub="Cómo cambió el WIP por turno y por semana" />
       {err && <p className="app-muted" role="status"><Badge tone="warn">Base</Badge> Sin conexión con la base: {err}</p>}
       {!cortes ? <Esqueleto /> : !cortes.length ? <p className="yc-card app-empty">Aún no hay cortes en la base. Carga un WIP en <Link to="/wip/carga">Cargar archivos</Link>.</p> : <>
-      {/* simple (0.91): el último corte en una frase; cada día se abre a pedido (el más nuevo, abierto). shortcut: la frase se queda en español */}
+      {/* simple (0.91): el último corte en una frase; cada día se abre a pedido (el más nuevo, abierto). */}
       <section className="app-db-hola" aria-label="Resumen">
         <div>
-          <p className="app-db-frase">El último corte, de las {cortes[0].corte.slice(11, 16)} del {cortes[0].corte.slice(8, 10)}/{cortes[0].corte.slice(5, 7)}, tiene <em>{n(cortes[0].piezas)} piezas</em> en proceso{cortes[1] && cortes[0].piezas !== cortes[1].piezas ? <>, <em className={cortes[0].piezas > cortes[1].piezas ? 'is-warn' : undefined}>{cortes[0].piezas > cortes[1].piezas ? '+' : ''}{n(cortes[0].piezas - cortes[1].piezas)}</em> contra el anterior</> : ''}.</p>
+          <p className="app-db-frase">{`El último corte, de las ${cortes[0].corte.slice(11, 16)} del ${cortes[0].corte.slice(8, 10)}/${cortes[0].corte.slice(5, 7)}, tiene`} <em>{n(cortes[0].piezas)} piezas</em> en proceso{cortes[1] && cortes[0].piezas !== cortes[1].piezas ? <>, <em className={cortes[0].piezas > cortes[1].piezas ? 'is-warn' : undefined}>{cortes[0].piezas > cortes[1].piezas ? '+' : ''}{n(cortes[0].piezas - cortes[1].piezas)}</em> contra el anterior</> : ''}.</p>
           <p className="app-muted">{cortes.length} {cortes.length === 1 ? 'corte guardado' : 'cortes guardados'} en {dias.length} {dias.length === 1 ? 'día' : 'días'} · lo subió {cortes[0].usuario} · {cortes[0].archivo}</p>
         </div>
       </section>

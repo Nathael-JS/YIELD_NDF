@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Button, MultiSelect, Select } from '../components/ui.tsx';
+import { confirmar } from '../lib/confirmar.ts';
 import { enlacePantalla, qrPantalla, type QrPantalla, loadPantallas, loadWipCorte, loadWipCortes, loadWipFlujo, pantallaAccion, type FiltrosPiso, type Pantalla, type WipCorte, type VistaPantalla } from '../lib/db.ts';
 import { CAMPOS_PISO } from '../lib/wip.ts';
 import { areasDe } from '../areas.ts';
@@ -38,12 +39,12 @@ function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { val
     return () => { vivo = false; };
   }, [id]);
   const hecho = (pr: Promise<unknown>, ok: string) => pr.then(() => listo(ok), (e) => listo(e.message));
-  const enlace = () => {
-    if (p.enlace && !confirm(`¿Crear un enlace nuevo para «${p.nombre}»? El anterior deja de servir y la TV que lo usa se desconecta.`)) return;
+  const enlace = async () => {
+    if (p.enlace && !(await confirmar(`¿Crear un enlace nuevo para «${p.nombre}»? El anterior deja de servir y la TV que lo usa se desconecta.`, 'Crear enlace'))) return;
     enlacePantalla(p.nombre).then((r) => { const u = `${location.origin}/pantalla/${p.nombre}?k=${r.k}`; setLink(u); navigator.clipboard?.writeText(u).catch(() => {}); }, (e) => listo(e.message));
   };
-  const qr = (modo: string, nuevo?: boolean) => {
-    if (nuevo && !confirm(`¿Cambiar el QR de «${p.nombre}»? Los celulares que lo escanearon se desconectan.`)) return;
+  const qr = async (modo: string, nuevo?: boolean) => {
+    if (nuevo && !(await confirmar(`¿Cambiar el QR de «${p.nombre}»? Los celulares que lo escanearon se desconectan.`, 'Cambiar QR'))) return;
     hecho(qrPantalla(p.nombre, (modo || null) as QrPantalla | null, nuevo), modo ? `«${p.nombre}» muestra el QR en menos de 15 s.` : `«${p.nombre}» ya no muestra el QR.`);
   };
   return (
@@ -74,7 +75,7 @@ function Fila({ p, duenos, etapas, cortes, listo }: { p: Pantalla; duenos: { val
         <Button onClick={enlace}>{p.enlace ? 'Nuevo enlace' : 'Crear enlace'}</Button>
         <Button aria-expanded={previa} onClick={() => setPrevia(!previa)}>{previa ? 'Cerrar vista previa' : 'Vista previa'}</Button>
         {p.qr === 'enlace' && <Button onClick={() => qr('enlace', true)}>Nuevo QR</Button>}
-        <Button variant="quiet" onClick={() => confirm(`¿Eliminar «${p.nombre}»? La TV se desconecta.`) && hecho(pantallaAccion({ accion: 'quitar', nombre: p.nombre }), 'Pantalla eliminada.')}>Eliminar</Button>
+        <Button variant="quiet" onClick={async () => await confirmar(`¿Eliminar «${p.nombre}»? La TV se desconecta.`, 'Eliminar') && hecho(pantallaAccion({ accion: 'quitar', nombre: p.nombre }), 'Pantalla eliminada.')}>Eliminar</Button>
       </div>
       {/* la misma página de la TV, a escala; solo se carga (y pregunta cada 15 s) mientras está abierta */}
       {previa && <div className="app-pnt-previa"><iframe src={`/pantalla/${encodeURIComponent(p.nombre)}?previa`} title={`Vista previa de ${p.nombre}`} loading="lazy" /></div>}

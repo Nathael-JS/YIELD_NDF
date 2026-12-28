@@ -2,6 +2,7 @@
 // matriz de confusión y los ejemplos dudosos (o todos) con botón para borrarlos.
 import { useEffect, useMemo, useState } from 'react';
 import { Badge, Button, KpiTile, Select } from '../components/ui.tsx';
+import { confirmar } from '../lib/confirmar.ts';
 import { borrarEjemploMl, loadEjemplosMl, type EjemploMl } from '../lib/db.ts';
 import { evaluar, LISTA, TIPOS } from '../lib/ml.ts';
 import { shortDate } from '../store.ts';
@@ -12,7 +13,7 @@ export default function CalidadMl() {
   useEffect(() => { recargar(); }, []);
   const ev = useMemo(() => evaluar(ejemplos), [ejemplos]), cols = [...LISTA, 'desconocido'] as const;
   const todas = ver === 'todos' ? [...ev.filas, ...ev.sinComparar.map((e) => ({ ...e, pred: e.tipo, pct: 1 }))] : ev.filas.filter((f) => f.pred !== f.tipo), lista = todas.slice(0, 200);
-  const borrar = (e: EjemploMl) => confirm(`¿Borrar el ejemplo ${e.id} (${e.tipo})? Se olvida al instante.`)
+  const borrar = async (e: EjemploMl) => await confirmar(`¿Borrar el ejemplo ${e.id} (${e.tipo})? Se olvida al instante.`)
     && borrarEjemploMl(e.id).then(() => { setMsg(`Ejemplo ${e.id} borrado.`); setEjemplos((xs) => xs.filter((x) => x.id !== e.id)); }, (x) => setMsg(x.message));
   return (
     <section className="yc-card yc-pad app-sec" aria-labelledby="ml-cal">

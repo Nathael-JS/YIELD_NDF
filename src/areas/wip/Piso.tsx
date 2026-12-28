@@ -104,8 +104,8 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, pausa, setPausa, tv, modoT
   // 0.136: mientras llega el WIP, un esqueleto con la forma del Piso (no salta al cargar); si falla, el motivo y «Reintentar»
   if (d === undefined) return (
     <section className="app-piso app-piso-esq" role="status" aria-label="Cargando el último WIP">
-      <aside className="app-piso-lado"><i className="yc-skel-b" style={{ blockSize: 96 }} />{[0, 1, 2, 3].map((k) => <i key={k} className="yc-skel-b" style={{ blockSize: 84 }} />)}</aside>
-      <div className="yc-card app-piso-vista"><i className="yc-skel-b" style={{ inlineSize: '55%', blockSize: 40 }} /><i className="yc-skel-b" style={{ inlineSize: '30%', blockSize: 16 }} />
+      <aside className="app-piso-lado">{[0, 1, 2, 3, 4].map((k) => <i key={k} className="yc-skel-b" />)}</aside>
+      <div className="yc-card app-piso-vista"><i className="yc-skel-b" /><i className="yc-skel-b" />
         <div className="app-piso-esq-barras">{[40, 90, 60, 20, 0, 0, 0, 0].map((h, k) => <i key={k} className="yc-skel-b" style={{ blockSize: `${Math.max(h, 3)}%` }} />)}</div></div>
     </section>
   );

@@ -6,6 +6,7 @@
 import { Fragment, lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ampliable, Badge, Button, Segmented, Select, useCuenta, Esqueleto } from '../../components/ui.tsx';
+import { confirmar } from '../../lib/confirmar.ts';
 import { type FiltrosPiso } from '../../lib/db.ts';
 import { filtrar, flujoDe, lugarDe, porHora, turno, type Filtro, type VentanaHoras } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
@@ -75,7 +76,6 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
       {!tabla && <>
       <PageHead title="Hora por hora" sub="Cómo avanzan las piezas en cada hora del turno"><VistasHoras /></PageHead>
       {/* simple (0.89): una frase con el avance; filtros y corte a pedido; las horas y la vista quedan a la vista */}
-      {/* shortcut: la frase lleva cifras dentro y se queda en español con el idioma en inglés */}
       <section className="app-db-hola" aria-label="Resumen">
         <div>
           <p className="app-db-frase" role="status">{a.cambio === undefined ? <>Se necesitan dos cortes en estas horas para ver el avance.</>
@@ -112,7 +112,8 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
           <Badge tone={verDesf ? 'warn' : 'info'}>Datos desfasados</Badge>
           {verDesf ? `${nDesf === 1 ? 'Se muestra 1 corte cargado' : `Se muestran ${nDesf} cortes cargados`} fuera de orden (marcados con ⚠): no corresponden al HxH actual y están desfasados.`
             : `${nDesf === 1 ? '1 corte de estas horas se cargó' : `${nDesf} cortes de estas horas se cargaron`} después de uno más nuevo: no tienen HxH y no se muestran.`}
-          <Button variant="quiet" onClick={() => (verDesf ? setVerDesf(false) : confirm('Estos cortes se cargaron fuera de orden: no corresponden al HxH actual y están desfasados. ¿Mostrarlos de todos modos?') && setVerDesf(true))}>
+          <Button variant="quiet" onClick={async () => setVerDesf(!verDesf
+            && await confirmar('Estos cortes se cargaron fuera de orden: no corresponden al HxH actual y están desfasados. ¿Mostrarlos de todos modos?', 'Mostrar'))}>
             {verDesf ? 'Ocultar datos desfasados' : 'Mostrar datos desfasados'}</Button>
         </p>
       )}

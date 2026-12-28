@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { RouteMap } from '../../components/flow.tsx';
 import { Badge, Button, FileChip, Select, type Tone } from '../../components/ui.tsx';
+import { confirmar } from '../../lib/confirmar.ts';
 import { loadWipFlujo, loadWipRutas, saveWipRuta, type WipRuta } from '../../lib/db.ts';
 import { mapaDe, rutaATexto, textoARuta, type Ruta } from '../../lib/ruta.ts';
 import type { Resultado } from '../../lib/ocrRuta.ts';
@@ -40,7 +41,7 @@ export default function RutasWip() {
     } catch (e) { setMsg(['bad', `No se pudo leer la imagen: ${(e as Error).message}`]); } finally { setBusy(undefined); }
   }
   async function guardarLeida(r: Ruta, nuevo: boolean) {
-    if (nuevo && rutas.some((x) => x.model === r.model) && !confirm(`Ya hay una ruta «${r.model}». ¿Reemplazarla?`)) return;
+    if (nuevo && rutas.some((x) => x.model === r.model) && !(await confirmar(`Ya hay una ruta «${r.model}». ¿Reemplazarla?`, 'Reemplazar'))) return;
     setBusy('Guardando…');
     try {
       await saveWipRuta(r); await recargar();
@@ -52,7 +53,7 @@ export default function RutasWip() {
   const editar = (r: Ruta, existe: boolean) => { const destino = existe ? r.model : NUEVA; if (sel === destino) { setNombre(r.model); setTexto(rutaATexto(r)); } else { pendiente.current = r; setSel(destino); } };
   async function enviar(borrar: boolean) {
     if (!leida || (!borrar && error)) return;
-    if (borrar && !confirm(`¿Quitar la ruta «${sel}»?`)) return;
+    if (borrar && !(await confirmar(`¿Quitar la ruta «${sel}»?`, 'Quitar'))) return;
     setBusy('Guardando…');
     try {
       await saveWipRuta(borrar ? { model: sel, estaciones: [], retornos: [], saltos: [] } : leida.ruta);

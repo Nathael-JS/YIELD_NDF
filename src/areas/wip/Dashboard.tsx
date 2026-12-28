@@ -159,7 +159,6 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
         </details>
         <Link className="yc-btn yc-btn-primary" to="/wip/carga">{tr('Cargar WIP')}</Link>
       </PageHead>
-      {/* shortcut: la frase lleva cifras dentro y se queda en español con el idioma en inglés; traducirla con un patrón si se pide */}
       <section className="app-db-hola" aria-label="Resumen">
         <div>
           <p className="app-db-frase app-wip-tit">{rumbo ? `WIP ${{ sube: 'al alza', baja: 'a la baja', estable: 'estable' }[rumbo]}:` : 'WIP actual:'} <em className={tope && cuantas > tope ? 'is-warn' : undefined}>{cifra(`${n(cuantas)} ${cuantas === 1 ? 'pieza' : 'piezas'}`, ps, 'En proceso')}</em>{activos > 0 && !sinDetalle && ' con los filtros'}
@@ -243,7 +242,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
               <RouteMap title={`Ruta ${r.model}`} {...mapa} onPick={(st) => setVer({ titulo: `${st} · ruta ${r.model}`, ps: mapa.piezasDe(st) })} />
             </div>
           ))}
-          {mapas.length > 0 && <p className="app-muted app-db-route-leg">La raya de arriba es el tiempo en la estación · ↩ piezas en su reparación (R_) y → el paso al que vuelven · ↷ salto de la línea · los filtros cambian los conteos, no la ruta</p>}
+          {mapas.length > 0 && <p className="app-muted app-db-route-leg">La raya de arriba es el tiempo de la pieza de en medio · ↩ piezas en su reparación (R_) y → el paso al que vuelven · ↷ salto de la línea · los filtros cambian los conteos, no la ruta</p>}
           {!rutas.length && <p className="app-muted">Sin rutas de flujo: agrégalas desde la imagen del MES en <Link to="/base">Base de datos</Link>.</p>}
         </div>}
       </details>
