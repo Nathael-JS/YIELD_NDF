@@ -1,5 +1,5 @@
 // Gráficas SVG del sistema de diseño (portadas de components/bundle.js).
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { binCounts, fmt, niceRange, sturges } from '../lib/chart.ts';
 import { Button, useCuenta } from './ui.tsx';
@@ -35,25 +35,28 @@ function useSvgWidth() {
  * tarjetas atrapa a los `position: fixed`. Las filas llevan su color; el teclado sigue teniendo la tabla de cada página. */
 type TipRow = [name: string, value: string, color?: string];
 const tc = (t: string) => `var(--data-${t})`;
-function useTip() {
+export function useTip() {
   const [t, setT] = useState<{ x: number; y: number; head: string; rows: TipRow[]; k?: number } | null>(null);
   const on = (head: string, rows: TipRow[], k?: number) => ({
     onPointerMove: (e: PointerEvent) => setT({ x: e.clientX, y: e.clientY, head, rows, k }),
     onPointerLeave: () => setT(null),
+    // con el teclado sale junto al elemento enfocado
+    onFocus: (e: FocusEvent<Element>) => { if (e.currentTarget.matches(':focus-visible')) { const r = e.currentTarget.getBoundingClientRect(); setT({ x: r.left, y: r.top, head, rows, k }); } },
+    onBlur: () => setT(null),
   });
   // con la rueda la página se mueve bajo el cursor quieto y no llega pointerleave
   const visible = t !== null;
   useEffect(() => {
     if (!visible) return;
-    const off = () => setT(null);
-    addEventListener('scroll', off, { passive: true, capture: true });
-    return () => removeEventListener('scroll', off, { capture: true });
+    const off = () => setT(null), esc = (e: KeyboardEvent) => { if (e.key === 'Escape') off(); };
+    addEventListener('scroll', off, { passive: true, capture: true }); addEventListener('keydown', esc);
+    return () => { removeEventListener('scroll', off, { capture: true }); removeEventListener('keydown', esc); };
   }, [visible]);
   const el = t && createPortal(
     <div className={`yc-tip${t.y < 160 ? ' is-below' : ''}`} role="tooltip" style={{ left: Math.max(8, Math.min(t.x + 14, innerWidth - 248)), top: t.y }}>
       <strong>{t.head}</strong>
       {t.rows.map(([k, v, c], i) => <span key={i}>{c && <i style={{ background: c }} />}{k}{v && <b>{v}</b>}</span>)}
-    </div>, document.body);
+    </div>, document.fullscreenElement ?? document.body); // en pantalla completa, lo de afuera no se dibuja
   return { on, el, k: t?.k };
 }
 

@@ -133,7 +133,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
         <h3 className="app-h3">{lista === 'linea' ? 'Por etapa y board' : 'Reparación y retenidas, por etapa y board'} {!pasos.length && <span className="app-muted">(sin estructura de flujo en la base)</span>}</h3>
         {!tabla && <Apartado v={lista} set={setLista} ps={ps} />}
       </div>
-      <FlowMap stages={stages} onPick={(stage, board, station) => setVer({ titulo: `${station} · ${board || stage}`, ps: piezasDe(stage, board, station) })} />
+      <FlowMap stages={stages} vista={lista} dur={dur} onPick={(stage, board, station) => setVer({ titulo: `${station} · ${board || stage}`, ps: piezasDe(stage, board, station) })} />
     </Ampliable>
   );
   // en la TV (`tabla`) solo el flujo por etapa y board

@@ -1,6 +1,8 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { useFiltro } from '../lib/filtro.ts';
+import { useTip } from './charts.tsx';
 // Flujo de unidades para piso (sistema de diseño): UnitIcon (ícono de producto con el color del tiempo en la estación, late si hay urgentes)
-// y FlowMap (árbol Process Stage → Board → estaciones en el orden de la ruta, con UnitIcon y su conteo). Estilos en yc.css («Flujo de unidades»).
+// y FlowMap (árbol Process Stage → Board → estaciones con su conteo y el tiempo de sus piezas). Estilos en yc.css («Flujo de unidades»).
 
 /** ok < 2 h · warn < 20 h · bad ≥ 20 h · idle sin piezas. */
 export type UnitTone = 'ok' | 'warn' | 'bad' | 'idle';
@@ -20,57 +22,90 @@ export function UnitIcon({ tone, n, urgent = false, label, onClick }: { tone: Un
     : label ? <span className={cls} role="img" aria-label={label} title={label}>{body}</span> : <span className={cls} aria-hidden>{body}</span>;
 }
 
-export interface FlowStation { station: string; n: number; tone: UnitTone; urgent: number }
+/** `tone`: el de la mitad de sus piezas (una sola pieza vieja no pinta de rojo toda la estación); `seg`: piezas por tiempo (< 2 h, 2–20, 20–100 y > 100);
+ * `med` y `max`: horas de la pieza de en medio y de la más vieja. */
+export interface FlowStation { station: string; n: number; tone: UnitTone; urgent: number; seg: number[]; med: number; max: number }
 export interface FlowBoard { board: string; stations: FlowStation[] }
 export interface FlowStage { stage: string; boards: FlowBoard[] }
 
-/** Árbol del flujo: cada etapa es un tronco (número, nombre, estaciones con piezas y total); cada board, una rama con su conteo;
- * cada estación, un chip con su `UnitIcon` que se acomoda a lo ancho, de más a menos piezas. Las etapas, boards y
- * estaciones sin piezas se juntan en una línea al final (su botón las muestra todas, en el orden de la ruta). */
-export function FlowMap({ stages, onPick }: { stages: FlowStage[]; onPick?: (stage: string, board: string, station: string) => void }) {
-  const suma = (xs: FlowStation[]) => xs.reduce((a, x) => a + x.n, 0);
-  const [todas, setTodas] = useState(false);
-  const deEtapa = (s: FlowStage) => s.boards.flatMap((b) => b.stations);
-  const vacias = stages.flatMap(deEtapa).filter((x) => !x.n).length, etapas0 = stages.filter((s) => !suma(deEtapa(s))).map((s) => s.stage);
+const TIEMPOS = [['ok', 'Fluye', 'menos de 2 h'], ['warn', 'Se acumula', '2 a 20 h'], ['bad', 'Crítica', '20 a 100 h'], ['urg', 'Urgente', 'más de 100 h']] as const;
+const POCAS = 5; // con estas piezas o menos, la estación se atenúa
+const num = (x: number) => x.toLocaleString('es-MX');
+const suma = (xs: FlowStation[]) => xs.reduce((a, x) => a + x.n, 0), segDe = (xs: FlowStation[]) => TIEMPOS.map((_, i) => xs.reduce((a, x) => a + x.seg[i], 0));
+/** Barra partida por el tiempo de las piezas en su estación. */
+const Partes = ({ seg }: { seg: number[] }) => (
+  <span className="app-db-acum-bar" role="img" aria-label={TIEMPOS.flatMap(([, , l], i) => (seg[i] ? `${num(seg[i])} ${l}` : [])).join(', ') || 'sin piezas'}>
+    {TIEMPOS.map(([k], i) => seg[i] > 0 && <i key={k} className={`is-${k}`} style={{ flexGrow: seg[i] }} />)}
+  </span>
+);
+const Chevron = () => <svg className="yc-tree-chev" viewBox="0 0 24 24" aria-hidden><path d="M9 6l6 6-6 6" /></svg>;
+/** Contenido que se pliega; cerrado queda fuera del teclado y del lector de pantalla. */
+const Plegable = ({ abierto, children }: { abierto: boolean; children: ReactNode }) => <div className="yc-plega" inert={!abierto}><div>{children}</div></div>;
+const plano = (s: string) => s.toLowerCase().replace(/[\s_-]+/g, '');
+
+/** Árbol del flujo: etapas y boards que se pliegan (se recuerda en la pestaña) y, en cada uno, sus estaciones de más a menos piezas: el número
+ * primero, el nombre después y una marca por el tiempo que llevan sus piezas. Arriba, fijos: totales, leyenda, buscador y expandir o colapsar todo.
+ * Las etapas, boards y estaciones sin piezas se juntan al final (su botón las muestra, en el orden de la ruta). `vista`: al cambiar, el árbol entra
+ * de nuevo; `dur`: cómo se escriben las horas. */
+export function FlowMap({ stages, vista, dur, onPick }: { stages: FlowStage[]; vista?: string; dur: (h: number) => string; onPick?: (stage: string, board: string, station: string) => void }) {
+  const tip = useTip(), [todas, setTodas] = useState(false), [q, setQ] = useState(''), [cerradas, setCerradas] = useFiltro<string[]>('wip-flujo-cerradas', []);
+  const busca = plano(q), deEtapa = (s: FlowStage) => s.boards.flatMap((b) => b.stations), est = stages.flatMap(deEtapa), seg = segDe(est);
+  const vacias = est.filter((x) => !x.n).length, etapas0 = stages.filter((s) => !suma(deEtapa(s))).map((s) => s.stage);
+  const sale = (x: FlowStation) => (busca ? plano(x.station).includes(busca) : todas || x.n > 0);
+  const arbol = stages.map((s, i) => ({ s, i, boards: s.boards.map((b) => ({ b, xs: todas && !busca ? b.stations : b.stations.filter(sale).sort((x, y) => y.n - x.n) })).filter((x) => x.xs.length) })).filter((x) => x.boards.length);
+  const abierta = (k: string) => !!busca || !cerradas.includes(k), alternar = (k: string) => setCerradas(cerradas.includes(k) ? cerradas.filter((x) => x !== k) : [...cerradas, k]);
+  const estacion = (stage: string, board: string, x: FlowStation) => {
+    const cls = `yc-est is-${x.n ? x.tone : 'idle'}${x.n <= POCAS ? ' is-poca' : ''}`;
+    const body = <><i className={`yc-marca is-${x.n ? x.tone : 'idle'}`} aria-hidden /><b>{num(x.n)}</b>{' '}<span>{x.station}</span>{x.urgent > 0 && x.tone !== 'bad' && <em aria-hidden>!</em>}</>;
+    if (!x.n) return <span className={cls}>{body}</span>;
+    const datos = tip.on(x.station, [['Piezas', num(x.n)], ['La mitad lleva al menos', dur(x.med)], ['La más antigua', dur(x.max)], ...TIEMPOS.flatMap(([k, , l], i): [string, string, string][] => (x.seg[i] ? [[l, num(x.seg[i]), `var(--sem-${k === 'urg' ? 'bad' : k})`]] : []))]);
+    return <button type="button" className={cls} {...datos} disabled={!onPick} onClick={() => onPick?.(stage, board, x.station)} aria-haspopup="dialog"
+      aria-label={`${num(x.n)} ${x.station}, ${TIEMPOS.find(([k]) => k === x.tone)?.[1].toLowerCase()}. La mitad lleva al menos ${dur(x.med)}; la más antigua, ${dur(x.max)}${x.urgent ? `; ${num(x.urgent)} con más de 100 h` : ''}. Ver seriales`}>{body}</button>;
+  };
   return (
     <>
-    <ol className="yc-tree" aria-label="Flujo de unidades por etapa">
-      {stages.map((s, i) => {
-        const est = deEtapa(s), total = suma(est);
-        if (!total && !todas) return null;
+    <div className="yc-tree-bar">
+      <p><b>{num(suma(est))}</b> <span>piezas</span> · <b>{stages.length - etapas0.length}</b> <span>etapas</span> · <b>{est.length - vacias}</b> <span>estaciones activas</span></p>
+      <input className="yc-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar estación" aria-label="Buscar estación" />
+      <button type="button" className="yc-btn yc-btn-quiet" disabled={!!busca || !cerradas.length} onClick={() => setCerradas([])}>Expandir todo</button>
+      <button type="button" className="yc-btn yc-btn-quiet" disabled={!!busca || stages.every((s) => cerradas.includes(s.stage))} onClick={() => setCerradas(stages.map((s) => s.stage))}>Colapsar todo</button>
+      <ul aria-label="Colores">{TIEMPOS.map(([k, l, t], i) => <li key={k}><i className={`yc-marca is-${k}`} aria-hidden /><b>{num(seg[i])}</b> <span>{l}</span> <small>{t}</small></li>)}</ul>
+    </div>
+    <p className="yc-sr-only" role="status">{busca ? `${arbol.reduce((a, x) => a + x.boards.reduce((c, y) => c + y.xs.length, 0), 0)} estaciones` : ''}</p>
+    {busca && !arbol.length && <p className="app-muted">Ninguna estación con ese nombre.</p>}
+    <ol className="yc-tree" key={vista} aria-label="Flujo de unidades por etapa">
+      {arbol.map(({ s, i, boards }) => {
+        const xs = deEtapa(s), total = suma(xs), on = abierta(s.stage);
         return (
-          <li key={s.stage} className={`yc-tree-stage${total ? '' : ' is-empty'}`} aria-label={`${s.stage}: ${total} piezas`}>
-            <header>
-              <span className="yc-flow-step">{i + 1}</span><h3>{s.stage}</h3>
-              <span className="yc-tree-meta">{est.filter((x) => x.n).length} de {est.length} estaciones con piezas</span>
-              <b>{total.toLocaleString('es-MX')}</b>
-            </header>
-            <ul className="yc-tree-boards">
-              {s.boards.filter((b) => todas || suma(b.stations)).map((b) => (
-                <li key={b.board} className="yc-tree-board">
-                  <span className="yc-tree-bname">{b.board || '—'}<small>{suma(b.stations).toLocaleString('es-MX')}</small></span>
-                  <ol className="yc-tree-st">{(todas ? b.stations : b.stations.filter((x) => x.n).sort((x, y) => y.n - x.n)).map((st) => (
-                    <li key={st.station} className={st.n ? '' : 'is-empty'}>
-                      <UnitIcon tone={st.n ? st.tone : 'idle'} n={st.n} urgent={st.urgent > 0}
-                        label={`${st.station}: ${st.n} piezas${st.urgent ? `, ${st.urgent} urgentes` : ''}${st.n && onPick ? '. Ver seriales' : ''}`}
-                        onClick={st.n && onPick ? () => onPick(s.stage, b.board, st.station) : undefined} />
-                      <span className="yc-flow-name">{st.station}</span>
-                    </li>
-                  ))}
-                  </ol>
-                </li>
-              ))}
-            </ul>
+          <li key={s.stage} className={`yc-tree-stage${total ? '' : ' is-empty'}`}>
+            <h3><button type="button" className="yc-tree-fila" aria-expanded={on} disabled={!!busca} onClick={() => alternar(s.stage)}>
+              <Chevron /><span className="yc-flow-step">{i + 1}</span><span className="yc-tree-name">{s.stage}</span>
+              <span className="yc-tree-meta">{xs.filter((x) => x.n).length} de {xs.length} estaciones con piezas</span>
+              <Partes seg={segDe(xs)} /><b>{num(total)}</b>
+            </button></h3>
+            <Plegable abierto={on}><ul className="yc-tree-boards">
+              {boards.map(({ b, xs }) => {
+                const k = `${s.stage}|${b.board}`, abre = s.boards.length > 1, ver = !abre || abierta(k);
+                const nombre = <><span className="yc-tree-name">{b.board || '—'}</span><b>{num(suma(b.stations))}</b></>;
+                return (
+                  <li key={b.board} className="yc-tree-board">
+                    {abre ? <button type="button" className="yc-tree-fila" aria-expanded={ver} disabled={!!busca} onClick={() => alternar(k)}><Chevron />{nombre}</button> : <span className="yc-tree-fila">{nombre}</span>}
+                    <Plegable abierto={ver}><ol className="yc-tree-st">{xs.map((x) => <li key={x.station}>{estacion(s.stage, b.board, x)}</li>)}</ol></Plegable>
+                  </li>
+                );
+              })}
+            </ul></Plegable>
           </li>
         );
       })}
     </ol>
-    {vacias > 0 && (
+    {vacias > 0 && !busca && (
       <p className="yc-tree-vacias">
         {!todas && etapas0.length > 0 && <span>{`Etapas sin piezas: ${etapas0.join(', ')}`}</span>}
         <button type="button" className="yc-link" onClick={() => setTodas(!todas)} aria-pressed={todas}>{todas ? 'Solo con piezas' : `Ver las ${vacias} estaciones sin piezas`}</button>
       </p>
     )}
+    {tip.el}
     </>
   );
 }
