@@ -21,7 +21,7 @@ const SLOTS: { type: FileType & Tipo; label: string; para: string; accept: strin
   { type: 'DFAN', label: 'Data Analysis', para: 'Opcional', accept: '.csv,.xlsx,.xls', hint: 'Unidades analizadas con su código y location (.csv, .xlsx o .xls): cruce con las primeras fallas y Pareto de 2do nivel' },
   { type: 'WIP', label: 'WIP', para: 'Necesario', accept: '.xlsx,.csv,.xls', hint: 'Reporte WIP del MES por pieza, general o de una o varias órdenes (.xlsx): dónde está cada una y desde hace cuánto', multiple: true },
   { type: 'QC', label: 'QC', para: 'Necesario', accept: '.csv,.xlsx,.xls', hint: 'Cada falla con su prueba y reparación: P/N, RefDes, tester y código RC (.csv, .xlsx o .xls). Para el Reporte de fallas' },
-  { type: 'WIPMO', label: 'WIP por orden', para: 'Opcional', accept: '.xls,.xlsx,.csv', hint: 'Resumen del MES por orden (.xls): piezas de cada MO en cada estación. Se ve en Piezas' },
+  { type: 'WIPMO', label: 'WIP por orden', para: 'Opcional', accept: '.xls,.xlsx,.csv', hint: 'Resumen del MES por orden (.xls): piezas de cada MO en cada estación. Se ve en Flujo y acumulación' },
   { type: 'VINCULOS', label: 'Vínculos de subensambles', para: 'Opcional', accept: '.xlsx,.csv,.xls', hint: 'Series ya usadas en un ensamble, con su SN_LINK (.xlsx, .csv o .xls). Se ve en Subensambles y en Stock y ensamble' },
   { type: 'SUBTOTAL', label: 'Total de subensambles', para: 'Opcional', accept: '.xlsx,.csv,.xls', hint: 'Todas las piezas de subensamble, con su SHIP_NO si ya se empacaron (.xlsx, .csv o .xls). Con él, Subensambles muestra lo que falta por empacar' },
 ];

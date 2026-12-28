@@ -460,6 +460,15 @@ export function atasco<T extends { station: string; hours: number }>(ps: T[]) {
   return { station: c?.station ?? [...h].sort((a, b) => b[1] - a[1])[0][0], cuello: !!c };
 }
 
+/** Hora estimada del siguiente corte: el último más lo que suele pasar entre dos (la mediana de los últimos, de 10 min a 4 h). Con menos de tres
+ * lapsos así no se estima. `cortes`: del más nuevo al más viejo. */
+export function proximoCorte(cortes: { corte: string }[]) {
+  const ts = cortes.slice(0, 13).map((c) => ms(c.corte)), gs = ts.slice(1).map((t, i) => ts[i] - t).filter((g) => g >= 6e5 && g <= 4 * 36e5).sort((a, b) => a - b);
+  return gs.length < 3 ? undefined : stamp(new Date(ts[0] + gs[gs.length >> 1])).slice(0, 16);
+}
+/** Piezas que avanzaron de una estación a otra (sin entradas, salidas ni reingresos). */
+export const avanzaron = (movs: { desde: string; hacia: string; n: number }[]) => movs.reduce((t, m) => t + (m.desde && m.hacia && m.desde !== m.hacia ? m.n : 0), 0);
+
 /** Sin los cortes parciales de en medio (WIP de una sola orden, aunque sean dos seguidos): menos de la mitad que el mayor de los 3 de antes y que el de los 3 de después. */
 export const sinHuecos = <C extends { piezas: number }>(cs: C[]) => {
   const mayor = (xs: C[]) => Math.max(0, ...xs.map((x) => x.piezas));

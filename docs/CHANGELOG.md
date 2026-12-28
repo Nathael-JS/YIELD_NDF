@@ -8,6 +8,22 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.51.0] — 2026-12-28
+
+### Agregado
+- **Flujo y acumulación.** Piezas y Hora por hora quedan en una sola página (`/wip/piezas`): lo que hay ahora y cómo se movió en el turno, con un selector de corte, uno de horas y un botón Exportar.
+- **Avance del último corte.** Cuántas piezas pasaron de una estación a otra desde el corte anterior. Se toca para ver las horas.
+- **Flujo del turno en la tabla.** Por estación, ↘ entraron, ↗ salieron y la diferencia. El detalle se cambia entre Resumen, Por antigüedad y Hora por hora.
+- **Totales por grupo.** Cada etapa · board muestra estaciones, piezas, la más antigua, bloqueadas y flujo, y se puede cerrar.
+- **Próximo corte estimado.** Con un solo corte en el turno aparece un aviso con la hora esperada, en lugar de columnas vacías.
+- **Stock bajo Producción por hora.** Las piezas en proceso en el corte de cada hora, con las mismas columnas que las barras.
+
+### Cambiado
+- **«0» y «sin datos» se distinguen.** Una hora sin corte sale rayada; una hora con corte y sin piezas dice 0.
+- **Bloqueadas tiene su columna**, que se puede ordenar.
+- **Hora por hora y Comparar días salen del menú.** Se abren desde el pie de la tabla; las pantallas de TV siguen igual.
+- **El nombre del archivo, los movimientos y los cortes** pasan al panel (i).
+
 ## [2.50.0] — 2026-12-28
 
 ### Agregado

@@ -209,10 +209,10 @@ export function FiltrosY({ f, set, opciones }: { f: FiltroY; set: (f: FiltroY) =
 export function BarraFiltrosY({ f, set, opciones, activos }: { f: FiltroY; set: (f: FiltroY) => void; opciones: Record<keyof FiltroY, string[]>; activos: number }) {
   return <section className="yc-card app-wip-filters" aria-label="Filtros"><FiltrosY f={f} set={set} opciones={opciones} /><QuitarFiltros n={activos} onClick={() => set({ model: [], mo: [], group: [] })} /></section>;
 }
-/** Hora por hora tiene dos vistas, cada una con su dirección: un turno y comparar días. En la TV no salen (nadie toca). */
+/** Las vistas por hora, cada una con su dirección: la página principal, comparar días y la reproducción con las llegadas. En la TV no salen (nadie toca). */
 export function VistasHoras() {
   const path = useLocation().pathname, go = useNavigate();
-  return path.startsWith('/wip/') ? <Segmented label="Vista" value={path} onChange={(v) => go(v)} options={[{ value: '/wip/horas', label: 'Un turno' }, { value: '/wip/comparativas', label: 'Comparar días' }]} /> : null;
+  return path.startsWith('/wip/') ? <Segmented label="Vista" value={path} onChange={(v) => go(v)} options={[{ value: '/wip/piezas', label: 'Flujo y acumulación' }, { value: '/wip/comparativas', label: 'Comparar días' }, { value: '/wip/horas', label: 'Reproducir y llegadas' }]} /> : null;
 }
 /** Reparación (R_, REPAIR, bonepile) y hold (HOLD-) van en su propio apartado, fuera de la lista de la línea. */
 export type Lista = 'linea' | 'aparte';
