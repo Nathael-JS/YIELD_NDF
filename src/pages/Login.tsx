@@ -9,7 +9,8 @@ import { local, turno } from '../lib/wip.ts';
 // Formulario y, a la derecha, una vista de EJEMPLO de la ruta (2.52). Antes de entrar no hay sesión: sus cifras son inventadas y van
 // marcadas así; lo único real es el estado del servidor, el turno y la planta (PLANTA, opcional, al compilar).
 
-export const DEMO = { user: 'demo', password: 'yield2026', name: 'Usuario de prueba' };
+// solo con `npm run dev`: al compilar vale null y ni el botón ni la contraseña llegan al navegador
+const DEMO = import.meta.env.DEV ? { user: 'demo', password: 'yield2026', name: 'Usuario de prueba' } : null;
 // vista de ejemplo (no son datos de la planta): etapa y estaciones con sus piezas por antigüedad, en el orden de TIEMPOS
 const EJEMPLO: { etapa: string; estaciones: [string, [number, number, number, number]][] }[] = [
   { etapa: 'SMT · TOP', estaciones: [['SMT_TOP', [16, 2, 0, 0]], ['AOI', [4, 8, 0, 0]]] },
@@ -62,14 +63,14 @@ export default function Login() {
     setError(undefined); setCargando(true);
     try {
       const s = code != null ? await apiCodigo(ticket!, code) : await apiLogin(u, p);
-      if (code == null && u !== DEMO.user) recordarUsuario(u); // la contraseña ya fue correcta
+      if (code == null && u !== DEMO?.user) recordarUsuario(u); // la contraseña ya fue correcta
       if ('paso' in s) return setTicket(s.ticket);
       marcarActividad(); login(s);
     } catch (e) {
       const status = (e as { status?: number }).status;
       if (code != null && status === 401 && String((e as Error).message).startsWith('Vuelve')) setTicket(undefined);
       // sin servidor (sitio estático, sin base o sin conexión) la cuenta de prueba entra en modo local, sin Neon
-      if (code == null && (status === 0 || status === 503) && u === DEMO.user && p === DEMO.password) {
+      if (DEMO && code == null && (status === 0 || status === 503) && u === DEMO.user && p === DEMO.password) {
         marcarActividad(); return login({ nombre: DEMO.name, usuario: DEMO.user, sesion: 'local', admin: false, principal: false, mfa: false, debeCambiar: false, mfaPendiente: false });
       }
       setError(e instanceof Error ? e.message : 'No se pudo conectar con el servidor');
@@ -128,14 +129,14 @@ export default function Login() {
           <Button variant="primary" type="submit" loading={cargando}>{cargando ? 'Entrando…' : ticket ? 'Verificar' : 'Entrar'}{!cargando && <Ico className="app-login-flecha" d="M5 12h14M13 6l6 6-6 6" />}</Button>
           {ticket ? (
             <button type="button" className="yc-link" onClick={() => { setTicket(undefined); setError(undefined); }}>Volver a usuario y contraseña</button>
-          ) : (
+          ) : DEMO && (
             <>
               <div className="app-login-or">o</div>
               <Button variant="quiet" disabled={cargando} onClick={() => entrar(DEMO.user, DEMO.password)}>Entrar con la cuenta de prueba</Button>
             </>
           )}
         </form>
-        {(salud === 'sin-base' || salud === 'sin-servidor') && <p className="app-login-nota">La cuenta de prueba entra sin servidor, con datos solo en este equipo.</p>}
+        {DEMO && (salud === 'sin-base' || salud === 'sin-servidor') && <p className="app-login-nota">La cuenta de prueba entra sin servidor, con datos solo en este equipo.</p>}
         <div className="app-login-foot">
           <span role="status" className={`app-login-salud is-${salud}`}>{SALUD[salud]}</span>
           <span>{[__PLANTA__, t(TURNO[ahora])].filter(Boolean).join(' · ')}</span>

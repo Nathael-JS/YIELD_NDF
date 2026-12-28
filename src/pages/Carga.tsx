@@ -60,7 +60,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
   const pick = useRef<HTMLInputElement>(null), actualizar = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false), [db, setDb] = useState<[Tone, string]>(), [sub, setSub] = useState<[Tone, string]>();
   // el asistente: qué hizo o qué falta y, si el archivo es otro reporte, a dónde llevarlo
-  const [ayuda, setAyuda] = useState<Ayuda>(), { key } = useLocation();
+  const [ayuda, setAyuda] = useState<Ayuda>(), { key } = useLocation(), ultima = useRef(0);
   useEffect(() => { const x = tomarParaCargar(type); if (x) load(x.donde, x.file); }, [key]); // viene del asistente o de ML; por `key`: puede ser otra fila de esta página
   useEffect(() => { if (entrega) load(...entrega); }, [entrega]);
 
@@ -87,6 +87,9 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
     const donde = args[0] instanceof File ? undefined : (args[0] as Donde), fs = args.filter((x): x is File => x instanceof File);
     const mal = fs.find((x) => fueraDe(accept, x));
     if (mal) { setAyuda({ tono: 'bad', texto: `${mal.name}: formato no aceptado (usa ${accept.split(',').join(', ')})` }); return; }
+    // una lectura larga no debe pisar a otra más nueva de la misma fila ni guardarse después de cerrar sesión
+    const esta = ++ultima.current, sesion = useApp.getState().session, vale = () => { const s = useApp.getState(); return esta === ultima.current && !!s.user && s.session === sesion; };
+    const avisar = (x?: [Tone, string]) => { if (vale()) setDb(x); };
     setBusy(true); setAyuda(undefined);
     const name = fs.length > 1 ? `${fs.length} archivos: ${fs.map((x) => x.name).join(', ')}` : fs[0].name;
     try {
@@ -101,6 +104,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
           : { tono: 'warn', falta: parecido === type ? falta : undefined, texto: `${x.name}: ${parecido === type ? `parece ${nombre}, pero` : `no parece ${nombre}${parecido === 'desconocido' ? '' : `, se parece más a ${TIPOS[parecido].nombre}`};`} le faltan columnas: ${falta.join(', ')}. No se cargó.` });
         return p;
       }));
+      if (!vale()) return;
       const mal = notas.find((x) => x.otro) ?? notas.find((x) => x.tono === 'warn');
       setAyuda(mal ?? notas[0]);
       if (mal) return; // sin sus columnas ningún lector lo usa: se queda lo que ya estaba cargado en esta fila
@@ -111,41 +115,42 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
       const leido = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : type === 'VINCULOS' ? soloColumnas(todo, VINC_COLUMNAS) : type === 'SUBTOTAL' ? soloColumnas(todo, SUBTOTAL_COLUMNAS) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };
       // otro total: contra el que ya había, que pudo venir de la base
       const rel = type === 'SUBTOTAL' ? (await totalListo(), relevo(useApp.getState().files.SUBTOTAL, leido)) : undefined, f = rel?.file ?? leido;
+      if (!vale()) return;
       if (rel?.faltan && !confirm(`En ${name} no vienen ${rel.faltan.toLocaleString('es-MX')} de las ${rel.de.toLocaleString('es-MX')} piezas que ya tenías. Puede ser un reporte parcial. ¿Usarlo de todos modos?`)) { setAyuda({ tono: 'warn', texto: `${name}: no se cargó; se queda el anterior.` }); return; }
       setFile(type, f);
       saveEjemploMl(type, rasgos(todo.headers, todo.rows), true).catch(() => {}); // aprende de la carga correcta; sin base no pasa nada
       if (type === 'WIP' || type === 'VINCULOS' || type === 'WIPMO') guardarSub();
       if (rel) { const e = porEmpacar(rel.t, SIN_FILTRO); setSub(['ok', `${e.empacadas.toLocaleString('es-MX')} de ${e.total.toLocaleString('es-MX')} empacadas; faltan ${e.faltan.length.toLocaleString('es-MX')}.`]);
-        setDb(['info', 'Guardando en la base…']);
-        saveTotal({ headers: f.headers, rows: f.rows, corte: rel.corte, nombre: name.slice(0, 300), cargado: leido.cargado }).then((x) => setDb(x.antiguo ? ['warn', `No se guardó en la base: ya tiene uno más nuevo (${x.antiguo}).`] : ['ok', `Guardado en la base: datos al ${x.corte}. Vuelve al iniciar sesión.`]),
-          (e) => setDb(['warn', `No se guardó en la base: ${e.message} Al cerrar sesión se borra de este equipo.`])); }
+        avisar(['info', 'Guardando en la base…']);
+        saveTotal({ headers: f.headers, rows: f.rows, corte: rel.corte, nombre: name.slice(0, 300), cargado: leido.cargado }).then((x) => avisar(x.antiguo ? ['warn', `No se guardó en la base: ya tiene uno más nuevo (${x.antiguo}).`] : ['ok', `Guardado en la base: datos al ${x.corte}. Vuelve al iniciar sesión.`]),
+          (e) => avisar(['warn', `No se guardó en la base: ${e.message} Al cerrar sesión se borra de este equipo.`])); }
       // el total de los vínculos (STOCKIN y ASSY), para la tendencia de Stock y ensamble
       if (type === 'VINCULOS') {
         const m = ensambles(f).metricas;
-        setDb(undefined);
-        if (m?.ref) saveCargaVinc({ corte: m.ref.slice(0, 16), stockin: m.stockin, assy: m.assy }).then((x) => setDb(x.parcial ? ['warn', `No se cambió el total del ${x.corte}: ya tiene un archivo con más piezas.`] : ['ok', `Total guardado: ${m.total.toLocaleString('es-MX')} piezas al ${x.corte}.`]), (e) => setDb(['warn', `No se guardó el total: ${e.message}`]));
+        avisar(undefined);
+        if (m?.ref) saveCargaVinc({ corte: m.ref.slice(0, 16), stockin: m.stockin, assy: m.assy }).then((x) => avisar(x.parcial ? ['warn', `No se cambió el total del ${x.corte}: ya tiene un archivo con más piezas.`] : ['ok', `Total guardado: ${m.total.toLocaleString('es-MX')} piezas al ${x.corte}.`]), (e) => avisar(['warn', `No se guardó el total: ${e.message}`]));
       }
       // el QC (reparaciones) se guarda en la base sin quién reparó, proveedor ni lote
       if (type === 'QC') {
         const r = readQc(f);
-        if (r.rows.length > MAX_FALLAS) setDb(['warn', `No se guardó: ${r.rows.length.toLocaleString('es-MX')} reparaciones, la base acepta hasta ${MAX_FALLAS.toLocaleString('es-MX')} por archivo. Divide el rango de fechas.`]);
+        if (r.rows.length > MAX_FALLAS) avisar(['warn', `No se guardó: ${r.rows.length.toLocaleString('es-MX')} reparaciones, la base acepta hasta ${MAX_FALLAS.toLocaleString('es-MX')} por archivo. Divide el rango de fechas.`]);
         else if (r.rows.length) {
-          setDb(['info', 'Guardando en la base…']);
-          saveReparaciones(name.slice(0, 300), r.rows).then((x) => setDb(['ok', `Guardado en la base: ${x.filas.toLocaleString('es-MX')} filas del QC.${x.cambio?.antes
-            ? ` Contra la carga anterior: ${x.cambio.nuevas.toLocaleString('es-MX')} fallas nuevas, ${x.cambio.reparadas.toLocaleString('es-MX')} reparadas y ${x.cambio.salieron.toLocaleString('es-MX')} que ya no vienen; el detalle está en el Reporte de fallas.` : ''}`]), (e) => setDb(['warn', `No se guardó en la base: ${e.message}`]));
+          avisar(['info', 'Guardando en la base…']);
+          saveReparaciones(name.slice(0, 300), r.rows).then((x) => avisar(['ok', `Guardado en la base: ${x.filas.toLocaleString('es-MX')} filas del QC.${x.cambio?.antes
+            ? ` Contra la carga anterior: ${x.cambio.nuevas.toLocaleString('es-MX')} fallas nuevas, ${x.cambio.reparadas.toLocaleString('es-MX')} reparadas y ${x.cambio.salieron.toLocaleString('es-MX')} que ya no vienen; el detalle está en el Reporte de fallas.` : ''}`]), (e) => avisar(['warn', `No se guardó en la base: ${e.message}`]));
         }
       }
       // el WIP se guarda en el historial (un resumen por estación × modelo, sin seriales); si falla, se sigue usando en el equipo
       if (type === 'WIP') {
         const r = readWip(f, f.cargado), corte = (r.corte || r.ultimo || leido.cargado).slice(0, 16);
-        setDb(undefined);
+        avisar(undefined);
         if (!r.missing.length && corte) {
-          setDb(['info', 'Guardando en el historial…']);
+          avisar(['info', 'Guardando en el historial…']);
           // las terminadas solo si caben (la base acepta 50,000 piezas por corte entre las dos): si no, el corte se guarda sin su lista
           const fin = r.piezas.length + r.terminadas.length <= MAX_PIEZAS_CORTE ? detalleWip(r.terminadas) : [];
           // si este archivo con este corte ya está guardado, no se vuelve a enviar
           const ya = await loadWipCortes().then((cs) => cs.some((c) => c.archivo === name.slice(0, 300) && c.corte.slice(0, 16) === corte && !!usuario && c.dueno === usuario), () => false); // sin saber la cuenta (sesión vieja), se envía y el servidor decide
-          if (ya) { setDb(['neutral', `Este corte (${corte}) ya estaba en el historial: no se volvió a enviar.`]); return; }
+          if (ya) { avisar(['neutral', `Este corte (${corte}) ya estaba en el historial: no se volvió a enviar.`]); return; }
           const c = { archivo: name.slice(0, 300), corte, piezas: r.piezas.length, terminadas: r.terminadas.length, resumen: resumenWip(r), detalle: detalleWip(r.piezas), fin };
           // «Actualizar»: contra el corte del archivo anterior (armado igual que aquí); si el servidor ya no lo tiene, va completo
           const a = antes && readWip(antes, antes.cargado), ca = a && (a.corte || a.ultimo || antes!.cargado || '').slice(0, 16);
@@ -154,17 +159,17 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
             const x = cambiosWip({ detalle: detalleWip(a.piezas), fin: afin }, c);
             return { ...c, ...x, base: { archivo: antes!.name.slice(0, 300), corte: ca }, total: [c.detalle.length, c.fin.length] as [number, number] };
           })() : undefined;
-          if (parcial) setDb(['info', `Actualizando: se envían ${(parcial.detalle.length + parcial.fin.length).toLocaleString('es-MX')} piezas que cambiaron y ${parcial.quitar.length.toLocaleString('es-MX')} que salieron, de ${(c.detalle.length + c.fin.length).toLocaleString('es-MX')}…`]);
+          if (parcial) avisar(['info', `Actualizando: se envían ${(parcial.detalle.length + parcial.fin.length).toLocaleString('es-MX')} piezas que cambiaron y ${parcial.quitar.length.toLocaleString('es-MX')} que salieron, de ${(c.detalle.length + c.fin.length).toLocaleString('es-MX')}…`]);
           (parcial ? saveWipCorte(parcial).catch((e) => (e.status === 409 ? saveWipCorte(c) : Promise.reject(e))) : saveWipCorte(c))
-            .then((x) => setDb(x.repetido ? ['neutral', `Este corte (${corte}) ya estaba en el historial.`]
+            .then((x) => avisar(x.repetido ? ['neutral', `Este corte (${corte}) ya estaba en el historial.`]
               : x.antiguo ? ['warn', `Datos antiguos: este corte (${corte}) es anterior al último guardado (${x.antiguo}). Se ve en WIP y en Resumen como datos antiguos; en Hora por hora queda como desfasado (sin HxH).`] : ['ok', `Guardado en el historial: corte ${corte}, ${r.piezas.length} piezas en proceso.${x.movimientos != null ? ` HxH: ${x.movimientos} piezas cambiaron desde el corte anterior.` : ''}`]),
-              (e) => setDb(['warn', `No se guardó en el historial: ${e.message}`]));
+              (e) => avisar(['warn', `No se guardó en el historial: ${e.message}`]));
         }
       }
     } catch (e) {
-      setAyuda({ tono: 'bad', texto: e instanceof Error ? e.message : `${name}: no se pudo leer` }); // lo que ya estaba cargado se queda
+      if (vale()) setAyuda({ tono: 'bad', texto: e instanceof Error ? e.message : `${name}: no se pudo leer` }); // lo que ya estaba cargado se queda
     } finally {
-      setBusy(false);
+      if (esta === ultima.current) setBusy(false);
     }
   }
   function borrar() {

@@ -1,7 +1,7 @@
 {
   "name": "yield-control",
   "private": true,
-  "version": "2.54.0",
+  "version": "2.55.0",
   "type": "module",
   "engines": {
     "node": ">=22.9"
@@ -11,6 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --no-warnings --test src/lib/*.test.ts src/pages/*.test.ts server/*.test.js",
+    "test:db": "node --test server/base.prueba.js",
     "start": "node --env-file-if-exists=.env server/index.js",
     "check": "node --env-file-if-exists=.env server/check.js"
   },

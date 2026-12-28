@@ -102,11 +102,16 @@ export const saveWipCorte = async (c: { archivo: string; corte: string; piezas: 
 export const loadWipCorte = (id: number, detalle = false) => call<{ resumen: WipResumen; detalle?: WipDetalle; fin?: WipDetalle }>(`/api/wip/cortes?id=${id}${detalle ? '&detalle=1' : ''}`);
 export interface WipFlujo { pasos: Paso[]; archivo?: string; usuario?: string; guardado_en?: string }
 /** Una petición por sesión: Dashboard, WIP, Hora por hora y Base de datos piden lo mismo; si falla, se vuelve a pedir la próxima vez. */
+const memorias = new Set<() => void>();
+/** Al salir o entrar otra cuenta: lo que se recordaba era de la anterior. */
+export const olvidarTodo = () => memorias.forEach((f) => f());
 const una = <T>(f: () => Promise<T>, vida = Infinity) => {
   let p: Promise<T> | undefined, desde = 0;
   // con `vida` (ms) se vuelve a pedir pasado ese tiempo: lo que cambie otro usuario llega sin recargar la página
   const get = () => { if (p && Date.now() - desde > vida) p = undefined; if (!p) desde = Date.now(); return (p ??= f().catch((e) => { p = undefined; throw e; })); };
-  return Object.assign(get, { olvidar: () => { p = undefined; } });
+  const olvidar = () => { p = undefined; };
+  memorias.add(olvidar);
+  return Object.assign(get, { olvidar });
 };
 /** El listado de cortes lo piden varias pantallas (Dashboard, Hora por hora, WIP, Carga): uno por minuto; guardar un WIP lo renueva. */
 export const loadWipCortes = una(() => call<{ cortes: WipCorte[] }>('/api/wip/cortes').then((b) => b.cortes), 60e3);
