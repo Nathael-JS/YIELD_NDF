@@ -1,56 +1,31 @@
 // Subensambles (SWB, MGMT tray…) sin consumir: orden × estación, como la tabla dinámica que planta llevaba en Excel.
 // WIP por pieza menos las series ya vinculadas a un ensamble (Carga → VÍNCULOS); la cantidad y lo no iniciado, del WIP por orden si está cargado.
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Esqueleto, KpiTile, MultiSelect } from '../../components/ui.tsx';
 import { loadSubDias, type SubDia } from '../../lib/db.ts';
 import { local, readWipMo, subensambles, tipoSub, type TipoSub } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
+import MatrizSub, { type VerSub } from './MatrizSub.tsx';
+import PorEmpacar from './PorEmpacar.tsx';
 import SubHistorial from './SubHistorial.tsx';
 import { n, Seriales, useWip } from './wipParts.tsx';
 
-type Datos = ReturnType<typeof subensambles>;
-type Orden = Datos['grupos'][number]['ordenes'][number];
-const suma = (os: Orden[], f: (o: Orden) => number | undefined) => os.reduce((s, o) => s + (f(o) ?? 0), 0);
-
-type Ver = { titulo: string; ps: Datos['libres'] };
-/** La matriz: reparación en rojo, retenidas en ámbar y stock en verde; el color fuerte solo donde hay piezas. Cada número abre sus series
- * (el total no: suma lo no iniciado, que aún no tiene serie). */
-function MatrizSub({ d, conMo, onVer }: { d: Datos; conMo: boolean; onVer: (v: Ver) => void }) {
-  const celdas = (model: string, os: Orden[], mo?: string) => d.estaciones.map((e) => {
-    const v = suma(os, (o) => o.n[e]), titulo = [model, mo, e].filter(Boolean).join(' · ');
-    return <td key={e} className={`num is-${tipoSub(e)}`}>{v > 0 && <button type="button" aria-label={`${n(v)} · ${titulo}. Ver series`}
-      onClick={() => onVer({ titulo, ps: d.libres.filter((p) => p.station === e && p.model === model && (mo === undefined || p.mo === mo)) })}>{n(v)}</button>}</td>;
-  });
-  const mo = (os: Orden[]) => conMo && <><td className="num">{os.some((o) => o.qty !== undefined) ? n(suma(os, (o) => o.qty)) : '—'}</td><td className="num">{n(suma(os, (o) => o.sinIniciar)).replace(/^0$/, '')}</td></>;
-  return (
-    <div className="yc-table-wrap">
-      <table className="yc-table app-mx">
-        <thead><tr>
-          <th scope="col">Orden</th>{conMo && <><th scope="col" className="num">Cantidad</th><th scope="col" className="is-rot"><span>Sin iniciar</span></th></>}
-          {d.estaciones.map((e) => <th key={e} scope="col" className={`is-rot is-${tipoSub(e)}`}><span>{e}</span></th>)}<th scope="col" className="num">Total</th>
-        </tr></thead>
-        <tbody>{d.grupos.map((g) => (
-          <Fragment key={g.model}>
-            <tr className="app-mx-grupo"><th scope="rowgroup" colSpan={d.estaciones.length + (conMo ? 4 : 2)}>{g.model}</th></tr>
-            {g.ordenes.map((o) => <tr key={o.mo}><td className="code">{o.mo}</td>{mo([o])}{celdas(g.model, [o], o.mo)}<td className="num">{n(o.total)}</td></tr>)}
-            <tr className="app-mx-total"><td>Total</td>{mo(g.ordenes)}{celdas(g.model, g.ordenes)}<td className="num">{n(suma(g.ordenes, (o) => o.total))}</td></tr>
-          </Fragment>
-        ))}</tbody>
-      </table>
-    </div>
-  );
-}
-
+/** Con el total de subensambles cargado, la página es lo que falta por empacar; sin él, lo que aún no se usa en un ensamble. */
 export default function Subensambles() {
-  const { read } = useWip(true), vinc = useApp((s) => s.files.VINCULOS), wipMo = useApp((s) => s.files.WIPMO);
-  const [mos, setMos] = useState<string[]>([]), [dias, setDias] = useState<SubDia[]>(), [err, setErr] = useState<string>(), [ver, setVer] = useState<Ver>();
+  const total = useApp((s) => s.files.SUBTOTAL), [dias, setDias] = useState<SubDia[]>(), [err, setErr] = useState<string>();
   useEffect(() => {
     let vivo = true;
     loadSubDias(local(new Date(Date.now() - 90 * 864e5)).slice(0, 10)).then((x) => vivo && setDias(x), (e) => vivo && setErr(e.message));
     return () => { vivo = false; };
   }, []);
+  return total ? <PorEmpacar file={total} dias={dias} err={err} /> : <SinConsumir dias={dias} err={err} />;
+}
+
+function SinConsumir({ dias, err }: { dias?: SubDia[]; err?: string }) {
+  const { read } = useWip(true), vinc = useApp((s) => s.files.VINCULOS), wipMo = useApp((s) => s.files.WIPMO);
+  const [mos, setMos] = useState<string[]>([]), [ver, setVer] = useState<VerSub>();
   const calcula = useMemo(() => { if (!read || !vinc) return undefined; const ps = [...read.piezas, ...read.terminadas, ...read.ocultas], os = wipMo ? readWipMo(wipMo) : []; return (de: string[]) => subensambles(ps, vinc, os, de); }, [read, vinc, wipMo]);
   const total = useMemo(() => calcula?.([]), [calcula]), d = useMemo(() => (mos.length ? calcula?.(mos) : total), [calcula, total, mos]);
   // las órdenes del WIP y las de los días guardados
@@ -77,7 +52,7 @@ export default function Subensambles() {
             <KpiTile label="Retenidas" value={n(d.hold)} sub="estaciones HOLD- y stock con falla" onClick={abre('Retenidas', 'hold')} />
           </div>
           {sinPiezas.length > 0 && <p className="app-muted" role="status">{`Sin piezas libres en este WIP (${sinPiezas.length}): ${sinPiezas.join(', ')}`}</p>}
-          {d.grupos.length > 0 && <MatrizSub d={d} conMo={!!wipMo} onVer={setVer} />}
+          {d.grupos.length > 0 && <MatrizSub d={d} extra={wipMo ? 'mo' : undefined} onVer={setVer} />}
           {!wipMo && <p className="app-muted">Con el WIP por orden cargado se agregan la cantidad de cada orden y lo que falta por iniciar.</p>}
         </>}
       <SubHistorial todas={dias} err={err} mos={mos} />

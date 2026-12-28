@@ -40,7 +40,7 @@ export default function Login() {
   const salud = useSalud();
   const t = useT();
   const next = new URLSearchParams(location.search).get('next');
-  if (user) return <Navigate to={next && /^\/(?![/\\])/.test(next) ? next : '/'} replace />; // solo rutas propias
+  if (user) return <Navigate to={next && /^\/(?![/\\])/.test(next) ? next + location.hash : '/'} replace />; // solo rutas propias
 
   const entrar = async (u: string, p: string, code?: string) => {
     setError(undefined); setCargando(true);

@@ -6,6 +6,7 @@ import { loadEjemplosMl, loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveEjempl
 import { readQc } from '../lib/reparaciones.ts';
 import { leerHojas, mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
 import { ensambles } from '../lib/ensambles.ts';
+import { porEmpacar, readTotal, SIN_FILTRO, SUBTOTAL_COLUMNAS } from '../lib/empaque.ts';
 import { cambiosWip, detalleWip, local, readWip, readWipMo, resumenSub, resumenWip, subensambles, VINC_COLUMNAS, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
 import { shortDate, useApp, type FileType } from '../store.ts';
 import { Icon, PageHead } from './Layout.tsx';
@@ -22,6 +23,7 @@ const SLOTS: { type: FileType & Tipo; label: string; para: string; accept: strin
   { type: 'QC', label: 'QC', para: 'Necesario', accept: '.csv,.xlsx,.xls', hint: 'Cada falla con su prueba y reparación: P/N, RefDes, tester y código RC (.csv, .xlsx o .xls). Para el Reporte de fallas' },
   { type: 'WIPMO', label: 'WIP por orden', para: 'Opcional', accept: '.xls,.xlsx,.csv', hint: 'Resumen del MES por orden (.xls): piezas de cada MO en cada estación. Se ve en Piezas' },
   { type: 'VINCULOS', label: 'Vínculos de subensambles', para: 'Opcional', accept: '.xlsx,.csv,.xls', hint: 'Series ya usadas en un ensamble, con su SN_LINK (.xlsx, .csv o .xls). Se ve en Subensambles y en Stock y ensamble' },
+  { type: 'SUBTOTAL', label: 'Total de subensambles', para: 'Opcional', accept: '.xlsx,.csv,.xls', hint: 'Todas las piezas de subensamble, con su SHIP_NO si ya se empacaron (.xlsx, .csv o .xls). Con él, Subensambles muestra lo que falta por empacar' },
 ];
 
 /** «(.csv, .xlsx o .xls)» → cada extensión en <code>, para que el formato se vea de un vistazo. */
@@ -106,10 +108,11 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
       const falta = type === 'WIPMO' ? WIPMO_REQUIRED.filter((h) => !todo.headers.includes(h)) : []; // su lector distingue mayúsculas
       if (falta.length) throw new Error(`${name}: no es el WIP por orden (faltan ${falta.join(', ')})`);
       // del WIP solo se guardan en el equipo las columnas que se usan (10 de 19): menos memoria y menos espacio
-      const f = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : type === 'VINCULOS' ? soloColumnas(todo, VINC_COLUMNAS) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };
+      const f = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : type === 'VINCULOS' ? soloColumnas(todo, VINC_COLUMNAS) : type === 'SUBTOTAL' ? soloColumnas(todo, SUBTOTAL_COLUMNAS) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };
       setFile(type, f);
       saveEjemploMl(type, rasgos(todo.headers, todo.rows), true).catch(() => {}); // aprende de la carga correcta; sin base no pasa nada
       if (type === 'WIP' || type === 'VINCULOS' || type === 'WIPMO') guardarSub();
+      if (type === 'SUBTOTAL') { const e = porEmpacar(readTotal(f), SIN_FILTRO); setSub(['ok', `${e.empacadas.toLocaleString('es-MX')} de ${e.total.toLocaleString('es-MX')} empacadas; faltan ${e.faltan.length.toLocaleString('es-MX')}.`]); }
       // el total de los vínculos (STOCKIN y ASSY), para la tendencia de Stock y ensamble
       if (type === 'VINCULOS') {
         const m = ensambles(f).metricas;
@@ -193,7 +196,7 @@ export default function Carga() { const area = useArea(); return <Lista key={are
 
 function Lista({ area }: { area: Area }) {
   const files = useApp((s) => s.files), modelos = useApp((s) => s.modelos);
-  const go = useNavigate(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => s.type !== 'WIPMO' && s.type !== 'VINCULOS' && files[s.type]); // el WIP por orden no se valida: se ve en Piezas
+  const go = useNavigate(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => s.type !== 'WIPMO' && s.type !== 'VINCULOS' && s.type !== 'SUBTOTAL' && files[s.type]); // el WIP por orden no se valida: se ve en Piezas
   const [entregas, setEntregas] = useState<Partial<Record<FileType, File[]>>>({}), [avisos, setAvisos] = useState<Ayuda[]>([]), [leyendo, setLeyendo] = useState(false), [encima, setEncima] = useState(false), pick = useRef<HTMLInputElement>(null);
 
   // el asistente reparte: cada archivo a la fila de su reporte, que lo lee y lo revisa como siempre

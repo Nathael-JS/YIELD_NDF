@@ -162,17 +162,18 @@ export function useWip(conBase = false) {
 
 const MAX_FILAS = 2000; // una ventana con más filas se vuelve lenta
 /** Lo que muestra la ventana de seriales (una pieza del WIP o del corte guardado). */
-type Serial = { serial: string; model: string; mo: string; station: string; hours: number; blocked: boolean };
+type Serial = { serial: string; model: string; mo: string; station: string; hours: number; blocked: boolean; /** SHIP_NO, si ya se empacó. */ ship?: string };
 /** Lista de seriales con su tiempo (ventana). */
 export function Seriales({ titulo, ps, onClose }: { titulo: string; ps: Serial[]; onClose: () => void }) {
+  const conShip = ps.some((p) => p.ship);
   return (
     <Ventana titulo={titulo} cuenta={`${n(ps.length)} ${ps.length === 1 ? 'pieza' : 'piezas'}`} onClose={onClose}>
-      <div className="yc-table-wrap app-ser-t">
+      <div className="yc-table-wrap app-ser-t" tabIndex={0} role="region" aria-label={titulo}>
         <table className="yc-table">
-          <thead><tr><th>Serial</th><th className="num">Tiempo ahí</th><th>Estación</th><th>Estado</th><th>Modelo</th><th>Orden</th></tr></thead>
+          <thead><tr><th>Serial</th><th className="num">Tiempo ahí</th><th>Estación</th><th>Estado</th><th>Modelo</th><th>Orden</th>{conShip && <th>SHIP_NO</th>}</tr></thead>
           <tbody>{[...ps].sort((a, b) => b.hours - a.hours).slice(0, MAX_FILAS).map((p) => (
             <tr key={p.serial}><td className="code app-ser-sn">{p.serial}</td><td className="num"><Hours h={p.hours} /></td><td className="code">{p.station}</td>
-              <td>{p.blocked ? <Badge tone="bad">Bloqueada</Badge> : <Badge tone="neutral">{estadoOf(p.station)}</Badge>}</td><td className="code">{p.model}</td><td className="code">{p.mo}</td></tr>
+              <td>{p.blocked ? <Badge tone="bad">Bloqueada</Badge> : <Badge tone="neutral">{estadoOf(p.station)}</Badge>}</td><td className="code">{p.model}</td><td className="code">{p.mo}</td>{conShip && <td className="code">{p.ship}</td>}</tr>
           ))}</tbody>
         </table>
       </div>

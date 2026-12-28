@@ -508,9 +508,15 @@ export const VINC_REQUIRED: readonly string[] = ['SERIAL_NUMBER', 'MODEL_NAME', 
 /** Las que se guardan en el equipo: con las opcionales sale «Stock y ensamble» (ensambles.ts). */
 export const VINC_COLUMNAS: readonly string[] = [...VINC_REQUIRED, 'MO_NUMBER', 'GROUP_NAME', 'IN_STATION_TIME'];
 /** Terminada con ERROR_FLAG distinto de 0: está en stock, pero no se puede usar; va en su propia columna, con las retenidas. */
-const CON_FALLA = ' (con falla)';
+export const CON_FALLA = ' (con falla)';
 export type TipoSub = 'proceso' | 'rep' | 'hold' | 'stock';
 export const tipoSub = (e: string): TipoSub => (e.startsWith('HOLD-') || e.endsWith(CON_FALLA) ? 'hold' : /STOCKIN|SHIP/.test(e) ? 'stock' : estadoOf(e) === 'Línea' ? 'proceso' : 'rep');
+
+/** Las estaciones de `ps` en el orden de la ruta de `todas`, cada R_ y HOLD- junto a su estación; el stock, al final. */
+export function columnasSub(todas: Pieza[], ps: Pieza[]) {
+  const rank = ranks(todas), base = (e: string) => e.replace(CON_FALLA, '').replace(/^(HOLD-|R_)+/, ''), lugar = (e: string) => (tipoSub(e) === 'stock' ? Infinity : rank.get(base(e)) ?? 0);
+  return [...new Set(ps.map((p) => p.station))].sort((a, b) => (lugar(a) === lugar(b) ? 0 : lugar(a) - lugar(b)) || base(a).localeCompare(base(b)) || a.length - b.length);
+}
 
 /** Subensambles sin consumir, por modelo → orden × estación. Los modelos salen de los vínculos; del WIP se quitan las series ya vinculadas.
  * Del WIP por orden (opcional): cantidad y «Not input QTY», que trae las órdenes que aún no tienen series. `mos`: solo esas órdenes (vacío = todas). */
@@ -527,9 +533,7 @@ export function subensambles(ps: Pieza[], vinc: { headers: string[]; rows: unkno
     if (!modelos.has(x.model) || !en(x.mo) || (!x.sinIniciar && !m.has(`${x.model}|${x.mo}`))) continue;
     const o = get(x.model, x.mo); o.total += x.sinIniciar - o.sinIniciar; o.qty = x.qty; o.sinIniciar = x.sinIniciar; // orden repetida: cuenta una vez
   }
-  // columnas en el orden de la ruta, cada R_ y HOLD- junto a su estación; el stock, al final
-  const rank = ranks(todas), base = (e: string) => e.replace(CON_FALLA, '').replace(/^(HOLD-|R_)+/, ''), lugar = (e: string) => (tipoSub(e) === 'stock' ? Infinity : rank.get(base(e)) ?? 0);
-  const estaciones = [...new Set(libres.map((p) => p.station))].sort((a, b) => (lugar(a) === lugar(b) ? 0 : lugar(a) - lugar(b)) || base(a).localeCompare(base(b)) || a.length - b.length);
+  const estaciones = columnasSub(todas, libres);
   const grupos = [...modelos].sort().map((model) => ({ model, ordenes: [...m.values()].filter((o) => o.model === model).sort((a, b) => a.mo.localeCompare(b.mo)) })).filter((g) => g.ordenes.length);
   const cuenta = (t: TipoSub, model?: string) => libres.filter((p) => tipoSub(p.station) === t && (!model || p.model === model)).length;
   return {
