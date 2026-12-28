@@ -3,7 +3,7 @@
 // mismo orden y `{1}`, `{2}`… si cambia de orden.
 export const MAS: Record<string, string> = {
   // Subensambles: qué cambió y HTML (2.48)
-  'Elegir': 'Select', 'todas': 'all', 'Órdenes: {}': 'Orders: {}', 'Estado: {}': 'Status: {}', 'Viene de: {}': 'Coming from: {}',
+  'Elegir': 'Select', 'todas': 'all', 'Buscar o pegar varios…': 'Search or paste several…', '{#} elegidos': '{} selected', 'Elegidos en {}': 'Selected in {}', 'Quitar {}': 'Remove {}', 'Quitar el filtro {}': 'Remove the {} filter', 'Hay {#} más: escribe para buscar.': '{} more: type to search.', 'Órdenes: {}': 'Orders: {}', 'Estado: {}': 'Status: {}', 'Viene de: {}': 'Coming from: {}',
   // la fecha corta de una carga: «28 dic, 16:45»
   '{#} ene, {}': 'Jan {}, {}', '{#} feb, {}': 'Feb {}, {}', '{#} mar, {}': 'Mar {}, {}', '{#} abr, {}': 'Apr {}, {}', '{#} may, {}': 'May {}, {}', '{#} jun, {}': 'Jun {}, {}', '{#} jul, {}': 'Jul {}, {}', '{#} ago, {}': 'Aug {}, {}', '{#} sep, {}': 'Sep {}, {}', '{#} oct, {}': 'Oct {}, {}', '{#} nov, {}': 'Nov {}, {}', '{#} dic, {}': 'Dec {}, {}',
   'Los cambios contra la carga anterior solo usan el filtro de órdenes; los demás filtros no los cambian.': 'Changes against the previous upload only use the orders filter; the other filters do not affect them.',
