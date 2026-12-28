@@ -112,3 +112,11 @@ export function comparar(antes: PiezaSub[], ahora: PiezaSub[]) {
     estaciones: [...new Set([...pa, ...pb].map((p) => p.station))].sort((a, b) => lugar(a) - lugar(b) || a.localeCompare(b)).map((e) => ({ e, antes: n(pa, e), entran: pasos.filter((m) => m.hacia === e), salen: pasos.filter((m) => m.desde === e), ahora: n(pb, e) })),
   };
 }
+
+type Grupos = ReturnType<typeof porEmpacar>['grupos'];
+/** Las órdenes de ahora con lo que les faltaba en la carga anterior; una que ya no viene y tenía pendientes también sale, para que la suma cierre. */
+export function conAntes(ahora: Grupos, antes: Grupos) {
+  const m = new Map(ahora.flatMap((g) => g.ordenes).map((o) => [`${o.model}|${o.mo}`, { ...o, antes: 0 }]));
+  for (const o of antes.flatMap((g) => g.ordenes)) if (o.total) m.set(`${o.model}|${o.mo}`, { ...(m.get(`${o.model}|${o.mo}`) ?? { ...o, qty: 0, empacadas: 0, total: 0, n: {} }), antes: o.total });
+  return [...new Set([...m.values()].map((o) => o.model))].sort().map((model) => ({ model, ordenes: [...m.values()].filter((o) => o.model === model).sort((a, b) => a.mo.localeCompare(b.mo)) }));
+}

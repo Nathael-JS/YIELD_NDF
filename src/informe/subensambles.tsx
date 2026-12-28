@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import CambiosSub, { Num } from '../areas/wip/CambiosSub.tsx';
-import { Button, KpiTile, MultiSelect } from '../components/ui.tsx';
+import VistaSub from '../areas/wip/VistaSub.tsx';
+import type { VerSub } from '../areas/wip/MatrizSub.tsx';
+import { Button } from '../components/ui.tsx';
 import { download } from '../lib/download.ts';
-import { ESTADOS, porEmpacar, readTotal, relevo, SIN_FILTRO, SUBTOTAL_COLUMNAS, type PiezaSub } from '../lib/empaque.ts';
+import { readTotal, relevo, SIN_FILTRO, SUBTOTAL_COLUMNAS, type PiezaSub } from '../lib/empaque.ts';
+import { traducirPagina } from '../lib/traducir.ts';
 import { parseFile, soloColumnas } from '../lib/files.ts';
 import type { LoadedFile } from '../store.ts';
 
@@ -14,10 +16,11 @@ const n = (x: number) => x.toLocaleString('es-MX');
 const original = document.documentElement.outerHTML; // antes de dibujar: de aquí sale la copia actualizada
 
 function Informe({ inicial }: { inicial: LoadedFile }) {
-  const [f, setF] = useState(inicial), [mo, setMo] = useState<string[]>([]), [aviso, setAviso] = useState<{ mal: boolean; texto: string }>(), [duda, setDuda] = useState<LoadedFile>();
-  const [ver, setVer] = useState<{ titulo: string; ps: PiezaSub[] }>(), [leyendo, setLeyendo] = useState(false), [sinGuardar, setSinGuardar] = useState(false), pick = useRef<HTMLInputElement>(null);
-  const t = useMemo(() => readTotal(f), [f]), antes = useMemo(() => f.antes && readTotal(f.antes), [f]), e = useMemo(() => porEmpacar(t, { ...SIN_FILTRO, mo }), [t, mo]);
-  const poner = (x: LoadedFile) => { setF(x); setMo([]); setDuda(undefined); setSinGuardar(true); setAviso({ mal: false, texto: `${x.name} cargado. Guarda una copia para no perderlo al cerrar.` }); };
+  const [f, setF] = useState(inicial), [filtro, setFiltro] = useState(SIN_FILTRO), [idioma, setIdioma] = useState(document.documentElement.lang === 'en' ? 'en' as const : 'es' as const), [aviso, setAviso] = useState<{ mal: boolean; texto: string }>(), [duda, setDuda] = useState<LoadedFile>();
+  const [ver, setVer] = useState<VerSub>(), [leyendo, setLeyendo] = useState(false), [sinGuardar, setSinGuardar] = useState(false), pick = useRef<HTMLInputElement>(null);
+  const t = useMemo(() => readTotal(f), [f]), antes = useMemo(() => f.antes && readTotal(f.antes), [f]);
+  useEffect(() => { document.documentElement.lang = idioma; traducirPagina(idioma); }, [idioma]);
+  const poner = (x: LoadedFile) => { setF(x); setFiltro(SIN_FILTRO); setDuda(undefined); setSinGuardar(true); setAviso({ mal: false, texto: `${x.name} cargado. Guarda una copia para no perderlo al cerrar.` }); };
   const cargar = async (file?: File) => {
     if (!file) return;
     setLeyendo(true); setAviso(undefined); setDuda(undefined);
@@ -30,28 +33,18 @@ function Informe({ inicial }: { inicial: LoadedFile }) {
   const guardar = () => {
     const doc = new DOMParser().parseFromString(original, 'text/html');
     doc.getElementById('datos')!.textContent = JSON.stringify(f).replace(/</g, '\\u003c');
+    doc.documentElement.lang = idioma;
     download(`subensambles-${t.corte.slice(0, 10)}.html`, new Blob([`<!doctype html>\n${doc.documentElement.outerHTML}`], { type: 'text/html' }));
     setSinGuardar(false);
   };
-  const faltaban = (mo: string, model: string) => antes!.piezas.filter((p) => !p.ship && p.mo === mo && p.model === model).length;
   return (
     <main className="app-main app-pe">
-      <header className="app-head"><div><h1>Subensambles por empacar</h1><p><span>{`Datos al ${t.corte.slice(0, 16)}`}</span>{' · '}<span>{f.name}</span></p></div>
-        <div className="yc-row"><input ref={pick} type="file" hidden accept=".xlsx,.csv,.xls" aria-label="Total de subensambles" onChange={(x) => { cargar(x.target.files?.[0]); x.target.value = ''; }} />
+      <header className="app-head"><div><h1>Subensambles por empacar</h1><p>Lo que falta por empacar, por orden y estación</p></div>
+        <div className="yc-row"><Button variant="quiet" translate="no" onClick={() => setIdioma(idioma === 'en' ? 'es' : 'en')}>{idioma === 'en' ? 'Español' : 'English'}</Button><input ref={pick} type="file" hidden accept=".xlsx,.csv,.xls" aria-label="Total de subensambles" onChange={(x) => { cargar(x.target.files?.[0]); x.target.value = ''; }} />
           <Button variant={sinGuardar ? 'secondary' : 'primary'} loading={leyendo} onClick={() => pick.current?.click()}>Actualizar con otro archivo</Button>
           <Button variant={sinGuardar ? 'primary' : 'secondary'} onClick={guardar}>Guardar copia</Button></div></header>
       {aviso && <div className="yc-card yc-pad yc-row" role="status"><span>{aviso.texto}</span>{duda && <><Button onClick={() => poner(duda)}>Usarlo de todos modos</Button><Button variant="quiet" onClick={() => { setDuda(undefined); setAviso(undefined); }}>Descartar</Button></>}</div>}
-      <section className="yc-card app-wip-filters" aria-label="Filtros"><MultiSelect label="Órdenes" todos="Todas" value={mo} options={[...new Set(t.piezas.map((p) => p.mo))].sort()} onChange={setMo} /></section>
-      <div className="yc-grid-kpi">
-        <KpiTile label="Por empacar" value={n(e.faltan.length)} sub={`${n(e.empacadas)} de ${n(e.total)} empacadas`} onClick={e.faltan.length ? () => setVer({ titulo: 'Por empacar', ps: e.faltan }) : undefined} />
-        {ESTADOS.map((k) => { const ps = e.faltan.filter((p) => p.tipo === k); return <KpiTile key={k} label={k} value={n(ps.length)} onClick={ps.length ? () => setVer({ titulo: k, ps }) : undefined} />; })}
-      </div>
-      {antes ? <CambiosSub antes={antes} ahora={t} mo={mo} onVer={setVer} /> : <p className="yc-card yc-pad">Es la primera carga: al subir el siguiente archivo aparece aquí qué cambió.</p>}
-      <section aria-labelledby="or"><h2 id="or" className="app-h3">Por orden</h2><div className="yc-table-wrap" tabIndex={0} role="region" aria-label="Tabla por orden"><table className="yc-table">
-        <thead><tr><th scope="col">Orden</th><th scope="col">Modelo</th><th scope="col" className="num">Total</th><th scope="col" className="num">Empacadas</th>{antes && <th scope="col" className="num">Faltaban</th>}<th scope="col" className="num">Faltan</th></tr></thead>
-        <tbody>{e.grupos.flatMap((g) => g.ordenes).map((o) => { const ps = e.faltan.filter((p) => p.mo === o.mo && p.model === o.model); return (
-          <tr key={`${o.model}|${o.mo}`}><td className="code">{o.mo}</td><td className="code">{o.model}</td><td className="num">{n(o.qty)}</td><td className="num">{n(o.empacadas)}</td>{antes && <td className="num">{n(faltaban(o.mo, o.model))}</td>}<td className="num"><Num v={n(ps.length)} titulo={`Faltan de ${o.mo}`} ps={ps} onVer={setVer} /></td></tr>); })}</tbody>
-      </table></div></section>
+      <VistaSub file={f} t={t} antes={antes} f={filtro} setF={setFiltro} onVer={setVer} />
       <p className="app-muted">Este archivo no se conecta a internet. Contiene las series: compártelo solo con quien pueda verlas.</p>
       {ver && <Series {...ver} onClose={() => setVer(undefined)} />}
     </main>
@@ -59,7 +52,7 @@ function Informe({ inicial }: { inicial: LoadedFile }) {
 }
 
 const MAX = 2000; // una ventana con más filas se vuelve lenta
-function Series({ titulo, ps, onClose }: { titulo: string; ps: (PiezaSub & { desde?: string })[]; onClose: () => void }) {
+function Series({ titulo, ps, onClose }: { titulo: string; ps: (VerSub['ps'][number] & Partial<Pick<PiezaSub, 'ship' | 'tipo'>> & { desde?: string })[]; onClose: () => void }) {
   const r = useRef<HTMLDialogElement>(null), mov = ps.some((p) => p.desde), ship = ps.some((p) => p.ship);
   useEffect(() => { r.current?.showModal(); }, []);
   return (

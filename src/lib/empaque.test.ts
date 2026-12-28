@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { comparar, ESTADOS, porEmpacar, readTotal, relevo, SIN_FILTRO, SUBTOTAL_COLUMNAS, type FiltroSub } from './empaque.ts';
+import { comparar, conAntes, ESTADOS, porEmpacar, readTotal, relevo, SIN_FILTRO, SUBTOTAL_COLUMNAS, type FiltroSub } from './empaque.ts';
 // @ts-expect-error: JS del servidor, sin tipos
 import { TOTAL_COLUMNAS } from '../../server/validate.js';
 import type { Cell } from './files.ts';
@@ -92,3 +92,9 @@ test('relevo: compara contra lo que había, no acepta uno más viejo y avisa si 
 });
 
 test('las columnas que acepta el servidor son las que guarda la app', () => assert.deepEqual([...TOTAL_COLUMNAS].sort(), [...SUBTOTAL_COLUMNAS].sort()));
+
+test('conAntes: cada orden con lo que le faltaba; una que ya no viene no se pierde de la suma', () => {
+  const sinC = readTotal({ headers: H, rows: DESPUES.filter((r) => r[2] !== 'C') }), g = conAntes(porEmpacar(sinC, SIN_FILTRO).grupos, con({}).grupos), os = g.flatMap((x) => x.ordenes);
+  assert.deepEqual(os.map((o) => [o.mo, o.antes, o.total]), [['B', 3, 2], ['A', 1, 1], ['C', 2, 0]]);
+  assert.equal(os.reduce((s, o) => s + o.antes, 0), con({}).faltan.length);
+});

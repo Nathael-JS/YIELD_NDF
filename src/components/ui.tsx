@@ -340,7 +340,7 @@ export function MultiSelect({ label, value, options, onChange, todos = 'Todos' }
           {value.length > 0 && (
             <ul className="yc-multi-tags" aria-label={`Elegidos en ${label}`}>
               {value.slice(0, TAGS).map((v) => <li key={v}><span>{v}</span><button type="button" aria-label={`Quitar ${v}`} onClick={() => toggle(v)}>×</button></li>)}
-              {value.length > TAGS && <li className="yc-multi-mas">y {value.length - TAGS} más</li>}
+              {value.length > TAGS && <li className="yc-multi-mas">{`y ${value.length - TAGS} más`}</li>}
             </ul>
           )}
           <input className="yc-input" type="search" value={q} onChange={(e) => { setQ(e.target.value); setFaltan([]); }} placeholder="Buscar o pegar varios…" aria-label={`Buscar en ${label}`}
@@ -355,7 +355,7 @@ export function MultiSelect({ label, value, options, onChange, todos = 'Todos' }
             {todas.filter((o) => !t || o.toLowerCase().includes(t)).slice(0, 300).map((o) => (
               <li key={o}><label><input type="checkbox" checked={value.includes(o)} onChange={() => toggle(o)} /><span>{o}</span></label></li>
             ))}
-            {vis.length > 300 && <li className="yc-multi-mas">Hay {vis.length - 300} más: escribe para buscar.</li>}
+            {vis.length > 300 && <li className="yc-multi-mas">{`Hay ${vis.length - 300} más: escribe para buscar.`}</li>}
             {!vis.length && <li className="yc-multi-mas">Sin coincidencias.</li>}
           </ul>
         </div>

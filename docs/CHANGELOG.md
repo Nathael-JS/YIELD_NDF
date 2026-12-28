@@ -8,6 +8,19 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.49.0] — 2026-12-28
+
+### Agregado
+
+- **El HTML de Subensambles trae el reporte completo.** Ahora tiene lo mismo que la página: todos los filtros, el resumen, las tres gráficas y la tabla por orden y estación. Tocar una gráfica filtra todo, y cada número abre sus series.
+- **Faltaban, en la tabla por orden y estación.** Con una carga anterior, la tabla dice cuántas faltaban y cuántas faltan. Una orden que tenía pendientes y ya no viene sigue saliendo, para que la suma cierre.
+- **Botón English / Español en la página y en el HTML.** Cambia todo al momento. En la página es el mismo idioma del menú de tu cuenta; el HTML abre en el idioma en que se descargó o se guardó la copia.
+
+### Corregido
+
+- **Imprimir el HTML.** Salen los colores de las barras, los encabezados ya no tapan un renglón y arriba dice con qué filtros se imprimió.
+- **Textos que seguían en español en la versión en inglés**: el resumen de los filtros, «Elegir todas» y el mes de la carga.
+
 ## [2.48.0] — 2026-12-28
 
 ### Agregado
