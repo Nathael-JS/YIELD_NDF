@@ -49,6 +49,12 @@ export function KpiCard({ label, value, hint, tone, onClick }: { label: string; 
   );
 }
 
+/** El cambio contra otro periodo, para el `hint` de KpiCard: ▲/▼, en verde si es bueno y en rojo si no.
+ * @example <Cambio delta={-0.3} unit=" pts" good={false} label="vs. periodo anterior" /> */
+export function Cambio({ delta, unit = '', good, label }: { delta: number; unit?: string; good: boolean; label: string }) {
+  return <><span className={good ? 'text-green-fg' : 'text-red-fg'}>{(delta > 0 ? '▲ ' : delta < 0 ? '▼ ' : '') + Math.abs(delta).toLocaleString('es-MX') + unit}</span> <span>{label}</span></>;
+}
+
 export interface Columna<T> { key: string; header: ReactNode; cell: (fila: T) => ReactNode; /** cifras: a la derecha y en mono */ num?: boolean }
 /** Tabla base: encabezado fijo, cifras alineadas, y sus estados vacío y cargando. La primera columna es el encabezado de la fila.
  * @example <DataTable label="Estaciones" rows={filas} rowKey={(f) => f.id} columns={[{ key: 'st', header: 'Estación', cell: (f) => f.st }, { key: 'n', header: 'Piezas', num: true, cell: (f) => f.n }]} /> */

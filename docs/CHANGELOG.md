@@ -8,6 +8,21 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.65.0] — 2026-12-29
+
+### Agregado
+- **`Cambio`.** Muestra ▲/▼ contra otro periodo dentro de un `KpiCard`; lo usan Yield y Fallas.
+
+### Cambiado
+- **Fallas con el diseño nuevo.** Reporte de fallas, Historial, Validación, Cargar archivos y Descargas usan el mismo sistema que WIP y Yield, con el rojo como acento.
+- **Indicadores siempre a la vista.** Fallas de componente, sin reparación, mediana a reparar y seriales con fallas repetidas salen del carrusel y quedan arriba. Los otros seis siguen en la lámina «Más indicadores», y el carrusel abre en el resumen del análisis.
+- **Rojo para las fallas.** En este módulo las gráficas y los mapas de calor de fallas pasan de ámbar a rojo. El reporte HTML no cambia.
+- **Indicadores en celular.** En Yield y Fallas van de dos en dos.
+
+### Corregido
+- **Láminas y tablas.** El contenido del carrusel empieza bajo su título, sin hueco, y las cifras de las tablas van alineadas a la derecha.
+- **Accesibilidad.** Las láminas largas se recorren con el teclado, la columna de acciones de Historial tiene encabezado y el origen de los datos ya sale en inglés.
+
 ## [2.64.0] — 2026-12-29
 
 ### Cambiado

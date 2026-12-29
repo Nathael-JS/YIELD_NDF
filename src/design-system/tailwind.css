@@ -10,6 +10,7 @@
 @source "../pages/Login.tsx";
 @source "../areas/wip/Dashboard.tsx";
 @source "../areas/yield/Yield.tsx";
+@source "../areas/fallas/Reporte.tsx";
 
 /* `inline`: cada clase lleva el valor, así no choca con --radius-*, --font-* y --shadow-* de src/styles/tokens.css */
 @theme inline {

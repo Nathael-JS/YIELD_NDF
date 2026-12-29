@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, KpiTile, PeriodTabs, Select } from '../../components/ui.tsx';
-import { KpiCard } from '../../design-system/index.tsx';
+import { Cambio, KpiCard } from '../../design-system/index.tsx';
 import { ACTION, alertasY, by, byFpy, countOrders, change, diagnose, dxHint, fromDb, META_FPY, modelKey, pctText, periodOf, periodsOf, plus, readTcqs, rty, shortDay, totals, toWatch, type Grain, type Rec } from '../../lib/tcqs.ts';
 import { shortDate, useApp, useData } from '../../store.ts';
 import { loadCargas, loadSummary, type Carga } from '../../lib/db.ts';
@@ -103,10 +103,10 @@ export default function Yield() {
       </section>
       <BarraFiltrosY f={f} set={setF} opciones={fil.opciones} activos={fil.activos} />
       {!hay ? <p className="yc-card app-empty">No hay entradas con estos filtros</p> : <>
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores">
+        <section className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Indicadores">
           {kpiList.filter((k) => grandes.includes(k.label)).map((k) => (
             <KpiCard key={k.label} label={k.label} value={`${k.value} %`} tone={k.label !== 'FPY' ? undefined : t.fpy < META_FPY ? 'faults' : 'yield'} onClick={abre(k.label)}
-              hint={<>{k.label === 'FPY' && <><span>{`Meta ${META_FPY} %`}</span>{k.delta != null && ' · '}</>}{k.delta != null && <><span className={k.good ? 'text-green-fg' : 'text-red-fg'}>{(k.delta > 0 ? '▲ ' : k.delta < 0 ? '▼ ' : '') + Math.abs(k.delta) + k.deltaUnit}</span> <span>vs. periodo anterior</span></>}</>} />
+              hint={<>{k.label === 'FPY' && <><span>{`Meta ${META_FPY} %`}</span>{k.delta != null && ' · '}</>}{k.delta != null && <Cambio delta={k.delta} unit={k.deltaUnit} good={k.good} label="vs. periodo anterior" />}</>} />
           ))}
           <KpiCard label="Estaciones bajo meta" value={malas} tone={malas ? 'faults' : 'yield'} hint={`de ${st.length} con entradas`} />
         </section>

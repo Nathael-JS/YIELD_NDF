@@ -16,9 +16,14 @@
   color: var(--ink); font-family: var(--font-sans); font-variant-numeric: tabular-nums;
 }
 [data-ds="yield"] { --ds-acento: var(--ds-green); }
+[data-ds="faults"] { --ds-acento: var(--ds-red); --data-fail: light-dark(#dc2626, #ef4444); } /* aquí el dato son las fallas: rojo, no ámbar */
 /* tarjetas de vidrio, sin backdrop-filter: detrás solo hay un degradado, ya suave, y desenfocarlo no se ve pero sí cuesta en cada tarjeta */
 [data-ds] :is(.yc-card, .yc-kpi, .yc-chart, .yc-pareto, .yc-carousel) { border-color: var(--ds-edge-1); background-color: var(--ds-glass-1); box-shadow: inset 0 1px 0 var(--ds-shine); }
 [data-ds] :is(.yc-card, .yc-carousel) :is(.yc-card, .yc-chart, .yc-pareto) { background-color: var(--ds-data); box-shadow: none; }
+[data-ds] .app-fallas-car .yc-carousel-body > * > :is(.yc-chart, .yc-pareto), [data-ds] .app-fallas-car .yc-carousel-body > .yc-card { background: none; } /* la lámina ya es la tarjeta */
+[data-ds] .app-fallas-car .yc-carousel-body { height: max(440px, calc(100dvh - 480px)); } /* deja a la vista los indicadores de arriba */
+[data-ds] .yc-table .yc-num { text-align: right; } [data-ds] .yc-table td.yc-num { font-family: var(--font-mono); }
+[data-ds] .app-main > .app-wip-filters:not(.yc-card) { padding: 0; }
 /* lo que flota o se queda fijo sobre el contenido, opaco: con vidrio se leían dos textos encimados */
 [data-ds] :is(dialog, .app-fp-barra).yc-card { background-color: var(--panel); }
 [data-ds] .app-top { background: color-mix(in srgb, var(--panel) 90%, transparent); backdrop-filter: blur(24px); }
@@ -37,7 +42,7 @@
 [data-ds] :is(.yc-kpi-label, .yc-link, .yc-table, .app-db-aten small, .app-db-hola .app-muted) { font-size: 14px; }
 [data-ds] .app-kpi-franja .yc-kpi-value { font-size: 24px; line-height: 32px; }
 [data-ds] .yc-kpi-unit { display: inline-block; white-space: pre-wrap; font-size: 14px; line-height: 20px; }
-[data-ds] .app-graficos .yc-carousel-body { align-content: start; } /* centrada dejaba un hueco entre el título y la gráfica */
+[data-ds] :is(.app-graficos, .app-fallas-car) .yc-carousel-body { align-content: start; } /* centrada dejaba un hueco entre el título y la gráfica */
 [data-ds] .yc-btn-primary:not(:disabled) { background: var(--ds-action); color: #fff; }
 
 /* vacíos: con ícono y aire, para que no parezcan un error */
