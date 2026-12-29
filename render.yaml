@@ -18,6 +18,9 @@ services:
       # opcional (0.74): el usuario dueño de las tablas, solo para crearlas, vaciarlas y compactarlas; DATABASE_URL queda con permisos mínimos
       - key: MIGRATION_URL
         sync: false
+      # servidor de pruebas: no guarda la historia por serial (2.71). Para probarla aquí, déjala vacía
+      - key: APP_ENV
+        value: sandbox
       # opcional (2.52): nombre de la planta en el pie del login; se lee al compilar
       - key: PLANTA
         sync: false

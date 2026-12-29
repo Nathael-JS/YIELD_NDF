@@ -1,5 +1,5 @@
 // Guardar en segundo plano (2.70): el navegador manda las filas ya leídas, recibe un número de trabajo y sigue su avance; recargar la página
-// no lo pierde. El trabajo corre la misma ruta de siempre (/api/wip/cortes, /api/wip/total, /api/reparaciones): valida y guarda igual.
+// no lo pierde. El trabajo corre la misma ruta de siempre (/api/wip/cortes, /api/wip/total, /api/reparaciones; una familia nueva, server/eventos.js): valida y guarda igual.
 import { randomUUID } from 'node:crypto';
 import { setTimeout as espera } from 'node:timers/promises';
 import { db } from './base.js';
@@ -26,10 +26,10 @@ async function leer(id, me) {
   return !x.terminado && viejo && !vivos.has(id) ? { ...x, terminado: true, codigo: 503, resultado: { error: 'No se supo cómo terminó: vuelve a cargar el archivo.' } } : x;
 }
 
-export async function ingesta(req, res, me, url, destinos) {
+export async function ingesta(req, res, me, url, destino) {
   if (url.pathname === '/api/v1/ingest') {
     if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-    const tipo = url.searchParams.get('tipo'), d = Object.hasOwn(destinos, tipo) && destinos[tipo];
+    const tipo = url.searchParams.get('tipo') ?? '', d = await destino(tipo);
     if (!d) return json(res, 400, { error: 'Tipo de archivo desconocido' });
     if (!me.areas?.includes(d[0])) return json(res, 403, { error: `Tu cuenta no tiene el área ${d[0].toUpperCase()}: pídela a un administrador` });
     const cuerpo = await bruto(req, MAX), id = randomUUID();

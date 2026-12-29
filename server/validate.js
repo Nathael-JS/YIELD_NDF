@@ -49,7 +49,10 @@ export function validateCorte(b) {
   };
   const detalle = piezas(det), terminadas = piezas(fin);
   if (!detalle || !terminadas) return { error: 'Pieza del detalle inválida' };
-  return { archivo: b.archivo.trim(), corte: b.corte, piezas: b.piezas, terminadas: b.terminadas, resumen, detalle, fin: terminadas };
+  // lo que no es una pieza del corte pero sí de la historia por serial (2.71): empaque y las filas que perdieron contra otra más reciente
+  const otras = b.otras ?? [];
+  if (!Array.isArray(otras) || otras.length > 50000 || !otras.every((f) => Array.isArray(f) && f.length === 6 && f[0] && f.every((x) => corto(x, 80)))) return { error: 'Filas repetidas inválidas' };
+  return { archivo: b.archivo.trim(), corte: b.corte, piezas: b.piezas, terminadas: b.terminadas, resumen, detalle, fin: terminadas, otras };
 }
 
 // Subensambles por día (2.32): el resumen de una carga por modelo y orden, sin series.
@@ -180,7 +183,21 @@ export const PAGINAS_USO = new Set([
   ...['', '/historial', '/carga', '/validacion', '/descargas'].map((p) => `/fallas${p}`),
 ]);
 
-const PAPELES = ['serial', 'modelo', 'orden', 'fecha'];
+/** «2026-12-01 07:30[:00]» que existe de verdad (el 30 de febrero no): la base la rechazaría y tumbaría toda la carga. */
+export const horaReal = (x) => { const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})(:\d{2})?$/.exec(x), t = m && Date.parse(`${m[1]}T${m[2]}${m[3] ?? ':00'}Z`); return !!t && new Date(t).toISOString().slice(0, 16) === `${m[1]}T${m[2]}`; };
+/** Filas de una familia nueva (2.71): serial y al menos una hora de entrada, salida o falla. */
+export function validateEventos(b) {
+  if (!b || !corto(b.archivo, 300) || !b.archivo.trim()) return { error: 'Nombre de archivo inválido' };
+  if (!Array.isArray(b.filas) || !b.filas.length || b.filas.length > MAX_FALLAS) return { error: `Entre 1 y ${MAX_FALLAS} filas` };
+  const filas = [], horas = ['entrada', 'salida', 'falla'];
+  for (const [i, f] of b.filas.entries()) {
+    if (!f || !texto(f.serial) || !['modelo', 'orden', 'etapa'].every((k) => corto(f[k], 80)) || !horas.some((k) => f[k]) || !horas.every((k) => f[k] === '' || horaReal(f[k]))) return { error: `Fila ${i + 1} inválida` };
+    filas.push({ serial: f.serial, modelo: f.modelo, orden: f.orden, etapa: f.etapa, entrada: f.entrada, salida: f.salida, falla: f.falla });
+  }
+  return { archivo: b.archivo.trim(), filas };
+}
+
+const PAPELES = ['serial', 'modelo', 'orden', 'etapa', 'entrada', 'salida', 'falla', 'fecha']; // «fecha»: las confirmadas en 2.69, que no decían de qué
 /** Familia de archivo (2.69). `tipos`: los reportes que la app ya lee; una nueva lleva clave X_…, al menos 3 columnas y su serial. Ningún nombre se repite. */
 export function validateFamilia(b, tipos) {
   const nueva = /^X_[A-Z0-9_]{1,40}$/.test(b?.clave ?? '');

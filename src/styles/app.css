@@ -53,6 +53,7 @@
 /* Comprobaciones de Validación */
 .app-checks ul { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-3); }
 .app-checks li { display: grid; grid-template-columns: 72px 1fr; gap: var(--space-3); align-items: start; }
+.app-checks li > div { min-width: 0; } /* una tabla ancha se desplaza dentro de la tarjeta */
 .app-checks p { margin: 2px 0 0; }
 .app-checks .yc-badge { justify-self: start; }
 

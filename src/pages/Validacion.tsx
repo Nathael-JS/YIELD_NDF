@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useArea } from '../areas.ts';
-import { Badge, Button, KpiTile, type Tone } from '../components/ui.tsx';
+import { Badge, Button, KpiTile, Select, type Tone } from '../components/ui.tsx';
 import { by, congruence, modelKey, pctText, totals } from '../lib/tcqs.ts';
+import { loadReporteSeriales, type ReporteSeriales } from '../lib/db.ts';
 import { useApp, useData } from '../store.ts';
 import { readQm } from '../lib/analisis.ts';
 import { readQc, reporteRep } from '../lib/reparaciones.ts';
@@ -16,7 +17,7 @@ const CHECK: Partial<Record<Tone, string>> = { ok: 'OK', warn: 'Revisar', info: 
 export default function Validacion() {
   const area = useArea();
   if (area.id === 'fallas') return <ValidacionFallas />;
-  if (area.id === 'wip') return <><PageHead title="Validación" /><WipCheck empty /></>;
+  if (area.id === 'wip') return <><PageHead title="Validación" /><WipCheck empty /><Seriales /></>;
   return <ValidacionYield />;
 }
 
@@ -189,6 +190,60 @@ function QmCheck() {
           <li><Badge tone={qm.bad.length ? 'warn' : 'ok'}>{qm.bad.length ? 'Revisar' : 'OK'}</Badge><div><strong>{n(qm.bad.length)} filas inválidas</strong><p className="app-muted">{qm.bad.length ? `Sin fecha, orden o estación, o con cantidades inválidas. No se usan: filas ${qm.bad.slice(0, 15).join(', ')}${qm.bad.length > 15 ? '…' : ''}.` : 'Todas traen fecha, orden, estación y cantidades.'}</p></div></li>
         </>}
       </ul>
+    </section>
+  );
+}
+
+const CONFLICTO: Record<keyof ReporteSeriales['tipos'], [Tone, string, string]> = {
+  fechas: ['bad', 'salen antes de entrar', 'La fecha de salida es anterior a la de entrada en la misma fila.'],
+  tiempo: ['warn', 'horas que no coinciden', 'El mismo movimiento con dos horas. Vale la más reciente y la otra se conserva.'],
+  similar: ['info', 'horas parecidas', 'Posible discrepancia: la diferencia cabe en la ventana. Vale la más reciente.'],
+  modelo: ['warn', 'con otro modelo que en el WIP', 'El archivo le pone a la pieza un modelo distinto al del WIP.'],
+  orden: ['warn', 'con otra orden que en el WIP', 'El archivo le pone a la pieza una orden distinta a la del WIP.'],
+  repetida: ['info', 'repetidas en el WIP', 'La misma fila viene más de una vez: cuenta una.'],
+};
+const TIPOS_CONFLICTO = Object.keys(CONFLICTO) as (keyof typeof CONFLICTO)[];
+
+/** Historia por serial (2.71, administrador): qué no cuadra entre el WIP y los demás archivos. */
+function Seriales() {
+  const admin = useApp((s) => s.admin), [ventana, setVentana] = useState('5'), [r, setR] = useState<ReporteSeriales>(), [error, setError] = useState<string>();
+  useEffect(() => {
+    if (!admin) return;
+    let vale = true;
+    loadReporteSeriales(+ventana).then((x) => { if (vale) { setR(x); setError(undefined); } }, (e) => { if (vale) setError(e.message); });
+    return () => { vale = false; };
+  }, [admin, ventana]);
+  if (!admin) return null;
+  const wip = r?.fuentes.find((f) => f.clave === 'WIP')?.seriales ?? 0, otras = r?.fuentes.filter((f) => f.clave !== 'WIP') ?? [], hay = TIPOS_CONFLICTO.filter((t) => r?.tipos[t]);
+  return (
+    <section className="yc-card yc-pad app-checks app-sec" aria-labelledby="seriales">
+      <h2 id="seriales" className="app-h3">Historia por serial</h2>
+      <p className="app-muted">Compara el WIP con el QC y las familias nuevas de la misma cuenta. Solo lo ven los administradores.</p>
+      {error ? <p role="alert"><Badge tone="bad">Base</Badge> {error}</p> : !r ? <p className="app-muted">Leyendo…</p> : <>
+        {!r.escribe && <p><Badge tone="info">Aviso</Badge> Este servidor es de pruebas: no guarda la historia por serial.</p>}
+        {!wip ? <p>Todavía no hay seriales del WIP: se guardan al cargar el siguiente.</p> : <>
+          <Select label="Horas parecidas: hasta" value={ventana} onChange={setVentana} options={['5', '10', '15', '30', '60'].map((m) => ({ value: m, label: `${m} min` }))} />
+          <ul>
+            {!hay.length && <li><Badge tone="ok">OK</Badge><div><strong>Nada que revisar</strong><p className="app-muted">Los archivos coinciden con el WIP.</p></div></li>}
+            {hay.map((t) => { const [tono, titulo, texto] = CONFLICTO[t], { n: total, filas } = r.tipos[t]!, tiempo = t === 'tiempo' || t === 'similar'; return (
+              <li key={t}><Badge tone={tono}>{CHECK[tono] ?? 'Error'}</Badge><div><strong>{`${n(total)} ${titulo}`}</strong><p className="app-muted">{texto}</p>
+                <details className="app-ml-rasgos"><summary>{total > filas.length ? `Ver ${n(filas.length)} de ${n(total)}` : 'Ver seriales'}</summary>
+                  <div className="yc-table-wrap" tabIndex={0} role="region" aria-label={titulo}><table className="yc-table">
+                    <thead><tr><th>Serial</th><th>Archivo</th>{t !== 'modelo' && t !== 'orden' && <th>Estación</th>}{t === 'repetida' ? <th className="num">Veces</th> : <><th>{t === 'fechas' ? 'Salida' : 'Dice'}</th><th>{t === 'fechas' ? 'Entrada' : 'El WIP dice'}</th></>}{(tiempo || t === 'fechas') && <th className="num">Minutos</th>}</tr></thead>
+                    <tbody>{filas.map((f, i) => (
+                      <tr key={i}><td className="code">{f.serial}</td><td>{f.fuente}</td>{t !== 'modelo' && t !== 'orden' && <td className="code">{f.etapa}</td>}
+                        {t === 'repetida' ? <td className="num">{f.valor}</td> : <><td className="code">{f.valor}</td><td className="code">{f.wip}</td></>}{(tiempo || t === 'fechas') && <td className="num">{n(f.minutos)}</td>}</tr>
+                    ))}</tbody>
+                  </table></div>
+                </details></div></li>
+            ); })}
+          </ul>
+          {otras.length > 0 && <div className="yc-table-wrap app-sec" tabIndex={0} role="region" aria-label="Seriales por archivo"><table className="yc-table">
+            <thead><tr><th>Archivo</th><th className="num">Seriales</th><th className="num">También en el WIP</th><th className="num">Sin WIP</th><th className="num">Del WIP que no trae</th></tr></thead>
+            <tbody>{otras.map((f) => <tr key={f.clave}><td>{f.nombre}</td><td className="num">{n(f.seriales)}</td><td className="num">{n(f.en_wip)}</td><td className="num">{n(f.seriales - f.en_wip)}</td><td className="num">{n(wip - f.en_wip)}</td></tr>)}</tbody>
+          </table></div>}
+        </>}
+      </>}
     </section>
   );
 }

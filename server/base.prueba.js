@@ -5,6 +5,9 @@ import { spawn } from 'node:child_process';
 import { after, before, test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import pg from 'pg';
+import readXlsx from 'read-excel-file/node';
+import { eventosDe } from '../src/lib/familias.ts';
+import { detalleWip, readWip, resumenWip } from '../src/lib/wip.ts';
 
 const URL_BASE = process.env.TEST_DATABASE_URL ?? '', PORT = 3989, B = `http://127.0.0.1:${PORT}`;
 assert.match(new URL(URL_BASE || 'x:').pathname, /_test$/, 'TEST_DATABASE_URL debe apuntar a una base desechable cuyo nombre termine en «_test»');
@@ -214,6 +217,45 @@ test('segundo plano: contesta 202, el avance llega al dueño y un reinicio a la 
   await parar(); await arrancar('1');
   const [, roto] = await fin(id);
   assert.deepEqual([roto.terminado, roto.codigo], [true, 503]);
+});
+
+test('historia por serial: cada caso límite de fixtures/ sale en el reporte, cargue antes el WIP o los demás', async () => {
+  const con = async (u, c, ip) => ({ cookie: (await entrar(u, c, ip)).headers.get('set-cookie').split(';')[0] });
+  await q.query("update usuarios set admin = false, debe_cambiar = false, mfa = null, areas = '{wip,yield,fallas}' where usuario in ('demo', 'jefa.prueba')");
+  await q.query('truncate wip_cortes, wip_hxh, wip_hxh_dias, reparaciones, eventos_serial, intentos');
+  const h = await con('demo', CLAVE, '10.10.0.1'), jefa = await con('jefa.prueba', 'temporal-de-prueba', '10.10.0.2');
+  await q.query("update usuarios set admin = true, mfa = 'secreto' where usuario = 'jefa.prueba'");
+  const hoja = async (n) => { const [{ data: [headers, ...rows] }] = await readXlsx(`fixtures/${n}.xlsx`); return { headers: headers.map(String), rows }; };
+  const subir = async (tipo, datos) => { const { job_id } = await (await post(`/api/v1/ingest?tipo=${tipo}`, datos, h)).json(); const t = JSON.parse((await (await fetch(`${B}/api/v1/jobs/${job_id}/stream`, { headers: h })).text()).trim().split('data: ').at(-1)); assert.equal(t.codigo, 200, JSON.stringify(t)); return t.resultado; };
+  const reporte = async (x = jefa, v = '') => { const r = await fetch(`${B}/api/v1/normalize/report${v}`, { headers: x }); return [r.status, await r.json()]; };
+  const familia = async (clave, archivo, papeles) => {
+    const f = await hoja(archivo), columnas = f.headers.map((c, i) => ({ campo: c.toUpperCase(), nombres: [], ...(papeles[i] ? { papel: papeles[i] } : {}) })), fam = { clave, nombre: clave.slice(2), area: 'wip', es_pesada: false, columnas };
+    assert.equal((await post('/api/v1/familias', fam, jefa)).status, 200);
+    const { filas, malas } = eventosDe(fam, f.headers, f.rows); assert.equal(malas, 0);
+    return () => subir(clave, { archivo: `${archivo}.xlsx`, filas });
+  };
+  const fallas = await familia('X_FALLAS', 'fallas_etapa_a', ['serial', 'modelo', 'orden', 'etapa', 'falla']), salidas = await familia('X_SALIDAS', 'salidas_etapa_b', ['serial', 'modelo', 'orden', 'etapa', 'entrada', 'salida']);
+  await salidas();
+  const r = readWip(await hoja('wip_madre')), corte = (c, extra = {}) => ({ archivo: 'wip.xlsx', corte: c, piezas: r.piezas.length, terminadas: r.terminadas.length, resumen: resumenWip(r), detalle: detalleWip(r.piezas), fin: detalleWip(r.terminadas),
+    otras: [...r.otras, ...r.ocultas].map((p) => [p.serial, p.model, p.mo, p.station, p.at, p.prev]), ...extra });
+  await subir('WIP', corte(r.corte.slice(0, 16)));
+  await fallas(); await salidas(); // el mismo archivo otra vez no duplica
+  const cuenta = (x) => Object.fromEntries(Object.entries(x.tipos).map(([t, v]) => [t, v.n])), [codigo, rep] = await reporte();
+  assert.equal(codigo, 200, JSON.stringify(rep));
+  assert.deepEqual(cuenta(rep), { fechas: 2, modelo: 1, orden: 1, repetida: 3, similar: 6, tiempo: 6 });
+  const de = (t) => rep.tipos[t].filas.map((f) => f.serial).sort().map((s) => +s.slice(4));
+  assert.deepEqual([de('repetida'), de('similar'), de('tiempo'), de('fechas'), de('modelo'), de('orden')], [[1, 2, 3], [4, 5, 6, 70, 71, 72], [7, 8, 9, 73, 74, 75], [76, 77], [59], [60]]);
+  assert.deepEqual(rep.fuentes.map((f) => [f.clave, f.seriales, f.en_wip]), [['X_FALLAS', 50, 50], ['X_SALIDAS', 80, 80], ['WIP', 200, 200]]); // 120 del WIP no vienen en salidas
+  assert.deepEqual(cuenta((await reporte(jefa, '?ventana=30'))[1]).similar, 12);
+  assert.deepEqual([(await reporte(h))[0], (await reporte(jefa, '?ventana=x'))[0], (await reporte({}))[0]], [403, 400, 401]);
+  // el siguiente corte sin movimientos no agrega nada; MA/SA son el mismo modelo; el QC se compara sin copiarse
+  const n = async () => (await q.query('select count(*)::int n from eventos_serial')).rows[0].n, antes = await n();
+  await subir('WIP', corte('2026-12-01 16:00')); assert.equal(await n(), antes);
+  await subir('WIP', corte('2026-12-01 17:00', { detalle: [{ serial: 'Q1', model: 'SA016491', mo: 'O1', station: 'FT', prev: '', at: '2026-12-01 16:30:00', hours: 1, blocked: false }], fin: [], otras: [] }));
+  const qc = { prueba: '2026-12-01 15:00:00', serial: 'Q1', modelo: 'MA016491', mo: 'O2', estacion: 'FT', tester: '', linea: '', codigo: 'C', descripcion: '', rc: '', rcDesc: '', refdes: '', pn: '', reparada: '' };
+  await subir('QC', { archivo: 'qc.xlsx', filas: [qc] });
+  const c2 = cuenta((await reporte())[1]); assert.deepEqual([c2.modelo, c2.orden], [1, 2]);
+  assert.equal((await post('/api/v1/ingest?tipo=X_NADA', {}, h)).status, 400);
 });
 
 test('una conexión que cierra la base no tumba el servidor', async () => {

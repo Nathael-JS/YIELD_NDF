@@ -27,7 +27,7 @@ const fallas = TIPOS.map(([tipo, causa], k) => {
 // ── Salidas de la etapa B: 80 (1–80). Salir de B es llegar a la estación donde está ahora: misma hora que el WIP madre, salvo los conflictos
 const salidas = Array.from({ length: 80 }, (_, k) => {
   const i = k + 1, dif = i >= 70 && i <= 72 ? 3 : i >= 73 && i <= 75 ? 30 : 0, sale = llego(i) - dif * MIN;
-  return [sn(i), modelo(i), orden(i), 'B', hora(i === 76 || i === 77 ? sale + H : sale - H), hora(sale)];
+  return [sn(i), modelo(i), orden(i), RUTA[(i - 1) % RUTA.length][1], hora(i === 76 || i === 77 ? sale + H : sale - H), hora(sale)];
 });
 
 // ── .xlsx mínimo (un ZIP sin comprimir con una hoja): evita agregar una librería solo para esto

@@ -162,6 +162,33 @@ insert into familias_archivo (clave, nombre, area, es_wip_madre) select 'WIP', '
 -- servidor; si el servidor anterior sigue vivo un momento (al publicar) y sí termina, su resultado se queda
 create table if not exists ingesta_trabajos (id uuid primary key, dueno text not null, tipo text not null, codigo int, resultado jsonb, creado timestamptz not null default now(), terminado timestamptz);
 update ingesta_trabajos set terminado = now(), codigo = 503, resultado = '{"error": "El servidor se reinició a la mitad: vuelve a cargar el archivo."}' where terminado is null;
+-- 2.71: historia por serial: cada entrada, salida o falla con su fuente (la clave de la familia). contra: la hora con la que se compara en su
+-- propio archivo (en una fila del WIP que perdió, la que ganó; en una salida, su entrada). Las fallas del QC no se copian: ya están en reparaciones
+create table if not exists eventos_serial (dueno text not null, fuente text not null, archivo text not null, serial text not null, modelo text not null, orden text not null, etapa text not null,
+  tipo text not null, hora timestamp not null, previa text not null default '', contra timestamp, veces int not null default 1, primary key (dueno, fuente, serial, etapa, tipo, hora));
+create index if not exists eventos_serial_serial on eventos_serial (dueno, serial);
+create index if not exists eventos_serial_archivo on eventos_serial (dueno, fuente, archivo);
+-- lo que no cuadra, siempre al día (es una vista: llegue antes el WIP o el otro archivo). Se compara contra el WIP madre de la misma cuenta.
+-- MA016491 y SA016491 son el mismo modelo (modelKey en src/lib/tcqs.ts)
+create or replace view conflictos as
+with otros as (select dueno, fuente, serial, modelo, orden, etapa, tipo, hora from eventos_serial where fuente <> 'WIP'
+    union all select dueno, 'QC', serial, modelo, mo, estacion, 'falla', prueba from reparaciones),
+  wip as (select * from eventos_serial where fuente = 'WIP' and contra is null),
+  ultimo as (select distinct on (dueno, serial) dueno, serial, modelo, orden from wip order by dueno, serial, hora desc),
+  -- la hora del otro archivo más cercana a la del WIP: entrar a la misma estación, o salir de la que el WIP dice que acaba de pasar.
+  -- shortcut: a más de un día se toma como otra visita, no como conflicto; subirlo si aparecen fechas con el día equivocado
+  cruce as (select distinct on (w.dueno, w.serial, w.etapa, w.hora, o.fuente, o.tipo) w.dueno, o.fuente, w.serial, o.etapa, o.hora, w.hora wip
+    from wip w join eventos_serial o on o.dueno = w.dueno and o.serial = w.serial and o.fuente <> 'WIP' and o.hora between w.hora - interval '1 day' and w.hora + interval '1 day'
+      and ((o.tipo = 'entrada' and o.etapa = w.etapa) or (o.tipo = 'salida' and o.etapa = w.previa))
+    order by w.dueno, w.serial, w.etapa, w.hora, o.fuente, o.tipo, abs(extract(epoch from o.hora - w.hora)))
+select dueno, 'repetida' tipo, serial, etapa, fuente, veces::text valor, '' wip, 0 minutos from wip where veces > 1
+union all select dueno, 'tiempo', serial, etapa, fuente, to_char(hora, 'YYYY-MM-DD HH24:MI'), to_char(contra, 'YYYY-MM-DD HH24:MI'), ceil(abs(extract(epoch from contra - hora)) / 60)::int from eventos_serial where fuente = 'WIP' and contra is not null
+union all select dueno, 'tiempo', serial, etapa, fuente, to_char(hora, 'YYYY-MM-DD HH24:MI'), to_char(wip, 'YYYY-MM-DD HH24:MI'), ceil(abs(extract(epoch from wip - hora)) / 60)::int from cruce where hora <> wip
+union all select dueno, 'fechas', serial, etapa, fuente, to_char(hora, 'YYYY-MM-DD HH24:MI'), to_char(contra, 'YYYY-MM-DD HH24:MI'), ceil(extract(epoch from contra - hora) / 60)::int from eventos_serial where tipo = 'salida' and contra > hora
+union all select distinct o.dueno, 'modelo', o.serial, '', o.fuente, o.modelo, u.modelo, 0 from otros o join ultimo u using (dueno, serial)
+  where o.modelo <> '' and u.modelo <> '' and regexp_replace(upper(trim(o.modelo)), '^MA(?=[0-9]{6}$)', 'SA') <> regexp_replace(upper(trim(u.modelo)), '^MA(?=[0-9]{6}$)', 'SA')
+union all select distinct o.dueno, 'orden', o.serial, '', o.fuente, o.orden, u.orden, 0 from otros o join ultimo u using (dueno, serial)
+  where o.orden <> '' and u.orden <> '' and upper(trim(o.orden)) <> upper(trim(u.orden));
 -- sin uso desde 2.40 (el asistente es para todos y la página de ML, de administradores)
 alter table usuarios add column if not exists ml boolean not null default false;
 -- 0.74: áreas que usa cada cuenta (las de antes, las tres) y su departamento

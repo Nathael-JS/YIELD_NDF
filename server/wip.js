@@ -2,6 +2,7 @@
 import { db, tx } from './base.js';
 import { body, DAY, json, VE, visibles } from './comun.js';
 import { aplicarCambios, cruceRep, movimientos, termina } from './hxh.js';
+import { eventosWip } from './eventos.js';
 import { validateCorte, validateRuta, validateSub, validateTotal, validateVinc } from './validate.js';
 
 /** Turno de un corte en SQL («2026-11-30T1»): T1 07:00–15:00, T2 15:00–22:30, T3 el resto (pendiente);
@@ -151,7 +152,7 @@ export async function wip(req, res, me, url) {
     return json(res, 200, { cortes: rows });
   }
   if (req.method === 'POST') {
-    const b = await body(req, 12 * 1024 * 1024), v = validateCorte(b); // un WIP total trae ~25 mil piezas (~4 MB)
+    const b = await body(req, 20 * 1024 * 1024), v = validateCorte(b); // un WIP total trae ~25 mil piezas (~4 MB); el tope son 100 mil filas con las repetidas y empaque
     if (v.error) return json(res, 400, { error: v.error });
     // todo o nada: si algo falla a medias, el corte no queda guardado sin su HxH (al reintentar saldría «repetido»); dos a la vez, en fila
     const [codigo, r] = await tx(async (t) => {
@@ -170,6 +171,7 @@ export async function wip(req, res, me, url) {
       const { rows: [c] } = await t.query(`insert into wip_cortes (archivo, usuario, corte, piezas, terminadas, resumen, detalle, fin, dueno) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
         on conflict (dueno, archivo, corte) do nothing returning id`, [v.archivo, me.nombre, v.corte, v.piezas, v.terminadas, JSON.stringify(v.resumen), JSON.stringify(v.detalle), JSON.stringify(v.fin), me.usuario]);
       if (!c) return [200, { id: null, repetido: true }];
+      await eventosWip(t, me.usuario, v);
       // las pantallas con datos de esta cuenta se actualizan solas (en menos de 15 s)
       await t.query('update pantallas set actualizada = now() where coalesce(dueno, creador) = $1', [me.usuario]);
       // HxH: solo si es el corte más reciente, contra el anterior que aún tiene sus piezas. Luego se vacían las piezas de los anteriores

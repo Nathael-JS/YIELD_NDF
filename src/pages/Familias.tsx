@@ -16,7 +16,7 @@ const alDia = () => loadFamilias().then(ponerFamilias);
 export const traerFamilias = () => alDia().catch(() => {});
 const areaDe = (t: Tipo) => TIPOS[t].ruta.split('/')[1] as Familia['area'];
 const AREAS = [{ value: 'yield', label: 'Yield' }, { value: 'wip', label: 'WIP' }, { value: 'fallas', label: 'Fallas' }];
-const PAPEL: Record<Papel, string> = { serial: 'Serial', modelo: 'Modelo', orden: 'Orden', fecha: 'Fecha y hora' };
+const PAPEL: Record<Papel, string> = { serial: 'Serial', modelo: 'Modelo', orden: 'Orden', etapa: 'Etapa o estación', entrada: 'Fecha y hora de entrada', salida: 'Fecha y hora de salida', falla: 'Fecha y hora de falla' };
 
 /** `tipo`: lo que parece el archivo (vacío: ninguno). `onListo`: ya se guardó; de un reporte conocido dice cuál y dónde están sus datos. */
 export function ConfirmarColumnas({ file, tipo, onListo, onClose }: { file: File; tipo?: Tipo; onListo: (r: { tipo?: Tipo; nombre: string; donde: Donde }) => void; onClose: () => void }) {
@@ -81,7 +81,7 @@ export function ConfirmarColumnas({ file, tipo, onListo, onClose }: { file: File
               options={[{ value: '', label: cual ? 'Elige la columna' : 'No la trae' }, ...sueltas.map((h) => ({ value: h, label: muestra(h) }))]} />
           ))}</div> : <p>Ya trae todas sus columnas: vuelve a cargarlo.</p>}
           {!cual && <div><p>Se guardan estos nombres y los ven todas las cuentas. Si aquí hay datos y no nombres, elige otro renglón de encabezado:</p><p className="app-ser-sn code" translate="no">{headers.join(', ')}</p></div>}
-          {!cual && <p className="app-muted">Se reconocerá la próxima vez, pero sus datos todavía no entran a las métricas.</p>}
+          {!cual && <p className="app-muted">Con serial y al menos una fecha con hora, sus datos entran a la historia por serial. Todavía no entran a las métricas.</p>}
           {pide.length > 0 && <div className="yc-row"><Button variant="primary" disabled={!!falta || guardando} onClick={guardar}>{cual ? 'Confirmar y cargar' : 'Guardar familia'}</Button>{falta && <span className="app-muted">{falta}</span>}</div>}
         </>}
         {error && <p role="alert"><Badge tone="bad">No se guardó</Badge> {error}</p>}

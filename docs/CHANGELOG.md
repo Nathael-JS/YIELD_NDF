@@ -8,6 +8,20 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.71.0] — 2026-12-29
+
+### Agregado
+- **Historia por serial** (Validación de WIP, solo administrador): qué no cuadra entre el WIP y los demás archivos. Salidas antes de la entrada, horas distintas para el mismo movimiento, otro modelo u otra orden que en el WIP y filas repetidas, cada una con sus seriales. También cuántos seriales de cada archivo están en el WIP y cuántos faltan.
+- **Horas parecidas:** hasta 5 minutos (se puede cambiar a 10, 15, 30 o 60) es una posible discrepancia; más, una hora que no coincide. En los dos casos vale la más reciente y la otra se conserva.
+- **Familias nuevas:** sus archivos ya se guardan al soltarlos en Cargar archivos. Al confirmar sus columnas se elige también la etapa y qué fecha es de entrada, de salida o de falla.
+- Tabla `eventos_serial`, vista `conflictos` y `GET /api/v1/normalize/report`. La tabla entra en el respaldo general y se puede vaciar.
+- `APP_ENV=sandbox`: un servidor de pruebas no guarda la historia por serial. `render.yaml` lo trae puesto.
+
+### Cambiado
+- El WIP manda también las filas repetidas y las de empaque. No cambian el corte ni sus cifras: solo van a la historia. El tope del cuerpo sube de 12 a 20 MB.
+- Las familias nuevas confirmadas en 2.69 decían «fecha» sin decir de qué: la app pide confirmarlas de nuevo.
+- `fixtures/salidas_etapa_b.xlsx`: la etapa es la estación que el WIP marca como anterior, no «B».
+
 ## [2.70.0] — 2026-12-29
 
 ### Agregado

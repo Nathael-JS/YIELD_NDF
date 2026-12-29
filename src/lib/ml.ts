@@ -8,7 +8,7 @@ import { SUBTOTAL_COLUMNAS, SUBTOTAL_REQUIRED } from './empaque.ts';
 import { VINC_COLUMNAS, VINC_REQUIRED, WIP_COLUMNAS, WIP_REQUIRED, WIPMO_REQUIRED } from './wip.ts';
 import { QC_REQUIRED } from './reparaciones.ts';
 import { DFAN_REQUIRED, QM_REQUIRED } from './analisis.ts';
-import { col, leerComo, reconocerNueva, type Familia } from './familias.ts';
+import { col, leerComo, reconocerNueva } from './familias.ts';
 
 export const TIPOS = {
   TCQS: { nombre: 'TCQS (yield por estación)', firma: REQUIRED, ruta: '/yield/carga', donde: 'Yield → Cargar archivos' },
@@ -165,8 +165,8 @@ export function reconocer(hojas: Hoja[], ejemplos: Ejemplo[]) {
   const tipo = (r.tipo === 'BOM' ? otro(MIN, 'total') : r.tipo === 'VINCULOS' ? otro(0.8, 'reglas') : undefined) ?? r.tipo;
   // una familia nueva tiene que parecerse más que cualquier reporte conocido; su encabezado pudo elegirse a mano, así que se busca en los primeros renglones
   const conocido = Math.max(0, ...r.puntajes.filter((p) => p.tipo !== 'BOM').map((p) => p.reglas));
-  const familia: Familia | undefined = hojas.flatMap((h) => h.filas.slice(0, RENGLONES)).map((f) => reconocerNueva(f.map((c) => String(c ?? '')), conocido)).find(Boolean);
-  return { tipo, familia, donde: { hoja: r.lectura.hoja, fila: r.lectura.fila } };
+  const nueva = hojas.flatMap((h) => h.filas.slice(0, RENGLONES).map((f, fila) => ({ h, fila, familia: reconocerNueva(f.map((c) => String(c ?? '')), conocido) }))).find((x) => x.familia);
+  return { tipo, familia: nueva?.familia, lectura: nueva && leerEn(nueva.h, nueva.fila), donde: { hoja: r.lectura.hoja, fila: r.lectura.fila } };
 }
 
 // «Cargar en…»: el archivo pasa a la página de Carga de su área, que lo lee con su lector de siempre (y guarda el WIP en el historial)

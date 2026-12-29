@@ -14,27 +14,27 @@ Los revisa `src/lib/contratos.test.ts`, que corre con `npm test`.
 | --- | --- | --- |
 | `wip_madre.xlsx` | 209 (200 seriales) | WIP con las columnas del MES. Corte: 2026-12-01 14:58 |
 | `fallas_etapa_a.xlsx` | 50 | Una falla por serial, con `tipo_falla`, `causa` y `ndf` |
-| `salidas_etapa_b.xlsx` | 80 | Entrada y salida de la etapa B |
+| `salidas_etapa_b.xlsx` | 80 | Entrada y salida de la estación que el WIP marca como anterior |
 | `tcqs.csv` | 3 | Yield por estación; no lo pedía el plan, pero sin él no hay FPY ni NDF que comparar |
 
 ## Casos límite
 
 | Caso | Dónde | Hoy |
 | --- | --- | --- |
-| Fila idéntica repetida | WIP: 0001 a 0003 | Cuenta una vez |
-| Mismo serial y estación, con 3 min de diferencia | WIP: 0004 a 0006 | Gana la más reciente, sin aviso |
-| Lo mismo, con 30 min | WIP: 0007 a 0009 | Gana la más reciente, sin aviso |
-| La salida no coincide con el WIP: 3 min | Salidas: 0070 a 0072 | No se cruza |
-| La salida no coincide con el WIP: 30 min | Salidas: 0073 a 0075 | No se cruza |
-| Sale antes de entrar | Salidas: 0076 y 0077 | No se cruza |
-| Modelo que no está en el WIP | Fallas: 0059 (`DEMO-Z`) | No se cruza |
-| Orden inválida | Fallas: 0060 (`???`) | No se cruza |
-| NDF verdadero y falso | Fallas: 15 y 35 | No se lee |
-| Serial del WIP que falta en el secundario | Salidas: 0081 a 0200 (120) | No se cruza |
+| Fila idéntica repetida | WIP: 0001 a 0003 | Cuenta una vez; sale como repetida |
+| Mismo serial y estación, con 3 min de diferencia | WIP: 0004 a 0006 | Gana la más reciente; hora parecida |
+| Lo mismo, con 30 min | WIP: 0007 a 0009 | Gana la más reciente; hora que no coincide |
+| La salida no coincide con el WIP: 3 min | Salidas: 0070 a 0072 | Hora parecida |
+| La salida no coincide con el WIP: 30 min | Salidas: 0073 a 0075 | Hora que no coincide |
+| Sale antes de entrar | Salidas: 0076 y 0077 | Sale antes de entrar |
+| Modelo que no está en el WIP | Fallas: 0059 (`DEMO-Z`) | Otro modelo que en el WIP |
+| Orden inválida | Fallas: 0060 (`???`) | Otra orden que en el WIP |
+| NDF verdadero y falso | Fallas: 15 y 35 | No se lee (decisión 4 del plan) |
+| Serial del WIP que falta en el secundario | Salidas: 0081 a 0200 (120) | «Del WIP que no trae»: 120 |
 | Más segundos pases que fallas | TCQS: ICT, 5 fallas y 9 pases | Cuentan 10: tope por estación |
 | `INPUT` distinto de pases más fallas | TCQS: tercera fila | Se aparta |
 
-«No se cruza»: la app todavía no reconoce las familias de fallas y salidas. Llegan en las fases 1 y 3.
+Los de seriales salen en **Validación → Historia por serial** (Fase 3, 2.71), una vez confirmadas las familias de fallas y salidas. `npm run test:db` revisa que salgan todos.
 
 ## Cifras esperadas
 
