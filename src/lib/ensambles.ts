@@ -1,8 +1,8 @@
 // Stock y ensamble: del Excel de vínculos (hoja «data», una fila por serie) saca cuánto hay, dónde y desde cuándo.
 // SHIPPING_SN, SPECIAL_ROUTE, CARTON_NO e IMEI no se leen, y ESTATUS se recalcula con SN_LINK (la columna M no se usa).
 import type { Cell } from './files.ts';
-import { text } from './tcqs.ts';
-import { ms, rumbo, rumboWip, sinHuecos, when } from './wip.ts';
+import { text, when } from './tcqs.ts';
+import { ms, rumbo, rumboWip, sinHuecos } from './wip.ts';
 
 /** AQUÍ SE AJUSTA EL REPORTE. */
 export const CONFIG = {

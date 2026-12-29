@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.68.0 | Las mismas cifras en toda la app | El tope del segundo pase se calcula por estación en `totals`, y un solo lector de fechas para todos los archivos | `totals`, `day` y `when` en `tcqs.ts`; `top80` en `fails.ts` |
 | 2.67.2 | Reportes HTML en inglés completos | Textos que faltaban en el diccionario y una regla para las descripciones de las gráficas | `en.ts` y `traducir.ts` |
 | 2.67.1 | Reportes HTML revisados en pantalla, celular y PDF | Una sola corrección en la plantilla común de los reportes: al imprimir, sin animaciones y con los colores de la pantalla | `@media print` en `report.tsx` |
 | 2.67.0 | Repaso final del diseño | Las páginas fuera de los módulos tenían otra letra y otros colores, y quedaban tamaños sueltos de 10 a 38 px | El diseño se aplica a toda la app menos Piso y pantallas, con siete tamaños de letra | `data-ds` en `<body>` (`fondo.tsx`), `yc.css` y `app.css` |

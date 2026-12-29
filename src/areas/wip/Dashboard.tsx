@@ -30,8 +30,8 @@ const grupo = (h: number) => (urgente(h) ? 'urg' : nivel(h));
 export const porTurno = (cs: WipCorte[]) => {
   const vistos = new Set<string>();
   // del turno, el más nuevo entre los de más piezas (un WIP de una orden no tapa al total del mismo turno)
-  const mayor = new Map<string, number>(); for (const c of cs) { const k = c.corte.slice(0, 10) + turno(c.corte); mayor.set(k, Math.max(mayor.get(k) ?? 0, c.piezas + c.terminadas)); }
-  return cs.filter((c) => { const k = c.corte.slice(0, 10) + turno(c.corte); return c.piezas + c.terminadas >= mayor.get(k)! / 2 && !vistos.has(k) && vistos.add(k); }).slice(0, 60)
+  const mayor = new Map<string, number>(); for (const c of cs) { const k = claveTurno(c.corte); mayor.set(k, Math.max(mayor.get(k) ?? 0, c.piezas + c.terminadas)); }
+  return cs.filter((c) => { const k = claveTurno(c.corte); return c.piezas + c.terminadas >= mayor.get(k)! / 2 && !vistos.has(k) && vistos.add(k); }).slice(0, 60)
     .map((c) => ({ value: String(c.id), label: `${c.corte.slice(8, 10)}/${c.corte.slice(5, 7)} · ${{ T1: 'Turno 1', T2: 'Turno 2', pendiente: 'Fuera de turno' }[turno(c.corte)]} · ${c.corte.slice(11, 16)}` }));
 };
 /** El último corte de la base (o el elegido: `sel` = id, el último de un turno pasado); sin base o sin cortes, el WIP cargado en este equipo. */
@@ -197,7 +197,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
 
       {!ps.length && !(sinDetalle && cuantas) ? <p className="yc-card app-empty">Ninguna pieza con estos filtros.</p> : <>
       {serie.length < 2 ? <p className="yc-card app-empty">Hacen falta al menos dos turnos con un WIP guardado para ver la tendencia.</p> : (
-        <TrendChart title={tr('Piezas en proceso por turno')} subtitle={activos ? 'Todo el WIP, sin los filtros' : undefined} yLabel="Piezas" categories={serie.map((c) => `${c.corte.slice(8, 10)}/${c.corte.slice(5, 7)} ${{ T1: 'T1', T2: 'T2', pendiente: 'noche' }[turno(c.corte)]}`)}
+        <TrendChart title={tr('Piezas en proceso por turno')} subtitle={activos ? 'Todo el WIP, sin los filtros' : undefined} yLabel="Piezas" categories={serie.map((c) => `${claveTurno(c.corte).slice(8, 10)}/${claveTurno(c.corte).slice(5, 7)} ${{ T1: 'T1', T2: 'T2', pendiente: 'noche' }[turno(c.corte)]}`)}
           lines={[{ name: 'En proceso', values: serie.map((c) => c.piezas), tone: 'second' }]} targets={META_WIP ? [{ value: META_WIP, label: `Tope ${n(META_WIP)}`, arriba: true }] : []} valores />
       )}
       {ps.length > 0 && <div className="app-wip-dos">

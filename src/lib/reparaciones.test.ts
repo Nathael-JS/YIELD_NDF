@@ -1,15 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { accionesRep, hora, QC_REQUIRED, readQc, reporteRep } from './reparaciones.ts';
+import { accionesRep, QC_REQUIRED, readQc, reporteRep } from './reparaciones.ts';
+import { when } from './tcqs.ts';
 
 const fila = (x: Record<string, string> = {}) => QC_REQUIRED.map((c) => ({ SERIAL_NUMBER: 'DEMO0001', MO_NUMBER: 'MO1', MODEL_NAME: 'DEMO-A', TEST_TIME: '2026-12-01 08:00:00',
   TEST_CODE: 'T1', TEST_STATION: 'ICT-DEMO-01', TEST_GROUP: 'ICT', TEST_LINE: 'L1', REPAIR_TIME: '2026-12-02 08:00:00', REASON_CODE: 'RC01', REASON_DESC: 'Dañado',
   ERROR_ITEM_CODE: 'RES000001', LOCATION_CODE: 'R101', ERROR_DESC: 'demo open', ...x }[c] ?? ''));
 
 test('hora lee texto y fechas de Excel', () => {
-  assert.equal(hora('2026-12-01 07:47'), '2026-12-01 07:47:00');
-  assert.equal(hora(new Date(Date.UTC(2026, 11, 1, 7, 47, 27))), '2026-12-01 07:47:27');
-  assert.equal(hora('ayer'), '');
+  assert.equal(when('2026-12-01 07:47'), '2026-12-01 07:47:00');
+  assert.equal(when(new Date(Date.UTC(2026, 11, 1, 7, 47, 27))), '2026-12-01 07:47:27');
+  assert.equal(when('ayer'), '');
 });
 
 test('readQc quita repetidas, N/A y reparaciones antes de la prueba', () => {

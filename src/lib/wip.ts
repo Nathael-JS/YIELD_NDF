@@ -1,9 +1,9 @@
 // WIP (Work in Process): reporte del MES con una fila por pieza y la estación donde está ahora.
 // No se estima con el TCQS (no registra la entrada a almacén): se cuenta del archivo y se cruza con el TCQS
 // por orden y estación (FPY de la estación junto a las piezas que esperan en ella).
-import type { Cell, ParsedFile } from './files.ts';
+import type { ParsedFile } from './files.ts';
 import type { FlowStage } from '../components/flow.tsx';
-import { by, META_FPY, MIN_SAMPLE, periodOf, text, type Rec } from './tcqs.ts';
+import { by, META_FPY, MIN_SAMPLE, periodOf, text, when, type Rec } from './tcqs.ts';
 import { nivel, turno, TURNOS, urgente } from './tiempos.ts';
 export { nivel, turno, urgente };
 export type { Nivel, Turno } from './tiempos.ts';
@@ -32,13 +32,6 @@ export const SECCIONES = ['INPUT', 'SMT', 'PTH', 'ICT', 'TEST', 'ASSY_2', 'SI'];
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const stamp = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
-/** «2026/05/21 14:58:21», fecha de Excel o número de serie de Excel → «2026-05-21 14:58:21» (hora de planta, sin zona). */
-export function when(v: Cell) {
-  if (v instanceof Date) return stamp(v);
-  if (typeof v === 'number') return stamp(new Date(Date.UTC(1899, 11, 30) + Math.round(v * 86400) * 1000)); // al segundo: la fracción del día no es exacta
-  const m = text(v).match(/^(\d{4})[-/](\d{2})[-/](\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
-  return m ? `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:${m[6] ?? '00'}` : '';
-}
 export const ms = (s: string) => Date.parse(`${s.replace(' ', 'T')}Z`);
 
 export function estadoOf(g: string): Estado {

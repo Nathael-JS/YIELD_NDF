@@ -151,6 +151,15 @@ test('cada escritura en varias tablas guarda todo o nada', async () => {
     detalle: [{ serial: 'S1', model: 'M1', mo: 'O1', station: 'A', prev: '', at: '2026-12-01 07:30:00', hours: 1, blocked: false }] });
   assert.equal((await ok('/api/base', { accion: 'vaciar' })).cortes, 1);
 
+  // noche: 23:00 y 02:00 del día siguiente son un turno; 02:00 y 23:00 de la misma fecha, dos (antes se vaciaba el de las 02:00)
+  await q.query('truncate wip_cortes, wip_hxh, wip_hxh_dias');
+  const corte = (c) => ({ archivo: `${c}.xlsx`, corte: c, piezas: 1, terminadas: 0, fin: [], resumen: [{ estacion: 'A', modelo: 'M1', piezas: 1, bloqueadas: 0, horas: 1, max: 1 }],
+    detalle: [{ serial: 'S1', model: 'M1', mo: 'O1', station: 'A', prev: '', at: '2026-11-30 07:30:00', hours: 1, blocked: false }] });
+  for (const c of ['2026-12-01 02:00', '2026-12-01 23:00', '2026-12-02 02:00']) await ok('/api/wip/cortes', corte(c));
+  assert.deepEqual((await q.query("select corte from wip_cortes where jsonb_array_length(detalle) > 0 order by corte")).rows.map((r) => r.corte), ['2026-12-01 02:00', '2026-12-02 02:00']);
+  assert.equal((await post('/api/wip/cortes', corte('2026-13-01 02:00'), h)).status, 400);
+  await q.query(`delete from wip_cortes where corte <> '2026-12-02 02:00'`);
+
   const respaldo = await (await fetch(`${B}/api/base?respaldo=1`, { headers: h })).arrayBuffer().then((b) => JSON.parse(gunzipSync(Buffer.from(b))));
   await ok('/api/base', { accion: 'borrarTodo' });
   assert.deepEqual([await n('wip_cortes'), await n('comentarios')], [0, 0]);

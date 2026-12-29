@@ -8,6 +8,19 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.68.0] — 2026-12-29
+
+### Cambiado
+- **Final Yield, Retest y Recuperado**: el tope del segundo pase va por estación, igual que en NDF. Los retests de más de una estación ya no cubren las fallas de otra. **Pueden bajar** respecto de lo ya reportado cuando una estación trae más segundos pases que fallas; FPY y RTY no cambian.
+- **Pareto 80 % de NDF**: la lista de códigos incluye el que cruza el 80 %, como la gráfica.
+- **Fechas**: todos los archivos se leen igual, con guion, diagonal, fecha o número de Excel. En QC, TCQS y FirstFail pueden entrar filas que antes se apartaban por su fecha. Una fecha con hora que no existe, como el mes 13, ahora se aparta también en el WIP.
+
+### Corregido
+- **Turno de noche**: al cargar el WIP de las 23:00 ya no se vacían las piezas del de las 02:00 de esa misma fecha, que es del turno anterior. «Ver fecha y turno» y la tendencia por turno los muestran por separado. Lo ya vaciado no se recupera.
+
+### Agregado
+- **Datos de prueba** inventados (`fixtures/`) y pruebas que fijan los campos y las cifras de yield, NDF, WIP, HxH y Pareto.
+
 ## [2.67.2] — 2026-12-29
 
 ### Corregido
