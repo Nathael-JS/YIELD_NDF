@@ -31,7 +31,7 @@ Navegador ──► server/index.js ──► PostgreSQL
                dist/ (la app compilada)
 ```
 
-- **Solo `server/index.js`** habla con PostgreSQL, con `pg` y una sola variable: `DATABASE_URL`. El navegador nunca ve la conexión.
+- **Solo el servidor** habla con PostgreSQL, con `pg` y una sola variable: `DATABASE_URL`. La conexión, las tablas y `tx()` están en `server/base.js`. El navegador nunca ve la conexión.
 - Los Excel y CSV **se leen en el navegador**. A la base solo llega lo que hace falta guardar: el resumen de Yield, los cortes de WIP, la estructura de flujo y las cuentas.
 - **Al arrancar, el servidor crea las tablas** que falten y agrega las columnas nuevas (`create table if not exists` y `alter table … add column if not exists`). No hay migraciones que correr a mano.
 - **Sin `DATABASE_URL`, la app funciona igual** con lo que carga cada equipo, y los botones que guardan en la base avisan que no hay conexión.

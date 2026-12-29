@@ -2,7 +2,7 @@
 // No escribe nada (la sesión de Postgres va en modo solo lectura) ni muestra datos o secretos: solo estructura y conteos.
 import pg from 'pg';
 
-/** Lo que crea server/index.js al arrancar (tablas y columnas). Si cambia el esquema, cambia también aquí. */
+/** Lo que crea server/base.js al arrancar (tablas y columnas). Si cambia el esquema, cambia también aquí. */
 const ESPERADO = {
   yield_resumen: ['fecha', 'modelo', 'estacion', 'entradas', 'primer_pase', 'primera_falla', 'segundo_pase', 'archivo', 'guardado_en', 'ordenes', 'carga'],
   yield_cargas: ['id', 'sesion', 'usuario', 'archivo', 'filas', 'entradas', 'primer_pase', 'primera_falla', 'segundo_pase', 'desde', 'hasta', 'guardado_en', 'congruencia'],

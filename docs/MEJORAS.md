@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.59.0 | Servidor por partes | Un solo archivo de 1,361 líneas con rutas, SQL y migraciones, y la transacción repetida 9 veces | Primero la prueba con el código anterior; después se movieron los bloques sin reescribirlos y las transacciones pasaron a `tx()` | Módulos de Node; sin dependencias nuevas |
 | 2.58.0 | Pendientes de estilo y experiencia de la auditoría | Filtros que se perdían, textos en español con la página en inglés, avisos del navegador y dos colores para una misma estación | Se reutilizó lo que ya había: `useFiltro`, el diccionario de `en.ts` y la regla de color de `flujoDe` | `<dialog>` nativo en `src/lib/confirmar.ts`; sin dependencias nuevas |
 | 2.57.0 | Panel de piso | Los controles tapaban las horas, las horas vacías parecían barras y el rango no se entendía | Tres bandas en la misma cuadrícula, `niceRange` para la escala, `modelosPorHora` para partir las barras y cifras que abren sus estaciones | React y CSS del proyecto, sin dependencias nuevas |
 | 2.56.0 | Seguridad, rendimiento y limpieza | Una sesión abierta bastaba para cambiar el MFA, cualquiera veía la lista de cuentas y los cortes de tiempo estaban escritos en siete archivos | Contraseña antes del MFA, con límite de intentos; lista de cuentas solo para administradores; `tiempos.ts` con cortes y turnos; buscador con espera de 150 ms; seriales de 200 en 200 | React y `node:test`, sin dependencias nuevas |
