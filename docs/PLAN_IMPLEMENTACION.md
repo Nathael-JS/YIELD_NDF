@@ -4,7 +4,7 @@ Resultado de la Fase 0 (2026-12-29). **Aprobado el mismo día: se amplía el bac
 
 ## Decisiones
 
-Resueltas la 1 y la 3; faltan la 2, la 4, la 5 y la 6.
+Resueltas la 1, la 2 y la 3; faltan la 4, la 5 y la 6. **La 2:** el navegador lee los Excel y al servidor solo llegan filas normalizadas, sin las columnas privadas.
 
 | # | Decisión | Mi recomendación |
 | --- | --- | --- |
@@ -65,15 +65,16 @@ Todos se agregan; ninguno actual cambia.
 | Ruta | Fase | Quién |
 | --- | --- | --- |
 | `GET /api/v1/familias`, `POST /api/v1/familias` | 1 | Leer: todos. Cambiar: administrador |
-| `POST /api/v1/ingest/classify` | 1 | Cuenta con el área |
 | `POST /api/v1/ingest/confirm` | 1 | Administrador |
-| `POST /api/v1/ingest` → 202 con `job_id` | 2 | Cuenta con el área |
+| `POST /api/v1/ingest` → 202 con `job_id` (recibe filas, no el Excel) | 2 | Cuenta con el área |
 | `GET /api/v1/jobs/{id}`, `GET /api/v1/jobs/{id}/stream` | 2 | Dueño del trabajo o administrador |
 | `GET /api/v1/normalize/report` | 3 | Administrador |
 | `GET /api/v1/metrics/{yield,ndf,wip,hxh,pareto}` | 4 | Cuenta con el área |
 | `GET /api/v1/parametros`, `POST /api/v1/parametros` | 4 | Leer: todos. Cambiar: administrador |
 | `POST /api/v1/ingest/similarity` | 5 | Cuenta con el área |
 | `POST /api/v1/ml/retrain` | 6 | Administrador |
+
+`POST /api/v1/ingest/classify` **ya no hace falta**: el archivo se clasifica en el navegador, donde se lee.
 
 ## Tablas nuevas
 
