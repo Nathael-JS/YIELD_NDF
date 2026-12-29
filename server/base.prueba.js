@@ -169,6 +169,27 @@ test('cada escritura en varias tablas guarda todo o nada', async () => {
   assert.deepEqual([await n('wip_cortes'), await n('comentarios'), await n('comentario_archivos')], [1, 1, 1]);
 });
 
+test('familias: las leen todos, las cambia un administrador, el WIP madre no se pierde y van en el respaldo', async () => {
+  const con = async (u, c, ip) => ({ cookie: (await entrar(u, c, ip)).headers.get('set-cookie').split(';')[0] });
+  await q.query("update usuarios set admin = usuario = 'jefa.prueba', debe_cambiar = false, mfa = null where usuario in ('demo', 'jefa.prueba')");
+  const h = await con('jefa.prueba', 'temporal-de-prueba', '10.8.0.1'); await q.query("update usuarios set mfa = 'secreto' where usuario = 'jefa.prueba'"); // con MFA pediría el código
+  const n = await con('demo', CLAVE, '10.8.0.2');
+  const lista = async (x) => (await (await fetch(`${B}/api/v1/familias`, { headers: x })).json()).familias, manda = async (f, x = h) => (await post('/api/v1/familias', f, x)).status;
+  assert.equal((await fetch(`${B}/api/v1/familias`)).status, 401);
+  assert.deepEqual((await lista(n)).map((f) => [f.clave, f.es_wip_madre]), [['WIP', true]]);
+  const wip = { clave: 'WIP', nombre: 'WIP del MES', area: 'wip', es_pesada: true, columnas: [{ campo: 'SERIAL_NUMBER', nombres: ['SN'] }] };
+  assert.deepEqual([await manda(wip, n), await manda({ accion: 'borrar', clave: 'WIP' }, n), await manda({ ...wip, clave: 'NADA' }), await manda({ ...wip, es_wip_madre: false })], [403, 403, 400, 200]);
+  const nueva = { clave: 'X_SALIDAS', nombre: 'Salidas', area: 'wip', es_pesada: false, columnas: ['SERIAL', 'MODELO', 'FECHA'].map((campo, i) => ({ campo, nombres: [], papel: ['serial', 'modelo', 'fecha'][i] })) };
+  assert.deepEqual([await manda(nueva), await manda(nueva)], [200, 200]);
+  const [s, w] = await lista(n);
+  assert.deepEqual([s.clave, s.columnas.length, w.es_wip_madre, w.es_pesada, w.columnas[0].nombres], ['X_SALIDAS', 3, true, true, ['SN']]);
+  const d = await (await fetch(`${B}/api/base?respaldo=1`, { headers: h })).arrayBuffer().then((b) => JSON.parse(gunzipSync(Buffer.from(b))));
+  assert.deepEqual([await manda({ accion: 'borrar', clave: 'X_SALIDAS' }), await manda({ accion: 'borrar', clave: 'WIP' })], [200, 200]);
+  assert.deepEqual((await lista(h)).map((f) => [f.clave, f.es_wip_madre, f.columnas.length]), [['WIP', true, 0]]);
+  assert.equal((await post('/api/base', d, h)).status, 200);
+  assert.deepEqual((await lista(h)).map((f) => [f.clave, f.columnas.length]), [['X_SALIDAS', 3], ['WIP', 1]]);
+});
+
 test('una conexión que cierra la base no tumba el servidor', async () => {
   await fetch(`${B}/api/salud`);
   await q.query('select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()');

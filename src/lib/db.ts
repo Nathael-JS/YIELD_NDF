@@ -1,5 +1,6 @@
 // API del servidor (server/index.js): cuentas y datos en Neon. Misma dirección que la app: la sesión va en una
 import type { AreaId } from '../areas.ts';
+import type { Familia } from './familias.ts';
 // cookie que JavaScript no puede leer, y ninguna clave vive en el navegador.
 import type { Congruencia, DbRow } from './tcqs.ts';
 import type { ParsedFile } from './files.ts';
@@ -198,6 +199,11 @@ export const saveEjemploMl = (tipo: EjemploMl['tipo'], rasgos: string[], auto?: 
 export interface UsoPagina { pagina: string; visitas: number }
 export const loadUso = () => call<{ paginas: UsoPagina[]; desde: string | null; dias: number }>('/api/uso');
 export const contarVisita = (pagina: string) => post('/api/uso', { pagina });
+/** Catálogo de familias (2.69): todos lo leen; confirmar, cambiar y borrar es del administrador. */
+export const loadFamilias = () => call<{ familias: Familia[] }>('/api/v1/familias').then((b) => b.familias);
+export const saveFamilia = (f: Omit<Familia, 'es_wip_madre'>) => post('/api/v1/familias', f);
+/** Una familia nueva se borra; de un reporte que la app ya lee se olvidan los nombres confirmados. */
+export const borrarFamilia = (clave: string) => post('/api/v1/familias', { accion: 'borrar', clave });
 export const borrarEjemploMl = (id: number) => post('/api/ml/ejemplos', { accion: 'borrar', id });
 /** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */
 export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['wip_sub_dias', 'Subensambles por día'], ['wip_vinc_cargas', 'Totales de vínculos por carga'], ['wip_totales', 'Último total de subensambles'], ['yield_resumen', 'Resumen de Yield'],

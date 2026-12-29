@@ -179,3 +179,22 @@ export const PAGINAS_USO = new Set([
   ...['', '/ndf', '/comparativas', '/graficos', '/historial', '/carga', '/validacion', '/descargas'].map((p) => `/yield${p}`),
   ...['', '/historial', '/carga', '/validacion', '/descargas'].map((p) => `/fallas${p}`),
 ]);
+
+const PAPELES = ['serial', 'modelo', 'orden', 'fecha'];
+/** Familia de archivo (2.69). `tipos`: los reportes que la app ya lee; una nueva lleva clave X_…, al menos 3 columnas y su serial. Ningún nombre se repite. */
+export function validateFamilia(b, tipos) {
+  const nueva = /^X_[A-Z0-9_]{1,40}$/.test(b?.clave ?? '');
+  if (!nueva && (!tipos.includes(b?.clave) || b.clave === 'BOM')) return { error: 'Familia desconocida' };
+  if (!texto(b.nombre) || !['yield', 'wip', 'fallas'].includes(b.area) || typeof b.es_pesada !== 'boolean') return { error: 'Nombre o área inválidos' };
+  if (!Array.isArray(b.columnas) || b.columnas.length > 200) return { error: 'Columnas inválidas' };
+  const nombres = new Set(), papeles = new Set(), columnas = [];
+  for (const c of b.columnas) {
+    if (!c || !Array.isArray(c.nombres) || c.nombres.length > 20 || ![c.campo, ...c.nombres].every((x) => texto(x)) || (c.papel != null && (!PAPELES.includes(c.papel) || papeles.has(c.papel)))) return { error: 'Columnas inválidas' };
+    if (c.papel) papeles.add(c.papel);
+    const x = { campo: c.campo.trim().toUpperCase(), nombres: c.nombres.map((n) => n.trim().toUpperCase()), ...(c.papel ? { papel: c.papel } : {}) };
+    for (const n of [x.campo, ...x.nombres]) { if (nombres.has(n)) return { error: `«${n}» está en dos columnas` }; nombres.add(n); }
+    columnas.push(x);
+  }
+  if (nueva && (columnas.length < 3 || !papeles.has('serial'))) return { error: 'Una familia nueva necesita al menos 3 columnas y saber cuál es el serial' };
+  return { clave: b.clave, nombre: b.nombre.trim(), area: b.area, es_pesada: b.es_pesada, columnas };
+}

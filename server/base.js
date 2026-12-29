@@ -152,6 +152,12 @@ alter table pantallas add column if not exists rango_min integer;
 alter table pantallas add column if not exists rango_max integer;
 -- 0.71: ML (experimental): ejemplos confirmados (tipo y rasgos: palabras de encabezados y formas, nunca valores) y quién puede usarlo
 create table if not exists ml_ejemplos (id serial primary key, tipo text not null, rasgos text[] not null, usuario text not null, creado timestamptz not null default now());
+-- 2.69: catálogo de familias de archivo: otros nombres de las columnas y familias nuevas (clave X_…), confirmados por un administrador.
+-- El WIP madre se dice aquí, no se adivina: solo puede haber uno
+create table if not exists familias_archivo (clave text primary key, nombre text not null, area text not null, es_wip_madre boolean not null default false,
+  es_pesada boolean not null default false, columnas jsonb not null default '[]', usuario text, guardada timestamptz not null default now());
+create unique index if not exists familias_wip_madre on familias_archivo (es_wip_madre) where es_wip_madre;
+insert into familias_archivo (clave, nombre, area, es_wip_madre) select 'WIP', 'WIP del MES', 'wip', true where not exists (select 1 from familias_archivo where clave = 'WIP' or es_wip_madre);
 -- sin uso desde 2.40 (el asistente es para todos y la página de ML, de administradores)
 alter table usuarios add column if not exists ml boolean not null default false;
 -- 0.74: áreas que usa cada cuenta (las de antes, las tres) y su departamento

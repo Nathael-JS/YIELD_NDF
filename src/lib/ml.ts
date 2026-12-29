@@ -4,10 +4,11 @@
 import type { Cell } from './files.ts';
 import { FAIL_REQUIRED } from './fails.ts';
 import { modelsFrom, REQUIRED } from './tcqs.ts';
-import { SUBTOTAL_REQUIRED } from './empaque.ts';
-import { VINC_REQUIRED, WIP_REQUIRED, WIPMO_REQUIRED } from './wip.ts';
+import { SUBTOTAL_COLUMNAS, SUBTOTAL_REQUIRED } from './empaque.ts';
+import { VINC_COLUMNAS, VINC_REQUIRED, WIP_COLUMNAS, WIP_REQUIRED, WIPMO_REQUIRED } from './wip.ts';
 import { QC_REQUIRED } from './reparaciones.ts';
 import { DFAN_REQUIRED, QM_REQUIRED } from './analisis.ts';
+import { col, leerComo, reconocerNueva, type Familia } from './familias.ts';
 
 export const TIPOS = {
   TCQS: { nombre: 'TCQS (yield por estación)', firma: REQUIRED, ruta: '/yield/carga', donde: 'Yield → Cargar archivos' },
@@ -26,9 +27,15 @@ export const TIPOS = {
 } as const;
 export type Tipo = keyof typeof TIPOS;
 export const LISTA = Object.keys(TIPOS) as Tipo[];
+/** Columnas opcionales que también usa cada lector: ya significan algo, así que no pueden pasar por otra. */
+export const OPCIONALES: Partial<Record<Tipo, readonly string[]>> = { WIP: WIP_COLUMNAS, VINCULOS: VINC_COLUMNAS, SUBTOTAL: SUBTOTAL_COLUMNAS, TCQS: ['REFAIL_QTY', 'FPRATE', 'RETESTRATE', 'FINAL_YIELD_RATE'], DFAN: ['QTY'] };
+/** Todo nombre que algún lector conoce: no se sugiere como otra columna. */
+export const CONOCIDAS = new Set(LISTA.flatMap((t): readonly string[] => [...TIPOS[t].firma, ...(OPCIONALES[t] ?? [])]));
 export interface Hoja { nombre: string; filas: Cell[][] }
 export interface Ejemplo { tipo: Tipo; rasgos: string[] }
 
+/** Renglones donde se busca o se elige el encabezado. */
+export const RENGLONES = 20;
 const MIN = 0.5; // menos que esto en el mejor tipo: «desconocido»
 
 /** Renglón de encabezado: entre los primeros 15, el que tiene más celdas de texto (no números ni fechas). */
@@ -62,10 +69,10 @@ export function rasgos(headers: string[], filas: Cell[][]) {
   return [...r].slice(0, 300);
 }
 
-/** Reglas: qué parte de la firma (columnas obligatorias) trae el archivo. El BOM no tiene firma: se reconoce por sus números de modelo. */
+/** Reglas: qué parte de la firma (columnas obligatorias) trae el archivo, también con los nombres que confirmó un administrador. El BOM no tiene firma: se reconoce por sus números de modelo. */
 export function reglas(headers: string[], filas: Cell[][]): Record<Tipo, number> {
-  const hs = new Set(headers.map((h) => h.trim().toUpperCase()));
-  const out = Object.fromEntries(LISTA.map((t) => [t, TIPOS[t].firma.length ? TIPOS[t].firma.filter((c) => hs.has(c)).length / TIPOS[t].firma.length : 0])) as Record<Tipo, number>;
+  const hs = new Set(headers.map(col)), parte = (t: Tipo) => { const s = new Set(leerComo(t, headers).map(col)); return TIPOS[t].firma.filter((c) => s.has(c)).length / TIPOS[t].firma.length; };
+  const out = Object.fromEntries(LISTA.map((t) => [t, TIPOS[t].firma.length ? parte(t) : 0])) as Record<Tipo, number>;
   // la lista de modelos no trae órdenes: un reporte con MO también trae modelos y no es el BOM (el resumen de WIP del MES salía BOM 90 %)
   if (!hs.has('MO') && !hs.has('MO_NUMBER') && modelsFrom({ headers, rows: filas.slice(0, 200) }).length >= 3) out.BOM = 0.9;
   return out;
@@ -118,17 +125,22 @@ export function evaluar<E extends Ejemplo>(ejemplos: E[]) {
 export interface Lectura { hoja: string; fila: number; headers: string[]; filas: Cell[][]; rasgos: string[] }
 export interface Resultado { tipo: Tipo | 'desconocido'; pct: number; lectura: Lectura; puntajes: { tipo: Tipo; reglas: number; bayes?: number; total: number }[] }
 
+/** Una hoja leída con el encabezado en el renglón `fila`. */
+export function leerEn(h: Hoja, fila = encabezado(h.filas)): Lectura {
+  const headers = (h.filas[fila] ?? []).map((c, k) => (c == null || c === '' ? `Columna ${k + 1}` : String(c).trim())), filas = h.filas.slice(fila + 1);
+  return { hoja: h.nombre, fila, headers, filas, rasgos: rasgos(headers, filas) };
+}
+
 /** Lee cada hoja (encabezado donde esté) y se queda con la que mejor encaja. Cuenta el mayor entre reglas y lo aprendido (Bayes). */
 export function detectar(hojas: Hoja[], ejemplos: Ejemplo[]): Resultado {
   let mejor: Resultado | undefined;
   for (const h of hojas) {
-    const i = encabezado(h.filas), headers = (h.filas[i] ?? []).map((c, k) => (c == null || c === '' ? `Columna ${k + 1}` : String(c).trim()));
-    const filas = h.filas.slice(i + 1), rs = rasgos(headers, filas), rg = reglas(headers, filas), nb = ejemplos.length ? bayes(ejemplos, rs) : {};
+    const lectura = leerEn(h), { headers, filas, rasgos: rs } = lectura, rg = reglas(headers, filas), nb = ejemplos.length ? bayes(ejemplos, rs) : {};
     const puntajes = LISTA.map((t) => {
       const b = nb[t], total = Math.max(rg[t], b ?? 0);
       return { tipo: t, reglas: rg[t], bayes: b, total };
     }).sort((a, b) => b.total - a.total);
-    const r: Resultado = { tipo: puntajes[0].total >= MIN ? puntajes[0].tipo : 'desconocido', pct: puntajes[0].total, lectura: { hoja: h.nombre, fila: i, headers, filas, rasgos: rs }, puntajes };
+    const r: Resultado = { tipo: puntajes[0].total >= MIN ? puntajes[0].tipo : 'desconocido', pct: puntajes[0].total, lectura, puntajes };
     if (!mejor || r.pct > mejor.pct) mejor = r;
   }
   return mejor ?? { tipo: 'desconocido', pct: 0, lectura: { hoja: '', fila: 0, headers: [], filas: [], rasgos: [] }, puntajes: [] };
@@ -151,7 +163,10 @@ export function revisar(tipo: Tipo, hojas: Hoja[], ejemplos: Ejemplo[]) {
 export function reconocer(hojas: Hoja[], ejemplos: Ejemplo[]) {
   const r = detectar(hojas, ejemplos), otro = (min: number, por: 'total' | 'reglas') => r.puntajes.find((p) => p.tipo !== 'BOM' && p.tipo !== r.tipo && p[por] >= min)?.tipo;
   const tipo = (r.tipo === 'BOM' ? otro(MIN, 'total') : r.tipo === 'VINCULOS' ? otro(0.8, 'reglas') : undefined) ?? r.tipo;
-  return { tipo, donde: { hoja: r.lectura.hoja, fila: r.lectura.fila } };
+  // una familia nueva tiene que parecerse más que cualquier reporte conocido; su encabezado pudo elegirse a mano, así que se busca en los primeros renglones
+  const conocido = Math.max(0, ...r.puntajes.filter((p) => p.tipo !== 'BOM').map((p) => p.reglas));
+  const familia: Familia | undefined = hojas.flatMap((h) => h.filas.slice(0, RENGLONES)).map((f) => reconocerNueva(f.map((c) => String(c ?? '')), conocido)).find(Boolean);
+  return { tipo, familia, donde: { hoja: r.lectura.hoja, fila: r.lectura.fila } };
 }
 
 // «Cargar en…»: el archivo pasa a la página de Carga de su área, que lo lee con su lector de siempre (y guarda el WIP en el historial)

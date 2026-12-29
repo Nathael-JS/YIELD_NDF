@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validate, validateReparaciones, validateSub, validateTotal, validateVinc } from './validate.js';
+import { validate, validateFamilia, validateReparaciones, validateSub, validateTotal, validateVinc } from './validate.js';
 
 const fila = { fecha: '2026-11-05', modelo: 'SA029400', estacion: 'FT', entradas: 5, primer_pase: 4, primera_falla: 1, segundo_pase: 1 };
 
@@ -93,4 +93,14 @@ test('validateTotal: solo las columnas que se usan, celdas chicas y fecha no fut
   assert.deepEqual(validateTotal({ ...b, otro: 1 }, ya), { corte: b.corte, nombre: b.nombre, cargado: b.cargado, datos: { headers: h, rows: [fila] } });
   for (const mal of [null, { ...b, corte: '2062-01-01 00:00' }, { ...b, nombre: '' }, { ...b, cargado: 'ayer' }, { ...b, headers: [...h, 'CUSTOMER'] }, { ...b, headers: h.slice(1) }, { ...b, headers: [...h, 'ship_no'] },
     { ...b, rows: [] }, { ...b, rows: [fila.slice(1)] }, { ...b, rows: [[...fila.slice(1), { x: 1 }]] }, { ...b, rows: [[...fila.slice(1), 'x'.repeat(81)]] }]) assert.ok(validateTotal(mal, ya).error);
+});
+
+test('familia: solo reportes conocidos o nuevas con serial, y ningún nombre en dos columnas', () => {
+  const tipos = ['WIP', 'BOM'], c = (campo, nombres = [], papel) => ({ campo, nombres, papel }), f = (x) => validateFamilia({ clave: 'WIP', nombre: 'WIP', area: 'wip', es_pesada: false, columnas: [c('SERIAL_NUMBER', [' sn '])], ...x }, tipos);
+  assert.deepEqual(f().columnas, [{ campo: 'SERIAL_NUMBER', nombres: ['SN'] }]);
+  for (const x of [{ clave: 'OTRO' }, { clave: 'BOM' }, { clave: 'X_' }, { area: 'pallets' }, { es_pesada: 1 }, { nombre: '' }, { columnas: null }, { columnas: [c('A', ['B']), c('b')] }, { columnas: [c('A', [3])] }, { columnas: [c('A', [], 'otro')] }]) assert.ok(f(x).error, JSON.stringify(x));
+  const nueva = { clave: 'X_SALIDAS', columnas: [c('SERIAL', [], 'serial'), c('MODELO', [], 'modelo'), c('FECHA')] };
+  assert.equal(f(nueva).error, undefined);
+  assert.ok(f({ ...nueva, columnas: nueva.columnas.slice(1) }).error);
+  assert.ok(f({ ...nueva, columnas: [c('A'), c('B'), c('C')] }).error); // sin serial
 });

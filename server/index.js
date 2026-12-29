@@ -10,7 +10,7 @@ import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otp
 import { db, METAS, own, PRINCIPAL, purge, ready, tx } from './base.js';
 import { body, DAY, json, VE, visibles } from './comun.js';
 import { wip } from './wip.js';
-import { PAGINAS_USO, validate, validateFeedback, validateReparaciones } from './validate.js';
+import { PAGINAS_USO, validate, validateFamilia, validateFeedback, validateReparaciones } from './validate.js';
 import { cambioFallas } from './cambioFallas.js';
 
 const DIST = resolve('dist');
@@ -215,6 +215,25 @@ async function mlEjemplos(req, res, me) {
   return json(res, 201, {});
 }
 
+/** Catálogo de familias de archivo (2.69): nombres de columnas, nunca datos. Lo leen todos; solo un administrador confirma, cambia o borra. */
+async function familias(req, res, me) {
+  if (req.method === 'GET') return json(res, 200, { familias: (await db.query('select clave, nombre, area, es_wip_madre, es_pesada, columnas from familias_archivo order by nombre')).rows });
+  if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
+  if (!me.admin) return json(res, 403, { error: 'Solo un administrador confirma las columnas de un archivo' });
+  const b = await body(req);
+  if (b.accion === 'borrar') {
+    // de un reporte que la app ya lee solo se olvidan sus nombres (la fila dice cuál es el WIP madre)
+    await db.query(String(b.clave).startsWith('X_') ? 'delete from familias_archivo where clave = $1' : `update familias_archivo set columnas = '[]' where clave = $1`, [String(b.clave)]);
+    return json(res, 200, {});
+  }
+  const v = validateFamilia(b, ML_TIPOS);
+  if (v.error) return json(res, 400, { error: v.error });
+  await db.query(`insert into familias_archivo (clave, nombre, area, es_pesada, columnas, usuario) values ($1, $2, $3, $4, $5, $6)
+    on conflict (clave) do update set nombre = excluded.nombre, area = excluded.area, es_pesada = excluded.es_pesada, columnas = excluded.columnas, usuario = excluded.usuario, guardada = now()`,
+    [v.clave, v.nombre, v.area, v.es_pesada, JSON.stringify(v.columnas), me.usuario]);
+  return json(res, 200, {});
+}
+
 /** Uso de las páginas: cada visita suma uno a su página y día, sin guardar quién; el administrador ve los últimos 30 días. */
 async function uso(req, res, me) {
   if (req.method === 'POST') {
@@ -235,8 +254,8 @@ async function uso(req, res, me) {
 /** Respaldo general: las tablas de datos completas (no las cuentas, sesiones, intentos ni respaldos de 7 días), para guardarlo fuera
  * y cargarlo después de un borrado completo. En orden de carga (las que dependen de otra van después). */
 const RESPALDO = ['yield_cargas', 'yield_resumen', 'yield_modelos', 'yield_comentarios',
-  'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_totales', 'fallas', 'reparaciones', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos', 'ml_ejemplos'];
-const CONFIG = ['wip_flujo', 'wip_rutas', 'ajustes', 'accesos', 'ml_ejemplos']; // ml_ejemplos: lo aprendido no se borra con los datos
+  'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_totales', 'fallas', 'reparaciones', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos', 'ml_ejemplos', 'familias_archivo'];
+const CONFIG = ['wip_flujo', 'wip_rutas', 'ajustes', 'accesos', 'ml_ejemplos', 'familias_archivo']; // lo aprendido y lo confirmado no se borran con los datos
 
 /** Estado y limpieza de la base (solo administradores; borrar, respaldo general y cargarlo: solo el super administrador). */
 async function database(req, res, me) {
@@ -808,6 +827,7 @@ async function api(req, res) {
   if (url.pathname === '/api/sesiones') return sesionesApi(req, res, s);
   if (url.pathname === '/api/pantallas') return pantallas(req, res, s, url);
   if (url.pathname === '/api/ml/ejemplos') return mlEjemplos(req, res, s);
+  if (url.pathname === '/api/v1/familias') return familias(req, res, s);
   if (url.pathname === '/api/uso') return uso(req, res, s);
   if (url.pathname === '/api/feedback') return feedback(req, res, s, url);
   if (url.pathname.startsWith('/api/wip/')) return wip(req, res, s, url);

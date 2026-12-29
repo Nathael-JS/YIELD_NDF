@@ -12,6 +12,7 @@ const ESPERADO = {
   yield_comentarios: ['id', 'grafica', 'usuario', 'texto', 'creado'],
   wip_flujo: ['id', 'archivo', 'usuario', 'pasos', 'guardado_en'],
   wip_rutas: ['modelo', 'ruta', 'usuario', 'guardada'],
+  familias_archivo: ['clave', 'nombre', 'area', 'es_wip_madre', 'es_pesada', 'columnas', 'usuario', 'guardada'],
   wip_cortes: ['id', 'archivo', 'usuario', 'corte', 'piezas', 'terminadas', 'resumen', 'subida', 'detalle', 'fin'],
 };
 const INDICES = ['yield_comentarios_grafica'];

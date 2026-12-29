@@ -70,3 +70,31 @@ test('asistente: otra hoja o renglón, otro reporte, o qué columnas faltan', ()
   assert.equal(reconocer([{ nombre: 'h', filas: [[...sinMo], ...['AB123456', 'CD234567', 'EF345678'].map((m) => sinMo.map((c) => (c === 'MODEL_NAME' ? m : '1')))] }], []).tipo, 'TCQS');
   assert.equal(revisar('TCQS', [{ nombre: 'h', filas: [['Nombre'], ['Ana']] }], []).parecido, 'desconocido');
 });
+
+test('familias: nombres confirmados, familia nueva y sugerencias', async () => {
+  const { leerComo, ponerFamilias, sugerir, sugerirPapel } = await import('./familias.ts');
+  const h = ['SN', 'Model Name', 'MO_NUMBER', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'ERROR_FLAG'], hojas = [{ nombre: 'x', filas: [h, wip[3]] }];
+  const sal = ['serial', 'modelo', 'orden_modelo', 'etapa', 'fecha_entrada', 'fecha_salida'], fila = ['DEMO0001', 'DEMO-A', 'MO-DEMO-1', 'B', '2026-12-01 06:00:00', '2026-12-01 07:00:00'];
+  assert.notEqual(detectar(hojas, []).pct, 1);
+  assert.equal(reconocer([{ nombre: 'y', filas: [sal, fila] }], []).familia, undefined);
+  const base = { es_wip_madre: false, es_pesada: false, area: 'wip' as const };
+  ponerFamilias([{ ...base, clave: 'WIP', nombre: 'WIP', columnas: [{ campo: 'SERIAL_NUMBER', nombres: ['SN'] }, { campo: 'MODEL_NAME', nombres: ['MODEL NAME'] }] },
+    { ...base, clave: 'X_SALIDAS', nombre: 'Salidas', columnas: sal.map((c, i) => ({ campo: c.toUpperCase(), nombres: [], ...(i ? {} : { papel: 'serial' as const }) })) }]);
+  try {
+    assert.deepEqual(faltan('WIP', leerComo('WIP', h)), []);
+    assert.equal(detectar(hojas, []).pct, 1);
+    assert.equal(leerComo('WIP', ['SERIAL_NUMBER', 'SN'])[1], 'SN'); // si la buena viene, la otra no se toca
+    const r = (cols: string[]) => reconocer([{ nombre: 'y', filas: [cols, fila] }], []).familia?.clave;
+    assert.deepEqual([r(sal), r(sal.slice(0, 5)), r(sal.slice(1)), r(sal.slice(0, 3))], ['X_SALIDAS', 'X_SALIDAS', undefined, undefined]); // sin serial o con menos del 80 %, no
+    assert.equal(reconocer(hojas, []).familia, undefined);
+    // una familia chica no se queda con un WIP al que le falta una columna, ni con archivos que solo la contienen
+    ponerFamilias([{ ...base, clave: 'X_CHICA', nombre: 'Chica', columnas: ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER'].map((campo, i) => ({ campo, nombres: [], ...(i ? {} : { papel: 'serial' as const }) })) }]);
+    const mutilado = (wip[2] as string[]).map((x) => (x === 'ERROR_FLAG' ? 'FLAG2' : x)), q = (cols: string[], antes: string[][] = []) => reconocer([{ nombre: 'z', filas: [...antes, cols, wip[3]] }], []).familia?.clave;
+    assert.deepEqual([q(mutilado), q(['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'A', 'B', 'C']), q(['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER'], [['Título']])], [undefined, undefined, 'X_CHICA']);
+  } finally { ponerFamilias([]); }
+  assert.equal(sugerir('SERIAL_NUMBER', ['Model', 'Serial Number']), 'Serial Number');
+  assert.equal(sugerir('SERIAL_NUMBER', ['Model', 'SN']), 'SN');
+  assert.equal(sugerir('ERROR_FLAG', ['Model']), '');
+  assert.deepEqual([sugerir('IN_STATION_TIME', ['OUT_STATION_TIME']), sugerir('WIP_GROUP', ['ASSY_GROUP']), sugerir('SERIAL_NUMBER', ['SN', 'Serie padre'])], ['', '', '']); // sin una clara, que la elijan
+  assert.deepEqual((['serial', 'modelo', 'orden', 'fecha'] as const).map((p) => sugerirPapel(p, sal)), ['serial', 'modelo', 'orden_modelo', 'fecha_entrada']);
+});
