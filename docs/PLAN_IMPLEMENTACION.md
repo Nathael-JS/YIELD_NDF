@@ -1,8 +1,10 @@
 # Plan de implementación del back de ingesta
 
-Resultado de la Fase 0 (2026-12-29). **Nada de esto está hecho.** Se basa en [AUDIT_FRONT.md](AUDIT_FRONT.md) y [AUDIT_BACKEND.md](AUDIT_BACKEND.md). Cada fase espera tu aprobación.
+Resultado de la Fase 0 (2026-12-29). **Aprobado el mismo día: se amplía el back de Node** y valen las propuestas para D1, D2 y D3. Hecha la Fase 0.5 ([datos de prueba](../fixtures/README.md)); lo demás está pendiente. Se basa en [AUDIT_FRONT.md](AUDIT_FRONT.md) y [AUDIT_BACKEND.md](AUDIT_BACKEND.md). Cada fase espera tu aprobación.
 
-## Decisiones que necesito
+## Decisiones
+
+Resueltas la 1 y la 3; faltan la 2, la 4, la 5 y la 6.
 
 | # | Decisión | Mi recomendación |
 | --- | --- | --- |
@@ -12,8 +14,6 @@ Resultado de la Fase 0 (2026-12-29). **Nada de esto está hecho.** Se basa en [A
 | 4 | Definiciones nuevas: HxH (D4), NDF verdadero o falso (D5) y peso del NDF (D6) | Campos nuevos, sin cambiar los actuales; peso 0 |
 | 5 | ¿Un solo WIP madre para la planta, o uno por cuenta como hoy? | Uno por cuenta hasta que lo confirmes |
 | 6 | La lista de las 15 a 20 familias, cuáles son pesadas y cuáles traen hora. La app reconoce 10 tipos | Tú la das; no la invento |
-
-Para empezar la Fase 0.5 bastan la 1 y la 3.
 
 ### Por qué recomiendo ampliar Node
 
@@ -47,7 +47,7 @@ El orden pedido, con lo mínimo de cada una.
 
 | Fase | Entrega | Terminado cuando |
 | --- | --- | --- |
-| **0.5** | Datos sintéticos: WIP madre (200 seriales), fallas (50), salidas (80) y sus casos límite, con README. Pruebas que fijan los contratos actuales | Las funciones de hoy corren con ellos y el resultado queda escrito |
+| **0.5** (hecha) | Datos sintéticos: WIP madre (200 seriales), fallas (50), salidas (80) y sus casos límite, con README. Pruebas que fijan los contratos actuales | Las funciones de hoy corren con ellos y el resultado queda escrito |
 | **0.6** (agregada) | Corregir D1, D2, D3 y D8 en el código actual, si apruebas la definición | Mismas cifras en toda la app |
 | **1** | Catálogo de familias (WIP madre y archivos pesados por metadato), sinónimos, confirmación solo del administrador, aviso con más de 5 archivos | Un usuario carga pero no mapea; un archivo desconocido no se guarda solo |
 | **2** | Trabajo en segundo plano con etapas y reconexión | Recargar la página no pierde el avance |
