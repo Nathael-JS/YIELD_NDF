@@ -1,4 +1,4 @@
-/* Un módulo rediseñado (2.63): <Raiz> pone data-ds en su contenedor y las variables de src/styles/tokens.css toman aquí los valores
+/* Las páginas con el diseño nuevo (2.63; todas menos Piso y pantallas desde 2.67): <Raiz> pone data-ds en <body> y las variables de src/styles/tokens.css toman aquí los valores
  * del sistema. Así todas sus pantallas cambian juntas, sin reescribir cada una. Va después de app.css. */
 [data-ds] {
   --ds-acento: var(--ds-amber);
@@ -15,6 +15,7 @@
   --hover: var(--surface-200); --panel-hover: var(--surface-200);
   color: var(--ink); font-family: var(--font-sans); font-variant-numeric: tabular-nums;
 }
+[data-ds="login"] { --ds-acento: var(--ds-blue); } /* sin módulo: Inicio, Cuentas, Base de datos… */
 [data-ds="yield"] { --ds-acento: var(--ds-green); }
 [data-ds="faults"] { --ds-acento: var(--ds-red); --data-fail: light-dark(#dc2626, #ef4444); } /* aquí el dato son las fallas: rojo, no ámbar */
 /* tarjetas de vidrio, sin backdrop-filter: detrás solo hay un degradado, ya suave, y desenfocarlo no se ve pero sí cuesta en cada tarjeta */
@@ -24,6 +25,7 @@
 [data-ds] .app-fallas-car .yc-carousel-body { height: max(440px, calc(100dvh - 480px)); } /* deja a la vista los indicadores de arriba */
 [data-ds] .yc-table .yc-num { text-align: right; } [data-ds] .yc-table td.yc-num { font-family: var(--font-mono); }
 [data-ds] .app-main > .app-wip-filters:not(.yc-card) { padding: 0; }
+[data-ds] .app-ajustes .yc-card:is(.app-sec, .app-form-row) { background: none; box-shadow: none; } /* Cuentas y Base van en renglones, sin tarjeta */
 /* lo que flota o se queda fijo sobre el contenido, opaco: con vidrio se leían dos textos encimados */
 [data-ds] :is(dialog, .app-fp-barra).yc-card { background-color: var(--panel); }
 [data-ds] .app-top { background: color-mix(in srgb, var(--panel) 90%, transparent); backdrop-filter: blur(24px); }
@@ -39,7 +41,6 @@
 [data-ds] .app-pe-hero strong { font-size: 48px; }
 [data-ds] .app-db-frase { font-size: 24px; line-height: 32px; }
 [data-ds] .yc-kpi-value { font: 600 32px/40px var(--font-mono); letter-spacing: -.02em; }
-[data-ds] :is(.yc-kpi-label, .yc-link, .yc-table, .app-db-aten small, .app-db-hola .app-muted) { font-size: 14px; }
 [data-ds] .app-kpi-franja .yc-kpi-value { font-size: 24px; line-height: 32px; }
 [data-ds] .yc-kpi-unit { display: inline-block; white-space: pre-wrap; font-size: 14px; line-height: 20px; }
 [data-ds] :is(.app-graficos, .app-fallas-car) .yc-carousel-body { align-content: start; } /* centrada dejaba un hueco entre el título y la gráfica */
@@ -51,10 +52,9 @@
 @media (min-width: 641px) { [data-ds] .app-hx-avance [role="progressbar"] { margin-inline-end: -170px; } } /* de lado a lado, como la tabla; el hueco es del botón de arriba */
 [data-ds] .app-hx-c { padding-inline: 8px; } [data-ds] .app-hx-caja thead th.num:not(:last-child), [data-ds] .app-hx-caja tfoot td:not(:last-child) { padding-inline: 8px; }
 [data-ds] .app-hx-c::before { border-radius: 8px; }
-[data-ds] :is(.app-hh-mv, .app-hh-d) { font-size: 12px; } [data-ds] .app-hh-mv { flex-wrap: wrap; gap: 0 4px; } [data-ds] strong.app-hh-d { font-size: 18px; }
-@media (max-width: 640px) { [data-ds] .app-hx-caja .code { font-size: 12px; } [data-ds] .app-hx-caja > div { --est: 136px; } }
-[data-ds] .app-hx-linea ol { font-size: 12px; line-height: 16px; } [data-ds] .app-hh-c button { font-size: 14px; }
-[data-ds] .app-hh-grupo .app-muted { font-size: 14px; font-weight: 400; }
+[data-ds] .app-hh-mv { flex-wrap: wrap; gap: 0 4px; }
+@media (max-width: 640px) { [data-ds] .app-hx-caja > div { --est: 136px; } }
+[data-ds] .app-hh-grupo .app-muted { font-weight: 400; }
 
 /* vacíos: con ícono y aire, para que no parezcan un error */
 [data-ds] .app-empty { padding: 48px 24px; font-size: 16px; line-height: 24px; }

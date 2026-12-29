@@ -71,7 +71,7 @@ export function reportHtml({ title, sub, views }: { title: string; sub: string; 
           <div className="yc-grid-kpi">{kpis}</div>
           <section className="yc-carousel" aria-roledescription="carrusel" aria-label="Gráficas: arrastra, haz clic a un lado o usa ← →" tabIndex={0}>
             <header className="yc-carousel-head">
-              <div><span className="yc-carousel-kind" data-show-kind>{slides[0]?.kind}</span><h3 className="yc-carousel-title" data-show-title>{slides[0]?.title}</h3></div>
+              <div><span className="yc-carousel-kind" data-show-kind>{slides[0]?.kind}</span><h2 className="yc-carousel-title" data-show-title>{slides[0]?.title}</h2></div>
               <div className="yc-carousel-ctrl">
                 <span className="yc-carousel-hint" aria-hidden>Arrastra o haz clic a un lado</span>
                 <span className="yc-carousel-count" aria-live="polite" data-count>1 / {slides.length}</span>

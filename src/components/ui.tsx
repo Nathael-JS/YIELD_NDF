@@ -185,7 +185,7 @@ export function ChartCarousel({ slides, label = 'Gráficas', auto }: { slides: C
       <header className="yc-carousel-head">
         <div>
           <span className="yc-carousel-kind">{slides[i].kind}</span>
-          <h3 className="yc-carousel-title">{slides[i].title}</h3>
+          <h2 className="yc-carousel-title">{slides[i].title}</h2>
         </div>
         <div className="yc-carousel-ctrl">
           {!auto && <span className="yc-carousel-hint" aria-hidden>Arrastra o haz clic a un lado</span>}
@@ -229,7 +229,7 @@ export function HistoryList<T extends HistoryItem>({ items, title = 'Historial d
   return (
     <section className="yc-history">
       <header className="yc-history-head">
-        <h3>{title}</h3>
+        <h2>{title}</h2>
         {onBackup && <Button onClick={onBackup} disabled={!items.length}>Generar respaldo</Button>}
       </header>
       {items.length ? (
