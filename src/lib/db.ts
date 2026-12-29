@@ -36,6 +36,30 @@ const postGz = async <T>(path: string, data: unknown) => {
   return call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' }, body });
 };
 
+// ── Guardar en segundo plano (2.70) ──
+interface Trabajo { terminado: boolean; codigo: number | null; resultado: unknown }
+/** Sigue un trabajo hasta que termina: contesta lo mismo que la ruta de siempre, o falla con su mensaje. Si se corta la conexión, vuelve a conectarse. */
+export const seguirTrabajo = <T>(id: string) => new Promise<T>((ok, mal) => {
+  let fallos = 0;
+  const fin = (t: Trabajo) => (t.codigo! < 400 ? ok(t.resultado as T) : mal(Object.assign(new Error((t.resultado as { error: string }).error), { status: t.codigo })));
+  const abrir = () => {
+    const es = new EventSource(`/api/v1/jobs/${id}/stream`), otra = () => setTimeout(abrir, 2000);
+    es.onmessage = (e) => { fallos = 0; const t: Trabajo = JSON.parse(e.data); if (t.terminado) { es.close(); fin(t); } };
+    es.onerror = () => {
+      if (es.readyState !== EventSource.CLOSED) return; // se reconecta solo
+      call<Trabajo>(`/api/v1/jobs/${id}`).then((t) => (t.terminado ? fin(t) : otra()), (e) => ((e.status >= 400 && e.status < 500) || ++fallos > 30 ? mal(e) : otra()));
+    };
+  };
+  abrir();
+});
+/** `recibido`: ya está en el servidor, con su número; desde ahí recargar la página no lo pierde. */
+export type Recibido = (id: string) => void;
+const encargar = async <T>(tipo: 'WIP' | 'SUBTOTAL' | 'QC', datos: unknown, recibido?: Recibido) => {
+  const { job_id } = await postGz<{ job_id: string }>(`/api/v1/ingest?tipo=${tipo}`, datos);
+  recibido?.(job_id);
+  return seguirTrabajo<T>(job_id);
+};
+
 export const DEPTOS = ['Calidad', 'Producto', 'Pruebas', 'IT', 'Producción'] as const;
 export interface Sesion { metas?: { fpy: number; min: number; wip?: number }; areas?: AreaId[]; depto?: string | null; nombre: string; usuario: string; sesion: string; admin: boolean; principal: boolean; mfa: boolean; debeCambiar: boolean; mfaPendiente: boolean }
 /** Con MFA activo, el primer paso devuelve un ticket de 5 min para el código. */
@@ -89,14 +113,15 @@ export type WipResumen = { estacion: string; modelo: string; piezas: number; blo
 /** Piezas en proceso del corte (desde 0.45; los cortes anteriores vienen vacíos). */
 export type WipDetalle = { serial: string; model: string; mo: string; station: string; prev: string; at: string; hours: number; blocked: boolean }[];
 /** Guarda un corte; `repetido` = ese archivo con ese corte ya estaba. */
+export interface CorteGuardado { id: number | null; repetido: boolean; movimientos?: number | null; antiguo?: string }
 /** Tope de piezas por corte entre en proceso y terminadas (server/validate.js, por los 5 MB del cuerpo). */
 export const MAX_PIEZAS_CORTE = 50000;
 /** El corte va comprimido: ~4 MB de JSON de un WIP total bajan a ~400 kB. */
 /** Con `base` (el WIP anterior), `detalle` y `fin` traen solo lo que cambió, `quitar` los seriales que salieron y `total` los conteos completos. */
 export const saveWipCorte = async (c: { archivo: string; corte: string; piezas: number; terminadas: number; resumen: WipResumen; detalle: WipDetalle; fin: WipDetalle;
-  base?: { archivo: string; corte: string }; quitar?: string[]; total?: [number, number] }) => {
+  base?: { archivo: string; corte: string }; quitar?: string[]; total?: [number, number] }, recibido?: Recibido) => {
   loadWipCortes.olvidar();
-  return postGz<{ id: number | null; repetido: boolean; movimientos?: number | null; antiguo?: string }>('/api/wip/cortes', c).finally(loadWipCortes.olvidar);
+  return encargar<CorteGuardado>('WIP', c, recibido).finally(loadWipCortes.olvidar);
 };
 
 /** `detalle`: también las piezas con sus seriales (solo el Dashboard las usa). */
@@ -172,7 +197,7 @@ export const loadCargasVinc = (desde: string) => call<{ cargas: CargaVinc[] }>(`
 /** El último total de subensambles y el anterior de esta cuenta, del más nuevo al más viejo (vuelven al iniciar sesión). */
 export const loadTotales = () => call<{ cargas: { corte: string; nombre: string; cargado: string; datos: ParsedFile }[] }>('/api/wip/total').then((b) => b.cargas);
 /** `antiguo`: el corte más nuevo que ya estaba guardado; entonces no se guardó este. */
-export const saveTotal = (t: ParsedFile & { corte: string; nombre: string; cargado: string }) => postGz<{ corte: string; antiguo: string | null }>('/api/wip/total', t);
+export const saveTotal = (t: ParsedFile & { corte: string; nombre: string; cargado: string }, recibido?: Recibido) => encargar<{ corte: string; antiguo: string | null }>('SUBTOTAL', t, recibido);
 export const dropTotales = () => call('/api/wip/total', { method: 'DELETE' });
 export const saveCargaVinc = (c: CargaVinc) => post<{ corte: string; parcial: boolean }>('/api/wip/vinculos', c);
 
@@ -231,16 +256,6 @@ export const qrPantalla = (nombre: string, modo: QrPantalla | null, nuevo?: bool
 // Reporte de fallas (2.9): las fallas del QC y las entradas del TCQS (para la tasa)
 export const MAX_FALLAS = 50000; // el mismo tope que el servidor
 let guardando: Promise<unknown> = Promise.resolve(); // el reporte espera a que termine de guardarse la última carga
-/** Va comprimido (gzip) como el corte de WIP: 50 mil fallas pasan de ~15 MB a ~1 MB. */
-const enviar = <T = { filas: number }>(path: string, archivo: string, filas: unknown[]) => {
-  const p = (async () => {
-    if (typeof CompressionStream === 'undefined') return post<T>(path, { archivo, filas });
-    const body = await new Response(new Blob([JSON.stringify({ archivo, filas })]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
-    return call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' }, body });
-  })();
-  guardando = p;
-  return p;
-};
 export const borrarReparaciones = (archivo: string, dueno: string) => call<{ borradas: number }>(`/api/reparaciones?archivo=${encodeURIComponent(archivo)}&dueno=${encodeURIComponent(dueno)}`, { method: 'DELETE' });
 export type ReparacionDb = import('./reparaciones.ts').Reparacion & { archivo: string; dueno: string };
 /** Qué cambió una carga del QC contra la anterior del mismo rango y estaciones (por falla). Los `por…`: las fallas nuevas, de más a menos. */
@@ -252,5 +267,9 @@ export interface CambioFallas {
 export const loadReparaciones = () => guardando.catch(() => {}).then(() => call<{ filas: ReparacionDb[]; entradas: import('./fallas.ts').Entrada[]; cambio: CambioFallas | null }>('/api/reparaciones'));
 /** Historial: cada archivo del QC en la base, contado allá. */
 export const loadArchivosFallas = () => call<{ archivos: { archivo: string; dueno: string; filas: number; reparadas: number; desde: string; hasta: string }[] }>('/api/reparaciones?resumen');
-export const saveReparaciones = (archivo: string, filas: import('./reparaciones.ts').Reparacion[]) => enviar<{ filas: number; cambio: CambioFallas }>('/api/reparaciones', archivo, filas);
+export const saveReparaciones = (archivo: string, filas: import('./reparaciones.ts').Reparacion[], recibido?: Recibido) => {
+  const p = encargar<{ filas: number; cambio: CambioFallas }>('QC', { archivo, filas }, recibido);
+  guardando = p;
+  return p;
+};
 

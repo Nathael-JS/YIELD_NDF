@@ -14,7 +14,7 @@ export const db = process.env.DATABASE_URL ? new pg.Pool({ connectionString: pro
 // (vacuum). DATABASE_URL puede ser entonces un usuario con solo select, insert, update y delete (docs/BASE_DE_DATOS.md, «Dos usuarios»).
 export const own = process.env.MIGRATION_URL && db ? new pg.Pool({ connectionString: process.env.MIGRATION_URL, max: 1 }) : db;
 /** Respaldos vencidos (7 días): se borran al arrancar, al ver Base de datos y en cada uso de respaldos. */
-export const purge = () => db.query("delete from yield_respaldos where vence < now(); delete from uso where dia < current_date - 90");
+export const purge = () => db.query("delete from yield_respaldos where vence < now(); delete from uso where dia < current_date - 90; delete from ingesta_trabajos where creado < now() - interval '7 days'");
 // sin esto, una conexión que la base cierra (Neon al dormirse, un reinicio) tumba el proceso: el grupo abre otra en la siguiente consulta
 for (const p of new Set([db, own])) {
   p?.on('error', (e) => console.error('Conexión en reposo cerrada:', e.message));
@@ -158,6 +158,10 @@ create table if not exists familias_archivo (clave text primary key, nombre text
   es_pesada boolean not null default false, columnas jsonb not null default '[]', usuario text, guardada timestamptz not null default now());
 create unique index if not exists familias_wip_madre on familias_archivo (es_wip_madre) where es_wip_madre;
 insert into familias_archivo (clave, nombre, area, es_wip_madre) select 'WIP', 'WIP del MES', 'wip', true where not exists (select 1 from familias_archivo where clave = 'WIP' or es_wip_madre);
+-- 2.70: guardados en segundo plano: en qué van y cómo terminaron (sin las filas del archivo). Uno sin terminar al arrancar se cortó con el
+-- servidor; si el servidor anterior sigue vivo un momento (al publicar) y sí termina, su resultado se queda
+create table if not exists ingesta_trabajos (id uuid primary key, dueno text not null, tipo text not null, codigo int, resultado jsonb, creado timestamptz not null default now(), terminado timestamptz);
+update ingesta_trabajos set terminado = now(), codigo = 503, resultado = '{"error": "El servidor se reinició a la mitad: vuelve a cargar el archivo."}' where terminado is null;
 -- sin uso desde 2.40 (el asistente es para todos y la página de ML, de administradores)
 alter table usuarios add column if not exists ml boolean not null default false;
 -- 0.74: áreas que usa cada cuenta (las de antes, las tres) y su departamento

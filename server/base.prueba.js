@@ -190,6 +190,32 @@ test('familias: las leen todos, las cambia un administrador, el WIP madre no se 
   assert.deepEqual((await lista(h)).map((f) => [f.clave, f.columnas.length]), [['X_SALIDAS', 3], ['WIP', 1]]);
 });
 
+test('segundo plano: contesta 202, el avance llega al dueño y un reinicio a la mitad se avisa', async () => {
+  const con = async (u, c, ip) => ({ cookie: (await entrar(u, c, ip)).headers.get('set-cookie').split(';')[0] });
+  await q.query("update usuarios set admin = false, debe_cambiar = false, mfa = null, areas = '{wip,yield,fallas}' where usuario in ('demo', 'jefa.prueba')");
+  await q.query('truncate wip_cortes, wip_hxh, wip_hxh_dias, reparaciones');
+  const h = await con('demo', CLAVE, '10.9.0.1'), otra = await con('jefa.prueba', 'temporal-de-prueba', '10.9.0.2');
+  const c = { archivo: 'a.xlsx', corte: '2026-12-01 08:00', piezas: 1, terminadas: 0, fin: [], resumen: [{ estacion: 'A', modelo: 'M1', piezas: 1, bloqueadas: 0, horas: 1, max: 1 }],
+    detalle: [{ serial: 'S1', model: 'M1', mo: 'O1', station: 'A', prev: '', at: '2026-12-01 07:30:00', hours: 1, blocked: false }] };
+  const subir = async (tipo, datos) => { const r = await post(`/api/v1/ingest?tipo=${tipo}`, datos, h); return [r.status, (await r.json()).job_id]; };
+  const fin = async (id) => { const r = await fetch(`${B}/api/v1/jobs/${id}/stream`, { headers: h }), t = await r.text(); return [r.headers.get('content-type'), JSON.parse(t.trim().split('data: ').at(-1))]; };
+  const [codigo, id] = await subir('WIP', c), [clase, t] = await fin(id);
+  assert.deepEqual([codigo, clase, t.terminado, t.codigo, t.resultado.repetido], [202, 'text/event-stream', true, 200, false]);
+  assert.equal((await q.query('select count(*)::int n from wip_cortes')).rows[0].n, 1);
+  assert.equal((await fin((await subir('WIP', c))[1]))[1].resultado.repetido, true);
+  const [, mal] = await fin((await subir('WIP', { ...c, corte: 'x' }))[1]); // la misma validación de siempre
+  assert.equal(mal.codigo, 400); assert.ok(mal.resultado.error);
+  const ver = async (i, x) => (await fetch(`${B}/api/v1/jobs/${i}`, { headers: x })).status;
+  assert.deepEqual([await ver(id, h), await ver(id, otra), await ver('no-es-un-id', h), await ver(id, {})], [200, 404, 404, 401]);
+  assert.equal((await subir('BOM', c))[0], 400);
+  await q.query("update usuarios set areas = '{wip}' where usuario = 'demo'");
+  assert.equal((await subir('QC', c))[0], 403);
+  await q.query('update ingesta_trabajos set terminado = null, codigo = null where id = $1', [id]);
+  await parar(); await arrancar('1');
+  const [, roto] = await fin(id);
+  assert.deepEqual([roto.terminado, roto.codigo], [true, 503]);
+});
+
 test('una conexión que cierra la base no tumba el servidor', async () => {
   await fetch(`${B}/api/salud`);
   await q.query('select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()');

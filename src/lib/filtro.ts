@@ -24,6 +24,10 @@ export function useFiltroUrl<K extends string>(campos: readonly K[]) {
   return [f, set] as const;
 }
 
+/** Un dato recordado igual que un filtro, desde fuera de un componente (`undefined`: se olvida). */
+export const recordar = (llave: string, v: unknown) => { try { if (v === undefined) sessionStorage.removeItem(PRE + llave); else sessionStorage.setItem(PRE + llave, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
+export const recordado = <T>(llave: string): T | undefined => { try { return JSON.parse(sessionStorage.getItem(PRE + llave) ?? 'null') ?? undefined; } catch { return undefined; } };
+
 export const borrarFiltros = () => {
   try { Object.keys(sessionStorage).filter((k) => k.startsWith(PRE)).forEach((k) => sessionStorage.removeItem(k)); } catch { /* sin almacenamiento */ }
 };

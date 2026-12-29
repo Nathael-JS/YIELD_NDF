@@ -185,6 +185,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `uso` | Visitas por día y página (2.43), **sin usuario**. Se borran a los 90 días y no entran en el respaldo general. Lo que cada quien suele abrir se queda en su navegador |
 | `ml_ejemplos` | ML (0.71, experimental): ejemplos confirmados con su tipo y **solo rasgos** (palabras de los encabezados y formas como `A9`), nunca valores; tope de 5000. Desde 2.40 aprende de cada carga correcta y `usuarios.ml` ya no se usa. Su calidad y los ejemplos dudosos se ven y se borran en Base de datos (0.72) |
 | `familias_archivo` | Catálogo de familias de archivo (2.69): clave (la del reporte, o `X_…` si es nueva), nombre, área, `es_wip_madre` (solo una puede serlo), `es_pesada` y las columnas con sus otros nombres. **Solo nombres de columnas**, nunca datos. La cambia un administrador; entra en el respaldo general y no se borra con los datos |
+| `ingesta_trabajos` | Guardados en segundo plano (2.70): dueño, tipo, código y respuesta de cada uno, **sin las filas del archivo**. Uno sin terminar cuando arranca el servidor se marca como interrumpido. Se borran a los 7 días y no entran en el respaldo general |
 
 **Qué no se guarda nunca:** precios unitarios, direcciones de clientes, pedimentos ni cuentas. Esos datos se quedan en el navegador de quien carga el archivo.
 
@@ -249,7 +250,7 @@ Al arrancar, la app vuelve a crear las tablas, la cuenta principal (paso 5), la 
 | La app responde | `curl -s http://localhost:3001/api/salud` | `{"servidor":true,"base":true,…}` |
 | Tablas, columnas, índice y cuentas | `DATABASE_URL=… npm run check` | todo `OK` (es **solo lectura**; sale con código 1 si algo falla) |
 | La API pide sesión | `npm run check -- --api https://<servicio>.onrender.com` | `/api/salud` abierto, lo demás 401, y los rechazos 405 y 415 |
-| Tablas creadas | `psql "$DATABASE_URL" -c "\dt"` | las 23 tablas |
+| Tablas creadas | `psql "$DATABASE_URL" -c "\dt"` | las tablas de la sección 7 |
 | Los datos se guardan | cargar un WIP, reiniciar el servidor y abrir el Dashboard | el corte sigue ahí |
 
 En Render: *Shell* del servicio → `npm run check` (ya tiene `DATABASE_URL`).

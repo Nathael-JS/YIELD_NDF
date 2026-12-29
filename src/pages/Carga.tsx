@@ -3,7 +3,7 @@ import { enviarACarga, faltan, rasgos, reconocer, revisar, TIPOS, tomarParaCarga
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, type Tone } from '../components/ui.tsx';
 import { confirmar } from '../lib/confirmar.ts';
-import { loadEjemplosMl, loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveEjemploMl, saveReparaciones, saveCargaVinc, saveSubDia, saveTotal, dropTotales, saveWipCorte } from '../lib/db.ts';
+import { loadEjemplosMl, loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveEjemploMl, saveReparaciones, saveCargaVinc, saveSubDia, saveTotal, seguirTrabajo, dropTotales, saveWipCorte, type CambioFallas, type CorteGuardado } from '../lib/db.ts';
 import { readQc } from '../lib/reparaciones.ts';
 import { leerHojas, mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
 import { ensambles } from '../lib/ensambles.ts';
@@ -11,6 +11,7 @@ import { porEmpacar, relevo, SIN_FILTRO, SUBTOTAL_COLUMNAS } from '../lib/empaqu
 import { cambiosWip, detalleWip, local, readWip, readWipMo, resumenSub, resumenWip, subensambles, VINC_COLUMNAS, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
 import { shortDate, useApp, type FileType, totalListo } from '../store.ts';
 import { ConfirmarColumnas, traerFamilias } from './Familias.tsx';
+import { recordado, recordar } from '../lib/filtro.ts';
 import { familia, leerComo } from '../lib/familias.ts';
 import { Icon, PageHead } from './Layout.tsx';
 import { I, useArea, type Area } from '../areas.ts';
@@ -38,6 +39,25 @@ interface Ayuda { tono: Tone; texto: string; /** Columnas que no trae, del repor
   /** Le faltan columnas o no se reconoce: el administrador puede decir cuál es cuál. `recargar`: la fila que lo pidió lo vuelve a leer (si no, va a la fila de su reporte). */ mapear?: { file: File; tipo?: Tipo; recargar?: (donde: Donde) => void } }
 /** Muchos archivos de una vez: se pregunta antes de leerlos. */
 const MUCHOS = 5;
+/** El guardado que corre en el servidor: su número y lo que hace falta para decir cómo terminó. */
+interface Trabajo { id: string; corte?: string; piezas?: number }
+const GUARDANDO = 'Guardando en la base… Puedes cambiar de página o recargar: sigue en el servidor.';
+/** «Actualizar» manda solo los cambios; si el servidor pide el corte completo y la página ya se recargó, nadie lo reenvía. */
+const SIN_BASE = 'el servidor necesita el corte completo. Vuelve a cargar el archivo.';
+const enMarcha = (s: string) => s === GUARDANDO || s === 'Enviando…' || s.startsWith('Actualizando:');
+const noGuardado = (type: FileType, error: string) => (type === 'WIP' ? `No se guardó en el historial: ${error}` : `No se guardó en la base: ${error}${type === 'SUBTOTAL' ? ' Al cerrar sesión se borra de este equipo.' : ''}`);
+/** Cómo terminó, con lo que contestó el servidor. */
+function guardado(type: FileType, r: unknown, { corte, piezas }: Omit<Trabajo, 'id'> = {}): [Tone, string] {
+  if (type === 'SUBTOTAL') { const x = r as { corte: string; antiguo: string | null }; return x.antiguo ? ['warn', `No se guardó en la base: ya tiene uno más nuevo (${x.antiguo}).`] : ['ok', `Guardado en la base: datos al ${x.corte}. Vuelve al iniciar sesión.`]; }
+  if (type === 'QC') {
+    const x = r as { filas: number; cambio?: CambioFallas };
+    return ['ok', `Guardado en la base: ${x.filas.toLocaleString('es-MX')} filas del QC.${x.cambio?.antes
+      ? ` Contra la carga anterior: ${x.cambio.nuevas.toLocaleString('es-MX')} fallas nuevas, ${x.cambio.reparadas.toLocaleString('es-MX')} reparadas y ${x.cambio.salieron.toLocaleString('es-MX')} que ya no vienen; el detalle está en el Reporte de fallas.` : ''}`];
+  }
+  const x = r as CorteGuardado;
+  return x.repetido ? ['neutral', `Este corte (${corte}) ya estaba en el historial.`]
+    : x.antiguo ? ['warn', `Datos antiguos: este corte (${corte}) es anterior al último guardado (${x.antiguo}). Se ve en WIP y en Resumen como datos antiguos; en Hora por hora queda como desfasado (sin HxH).`] : ['ok', `Guardado en el historial: corte ${corte}, ${piezas} piezas en proceso.${x.movimientos != null ? ` HxH: ${x.movimientos} piezas cambiaron desde el corte anterior.` : ''}`];
+}
 const seguir = async (n: number) => n <= MUCHOS || confirmar(`Son ${n} archivos: leerlos todos puede tardar y la página puede ir lenta. ¿Seguir?`, 'Cargar todos');
 
 /** Un cuadrito por columna obligatoria del reporte; hueco: no vino. */
@@ -78,6 +98,15 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
   const [ayuda, setAyuda] = useState<Ayuda>(), { key } = useLocation(), ultima = useRef(0), puesta = useRef(0);
   useEffect(() => { const x = tomarParaCargar(type); if (x) load(x.donde, x.file); }, [key]); // viene del asistente o de ML; por `key`: puede ser otra fila de esta página
   useEffect(() => { if (entrega) load(...entrega); }, [entrega]);
+  // el guardado que se quedó en marcha (o su resultado) al recargar o cambiar de página
+  useEffect(() => {
+    const x = recordado<Trabajo>(`trabajo-${type}`), sigue = () => recordado<Trabajo>(`trabajo-${type}`)?.id === x?.id; let aqui = true;
+    if (!x) return;
+    setDb(['info', GUARDANDO]);
+    const poner = (d?: [Tone, string]) => { if (aqui && sigue()) setDb(d); };
+    seguirTrabajo(x.id).finally(loadWipCortes.olvidar).then((r) => poner(guardado(type, r, x)), (e) => poner(e.status === 404 ? undefined : ['warn', noGuardado(type, e.status === 409 ? SIN_BASE : e.message)]));
+    return () => { aqui = false; };
+  }, []);
 
   // Subensambles por día: con el WIP y los vínculos cargados se guarda el resumen por orden; otra carga del mismo día lo reemplaza
   function guardarSub() {
@@ -107,6 +136,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
     // una lectura larga no debe pisar a otra más nueva que ya se cargó (`puesta`) ni guardarse después de cerrar sesión
     const esta = ++ultima.current, sesion = useApp.getState().session, vale = () => { const s = useApp.getState(); return esta >= puesta.current && !!s.user && s.session === sesion; };
     const avisar = (x?: [Tone, string]) => { if (vale()) setDb(x); };
+    const recibido = (d: Omit<Trabajo, 'id'>) => (id: string) => { if (vale()) { recordar(`trabajo-${type}`, { id, ...d }); avisar(['info', GUARDANDO]); } };
     setBusy(true); setAyuda(undefined);
     const name = fs.length > 1 ? `${fs.length} archivos: ${fs.map((x) => x.name).join(', ')}` : fs[0].name;
     try {
@@ -142,13 +172,12 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
       if (!vale()) return;
       if (!usar) { setAyuda({ tono: 'warn', texto: `${name}: no se cargó; se queda el anterior.` }); return; }
       puesta.current = esta;
-      setFile(type, f);
+      setFile(type, f); recordar(`trabajo-${type}`, undefined);
       saveEjemploMl(type, rasgos(todo.headers, todo.rows), true).catch(() => {}); // aprende de la carga correcta; sin base no pasa nada
       if (type === 'WIP' || type === 'VINCULOS' || type === 'WIPMO') guardarSub();
       if (rel) { const e = porEmpacar(rel.t, SIN_FILTRO); setSub(['ok', `${e.empacadas.toLocaleString('es-MX')} de ${e.total.toLocaleString('es-MX')} empacadas; faltan ${e.faltan.length.toLocaleString('es-MX')}.`]);
-        avisar(['info', 'Guardando en la base…']);
-        saveTotal({ headers: f.headers, rows: f.rows, corte: rel.corte, nombre: name.slice(0, 300), cargado: leido.cargado }).then((x) => avisar(x.antiguo ? ['warn', `No se guardó en la base: ya tiene uno más nuevo (${x.antiguo}).`] : ['ok', `Guardado en la base: datos al ${x.corte}. Vuelve al iniciar sesión.`]),
-          (e) => avisar(['warn', `No se guardó en la base: ${e.message} Al cerrar sesión se borra de este equipo.`])); }
+        avisar(['info', 'Enviando…']);
+        saveTotal({ headers: f.headers, rows: f.rows, corte: rel.corte, nombre: name.slice(0, 300), cargado: leido.cargado }, recibido({})).then((x) => avisar(guardado(type, x)), (e) => avisar(['warn', noGuardado(type, e.message)])); }
       // el total de los vínculos (STOCKIN y ASSY), para la tendencia de Stock y ensamble
       if (type === 'VINCULOS') {
         const m = ensambles(f).metricas;
@@ -160,9 +189,8 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
         const r = readQc(f);
         if (r.rows.length > MAX_FALLAS) avisar(['warn', `No se guardó: ${r.rows.length.toLocaleString('es-MX')} reparaciones, la base acepta hasta ${MAX_FALLAS.toLocaleString('es-MX')} por archivo. Divide el rango de fechas.`]);
         else if (r.rows.length) {
-          avisar(['info', 'Guardando en la base…']);
-          saveReparaciones(name.slice(0, 300), r.rows).then((x) => avisar(['ok', `Guardado en la base: ${x.filas.toLocaleString('es-MX')} filas del QC.${x.cambio?.antes
-            ? ` Contra la carga anterior: ${x.cambio.nuevas.toLocaleString('es-MX')} fallas nuevas, ${x.cambio.reparadas.toLocaleString('es-MX')} reparadas y ${x.cambio.salieron.toLocaleString('es-MX')} que ya no vienen; el detalle está en el Reporte de fallas.` : ''}`]), (e) => avisar(['warn', `No se guardó en la base: ${e.message}`]));
+          avisar(['info', 'Enviando…']);
+          saveReparaciones(name.slice(0, 300), r.rows, recibido({})).then((x) => avisar(guardado(type, x)), (e) => avisar(['warn', noGuardado(type, e.message)]));
         }
       }
       // el WIP se guarda en el historial (un resumen por estación × modelo, sin seriales); si falla, se sigue usando en el equipo
@@ -170,7 +198,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
         const r = readWip(f, f.cargado), corte = (r.corte || r.ultimo || leido.cargado).slice(0, 16);
         avisar(undefined);
         if (!r.missing.length && corte) {
-          avisar(['info', 'Guardando en el historial…']);
+          avisar(['info', 'Enviando…']);
           // las terminadas solo si caben (la base acepta 50,000 piezas por corte entre las dos): si no, el corte se guarda sin su lista
           const fin = r.piezas.length + r.terminadas.length <= MAX_PIEZAS_CORTE ? detalleWip(r.terminadas) : [];
           // si este archivo con este corte ya está guardado, no se vuelve a enviar
@@ -185,10 +213,9 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
             return { ...c, ...x, base: { archivo: antes!.name.slice(0, 300), corte: ca }, total: [c.detalle.length, c.fin.length] as [number, number] };
           })() : undefined;
           if (parcial) avisar(['info', `Actualizando: se envían ${(parcial.detalle.length + parcial.fin.length).toLocaleString('es-MX')} piezas que cambiaron y ${parcial.quitar.length.toLocaleString('es-MX')} que salieron, de ${(c.detalle.length + c.fin.length).toLocaleString('es-MX')}…`]);
-          (parcial ? saveWipCorte(parcial).catch((e) => (e.status === 409 ? saveWipCorte(c) : Promise.reject(e))) : saveWipCorte(c))
-            .then((x) => avisar(x.repetido ? ['neutral', `Este corte (${corte}) ya estaba en el historial.`]
-              : x.antiguo ? ['warn', `Datos antiguos: este corte (${corte}) es anterior al último guardado (${x.antiguo}). Se ve en WIP y en Resumen como datos antiguos; en Hora por hora queda como desfasado (sin HxH).`] : ['ok', `Guardado en el historial: corte ${corte}, ${r.piezas.length} piezas en proceso.${x.movimientos != null ? ` HxH: ${x.movimientos} piezas cambiaron desde el corte anterior.` : ''}`]),
-              (e) => avisar(['warn', `No se guardó en el historial: ${e.message}`]));
+          const d = { corte, piezas: r.piezas.length }, si = recibido(d);
+          (parcial ? saveWipCorte(parcial, si).catch((e) => (e.status === 409 ? saveWipCorte(c, si) : Promise.reject(e))) : saveWipCorte(c, si))
+            .then((x) => avisar(guardado(type, x, d)), (e) => avisar(['warn', noGuardado(type, e.message)]));
         }
       }
     } catch (e) {
@@ -200,7 +227,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
   async function borrar() {
     if (!(await (type === 'SUBTOTAL' ? confirmar(`¿Borrar ${f!.name} de este equipo y de la base? También se borra la carga anterior.`)
       : confirmar(`¿Quitar ${f!.name} de la carga? Lo guardado en el historial no se borra.`, 'Quitar')))) return;
-    setAyuda(undefined); setDb(undefined); setSub(undefined); removeFile(type);
+    setAyuda(undefined); setDb(undefined); setSub(undefined); removeFile(type); recordar(`trabajo-${type}`, undefined);
     if (type === 'SUBTOTAL') dropTotales().catch((e) => setDb(['warn', `No se borró de la base: ${e.message} Volverá al iniciar sesión.`]));
   }
   const elegir = (xs: FileList | null, ...mas: { antes: NonNullable<typeof f> }[]) => { const fs = [...(xs ?? [])]; if (fs.length) seguir(fs.length).then((si) => { if (si) load(...fs, ...mas); }); };
@@ -212,7 +239,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
         {f ? <><Tira tipo={type} falta={faltan(type, f.headers)} /><small><span className="app-mono">{f.name}</span> · {plural(f.rows.length, 'fila')}</small></>
           : !ayuda && <small>{conFormato(t(hint)) /* traducido antes de partir: la traducción de la página va por nodo de texto */}</small>}
         {ayuda && <Aviso a={ayuda} tipo={type} cerrar={() => setAyuda(undefined)} />}
-        {db && <p className="app-muted" role="status"><Badge tone={db[0]}>Historial</Badge> {db[1]}</p>}
+        {db && <p className="app-muted" role="status"><Badge tone={db[0]}>Historial</Badge> {enMarcha(db[1]) && <span className="yc-spin" aria-hidden="true" />}{db[1]}</p>}
         {sub && <p className="app-muted" role="status"><Badge tone={sub[0]}>Subensambles</Badge> {sub[1]}</p>}
       </div>
       <div className="app-carga-b">
