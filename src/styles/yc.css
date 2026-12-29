@@ -89,7 +89,7 @@ body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); f
 .yc-kpi.is-action:hover { border-color: var(--line-strong); }
 .yc-kpi-label { font-size: 14px; line-height: 18px; font-weight: 500; color: var(--ink-muted); }
 .yc-kpi-value { font: 600 32px/40px var(--font-sans); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
-.yc-kpi-unit { font-size: 16px; font-weight: 500; letter-spacing: 0; margin-left: 2px; color: var(--ink-muted); }
+.yc-kpi-unit { display: inline-block; white-space: pre-wrap; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0; margin-left: 2px; color: var(--ink-muted); }
 .yc-kpi-delta { font-size: 12px; line-height: 18px; }
 .yc-kpi-delta-row { font-size: 12px; line-height: 18px; color: var(--ink-muted); }
 /* cambio en píldora */

@@ -42,7 +42,6 @@
 [data-ds] .app-db-frase { font-size: 24px; line-height: 32px; }
 [data-ds] .yc-kpi-value { font: 600 32px/40px var(--font-mono); letter-spacing: -.02em; }
 [data-ds] .app-kpi-franja .yc-kpi-value { font-size: 24px; line-height: 32px; }
-[data-ds] .yc-kpi-unit { display: inline-block; white-space: pre-wrap; font-size: 14px; line-height: 20px; }
 [data-ds] :is(.app-graficos, .app-fallas-car) .yc-carousel-body { align-content: start; } /* centrada dejaba un hueco entre el título y la gráfica */
 [data-ds] .yc-btn-primary:not(:disabled) { background: var(--ds-action); color: #fff; }
 
