@@ -96,5 +96,13 @@ test('familias: nombres confirmados, familia nueva y sugerencias', async () => {
   assert.equal(sugerir('SERIAL_NUMBER', ['Model', 'SN']), 'SN');
   assert.equal(sugerir('ERROR_FLAG', ['Model']), '');
   assert.deepEqual([sugerir('IN_STATION_TIME', ['OUT_STATION_TIME']), sugerir('WIP_GROUP', ['ASSY_GROUP']), sugerir('SERIAL_NUMBER', ['SN', 'Serie padre'])], ['', '', '']); // sin una clara, que la elijan
-  assert.deepEqual((['serial', 'modelo', 'orden', 'fecha'] as const).map((p) => sugerirPapel(p, sal)), ['serial', 'modelo', 'orden_modelo', 'fecha_entrada']);
+  assert.deepEqual((['serial', 'modelo', 'orden', 'etapa', 'entrada', 'salida', 'falla'] as const).map((p) => sugerirPapel(p, sal)), ['serial', 'modelo', 'orden_modelo', 'etapa', 'fecha_entrada', 'fecha_salida', '']);
+  assert.deepEqual((['etapa', 'entrada', 'salida', 'falla'] as const).map((p) => sugerirPapel(p, ['STATION_NAME', 'IN_STATION_TIME', 'OUT_TIME', 'tipo_falla', 'fecha_falla'])), ['STATION_NAME', 'IN_STATION_TIME', 'OUT_TIME', 'fecha_falla']);
+});
+
+test('familia nueva → filas de la historia por serial', async () => {
+  const { eventosDe } = await import('./familias.ts');
+  const f = { clave: 'X_S', nombre: 'S', area: 'wip' as const, es_wip_madre: false, es_pesada: false, columnas: ([['SN', 'serial'], ['IN', 'entrada'], ['OUT', 'salida'], ['NOTA', undefined]] as const).map(([campo, papel]) => ({ campo, nombres: [], papel })) };
+  const r = eventosDe(f, ['nota', 'sn', 'in', 'out'], [['x', 'A1', '2026-12-01 07:00', '2026-12-01'], ['x', '', '2026-12-01 07:00', ''], ['x', 'A2', 'ayer', '2026-12-02 00:00:00'], ['x', 'A3', '2026-12-01 24:00:00', ''], ['x', 'A'.repeat(81), '2026-12-01 07:00', '']]);
+  assert.deepEqual([r.filas.map((x) => [x.serial, x.entrada, x.salida, x.modelo]), r.malas], [[['A1', '2026-12-01 07:00:00', '', '']], 4]); // «out» solo trae días: no cuenta
 });

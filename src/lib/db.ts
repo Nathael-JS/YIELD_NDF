@@ -1,6 +1,6 @@
 // API del servidor (server/index.js): cuentas y datos en Neon. Misma dirección que la app: la sesión va en una
 import type { AreaId } from '../areas.ts';
-import type { Familia } from './familias.ts';
+import type { EventoFila, Familia } from './familias.ts';
 // cookie que JavaScript no puede leer, y ninguna clave vive en el navegador.
 import type { Congruencia, DbRow } from './tcqs.ts';
 import type { ParsedFile } from './files.ts';
@@ -54,7 +54,7 @@ export const seguirTrabajo = <T>(id: string) => new Promise<T>((ok, mal) => {
 });
 /** `recibido`: ya está en el servidor, con su número; desde ahí recargar la página no lo pierde. */
 export type Recibido = (id: string) => void;
-const encargar = async <T>(tipo: 'WIP' | 'SUBTOTAL' | 'QC', datos: unknown, recibido?: Recibido) => {
+const encargar = async <T>(tipo: string, datos: unknown, recibido?: Recibido) => {
   const { job_id } = await postGz<{ job_id: string }>(`/api/v1/ingest?tipo=${tipo}`, datos);
   recibido?.(job_id);
   return seguirTrabajo<T>(job_id);
@@ -119,7 +119,7 @@ export const MAX_PIEZAS_CORTE = 50000;
 /** El corte va comprimido: ~4 MB de JSON de un WIP total bajan a ~400 kB. */
 /** Con `base` (el WIP anterior), `detalle` y `fin` traen solo lo que cambió, `quitar` los seriales que salieron y `total` los conteos completos. */
 export const saveWipCorte = async (c: { archivo: string; corte: string; piezas: number; terminadas: number; resumen: WipResumen; detalle: WipDetalle; fin: WipDetalle;
-  base?: { archivo: string; corte: string }; quitar?: string[]; total?: [number, number] }, recibido?: Recibido) => {
+  base?: { archivo: string; corte: string }; quitar?: string[]; total?: [number, number]; otras?: string[][] }, recibido?: Recibido) => {
   loadWipCortes.olvidar();
   return encargar<CorteGuardado>('WIP', c, recibido).finally(loadWipCortes.olvidar);
 };
@@ -228,10 +228,17 @@ export const contarVisita = (pagina: string) => post('/api/uso', { pagina });
 export const loadFamilias = () => call<{ familias: Familia[] }>('/api/v1/familias').then((b) => b.familias);
 export const saveFamilia = (f: Omit<Familia, 'es_wip_madre'>) => post('/api/v1/familias', f);
 /** Una familia nueva se borra; de un reporte que la app ya lee se olvidan los nombres confirmados. */
+/** Un archivo de una familia nueva → historia por serial (2.71). `simulado`: un servidor de pruebas, que no la guarda. */
+export const saveEventos = (clave: string, archivo: string, filas: EventoFila[], recibido?: Recibido) => encargar<EventosGuardados>(clave, { archivo, filas }, recibido);
+export interface EventosGuardados { filas: number; simulado?: boolean }
+export interface Conflicto { serial: string; etapa: string; fuente: string; valor: string; wip: string; minutos: number }
+/** Qué no cuadra entre los archivos (administrador). `n`: cuántos hay; `filas`: hasta 200. `escribe`: falso en un servidor de pruebas. */
+export interface ReporteSeriales { ventana: number; escribe: boolean; tipos: Partial<Record<'fechas' | 'tiempo' | 'similar' | 'modelo' | 'orden' | 'repetida', { n: number; filas: Conflicto[] }>>; fuentes: { clave: string; nombre: string; seriales: number; en_wip: number; faltan: number }[] }
+export const loadReporteSeriales = (ventana: number) => call<ReporteSeriales>(`/api/v1/normalize/report?ventana=${ventana}`);
 export const borrarFamilia = (clave: string) => post('/api/v1/familias', { accion: 'borrar', clave });
 export const borrarEjemploMl = (id: number) => post('/api/ml/ejemplos', { accion: 'borrar', id });
 /** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */
-export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['wip_sub_dias', 'Subensambles por día'], ['wip_vinc_cargas', 'Totales de vínculos por carga'], ['wip_totales', 'Último total de subensambles'], ['yield_resumen', 'Resumen de Yield'],
+export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['wip_sub_dias', 'Subensambles por día'], ['wip_vinc_cargas', 'Totales de vínculos por carga'], ['wip_totales', 'Último total de subensambles'], ['eventos_serial', 'Historia por serial (no va en el respaldo)'], ['yield_resumen', 'Resumen de Yield'],
   ['yield_cargas', 'Historial de cargas de Yield'], ['yield_modelos', 'Modelos del proyecto'], ['yield_comentarios', 'Comentarios de gráficas'],
   ['comentarios', 'Caja de comentarios (con adjuntos)'], ['comentario_archivos', 'Adjuntos de comentarios'], ['avisos', 'Avisos']];
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validate, validateFamilia, validateReparaciones, validateSub, validateTotal, validateVinc } from './validate.js';
+import { horaReal, validate, validateCorte, validateEventos, validateFamilia, validateReparaciones, validateSub, validateTotal, validateVinc } from './validate.js';
 
 const fila = { fecha: '2026-11-05', modelo: 'SA029400', estacion: 'FT', entradas: 5, primer_pase: 4, primera_falla: 1, segundo_pase: 1 };
 
@@ -103,4 +103,14 @@ test('familia: solo reportes conocidos o nuevas con serial, y ningún nombre en 
   assert.equal(f(nueva).error, undefined);
   assert.ok(f({ ...nueva, columnas: nueva.columnas.slice(1) }).error);
   assert.ok(f({ ...nueva, columnas: [c('A'), c('B'), c('C')] }).error); // sin serial
+});
+
+test('historia por serial: horas que existen y filas completas', () => {
+  assert.deepEqual(['2026-12-01 07:30', '2026-12-01 07:30:15', '2026-02-30 07:30:00', '2026-12-01 25:00:00', '2026-12-01', '', null].map(horaReal), [true, true, false, false, false, false, false]);
+  const f = { serial: 'S1', modelo: '', orden: '', etapa: 'FT', entrada: '2026-12-01 07:30:00', salida: '', falla: '' }, v = (x) => validateEventos({ archivo: 'a.xlsx', filas: [{ ...f, ...x }] });
+  assert.deepEqual(v({ extra: 'x' }).filas, [f]); // lo que no se pide no pasa
+  for (const x of [{ serial: '' }, { entrada: '' }, { salida: 'ayer' }, { modelo: undefined }]) assert.match(v(x).error, /Fila 1/);
+  const c = { archivo: 'a', corte: '2026-12-01 08:00', piezas: 0, terminadas: 0, resumen: [] }, o = ['S1', 'M', 'O', 'FT', '2026-12-01 07:00:00', ''];
+  assert.deepEqual([validateCorte(c).otras, validateCorte({ ...c, otras: [o] }).otras], [[], [o]]);
+  assert.deepEqual(validateCorte({ ...c, otras: [o, [...o.slice(0, 5), 'x'.repeat(81)], ['S2', ...o.slice(1)]] }).otras.map((f) => f[0]), ['S2']); // una mala quita las de su serial, no el corte
 });

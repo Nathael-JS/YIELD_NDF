@@ -146,7 +146,7 @@ export function useWip(conBase = false) {
       const c = cs.find((x) => !usuario || x.dueno === usuario);
       const r = c && (await loadWipCorte(c.id, true));
       const pz = (xs: WipDetalle = []) => xs.map((p): Pieza => ({ ...p, section: '', line: '', estado: estadoOf(p.station) }));
-      if (vivo) setBase(c && r?.detalle?.length ? { piezas: pz(r.detalle), terminadas: pz(r.fin), ocultas: [], missing: [], bad: [], corte: c.corte, ultimo: r.detalle.reduce((m, p) => (p.at > m ? p.at : m), ''),
+      if (vivo) setBase(c && r?.detalle?.length ? { piezas: pz(r.detalle), terminadas: pz(r.fin), ocultas: [], otras: [], missing: [], bad: [], corte: c.corte, ultimo: r.detalle.reduce((m, p) => (p.at > m ? p.at : m), ''),
         filas: r.detalle.length, repetidas: 0, formato: 'general', fuente: 'base', archivo: c.archivo, base: true } : null);
     }).catch(() => vivo && setBase(null));
     return () => { vivo = false; };

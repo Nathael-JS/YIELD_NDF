@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.71.0 | Ver qué no cuadra entre archivos sin que nada se sobrescriba | Cada entrada, salida o falla se guarda con su fuente; una pieza que no se movió no agrega nada. Los conflictos salen de una vista, así que no importa qué archivo llegue primero | `server/eventos.js`, vista `conflictos`, `eventosDe` en `familias.ts`, `Seriales` en `Validacion.tsx` |
 | 2.70.0 | Recargar la página no pierde un guardado en marcha | El servidor contesta 202 con un número de trabajo y corre la misma ruta de siempre; el navegador recuerda el número y sigue el avance | `server/ingesta.js`, `seguirTrabajo` con `EventSource`, tabla `ingesta_trabajos` |
 | 2.69.0 | Archivos con otros nombres de columnas y familias nuevas | El administrador confirma una vez qué columna es cuál; al leer, el encabezado se cambia al nombre que la app espera, así ningún lector ni métrica cambia | `familias.ts`, `Familias.tsx`, tabla `familias_archivo`, `/api/v1/familias` |
 | 2.68.0 | Las mismas cifras en toda la app | El tope del segundo pase se calcula por estación en `totals`, y un solo lector de fechas para todos los archivos | `totals`, `day` y `when` en `tcqs.ts`; `top80` en `fails.ts` |

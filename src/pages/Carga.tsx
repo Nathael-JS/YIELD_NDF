@@ -3,7 +3,7 @@ import { enviarACarga, faltan, rasgos, reconocer, revisar, TIPOS, tomarParaCarga
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, type Tone } from '../components/ui.tsx';
 import { confirmar } from '../lib/confirmar.ts';
-import { loadEjemplosMl, loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveEjemploMl, saveReparaciones, saveCargaVinc, saveSubDia, saveTotal, seguirTrabajo, dropTotales, saveWipCorte, type CambioFallas, type CorteGuardado } from '../lib/db.ts';
+import { loadEjemplosMl, loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveEjemploMl, saveEventos, saveReparaciones, saveCargaVinc, saveSubDia, saveTotal, seguirTrabajo, dropTotales, saveWipCorte, type CambioFallas, type CorteGuardado, type EventosGuardados } from '../lib/db.ts';
 import { readQc } from '../lib/reparaciones.ts';
 import { leerHojas, mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
 import { ensambles } from '../lib/ensambles.ts';
@@ -12,7 +12,7 @@ import { cambiosWip, detalleWip, local, readWip, readWipMo, resumenSub, resumenW
 import { shortDate, useApp, type FileType, totalListo } from '../store.ts';
 import { ConfirmarColumnas, traerFamilias } from './Familias.tsx';
 import { recordado, recordar } from '../lib/filtro.ts';
-import { familia, leerComo } from '../lib/familias.ts';
+import { eventosDe, familia, leerComo } from '../lib/familias.ts';
 import { Icon, PageHead } from './Layout.tsx';
 import { I, useArea, type Area } from '../areas.ts';
 import { useT } from '../lib/i18n.ts';
@@ -66,11 +66,17 @@ const Tira = ({ tipo, falta = [] }: { tipo: Tipo; falta?: string[] }) => {
   return <span className="app-tira" role="img" aria-label={`${cols.length - falta.length} de ${cols.length} columnas`}>{cols.map((c) => <i key={c} title={c} className={falta.includes(c) ? 'is-falta' : undefined} />)}</span>;
 };
 
+interface Historia { id: string; archivo: string; nombre: string; n: number; malas: number }
+const HISTORIA = 'trabajos-historia';
+/** Cómo terminó de guardarse un archivo de una familia nueva. */
+const avisoHistoria = ({ archivo, nombre, n, malas }: Omit<Historia, 'id'>, p: Promise<EventosGuardados>): Promise<Ayuda> => p.then(({ simulado }) => (simulado ? { tono: 'info', texto: `${archivo}: este servidor es de pruebas y no guarda la historia por serial.` }
+  : { tono: malas ? 'warn' : 'ok', texto: `${archivo}: ${n.toLocaleString('es-MX')} filas de ${nombre} guardadas en la historia por serial.${malas ? ` ${malas.toLocaleString('es-MX')} no se usaron: sin serial o sin fecha con hora.` : ''}` }), (e) => ({ tono: 'bad', texto: `${archivo}: no se guardó: ${e.message}` }));
+
 /** Lo que dice el asistente y, si el archivo es de otra fila o área, el botón para llevarlo. */
 function Aviso({ a, tipo, cerrar }: { a: Ayuda; tipo?: Tipo; cerrar: () => void }) {
   const go = useNavigate(), areas = useApp((s) => s.cuenta.areas), admin = useApp((s) => s.admin), { otro, mapear } = a, [abierto, setAbierto] = useState(false), [nueva, setNueva] = useState<string>();
   const puede = otro && areas?.some((x) => TIPOS[otro.tipo].ruta.startsWith(`/${x}/`));
-  if (nueva) return <div className="app-carga-aviso" role="status"><p className="app-muted"><Badge tone="ok">Asistente</Badge> {`Familia «${nueva}» guardada: se reconocerá la próxima vez. Sus datos todavía no entran a las métricas.`}</p></div>;
+  if (nueva) return <div className="app-carga-aviso" role="status"><p className="app-muted"><Badge tone="ok">Asistente</Badge> {`Familia «${nueva}» guardada: vuelve a cargar el archivo para guardar sus datos en la historia por serial. Todavía no entran a las métricas.`}</p></div>;
   return (
     <div className="app-carga-aviso" role="status">
       {tipo && a.falta && <Tira tipo={tipo} falta={a.falta} />}
@@ -201,10 +207,13 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
           avisar(['info', 'Enviando…']);
           // las terminadas solo si caben (la base acepta 50,000 piezas por corte entre las dos): si no, el corte se guarda sin su lista
           const fin = r.piezas.length + r.terminadas.length <= MAX_PIEZAS_CORTE ? detalleWip(r.terminadas) : [];
+          // para la historia por serial: repetidas, empaque y las terminadas que no cupieron. shortcut: si pasan de 100,000 no va ninguna (a medias, una repetida pasaría por la buena)
+          const otras = [...r.otras, ...r.ocultas, ...(fin.length ? [] : r.terminadas)];
           // si este archivo con este corte ya está guardado, no se vuelve a enviar
           const ya = await loadWipCortes().then((cs) => cs.some((c) => c.archivo === name.slice(0, 300) && c.corte.slice(0, 16) === corte && !!usuario && c.dueno === usuario), () => false); // sin saber la cuenta (sesión vieja), se envía y el servidor decide
           if (ya) { avisar(['neutral', `Este corte (${corte}) ya estaba en el historial: no se volvió a enviar.`]); return; }
-          const c = { archivo: name.slice(0, 300), corte, piezas: r.piezas.length, terminadas: r.terminadas.length, resumen: resumenWip(r), detalle: detalleWip(r.piezas), fin };
+          const c = { archivo: name.slice(0, 300), corte, piezas: r.piezas.length, terminadas: r.terminadas.length, resumen: resumenWip(r), detalle: detalleWip(r.piezas), fin,
+            otras: (otras.length <= 2 * MAX_PIEZAS_CORTE ? otras : []).map((p) => [p.serial, p.model, p.mo, p.station, p.at, p.prev]) };
           // «Actualizar»: contra el corte del archivo anterior (armado igual que aquí); si el servidor ya no lo tiene, va completo
           const a = antes && readWip(antes, antes.cargado), ca = a && (a.corte || a.ultimo || antes!.cargado || '').slice(0, 16);
           const parcial = a && ca && ca < corte && !a.missing.length ? (() => {
@@ -269,23 +278,37 @@ function Lista({ area }: { area: Area }) {
   const [entregas, setEntregas] = useState<Partial<Record<FileType, File[]>>>({}), [avisos, setAvisos] = useState<Ayuda[]>([]), [leyendo, setLeyendo] = useState(false), [encima, setEncima] = useState(false), pick = useRef<HTMLInputElement>(null), [, pinta] = useState(0);
   useEffect(() => { traerFamilias().then(() => pinta(1)); }, []); // cuál es el WIP madre y cuáles son pesadas
 
+  const poner = (a: Ayuda) => setAvisos((xs) => [...xs, a]);
+  useEffect(() => { // lo que se estaba guardando al recargar o cambiar de página
+    let vale = true;
+    for (const h of recordado<Historia[]>(HISTORIA) ?? []) avisoHistoria(h, seguirTrabajo(h.id)).then((a) => { if (vale) poner(a); });
+    return () => { vale = false; };
+  }, []);
+
   // el asistente reparte: cada archivo a la fila de su reporte, que lo lee y lo revisa como siempre
   // shortcut: se lee dos veces (reconocer y cargar); pasar la lectura a la fila si un WIP grande se siente lento
   async function repartir(fs: File[]) {
     if (!fs.length || !(await seguir(fs.length))) return;
-    setLeyendo(true); setAvisos([]);
-    const [ejemplos] = await Promise.all([loadEjemplosMl().catch(() => []), traerFamilias()]), van: typeof entregas = {}, notas: Ayuda[] = [];
+    setLeyendo(true); setAvisos([]); recordar(HISTORIA, undefined);
+    const [ejemplos] = await Promise.all([loadEjemplosMl().catch(() => []), traerFamilias()]), van: typeof entregas = {}, notas: Ayuda[] = [], historia: (() => Promise<Ayuda>)[] = [];
     const vistos = await Promise.all(fs.map((file) => leerHojas(file).then((h) => ({ file, ...reconocer(h, ejemplos) }), (e) => ({ file, error: e instanceof Error ? e.message : 'no se pudo leer' }))));
     for (const v of vistos) {
       if ('error' in v) { notas.push({ tono: 'bad', texto: `${v.file.name}: ${v.error}` }); continue; }
-      const { file, tipo, familia: nueva, donde } = v, fila = slots.find((s) => s.type === tipo);
-      if (nueva) notas.push({ tono: 'info', texto: `${file.name} es ${nueva.nombre}: se reconoce, pero sus datos todavía no entran a las métricas. No se cargó.` });
+      const { file, tipo, familia: nueva, lectura, donde } = v, fila = slots.find((s) => s.type === tipo);
+      if (nueva) {
+        const { filas, malas } = eventosDe(nueva, lectura!.headers, lectura!.filas), n = (x: number) => x.toLocaleString('es-MX');
+        if (!filas.length) notas.push({ tono: 'warn', texto: `${file.name} es ${nueva.nombre}, pero ninguna fila trae serial y una fecha con hora. Confirma sus columnas de nuevo con el mismo nombre.`, mapear: { file } });
+        else if (filas.length > MAX_FALLAS) notas.push({ tono: 'warn', texto: `${file.name}: no se guardó, trae ${n(filas.length)} filas y la base acepta hasta ${n(MAX_FALLAS)}. Divide el archivo.` });
+        else { const h = { archivo: file.name, nombre: nueva.nombre, n: filas.length, malas }; historia.push(() => avisoHistoria(h, saveEventos(nueva.clave, file.name.slice(0, 300), filas, (id) => recordar(HISTORIA, [...(recordado<Historia[]>(HISTORIA) ?? []), { ...h, id }])))); }
+      }
       else if (tipo === 'desconocido') notas.push({ tono: 'warn', texto: `${file.name}: no se reconoce. Si sabes qué reporte es, elígelo desde su fila.`, mapear: { file } });
       else if (!fila) notas.push({ tono: 'warn', texto: `${file.name} parece ${TIPOS[tipo].nombre} y va en ${TIPOS[tipo].donde}.`, ...(tipo === 'BOM' ? { mapear: { file } } : { otro: { tipo, file, donde } }) });
       else if (van[fila.type] && !fila.multiple) notas.push({ tono: 'warn', texto: `${file.name}: no se cargó, porque ${fila.label} acepta un solo archivo.` });
       else (van[fila.type] ??= []).push(file);
     }
-    setEntregas(van); setAvisos(notas); setLeyendo(false);
+    setEntregas(van); setAvisos(notas);
+    await Promise.all(historia.map((f) => f().then(poner)));
+    setLeyendo(false);
   }
   // se puede soltar en cualquier parte de la página
   useEffect(() => {

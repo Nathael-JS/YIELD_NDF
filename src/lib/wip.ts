@@ -53,6 +53,7 @@ export function readWip(f: ParsedFile, cargado?: string) {
   const conHoras = at.HOUR >= 0;
   const out = {
     piezas: [] as Pieza[], missing, bad: [] as number[], corte: '', ultimo: '', terminadas: [] as Pieza[], ocultas: [] as Pieza[], // aparte, para contarlas con los mismos filtros
+    otras: [] as Pieza[], // las filas repetidas, que perdieron contra la llegada más reciente: van a la historia por serial
     filas: f.rows.length, repetidas: 0, formato: conHoras ? 'general' as const : 'por orden' as const,
     fuente: conHoras ? 'archivo' as const : cargado ? 'carga' as const : 'movimiento' as const,
   };
@@ -74,7 +75,7 @@ export function readWip(f: ParsedFile, cargado?: string) {
     if (p.hours >= 0) corte = Math.max(corte, ms(p.at) + p.hours * 36e5);
     if (p.at > out.ultimo) out.ultimo = p.at;
     const old = seen.get(p.serial);
-    if (old) out.repetidas++;
+    if (old) { out.repetidas++; out.otras.push(old.at < p.at ? old : p); }
     if (!old || old.at < p.at) seen.set(p.serial, { ...p, estado: estadoOf(p.station) });
   });
   // filas sin horas: hasta el corte del reporte general si lo hay; si no, hasta la carga (nunca antes del último movimiento)
