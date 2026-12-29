@@ -245,7 +245,7 @@ test('historia por serial: cada caso límite de fixtures/ sale en el reporte, ca
   assert.deepEqual(cuenta(rep), { fechas: 2, modelo: 1, orden: 1, repetida: 3, similar: 6, tiempo: 6 });
   const de = (t) => rep.tipos[t].filas.map((f) => f.serial).sort().map((s) => +s.slice(4));
   assert.deepEqual([de('repetida'), de('similar'), de('tiempo'), de('fechas'), de('modelo'), de('orden')], [[1, 2, 3], [4, 5, 6, 70, 71, 72], [7, 8, 9, 73, 74, 75], [76, 77], [59], [60]]);
-  assert.deepEqual(rep.fuentes.map((f) => [f.clave, f.seriales, f.en_wip]), [['X_FALLAS', 50, 50], ['X_SALIDAS', 80, 80], ['WIP', 200, 200]]); // 120 del WIP no vienen en salidas
+  assert.deepEqual(rep.fuentes.map((f) => [f.clave, f.seriales, f.en_wip, f.faltan]), [['X_FALLAS', 50, 50, 150], ['X_SALIDAS', 80, 80, 120], ['WIP', 200, 200, 0]]);
   assert.deepEqual(cuenta((await reporte(jefa, '?ventana=30'))[1]).similar, 12);
   assert.deepEqual([(await reporte(h))[0], (await reporte(jefa, '?ventana=x'))[0], (await reporte({}))[0]], [403, 400, 401]);
   // el siguiente corte sin movimientos no agrega nada; MA/SA son el mismo modelo; el QC se compara sin copiarse
@@ -256,6 +256,22 @@ test('historia por serial: cada caso límite de fixtures/ sale en el reporte, ca
   await subir('QC', { archivo: 'qc.xlsx', filas: [qc] });
   const c2 = cuenta((await reporte())[1]); assert.deepEqual([c2.modelo, c2.orden], [1, 2]);
   assert.equal((await post('/api/v1/ingest?tipo=X_NADA', {}, h)).status, 400);
+
+  // por minuto, por visita y sin importar mayúsculas; dos estaciones no son el mismo movimiento; una corrección quita su conflicto
+  await q.query('truncate wip_cortes, reparaciones, eventos_serial');
+  const p = (serial, station, at, prev = '') => ({ serial, model: 'M', mo: 'O', station, prev, at: `2026-12-05 ${at}`, hours: 1, blocked: false }), w = (c, detalle, otras = []) => subir('WIP', corte(`2026-12-05 ${c}`, { detalle, fin: [], otras }));
+  await w('09:00', [p('A1', 'FT', '08:00:42'), p('A2', 'VI', '08:30:00', 'Ict'), p('A3', 'FT', '08:00:00')], [['A3', 'M', 'O', 'ICT', '2026-12-05 07:00:00', '']]);
+  await w('16:00', [p('A1', 'FT', '15:00:10')]);
+  const e = (serial, etapa, entrada, salida = '') => ({ serial, modelo: 'M', orden: 'O', etapa, entrada: entrada && `2026-12-05 ${entrada}`, salida: salida && `2026-12-05 ${salida}`, falla: '' }), sal = (archivo, filas) => subir('X_SALIDAS', { archivo, filas });
+  const hay = async () => Object.entries((await reporte())[1].tipos).flatMap(([t, v]) => v.filas.map((f) => [t, f.serial, f.minutos]));
+  await sal('1.xlsx', [e('A1', 'FT', '15:00'), e('A2', 'ICT ', '09:00', '08:00'), e('A3', 'FT', '08:00')]);
+  assert.deepEqual(await hay(), [['fechas', 'A2', 60], ['tiempo', 'A2', 30]]);
+  await sal('2.xlsx', [e('A2', 'ICT ', '07:00', '08:00')]);
+  assert.deepEqual(await hay(), [['tiempo', 'A2', 30]]);
+  await sal('1.xlsx', [e('A3', 'FT', '08:00')]); // lo que también trajo 2.xlsx se queda
+  assert.deepEqual((await q.query("select serial, tipo from eventos_serial where fuente = 'X_SALIDAS' order by 1, 2")).rows.map((x) => x.serial + x.tipo), ['A2entrada', 'A2salida', 'A3entrada']);
+  assert.equal((await post('/api/v1/familias', { accion: 'borrar', clave: 'X_SALIDAS' }, jefa)).status, 200);
+  assert.equal((await q.query("select count(*)::int n from eventos_serial where fuente = 'X_SALIDAS'")).rows[0].n, 0);
 });
 
 test('una conexión que cierra la base no tumba el servidor', async () => {

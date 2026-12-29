@@ -164,27 +164,28 @@ create table if not exists ingesta_trabajos (id uuid primary key, dueno text not
 update ingesta_trabajos set terminado = now(), codigo = 503, resultado = '{"error": "El servidor se reinició a la mitad: vuelve a cargar el archivo."}' where terminado is null;
 -- 2.71: historia por serial: cada entrada, salida o falla con su fuente (la clave de la familia). contra: la hora con la que se compara en su
 -- propio archivo (en una fila del WIP que perdió, la que ganó; en una salida, su entrada). Las fallas del QC no se copian: ya están en reparaciones
-create table if not exists eventos_serial (dueno text not null, fuente text not null, archivo text not null, serial text not null, modelo text not null, orden text not null, etapa text not null,
+create table if not exists eventos_serial (dueno text not null, fuente text not null, archivos text[] not null default '{}', serial text not null, modelo text not null, orden text not null, etapa text not null,
   tipo text not null, hora timestamp not null, previa text not null default '', contra timestamp, veces int not null default 1, primary key (dueno, fuente, serial, etapa, tipo, hora));
 create index if not exists eventos_serial_serial on eventos_serial (dueno, serial);
-create index if not exists eventos_serial_archivo on eventos_serial (dueno, fuente, archivo);
--- lo que no cuadra, siempre al día (es una vista: llegue antes el WIP o el otro archivo). Se compara contra el WIP madre de la misma cuenta.
+-- lo que no cuadra (por minuto: hay archivos sin segundos), siempre al día (es una vista: llegue antes el WIP o el otro archivo). Se compara contra el WIP madre de la misma cuenta.
 -- MA016491 y SA016491 son el mismo modelo (modelKey en src/lib/tcqs.ts)
 create or replace view conflictos as
 with otros as (select dueno, fuente, serial, modelo, orden, etapa, tipo, hora from eventos_serial where fuente <> 'WIP'
     union all select dueno, 'QC', serial, modelo, mo, estacion, 'falla', prueba from reparaciones),
   wip as (select * from eventos_serial where fuente = 'WIP' and contra is null),
   ultimo as (select distinct on (dueno, serial) dueno, serial, modelo, orden from wip order by dueno, serial, hora desc),
-  -- la hora del otro archivo más cercana a la del WIP: entrar a la misma estación, o salir de la que el WIP dice que acaba de pasar.
+  -- la hora del otro archivo contra la del WIP: entrar a la misma estación, o salir de la que el WIP dice que acaba de pasar. Solo cuando cada una es
+  -- la más cercana de la otra: si la pieza pasó dos veces, no se compara una visita con la otra.
   -- shortcut: a más de un día se toma como otra visita, no como conflicto; subirlo si aparecen fechas con el día equivocado
-  cruce as (select distinct on (w.dueno, w.serial, w.etapa, w.hora, o.fuente, o.tipo) w.dueno, o.fuente, w.serial, o.etapa, o.hora, w.hora wip
+  pares as (select w.dueno, o.fuente, w.serial, o.etapa, o.tipo, date_trunc('minute', o.hora) hora, date_trunc('minute', w.hora) wip,
+      row_number() over (partition by w.dueno, w.serial, w.etapa, w.hora, o.fuente, o.tipo order by abs(extract(epoch from o.hora - w.hora))) kw,
+      row_number() over (partition by w.dueno, w.serial, o.fuente, o.etapa, o.tipo, o.hora order by abs(extract(epoch from o.hora - w.hora))) ko
     from wip w join eventos_serial o on o.dueno = w.dueno and o.serial = w.serial and o.fuente <> 'WIP' and o.hora between w.hora - interval '1 day' and w.hora + interval '1 day'
-      and ((o.tipo = 'entrada' and o.etapa = w.etapa) or (o.tipo = 'salida' and o.etapa = w.previa))
-    order by w.dueno, w.serial, w.etapa, w.hora, o.fuente, o.tipo, abs(extract(epoch from o.hora - w.hora)))
+      and upper(trim(o.etapa)) = upper(trim(case o.tipo when 'entrada' then w.etapa when 'salida' then w.previa end)))
 select dueno, 'repetida' tipo, serial, etapa, fuente, veces::text valor, '' wip, 0 minutos from wip where veces > 1
-union all select dueno, 'tiempo', serial, etapa, fuente, to_char(hora, 'YYYY-MM-DD HH24:MI'), to_char(contra, 'YYYY-MM-DD HH24:MI'), ceil(abs(extract(epoch from contra - hora)) / 60)::int from eventos_serial where fuente = 'WIP' and contra is not null
-union all select dueno, 'tiempo', serial, etapa, fuente, to_char(hora, 'YYYY-MM-DD HH24:MI'), to_char(wip, 'YYYY-MM-DD HH24:MI'), ceil(abs(extract(epoch from wip - hora)) / 60)::int from cruce where hora <> wip
-union all select dueno, 'fechas', serial, etapa, fuente, to_char(hora, 'YYYY-MM-DD HH24:MI'), to_char(contra, 'YYYY-MM-DD HH24:MI'), ceil(extract(epoch from contra - hora) / 60)::int from eventos_serial where tipo = 'salida' and contra > hora
+union all select dueno, 'tiempo', serial, etapa, fuente, to_char(hora, 'YYYY-MM-DD HH24:MI'), to_char(contra, 'YYYY-MM-DD HH24:MI'), (extract(epoch from date_trunc('minute', contra) - date_trunc('minute', hora)) / 60)::int from eventos_serial where fuente = 'WIP' and date_trunc('minute', contra) > date_trunc('minute', hora)
+union all select dueno, 'tiempo', serial, etapa, fuente, to_char(hora, 'YYYY-MM-DD HH24:MI'), to_char(wip, 'YYYY-MM-DD HH24:MI'), (abs(extract(epoch from wip - hora)) / 60)::int from pares where kw = 1 and ko = 1 and hora <> wip
+union all select dueno, 'fechas', serial, etapa, fuente, to_char(hora, 'YYYY-MM-DD HH24:MI'), to_char(contra, 'YYYY-MM-DD HH24:MI'), (extract(epoch from date_trunc('minute', contra) - date_trunc('minute', hora)) / 60)::int from eventos_serial where tipo = 'salida' and date_trunc('minute', contra) > date_trunc('minute', hora)
 union all select distinct o.dueno, 'modelo', o.serial, '', o.fuente, o.modelo, u.modelo, 0 from otros o join ultimo u using (dueno, serial)
   where o.modelo <> '' and u.modelo <> '' and regexp_replace(upper(trim(o.modelo)), '^MA(?=[0-9]{6}$)', 'SA') <> regexp_replace(upper(trim(u.modelo)), '^MA(?=[0-9]{6}$)', 'SA')
 union all select distinct o.dueno, 'orden', o.serial, '', o.fuente, o.orden, u.orden, 0 from otros o join ultimo u using (dueno, serial)

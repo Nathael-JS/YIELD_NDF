@@ -50,8 +50,9 @@ export function validateCorte(b) {
   const detalle = piezas(det), terminadas = piezas(fin);
   if (!detalle || !terminadas) return { error: 'Pieza del detalle inválida' };
   // lo que no es una pieza del corte pero sí de la historia por serial (2.71): empaque y las filas que perdieron contra otra más reciente
-  const otras = b.otras ?? [];
-  if (!Array.isArray(otras) || otras.length > 50000 || !otras.every((f) => Array.isArray(f) && f.length === 6 && f[0] && f.every((x) => corto(x, 80)))) return { error: 'Filas repetidas inválidas' };
+  // una mal formada no detiene el corte: se quitan las de ese serial (si faltara la que ganó, otra pasaría por la buena)
+  const xs = Array.isArray(b.otras) && b.otras.length <= 100000 ? b.otras.filter(Array.isArray) : [], bien = (f) => f.length === 6 && f[0] && f.every((x) => corto(x, 80));
+  const malos = new Set(xs.filter((f) => !bien(f)).map((f) => f[0])), otras = xs.filter((f) => !malos.has(f[0]));
   return { archivo: b.archivo.trim(), corte: b.corte, piezas: b.piezas, terminadas: b.terminadas, resumen, detalle, fin: terminadas, otras };
 }
 

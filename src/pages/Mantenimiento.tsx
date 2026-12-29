@@ -37,7 +37,7 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
   const borrar = async () => {
     if (await confirmar('¿Borrar TODOS los datos para liberar espacio? WIP, HxH, Yield, comentarios y avisos. Se quedan las cuentas, la estructura de flujo,'
       + ' las rutas, los ajustes y los accesos. Antes descarga el respaldo general.') && prompt('Escribe BORRAR para confirmar') === 'BORRAR')
-      trabajo('borrar', async () => { await borrarTodo(); return 'Datos borrados (la configuración se quedó). Para volver a tenerlos, carga el respaldo general.'; }); };
+      trabajo('borrar', async () => { await borrarTodo(); return 'Datos borrados (la configuración y la historia por serial se quedaron). Para volver a tenerlos, carga el respaldo general.'; }); };
   return (
     <>
       <section id="recordatorio" className="yc-card yc-pad app-sec" aria-labelledby="rec-t">

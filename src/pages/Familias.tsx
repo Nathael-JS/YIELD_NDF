@@ -98,7 +98,7 @@ export function CatalogoFamilias() {
   const hacer = (p: Promise<unknown>, ok: string) => p.then(() => { setMsg(ok); return recargar(); }, (e) => setMsg(e.message));
   // con las columnas de la base, no las de la página: pudieron cambiar o no haber cargado
   const cambiar = ({ clave, nombre, area, es_pesada }: Familia) => hacer(alDia().then(() => saveFamilia({ clave, nombre, area, columnas: familia(clave)?.columnas ?? [], es_pesada: !es_pesada })), `${nombre}: ${es_pesada ? 'ya no está marcada como pesada' : 'marcada como pesada'}.`);
-  const borrar = async (f: Familia) => await confirmar(esNueva(f.clave) ? `¿Borrar la familia «${f.nombre}»? La app deja de reconocerla.` : `¿Olvidar los otros nombres de columnas de ${f.nombre}?`) && hacer(borrarFamilia(f.clave), esNueva(f.clave) ? `${f.nombre}: borrada.` : `${f.nombre}: solo se aceptan sus nombres de siempre.`);
+  const borrar = async (f: Familia) => await confirmar(esNueva(f.clave) ? `¿Borrar la familia «${f.nombre}»? La app deja de reconocerla y se borran sus datos de la historia por serial.` : `¿Olvidar los otros nombres de columnas de ${f.nombre}?`) && hacer(borrarFamilia(f.clave), esNueva(f.clave) ? `${f.nombre}: borrada.` : `${f.nombre}: solo se aceptan sus nombres de siempre.`);
   return (
     <section className="yc-card yc-pad" aria-labelledby="fam-t">
       <h2 id="fam-t" className="app-h3">Familias de archivo</h2>

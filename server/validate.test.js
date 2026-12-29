@@ -112,5 +112,5 @@ test('historia por serial: horas que existen y filas completas', () => {
   for (const x of [{ serial: '' }, { entrada: '' }, { salida: 'ayer' }, { modelo: undefined }]) assert.match(v(x).error, /Fila 1/);
   const c = { archivo: 'a', corte: '2026-12-01 08:00', piezas: 0, terminadas: 0, resumen: [] }, o = ['S1', 'M', 'O', 'FT', '2026-12-01 07:00:00', ''];
   assert.deepEqual([validateCorte(c).otras, validateCorte({ ...c, otras: [o] }).otras], [[], [o]]);
-  assert.match(validateCorte({ ...c, otras: [o.slice(1)] }).error, /repetidas/);
+  assert.deepEqual(validateCorte({ ...c, otras: [o, [...o.slice(0, 5), 'x'.repeat(81)], ['S2', ...o.slice(1)]] }).otras.map((f) => f[0]), ['S2']); // una mala quita las de su serial, no el corte
 });

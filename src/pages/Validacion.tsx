@@ -240,7 +240,7 @@ function Seriales() {
           </ul>
           {otras.length > 0 && <div className="yc-table-wrap app-sec" tabIndex={0} role="region" aria-label="Seriales por archivo"><table className="yc-table">
             <thead><tr><th>Archivo</th><th className="num">Seriales</th><th className="num">También en el WIP</th><th className="num">Sin WIP</th><th className="num">Del WIP que no trae</th></tr></thead>
-            <tbody>{otras.map((f) => <tr key={f.clave}><td>{f.nombre}</td><td className="num">{n(f.seriales)}</td><td className="num">{n(f.en_wip)}</td><td className="num">{n(f.seriales - f.en_wip)}</td><td className="num">{n(wip - f.en_wip)}</td></tr>)}</tbody>
+            <tbody>{otras.map((f) => <tr key={f.clave}><td>{f.nombre}</td><td className="num">{n(f.seriales)}</td><td className="num">{n(f.en_wip)}</td><td className="num">{n(f.seriales - f.en_wip)}</td><td className="num">{n(f.faltan)}</td></tr>)}</tbody>
           </table></div>}
         </>}
       </>}

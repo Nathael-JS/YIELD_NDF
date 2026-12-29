@@ -103,6 +103,6 @@ test('familias: nombres confirmados, familia nueva y sugerencias', async () => {
 test('familia nueva → filas de la historia por serial', async () => {
   const { eventosDe } = await import('./familias.ts');
   const f = { clave: 'X_S', nombre: 'S', area: 'wip' as const, es_wip_madre: false, es_pesada: false, columnas: ([['SN', 'serial'], ['IN', 'entrada'], ['OUT', 'salida'], ['NOTA', undefined]] as const).map(([campo, papel]) => ({ campo, nombres: [], papel })) };
-  const r = eventosDe(f, ['nota', 'sn', 'in', 'out'], [['x', 'A1', '2026-12-01 07:00', '2026-12-01'], ['x', '', '2026-12-01 07:00', ''], ['x', 'A2', 'ayer', '2026-12-02 00:00:00']]);
-  assert.deepEqual([r.filas.map((x) => [x.serial, x.entrada, x.salida, x.modelo]), r.malas], [[['A1', '2026-12-01 07:00:00', '', '']], 2]); // «out» solo trae días: no cuenta
+  const r = eventosDe(f, ['nota', 'sn', 'in', 'out'], [['x', 'A1', '2026-12-01 07:00', '2026-12-01'], ['x', '', '2026-12-01 07:00', ''], ['x', 'A2', 'ayer', '2026-12-02 00:00:00'], ['x', 'A3', '2026-12-01 24:00:00', ''], ['x', 'A'.repeat(81), '2026-12-01 07:00', '']]);
+  assert.deepEqual([r.filas.map((x) => [x.serial, x.entrada, x.salida, x.modelo]), r.malas], [[['A1', '2026-12-01 07:00:00', '', '']], 4]); // «out» solo trae días: no cuenta
 });

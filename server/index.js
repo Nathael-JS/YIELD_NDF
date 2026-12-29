@@ -225,7 +225,9 @@ async function familias(req, res, me) {
   const b = await body(req);
   if (b.accion === 'borrar') {
     // de un reporte que la app ya lee solo se olvidan sus nombres (la fila dice cuál es el WIP madre)
-    await db.query(String(b.clave).startsWith('X_') ? 'delete from familias_archivo where clave = $1' : `update familias_archivo set columnas = '[]' where clave = $1`, [String(b.clave)]);
+    const clave = String(b.clave);
+    if (clave.startsWith('X_')) await tx(async (c) => { for (const q of ['familias_archivo where clave', 'eventos_serial where fuente']) await c.query(`delete from ${q} = $1`, [clave]); });
+    else await db.query(`update familias_archivo set columnas = '[]' where clave = $1`, [clave]);
     return json(res, 200, {});
   }
   const v = validateFamilia(b, ML_TIPOS);
@@ -256,7 +258,9 @@ async function uso(req, res, me) {
 /** Respaldo general: las tablas de datos completas (no las cuentas, sesiones, intentos ni respaldos de 7 días), para guardarlo fuera
  * y cargarlo después de un borrado completo. En orden de carga (las que dependen de otra van después). */
 const RESPALDO = ['yield_cargas', 'yield_resumen', 'yield_modelos', 'yield_comentarios',
-  'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_totales', 'eventos_serial', 'fallas', 'reparaciones', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos', 'ml_ejemplos', 'familias_archivo'];
+  'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_totales', 'fallas', 'reparaciones', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos', 'ml_ejemplos', 'familias_archivo'];
+// la historia por serial (2.71) crece con cada carga y no cabría al restaurar: no va en el respaldo, y borrar todo no la toca. Se vacía por tabla
+const APARTE = ['eventos_serial'];
 const CONFIG = ['wip_flujo', 'wip_rutas', 'ajustes', 'accesos', 'ml_ejemplos', 'familias_archivo']; // lo aprendido y lo confirmado no se borran con los datos
 
 /** Estado y limpieza de la base (solo administradores; borrar, respaldo general y cargarlo: solo el super administrador). */
@@ -326,7 +330,7 @@ async function database(req, res, me) {
   }
   // limpieza por tabla: solo tablas de datos (la configuración se queda); cascade por los adjuntos de comentarios
   if (b.accion === 'vaciarTablas') {
-    const tablas = Array.isArray(b.tablas) ? b.tablas.filter((t) => RESPALDO.includes(t) && !CONFIG.includes(t)) : [];
+    const tablas = Array.isArray(b.tablas) ? b.tablas.filter((t) => [...RESPALDO, ...APARTE].includes(t) && !CONFIG.includes(t)) : [];
     if (!tablas.length || tablas.length !== b.tablas.length) return json(res, 400, { error: 'Tablas inválidas' });
     const antes = Number((await db.query('select pg_database_size(current_database()) b')).rows[0].b);
     await own.query(`truncate ${tablas.join(', ')} restart identity cascade`);
@@ -336,7 +340,7 @@ async function database(req, res, me) {
   // compactar: reescribe las tablas para devolver el espacio de lo borrado (borrar solo lo marca como libre)
   if (b.accion === 'compactar') {
     const tam = async () => Number((await db.query('select pg_database_size(current_database()) b')).rows[0].b), antes = await tam();
-    for (const t of RESPALDO) await own.query(`vacuum (full, analyze) ${t}`); // fuera de transacción; bloquea cada tabla unos segundos
+    for (const t of [...RESPALDO, ...APARTE]) await own.query(`vacuum (full, analyze) ${t}`); // fuera de transacción; bloquea cada tabla unos segundos
     return json(res, 200, { antes, despues: await tam() });
   }
   // vaciado completo: deja el último corte WIP de cada usuario (y su HxH) y todo el resumen de Yield

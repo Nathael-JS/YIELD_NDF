@@ -152,7 +152,7 @@ export async function wip(req, res, me, url) {
     return json(res, 200, { cortes: rows });
   }
   if (req.method === 'POST') {
-    const b = await body(req, 20 * 1024 * 1024), v = validateCorte(b); // un WIP total trae ~25 mil piezas (~4 MB); el tope son 100 mil filas con las repetidas y empaque
+    const b = await body(req, 32 * 1024 * 1024), v = validateCorte(b); // un WIP total trae ~25 mil piezas (~4 MB); el tope son 150 mil filas con las repetidas y empaque
     if (v.error) return json(res, 400, { error: v.error });
     // todo o nada: si algo falla a medias, el corte no queda guardado sin su HxH (al reintentar saldría «repetido»); dos a la vez, en fila
     const [codigo, r] = await tx(async (t) => {

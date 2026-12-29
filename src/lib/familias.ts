@@ -54,13 +54,15 @@ export function sugerir(campo: string, headers: string[]) {
 }
 
 export interface EventoFila { serial: string; modelo: string; orden: string; etapa: string; entrada: string; salida: string; falla: string }
-/** Un archivo de una familia nueva → sus filas para la historia por serial. `malas`: sin serial o sin ninguna fecha con hora. Una columna
+/** Un archivo de una familia nueva → sus filas para la historia por serial. `malas`: sin serial, sin ninguna fecha con hora, o con una hora que no
+ * existe o un texto de más de 80 letras (el servidor rechazaría el archivo entero). Una columna
  * que siempre dice medianoche solo trae el día: no cuenta, porque chocaría con la hora de los demás archivos. */
 export function eventosDe(f: Familia, headers: string[], rows: Cell[][]) {
   const en = (p: Papel) => { const c = f.columnas.find((x) => x.papel === p), i = c ? headers.findIndex((h) => col(h) === c.campo) : -1; return (r: Cell[], leer: (v: Cell) => string) => (i < 0 ? '' : leer(r[i] ?? null)); };
   const de = Object.fromEntries(PAPELES.map((p) => [p, en(p)])) as Record<Papel, ReturnType<typeof en>>;
   const conHora = (['entrada', 'salida', 'falla'] as const).filter((p) => rows.some((r) => !['', '00:00:00'].includes(de[p](r, when).slice(11)))), hora = (r: Cell[], p: 'entrada' | 'salida' | 'falla') => (conHora.includes(p) ? de[p](r, when) : '');
   const todas = rows.map((r) => ({ serial: de.serial(r, text), modelo: de.modelo(r, text), orden: de.orden(r, text), etapa: de.etapa(r, text), entrada: hora(r, 'entrada'), salida: hora(r, 'salida'), falla: hora(r, 'falla') }));
-  const filas = todas.filter((x) => x.serial && (x.entrada || x.salida || x.falla));
+  const existe = (h: string) => { const t = Date.parse(`${h.replace(' ', 'T')}Z`); return !h || (!Number.isNaN(t) && new Date(t).toISOString().slice(0, 19).replace('T', ' ') === h); };
+  const filas = todas.filter((x) => x.serial && (x.entrada || x.salida || x.falla) && [x.entrada, x.salida, x.falla].every(existe) && [x.serial, x.modelo, x.orden, x.etapa].every((s) => s.length <= 80));
   return { filas, malas: rows.length - filas.length };
 }
