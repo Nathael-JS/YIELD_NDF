@@ -416,7 +416,11 @@ async function accounts(req, res, me) {
     if (!/^[a-z0-9._@-]{3,80}$/.test(usuario)) return json(res, 400, { error: 'Usuario de 3 a 80 caracteres: letras, números, punto, guion o @' });
     if (!strong(b.clave)) return json(res, 400, { error: WEAK });
     if (b.admin && !me.principal) return json(res, 403, { error: 'Solo el super administrador crea administradores' });
-    const r = await db.query(`insert into usuarios (usuario, nombre, clave, activo, admin, debe_cambiar, clave_vence) values ($1, $2, $3, true, $4, true, now() + interval '1 day') on conflict (usuario) do nothing`,
+    // si el usuario fue de una cuenta ya borrada, la nueva no hereda lo que se compartía con ella
+    const r = await db.query(`with n as (insert into usuarios (usuario, nombre, clave, activo, admin, debe_cambiar, clave_vence)
+        values ($1, $2, $3, true, $4, true, now() + interval '1 day') on conflict (usuario) do nothing returning usuario),
+      x as (delete from accesos using n where estado = 'dado' and n.usuario in (dueno, lector))
+      select usuario from n`,
       [usuario, nombre, await hashPassword(b.clave), !!b.admin]);
     return r.rowCount ? json(res, 201, {}) : json(res, 400, { error: 'Ese usuario ya existe' });
   }

@@ -206,7 +206,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
             <Button variant="quiet" disabled={busy} onClick={() => actualizar.current?.click()} title="Carga el WIP nuevo y envía al historial solo las piezas que cambiaron contra el anterior">Actualizar</Button>
           </>}
           {/* quita el archivo de la app; lo ya guardado en el historial se borra desde Historial */}
-          <Button variant="quiet" onClick={borrar}>Borrar archivo</Button>
+          <Button variant="quiet" disabled={busy} onClick={borrar}>Borrar archivo</Button>
         </>}
       </div>
     </li>

@@ -21,6 +21,8 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 
 ### Corregido
 - **Nombres de otras cuentas.** Al pedir acceso ya no se ve el nombre del dueño antes de que un administrador lo apruebe.
+- **Cuentas nuevas.** Una cuenta creada con el usuario de otra ya borrada no hereda sus accesos compartidos.
+- **Borrar archivo.** Se desactiva mientras se lee otro archivo, para no borrar el que está entrando.
 - **Globo de datos.** Ya no reaparece al cerrar la ventana de seriales con Escape.
 - **«!» en estaciones críticas.** Aparece siempre que haya piezas de más de 100 h.
 - **«Expandir todo».** Se desactiva cuando no hay nada cerrado en el corte que se ve.

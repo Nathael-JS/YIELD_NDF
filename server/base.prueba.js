@@ -85,6 +85,16 @@ test('el MFA pide la contraseña y la lista de cuentas es solo del administrador
   assert.equal((await post('/api/seguridad/clave', { actual: 'mala' }, h)).status, 429);
 });
 
+test('una cuenta nueva no hereda los accesos de otra borrada con el mismo usuario', async () => {
+  const cookie = (await entrar('demo', CLAVE, '10.4.0.1')).headers.get('set-cookie').split(';')[0];
+  await q.query("update usuarios set admin = true, mfa = 'secreto' where usuario = 'demo'");
+  await q.query("insert into accesos (dueno, lector, estado) values ('jefa.prueba', 'vuelve', 'dado'), ('jefa.prueba', 'otra', 'dado')");
+  const r = await post('/api/usuarios', { accion: 'crear', usuario: 'vuelve', clave: 'Temporal-2026-x' }, { cookie });
+  assert.equal(r.status, 201, await r.text());
+  assert.deepEqual((await q.query("select lector from accesos where dueno = 'jefa.prueba' and lector in ('vuelve', 'otra')")).rows, [{ lector: 'otra' }]);
+  await q.query("update usuarios set admin = false, mfa = null where usuario = 'demo'");
+});
+
 test('una conexión que cierra la base no tumba el servidor', async () => {
   await fetch(`${B}/api/salud`);
   await q.query('select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()');
