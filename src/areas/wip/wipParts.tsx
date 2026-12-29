@@ -21,6 +21,10 @@ export const NOMBRE: Record<Estado, string> = { Línea: 'En línea', Hold: 'Rete
 export type St = ReturnType<typeof stations>[number];
 export type Orden = ReturnType<typeof ordenes>[number];
 
+const signo = (d: number) => (d > 0 ? `+${n(d)}` : d < 0 ? `−${n(-d)}` : '0');
+/** Cuánto cambió una cifra por hora: sube en naranja, baja en azul; sin cambio, nada. */
+export const Cambio = ({ d }: { d?: number }) => (d ? <small className={`app-hh-d ${d > 0 ? 'is-up' : 'is-down'}`}>{signo(d)}</small> : null);
+
 /** Horas en la estación con su color; las urgentes (> 100 h) laten. */
 export const Hours = ({ h }: { h: number }) => (
   <span className={`app-wip-h${urgente(h) ? ' is-urgent' : ''}`}>

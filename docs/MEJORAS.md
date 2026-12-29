@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.61.0 | Avance entre cortes con la tabla de Reproducir | La vista principal de Hora por hora seguía estática | `HxHTable` recibe `detalle` con lo propio de esa vista; no hay una segunda tabla | React y CSS del proyecto, sin dependencias nuevas |
 | 2.60.0 | Reproducir en Hora por hora | Las barras cambiaban de golpe y no dejaban ver el turno completo | Tabla de columnas iguales: el cabezal mide una columna y avanza con `transform`; el fin de su animación es el reloj de la reproducción. Medido con 400 filas: el cabezal mide lo visible, no toda la tabla, para que no se repinte lento | CSS del proyecto, `React.memo` e `IntersectionObserver`; sin Framer Motion ni virtualización |
 | 2.59.0 | Servidor por partes | Un solo archivo de 1,361 líneas con rutas, SQL y migraciones, y la transacción repetida 9 veces | Primero la prueba con el código anterior; después se movieron los bloques sin reescribirlos y las transacciones pasaron a `tx()` | Módulos de Node; sin dependencias nuevas |
 | 2.58.0 | Pendientes de estilo y experiencia de la auditoría | Filtros que se perdían, textos en español con la página en inglés, avisos del navegador y dos colores para una misma estación | Se reutilizó lo que ya había: `useFiltro`, el diccionario de `en.ts` y la regla de color de `flujoDe` | `<dialog>` nativo en `src/lib/confirmar.ts`; sin dependencias nuevas |

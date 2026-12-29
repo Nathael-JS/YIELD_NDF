@@ -1,6 +1,6 @@
 // Hora por hora del WIP, por turno (T1 07:00–15:00, T2 15:00–22:30) o las últimas 8, 12 o 24 horas. Un listado por etapa → board →
 // estación (no la ruta), con dos lecturas:
-// - Avance entre cortes: por hora, las piezas de cada estación en el último corte guardado en esa hora y cuánto cambió contra el anterior
+// - Avance entre cortes (en la app, HxHTable.tsx; aquí solo la tabla de la TV): por hora, las piezas de cada estación en el último corte guardado en esa hora y cuánto cambió contra el anterior
 //   (FT 15 → 10: −5; las que salieron aparecen en la siguiente). Sale del resumen de cada corte (estación × modelo), sin seriales.
 // - Llegadas: del último corte, cuántas llegaron en cada hora (IN_STATION_TIME) y siguen ahí; un clic abre sus seriales.
 import { Fragment, lazy, Suspense, useCallback, useMemo, useState } from 'react';
@@ -15,13 +15,11 @@ import { porTurno, useDatos, type P } from './Dashboard.tsx';
 import Produccion from './Produccion.tsx';
 import { useT } from '../../lib/i18n.ts';
 import { descargarHoras, useHoras, VENTANAS_HORAS } from './useHoras.ts';
-import { FILTRO0, Filtros, n, QuitarFiltros, Seriales, VistasHoras } from './wipParts.tsx';
+import { Cambio, FILTRO0, Filtros, n, QuitarFiltros, Seriales, VistasHoras } from './wipParts.tsx';
 
 const VER = [{ value: 'avance' as const, label: 'Avance entre cortes' }, { value: 'reproducir' as const, label: 'Reproducir' }, { value: 'llegadas' as const, label: 'Llegadas' }];
 const Reproducir = lazy(() => import('./Reproducir.tsx')), HxHTable = lazy(() => import('./HxHTable.tsx'));
-const signo = (d: number) => (d > 0 ? `+${n(d)}` : d < 0 ? `−${n(-d)}` : '0');
 const Cuenta = ({ n: x, f }: { n: number; f: (v: number) => string }) => <>{f(useCuenta(x))}</>;
-const Cambio = ({ d }: { d?: number }) => (d ? <small className={`app-hh-d ${d > 0 ? 'is-up' : 'is-down'}`}>{signo(d)}</small> : null);
 
 /** `dueno` y `pantalla` (pantallas de piso): de quién es el HxH y si arranca reproduciendo en bucle; `tabla`: solo la tabla (TV);
  * `filtros`: modelo, MO y estación elegidos en Pantallas. */
@@ -124,11 +122,12 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
       {/* también en la TV: el avance no se filtra por orden */}
       {esAvance && f.mo.length > 0 && <p className="app-muted" role="status"><Badge tone="info">Orden</Badge> El avance entre cortes no se separa por orden (cada corte guarda estación × modelo): se muestra sin ese filtro.</p>}
 
-      {!tabla && d.fuente === 'base' && <Produccion corte={d.corte} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} movs={movsF} antes={movsAntF} paso={ver === 'reproducir' && cols[paso ?? -1] ? paso : undefined /* al pasar de 12 h a un turno, la hora anterior puede no existir */}
+      {!tabla && d.fuente === 'base' && <Produccion corte={d.corte} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} movs={movsF} antes={movsAntF} paso={esAvance && cols[paso ?? -1] ? paso : undefined /* al pasar de 12 h a un turno, la hora anterior puede no existir */}
         ventana={{ cols, nombre: VENTANAS_HORAS.find((x) => x.value === v)!.label, v }} />}
       <section className="yc-card yc-pad app-hh-sec">
-        {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : ver === 'reproducir' ? (
-          <Ampliable label="la reproducción"><Suspense fallback={<Esqueleto />}>{pantalla ? <Reproducir grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} hasta={hasta} /> : <HxHTable grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} />}</Suspense></Ampliable>
+        {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : ver === 'reproducir' || (esAvance && !tabla) ? (
+          <Ampliable label={ver === 'reproducir' ? 'la reproducción' : 'la tabla de estaciones'}><Suspense fallback={<Esqueleto />}>{pantalla ? <Reproducir grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} hasta={hasta} /> : <HxHTable key={ver} grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso}
+            detalle={ver === 'avance' ? { cerrados, alternar, onAbrir: setAbrir, colDesf, hayMov: mov.total > 0 } : undefined} />}</Suspense></Ampliable>
         ) : (
         <Ampliable label="la tabla de estaciones">
         <div className="yc-table-wrap">
@@ -185,9 +184,7 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
         </div>
         </Ampliable>
         )}
-        {ver !== 'reproducir' && !tabla && <p className="app-muted">{esAvance
-          ? 'Cada columna es el último corte guardado en esa hora («·»: sin corte). Debajo, las piezas que entraron (↘) y salieron (↗) de la estación en esa hora, según su hora de llegada (HxH); sin movimientos guardados, el cambio contra el corte anterior. Toca una estación para ver los seriales del último corte.'
-          : 'Del último corte: cuántas piezas llegaron a cada estación en cada hora y siguen ahí. «Antes»: llegaron antes de estas horas.'}</p>}
+        {!esAvance && !tabla && <p className="app-muted">Del último corte: cuántas piezas llegaron a cada estación en cada hora y siguen ahí. «Antes»: llegaron antes de estas horas.</p>}
       </section>
       {abrir && <Seriales titulo={abrir.titulo} ps={abrir.ps} onClose={() => setAbrir(undefined)} />}
     </>

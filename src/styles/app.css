@@ -557,15 +557,18 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-hx-linea ol { display: flex; justify-content: space-between; margin: 0; padding: 0; list-style: none; font: 500 11px/14px var(--font-mono); color: var(--ink-faint); }
 .app-hx-linea li { width: 18px; text-align: center; } .app-hx-linea li.is-ahora { color: var(--nav-active-ink); font-weight: 600; }
 .app-hx-caja { --alto: min(70vh, 720px); max-height: var(--alto); overflow: auto; overscroll-behavior-x: contain; } .yc-ampliable:fullscreen .app-hx .app-hx-caja { --alto: calc(100vh - 220px); max-height: var(--alto); }
-.app-hx-caja > div { --est: 190px; --mov: 130px; position: relative; overflow-y: clip; min-width: calc(var(--est) + var(--mov) + var(--n) * 66px); }
+.app-hx-caja > div { --est: 190px; --mov: 130px; --col: 66px; position: relative; overflow-y: clip; min-width: calc(var(--est) + var(--mov) + var(--n) * var(--col)); }
+.app-hx.is-det .app-hx-caja > div { --mov: 90px; --col: 96px; }
 .app-hx-caja table { table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .app-hx-caja thead th { z-index: 7; transition: color var(--dur-2); } .app-hx-caja thead th.is-ahora { color: var(--ink); font-weight: 700; box-shadow: inset 0 -2px 0 var(--brand); }
 .app-hx-caja thead th:first-child { z-index: 8; left: 0; width: var(--est); } .app-hx-caja thead th:last-child { width: var(--mov); }
 .app-hx-caja tbody th[scope="row"] { position: sticky; top: auto; left: 0; z-index: 4; padding: 6px var(--space-3); border-top: 1px solid var(--line); background: var(--panel); color: var(--ink); font-weight: 400; }
 .app-hx-caja tbody td { padding-block: 6px; background: none; }
-.app-hx-caja .app-wip-sec th { top: 36px; z-index: 5; border-top: 1px solid var(--line); color: var(--ink); font-weight: 600; } .app-hx-caja .app-wip-sec span { position: sticky; left: var(--space-3); }
+.app-hx-caja .app-wip-sec th { top: 36px; z-index: 5; border-top: 1px solid var(--line); color: var(--ink); font-weight: 600; } .app-hx-caja .app-hh-st { margin-left: -4px; } .app-hx-caja .app-wip-sec th > * { position: sticky; left: var(--space-3); }
 /* celda: el color va en una capa aparte y solo cambia su opacidad */
-.app-hx-c { position: relative; } .app-hx-c > span { position: relative; }
+.app-hx-c { position: relative; } .app-hx-c > :is(span, small) { position: relative; } .app-hx-c .app-hh-mv span { animation: none; } /* una por celda: con cientos de filas traba la tabla */
+.app-hx-caja tfoot :is(th, td) { position: static; padding: 6px var(--space-3); border-top: 2px solid var(--line-strong); background: var(--panel); font-weight: 600; } .app-hx-caja tfoot th { position: sticky; top: auto; left: 0; z-index: 4; color: var(--ink); }
+.app-hx-caja tfoot td.is-est { color: var(--warn-fg); } .app-hx-caja tfoot td.is-aun { color: var(--ink-faint); font-weight: 400; }
 .app-hx-c::before { content: ""; position: absolute; inset: 2px; border-radius: 6px; background: var(--brand); opacity: calc(var(--hh) * .45); }
 .app-hx-c.is-est::before { background: var(--warn-fg); opacity: calc(var(--hh) * .14); } /* el texto también es naranja: más fondo le quita contraste */ .app-hx-c.is-est { color: var(--warn-fg); }
 .app-hx-c.is-aun, .app-hx-c.is-nada { color: var(--ink-faint); } .app-hx-c.is-aun::before { opacity: 0; } .app-hx-c.is-ahora:not(.is-nada) { font-weight: 600; }

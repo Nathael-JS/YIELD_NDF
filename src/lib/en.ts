@@ -1192,6 +1192,7 @@ export const MAS: Record<string, string> = {
   '{}: estimación, no un cambio real': '{}: estimate, not an actual change',
   'Cargar el WIP de las {}': 'Upload the {} WIP',
   'Entró / salió': 'In / out',
+  'Debajo de cada cifra, las piezas que entraron (↘) y salieron (↗) en esa hora; sin movimientos guardados, el cambio contra la hora anterior. «Cambio»: de la primera hora a la hora en curso. Toca una estación para ver los seriales del último corte.': 'Below each figure, the units that came in (↘) and went out (↗) in that hour; with no saved movements, the change from the previous hour. «Change»: from the first hour to the current hour. Tap a station to see the serials in the latest snapshot.',
   'Sin WIP cargado en esta hora': 'No WIP uploaded this hour',
   'Piezas que entraron (↘) y salieron (↗) en la hora en curso': 'Units that came in (↘) and went out (↗) in the current hour',
   'Hasta las {}: entraron {}, salieron {}': 'Until {}: {} in, {} out',
