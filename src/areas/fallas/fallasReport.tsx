@@ -23,7 +23,7 @@ const unicos = (xs: string[]) => [...new Set(xs)];
 export function fallasHtml({ title, sub, partes, cambio }: { title: string; sub: string; partes: Parte[]; cambio?: CambioFallas }) {
   const varias = partes.length > 1, primera = partes[0];
   const body = renderToStaticMarkup(
-    <main className="app-main" style={{ '--data-fail': 'light-dark(#dc2626, #ef4444)' } as CSSProperties}>{/* rojo, como en la app: en ámbar los números del mapa de calor no se leían */}
+    <main className="app-main" style={{ '--data-fail': 'var(--sem-bad)' } as CSSProperties}>{/* rojo, como en la app: en ámbar los números del mapa de calor no se leían */}
       <header className="app-head"><div><span className="app-eyebrow">Line Control · reporte de fallas</span><h1>{title}</h1><p>{sub}</p></div></header>
       {cambio && <CambioCarga c={cambio} />}
       {varias && (
