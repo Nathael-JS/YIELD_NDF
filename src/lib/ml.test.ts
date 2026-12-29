@@ -87,9 +87,14 @@ test('familias: nombres confirmados, familia nueva y sugerencias', async () => {
     const r = (cols: string[]) => reconocer([{ nombre: 'y', filas: [cols, fila] }], []).familia?.clave;
     assert.deepEqual([r(sal), r(sal.slice(0, 5)), r(sal.slice(1)), r(sal.slice(0, 3))], ['X_SALIDAS', 'X_SALIDAS', undefined, undefined]); // sin serial o con menos del 80 %, no
     assert.equal(reconocer(hojas, []).familia, undefined);
+    // una familia chica no se queda con un WIP al que le falta una columna, ni con archivos que solo la contienen
+    ponerFamilias([{ ...base, clave: 'X_CHICA', nombre: 'Chica', columnas: ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER'].map((campo, i) => ({ campo, nombres: [], ...(i ? {} : { papel: 'serial' as const }) })) }]);
+    const mutilado = (wip[2] as string[]).map((x) => (x === 'ERROR_FLAG' ? 'FLAG2' : x)), q = (cols: string[], antes: string[][] = []) => reconocer([{ nombre: 'z', filas: [...antes, cols, wip[3]] }], []).familia?.clave;
+    assert.deepEqual([q(mutilado), q(['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'A', 'B', 'C']), q(['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER'], [['Título']])], [undefined, undefined, 'X_CHICA']);
   } finally { ponerFamilias([]); }
   assert.equal(sugerir('SERIAL_NUMBER', ['Model', 'Serial Number']), 'Serial Number');
   assert.equal(sugerir('SERIAL_NUMBER', ['Model', 'SN']), 'SN');
   assert.equal(sugerir('ERROR_FLAG', ['Model']), '');
+  assert.deepEqual([sugerir('IN_STATION_TIME', ['OUT_STATION_TIME']), sugerir('WIP_GROUP', ['ASSY_GROUP']), sugerir('SERIAL_NUMBER', ['SN', 'Serie padre'])], ['', '', '']); // sin una clara, que la elijan
   assert.deepEqual((['serial', 'modelo', 'orden', 'fecha'] as const).map((p) => sugerirPapel(p, sal)), ['serial', 'modelo', 'orden_modelo', 'fecha_entrada']);
 });

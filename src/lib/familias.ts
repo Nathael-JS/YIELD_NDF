@@ -24,10 +24,11 @@ export function leerComo(clave: string, headers: string[]): string[] {
   return out;
 }
 
-/** La familia nueva que más se parece: con todas sus columnas clave y al menos el 80 % de las demás. */
-export function reconocerNueva(headers: string[]): Familia | undefined {
-  const hay = new Set(headers.map(col)), parte = (f: Familia) => f.columnas.filter((c) => hay.has(c.campo)).length / f.columnas.length;
-  return familias.filter((f) => esNueva(f.clave) && f.columnas.every((c) => !c.papel || hay.has(c.campo)) && parte(f) >= 0.8).sort((a, b) => parte(b) - parte(a))[0];
+/** La familia nueva que más se parece a un renglón de encabezados: con todas sus columnas clave y 80 % en común de los dos lados (un
+ * archivo con muchas columnas más es otro). `minimo`: lo que ya se parece a un reporte conocido; hay que ganarle. */
+export function reconocerNueva(headers: string[], minimo = 0): Familia | undefined {
+  const hay = new Set(headers.map(col).filter(Boolean)), parte = (f: Familia) => f.columnas.filter((c) => hay.has(c.campo)).length / Math.max(f.columnas.length, hay.size);
+  return familias.filter((f) => esNueva(f.clave) && f.columnas.every((c) => !c.papel || hay.has(c.campo)) && parte(f) >= 0.8 && parte(f) > minimo).sort((a, b) => parte(b) - parte(a))[0];
 }
 
 const pares = (s: string) => { const x = s.toLowerCase().replace(/[^a-z0-9]/g, ''); return Array.from({ length: Math.max(0, x.length - 1) }, (_, i) => x.slice(i, i + 2)); };
@@ -40,9 +41,10 @@ export function parecido(a: string, b: string) {
 }
 const PISTAS: Record<Papel, RegExp> = { serial: /serial|serie|(^|[^a-z])sn([^a-z]|$)/i, modelo: /model/i, orden: /orden|order|(^|[^a-z])mo([^a-z]|$)/i, fecha: /fecha|date|time|hora/i };
 export const sugerirPapel = (papel: Papel, headers: string[]) => headers.find((h) => PISTAS[papel].test(h)) ?? '';
-/** La columna del archivo que más se parece a `campo` o, si ninguna llega a la mitad, la de su mismo papel («SN» para SERIAL_NUMBER).
- * Solo una sugerencia: la confirma el administrador. */
+/** La columna que casi se llama igual que `campo`; para el serial, también la única que lo parece («SN»). Si no hay una clara, «» y la elige
+ * el administrador: confirmar mal una columna afecta a todos (OUT_STATION_TIME se parece 80 % a IN_STATION_TIME y es otra cosa). */
 export function sugerir(campo: string, headers: string[]) {
-  const [h] = headers.map((x) => [x, parecido(campo, x)] as const).filter(([, p]) => p >= 0.5).sort((a, b) => b[1] - a[1])[0] ?? [], papel = PAPELES.find((p) => PISTAS[p].test(campo));
-  return h ?? (papel ? sugerirPapel(papel, headers) : '');
+  const [h] = headers.map((x) => [x, parecido(campo, x)] as const).filter(([, p]) => p >= 0.85).sort((a, b) => b[1] - a[1])[0] ?? [];
+  const sn = campo === 'SERIAL_NUMBER' ? headers.filter((x) => PISTAS.serial.test(x)) : [];
+  return h ?? (sn.length === 1 ? sn[0] : '');
 }

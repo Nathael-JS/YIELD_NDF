@@ -35,7 +35,7 @@ const conFormato = (s: string) => s.split(/(\.(?:csv|xlsx|xls)\b)/).map((x, i) =
 const fueraDe = (accept: string, f: File) => !accept.split(',').some((e) => f.name.toLowerCase().endsWith(e.trim()));
 
 interface Ayuda { tono: Tone; texto: string; /** Columnas que no trae, del reporte de la fila. */ falta?: string[]; otro?: { tipo: Tipo; file: File; donde: Donde };
-  /** Le faltan columnas o no se reconoce: el administrador puede decir cuál es cuál. `recargar`: la fila que lo pidió lo vuelve a leer (si no, va a la fila de su reporte). */ mapear?: { file: File; tipo?: Tipo; recargar?: () => void } }
+  /** Le faltan columnas o no se reconoce: el administrador puede decir cuál es cuál. `recargar`: la fila que lo pidió lo vuelve a leer (si no, va a la fila de su reporte). */ mapear?: { file: File; tipo?: Tipo; recargar?: (donde: Donde) => void } }
 /** Muchos archivos de una vez: se pregunta antes de leerlos. */
 const MUCHOS = 5;
 const seguir = async (n: number) => n <= MUCHOS || confirmar(`Son ${n} archivos: leerlos todos puede tardar y la página puede ir lenta. ¿Seguir?`, 'Cargar todos');
@@ -62,7 +62,7 @@ function Aviso({ a, tipo, cerrar }: { a: Ayuda; tipo?: Tipo; cerrar: () => void 
         setAbierto(false);
         if (!r.tipo) return setNueva(r.nombre);
         cerrar();
-        if (mapear.recargar && r.tipo === tipo) mapear.recargar(); else { enviarACarga(r.tipo, mapear.file, r.donde); go(TIPOS[r.tipo].ruta); }
+        if (mapear.recargar && r.tipo === tipo) mapear.recargar(r.donde); else { enviarACarga(r.tipo, mapear.file, r.donde); go(TIPOS[r.tipo].ruta); }
       }} />}
     </div>
   );
@@ -97,7 +97,8 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
   // varios archivos del mismo reporte se unen en uno (los repetidos se quitan al leerlo: una pieza por serial, una entrega por DN)
   // `antes`: «Actualizar» (WIP): el archivo anterior, para enviar al historial solo lo que cambió
   async function load(...args: (File | Donde | { antes: NonNullable<typeof f> })[]) {
-    const recargar = () => { load(...todos); }, todos = args;
+    // un solo archivo: con la hoja y el encabezado que eligió el administrador
+    const todos = args.filter((x) => x instanceof File || (x && 'antes' in x)), recargar = (d: Donde) => { load(...(fs.length === 1 ? [d] : []), ...todos); };
     const antes = (args.find((x) => x && 'antes' in x) as { antes: NonNullable<typeof f> } | undefined)?.antes;
     args = args.filter((x) => !(x && 'antes' in x));
     const donde = args[0] instanceof File ? undefined : (args[0] as Donde), fs = args.filter((x): x is File => x instanceof File);

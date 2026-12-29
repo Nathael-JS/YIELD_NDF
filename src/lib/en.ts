@@ -1266,7 +1266,7 @@ export const MAS: Record<string, string> = {
   'Un administrador puede confirmar sus columnas desde Cargar archivos.': 'An administrator can confirm its columns from Upload files.',
   'Familia «{}» guardada: se reconocerá la próxima vez. Sus datos todavía no entran a las métricas.': 'Family «{}» saved: it will be recognized next time. Its data does not enter the metrics yet.',
   '{} es {}: se reconoce, pero sus datos todavía no entran a las métricas. No se cargó.': '{} is {}: it is recognized, but its data does not enter the metrics yet. It was not uploaded.',
-  'Hoja «{}» · encabezado en el renglón {#} · {#} columnas con nombre. El archivo no sale de este equipo: solo se guardan los nombres de sus columnas.': 'Sheet «{}» · header in row {} · {} named columns. The file does not leave this computer: only its column names are saved.',
+  '{#} columnas con nombre. El archivo no sale de este equipo: solo se guardan los nombres de sus columnas.': '{} named columns. The file does not leave this computer: only its column names are saved.',
   '¿Qué reporte es?': 'Which report is it?',
   'Otro reporte (familia nueva)': 'Another report (new family)',
   'Archivo pesado': 'Heavy file',
@@ -1289,5 +1289,9 @@ export const MAS: Record<string, string> = {
   '¿Borrar la familia «{}»? La app deja de reconocerla.': 'Delete the family «{}»? The app will stop recognizing it.',
   '¿Olvidar los otros nombres de columnas de {}?': 'Forget the other column names of {}?',
   'QC (reparaciones)': 'QC (repairs)',
+  'Hoja': 'Sheet',
+  'Renglón del encabezado': 'Header row',
+  'El archivo no tiene filas': 'The file has no rows',
+  'Se guardan estos nombres y los ven todas las cuentas. Si aquí hay datos y no nombres, elige otro renglón de encabezado:': 'These names are saved and every account can see them. If you see data here instead of names, choose another header row:',
   'Salidas de la etapa B': 'Stage B outputs',
 };
