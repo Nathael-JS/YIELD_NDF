@@ -10,7 +10,7 @@ const IMAGENES: Partial<Record<Variante, string>> = {};
 export const varianteDe = (path: string): Variante => (({ wip: 'wip', yield: 'yield', fallas: 'faults' }) as Record<string, Variante>)[path.split('/')[1]] ?? 'login';
 
 /** Módulos ya rediseñados (ver modulo.css). Piso es la vista de TV: tiene su propio diseño. */
-const conDiseno = (path: string) => (varianteDe(path) === 'wip' && path !== '/wip/piso' ? 'wip' : undefined);
+const conDiseno = (path: string) => { const v = varianteDe(path); return v === 'yield' || (v === 'wip' && path !== '/wip/piso') ? v : undefined; };
 
 /** Fondo de toda la app. Las cuatro capas quedan montadas: al cambiar de ruta solo cambia cuál se ve.
  * @example <AppBackground variant="wip" /> */

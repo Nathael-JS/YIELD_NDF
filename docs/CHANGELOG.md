@@ -8,6 +8,17 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.64.0] — 2026-12-29
+
+### Cambiado
+- **Yield con el diseño nuevo.** Resumen, NDF, Comparar periodos, Gráficos, Historial, Validación, Cargar archivos y Descargas usan las tarjetas de vidrio, las fuentes y la escala de WIP, con el verde como acento del módulo.
+- **Indicadores en Resumen.** El titular y los siete indicadores iguales pasan a dos niveles: FPY, Final Yield, RTY y estaciones bajo meta en grande; entradas, retest, recuperado y NDF en la franja de abajo. El FPY va en verde si cumple la meta y en rojo si no.
+- **Vacíos y carga.** Si los filtros no dejan entradas se dice en lugar de mostrar indicadores vacíos, y Comparar periodos e Historial muestran el contorno de la página mientras leen la base.
+
+### Corregido
+- **Hueco en Gráficos.** La gráfica va justo debajo de su título.
+- **Accesibilidad.** Los enlaces en azul ya cumplen el contraste en oscuro, la tabla por estación se desliza con el teclado en celular y la columna «Ver códigos» de NDF tiene encabezado para lectores de pantalla.
+
 ## [2.63.0] — 2026-12-29
 
 ### Cambiado

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, KpiTile, PeriodTabs, Segmented } from '../../components/ui.tsx';
+import { Badge, Button, Esqueleto, KpiTile, PeriodTabs, Segmented } from '../../components/ui.tsx';
 import { DefectVsFirstFail, TcqsVsQm } from './CompararArchivos.tsx';
 import { loadCargas, loadSummary, type Carga } from '../../lib/db.ts';
 import { by, byFpy, change, countOrders, fromDb, pctText, ranges, readTcqs, shortDay, totals, type Congruencia, type DbRow } from '../../lib/tcqs.ts';
@@ -78,7 +78,7 @@ function Periodos({ vista }: { vista: ReactNode }) {
         <form method="dialog"><Button variant="primary" type="submit">Entendido</Button></form>
       </dialog>
       {fail && <p className="app-muted" role="alert"><Badge tone="bad">Error</Badge> No se pudo leer la base: {fail}</p>}
-      {!rows && !fail && <p className="app-muted" role="status">Leyendo la base…</p>}
+      {!rows && !fail && <Esqueleto />}
       {missing && missing.length > 0 && (
         <section className="yc-card yc-pad app-sec" role="status">
           <h2 className="app-h3">Faltan datos <Badge tone="warn">{missing.map(label).join(' y ')}</Badge></h2>

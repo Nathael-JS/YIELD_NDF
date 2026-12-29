@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.64.0 | Yield con el diseño nuevo | Siete indicadores del mismo tamaño y una frase que repetía el FPY | `modulo.css` ya servía: Yield solo pone su acento. Los rendimientos van en `KpiCard` y el resto sigue en la franja; el reporte HTML no cambia | CSS del proyecto y `KpiCard` |
 | 2.63.0 | WIP con el diseño nuevo | Diez pantallas con su propio estilo | `<Raiz>` marca el módulo con `data-ds` y `modulo.css` cambia ahí las variables que ya usaban todas; solo se reescribió el titular de Resumen. Sin `backdrop-filter` en las tarjetas: detrás hay un degradado y el desenfoque no se vería | CSS del proyecto y `KpiCard` |
 | 2.62.0 | Sistema de diseño y login nuevo | Cada pantalla repetía su propio estilo y el login mostraba cifras inventadas | Tailwind convive con el CSS actual: sin preflight, sin capas y solo para los archivos ya rediseñados. El contraste se midió con los píxeles del fondo, porque axe no evalúa texto sobre degradados | Tailwind 4, Framer Motion (`LazyMotion`), Inter y JetBrains Mono |
 | 2.61.0 | Avance entre cortes con la tabla de Reproducir | La vista principal de Hora por hora seguía estática | `HxHTable` recibe `detalle` con lo propio de esa vista; no hay una segunda tabla | React y CSS del proyecto, sin dependencias nuevas |

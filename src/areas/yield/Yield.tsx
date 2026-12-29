@@ -1,7 +1,8 @@
-// Yield · Resumen: el periodo elegido en una frase, sus cifras, lo que pide atención, la tabla por estación y la tendencia.
+// Yield · Resumen: el periodo elegido en cuatro indicadores, sus demás cifras, lo que pide atención, la tabla por estación y la tendencia.
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, KpiTile, PeriodTabs, Select } from '../../components/ui.tsx';
+import { KpiCard } from '../../design-system/index.tsx';
 import { ACTION, alertasY, by, byFpy, countOrders, change, diagnose, dxHint, fromDb, META_FPY, modelKey, pctText, periodOf, periodsOf, plus, readTcqs, rty, shortDay, totals, toWatch, type Grain, type Rec } from '../../lib/tcqs.ts';
 import { shortDate, useApp, useData } from '../../store.ts';
 import { loadCargas, loadSummary, type Carga } from '../../lib/db.ts';
@@ -79,29 +80,38 @@ export default function Yield() {
   const ps = periodsOf(rs, period);
   const cur = pick === WHOLE ? undefined : ps.find(([k]) => k === pick) ?? ps.at(-1);
   const i = cur ? ps.indexOf(cur) : -1;
-  const { sl, kpiList, table, scope, st } = view(rs, period, cur?.[0], ps[i - 1]?.[0], [...f.model, ...f.mo, ...f.group].join(', ') || 'todas las estaciones', focus);
+  const { t, sl, kpiList, table, scope, st } = view(rs, period, cur?.[0], ps[i - 1]?.[0], [...f.model, ...f.mo, ...f.group].join(', ') || 'todas las estaciones', focus);
   const chart = (id: string) => sl.find((s) => s.id === id)?.content;
   const sub = cur ? `Juliet · ${cur[1]}${i > 0 ? ` · comparado con ${ps[i - 1][1]}` : ''}` : `Juliet · ${shortDay(from!)} – ${shortDay(to!)}`;
-  const kpis = <>{kpiList.map((k) => <KpiTile key={k.label} {...k} onClick={u.abrir(k.label, (f) => !cur || periodOf(f.date, period)[0] === cur[0])} />)}</>;
-  // frase: FPY del periodo, su cambio y cuántas estaciones están bajo meta (crítico o posible falsa falla)
-  const fpy = kpiList.find((k) => k.label === 'FPY')!, dF = +((fpy as { delta?: number }).delta ?? 0).toFixed(1), malas = st.filter((s) => diagnose(s)[1] !== 'ok' && diagnose(s)[1] !== 'neutral').length, watch = toWatch(st), caidas = alertas.filter((a) => a.tipo === 'cae' && !watch.some((w) => w.name === a.name)), faltan = alertas.filter((a) => a.tipo === 'falta').map((a) => a.name), cayo = (name: string) => alertas.find((a) => a.name === name && a.tipo === 'cae');
+  const abre = (label: string) => u.abrir(label, (f) => !cur || periodOf(f.date, period)[0] === cur[0]);
+  // los tres rendimientos van en tarjetas grandes; lo demás, en la franja
+  const grandes = ['FPY', 'Final Yield', 'RTY'], hay = st.some((x) => x.input);
+  // malas: estaciones bajo meta (crítico o posible falsa falla)
+  const malas = st.filter((s) => diagnose(s)[1] !== 'ok' && diagnose(s)[1] !== 'neutral').length, watch = toWatch(st), caidas = alertas.filter((a) => a.tipo === 'cae' && !watch.some((w) => w.name === a.name)), faltan = alertas.filter((a) => a.tipo === 'falta').map((a) => a.name), cayo = (name: string) => alertas.find((a) => a.name === name && a.tipo === 'cae');
   return (
     <>
       <PageHead title="Resumen" sub={sub}>
         <PeriodTabs value={period} onChange={setPeriod} options={GRAINS} />
         <Select label="Periodo" value={cur?.[0] ?? WHOLE} onChange={setPick} options={[...[...ps].reverse().map(([value, label]) => ({ value, label })), { value: WHOLE, label: 'Todo el rango' }]} />
       </PageHead>
-      {/* simple (0.92): la respuesta en una frase; las cifras en una franja. */}
       <section className="app-db-hola" aria-label="Resumen">
         <div>
-          <p className="app-db-frase">{cur ? `En ${cur[1]}` : 'En todo el rango'}{!st.some((x) => x.input) ? ' no hay entradas con estos filtros' : <>, FPY de <em>{fpy.value} %</em>{dF ? <> · <em className={dF < 0 ? 'is-warn' : undefined}>{dF > 0 ? '▲' : '▼'} {Math.abs(dF)} pts</em></> : ''}{malas ? <> y <em className="is-warn">{malas === 1 ? 'una estación' : `${malas} estaciones`}</em> bajo meta</> : ''}</>}.</p>
-          <p className="app-muted">Meta FPY {META_FPY} %{ult && ` · último archivo: ${ult.archivo} (${shortDate(new Date(ult.guardado_en))}, ${ult.usuario})`}{!models && <> · <Badge tone="warn">Sin filtro de proyecto</Badge></>}</p>
+          {(ult || !models) && <p className="app-muted">{ult && <span>{`Último archivo: ${ult.archivo} (${shortDate(new Date(ult.guardado_en))}, ${ult.usuario})`}</span>} {!models && <Badge tone="warn">Sin filtro de proyecto</Badge>}</p>}
           {(fil.activos > 0 || db) && <p className="app-muted" role="status">{fil.activos ? 'Con filtros' : ''}{fil.activos && db ? ' · ' : ''}{db ? <><Badge tone={db[0]}>Historial</Badge> {db[1]} {db[0] === 'ok' && <Link to="/yield/historial">Ver historial</Link>}</> : null}</p>}
         </div>
         <div className="yc-row"><Link className="yc-btn yc-btn-secondary" to="/yield/descargas">Descargar reporte</Link></div>
       </section>
       <BarraFiltrosY f={f} set={setF} opciones={fil.opciones} activos={fil.activos} />
-      <div className="app-kpi-franja"><div className="yc-grid-kpi">{kpis}</div></div>
+      {!hay ? <p className="yc-card app-empty">No hay entradas con estos filtros</p> : <>
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores">
+          {kpiList.filter((k) => grandes.includes(k.label)).map((k) => (
+            <KpiCard key={k.label} label={k.label} value={`${k.value} %`} tone={k.label !== 'FPY' ? undefined : t.fpy < META_FPY ? 'faults' : 'yield'} onClick={abre(k.label)}
+              hint={<>{k.label === 'FPY' && <><span>{`Meta ${META_FPY} %`}</span>{k.delta != null && ' · '}</>}{k.delta != null && <><span className={k.good ? 'text-green-fg' : 'text-red-fg'}>{(k.delta > 0 ? '▲ ' : k.delta < 0 ? '▼ ' : '') + Math.abs(k.delta) + k.deltaUnit}</span> <span>vs. periodo anterior</span></>}</>} />
+          ))}
+          <KpiCard label="Estaciones bajo meta" value={malas} tone={malas ? 'faults' : 'yield'} hint={`de ${st.length} con entradas`} />
+        </section>
+        <div className="app-kpi-franja"><div className="yc-grid-kpi">{kpiList.filter((k) => !grandes.includes(k.label)).map((k) => <KpiTile key={k.label} {...k} onClick={abre(k.label)} />)}</div></div>
+      </>}
       {u.aviso}{u.ventana}
       {watch.length + caidas.length + faltan.length > 0 && (
         <section className="yc-card app-db-aten" aria-labelledby="aten-t">
@@ -155,9 +165,9 @@ export function view(rs: Rec[], period: Grain, key: string | undefined, prevKey:
   const kpiList = [{ ...kpiData(orders ? 'Entradas / órdenes' : 'Entradas', 'input'), unit: orders ? ` / ${orders.toLocaleString('es-MX')} órdenes` : undefined }, kpiData('FPY', 'fpy'), kpiData('Final Yield', 'final'),
     kpiData('A retest', 'retest', true), kpiData('Recuperado en retest', 'recovered', true), kpiData('RTY', 'rty'),
     // NDF = 2do pase (falló y pasó al re-probar sin reparación), sumado por estación como en la página NDF; % sobre las primeras fallas
-    { label: 'NDF', value: nd.toLocaleString('es-MX'), unit: ` · ${pctText((nd / t.ff) * 100)} % de 1ra falla`, deltaUnit: '', good: true }];
+    { label: 'NDF', value: nd.toLocaleString('es-MX'), unit: ` · ${pctText((nd / t.ff) * 100)} % de 1ra falla`, delta: undefined, deltaUnit: '', good: true }];
   const table = (
-    <div className="yc-table-wrap">
+    <div className="yc-table-wrap" tabIndex={0} role="region" aria-label="Por estación">
       <table className="yc-table">
         <thead><tr><th>Estación</th><th className="num">Entradas</th><th className="num">1ra falla</th><th className="num">FPY</th><th className="num">Final Yield</th><th className="num">Retest</th><th>Diagnóstico</th></tr></thead>
         <tbody>
