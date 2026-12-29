@@ -36,15 +36,16 @@ export function SectionHeader({ title, hint, tone = 'info', actions, as: H = 'h2
   );
 }
 
-/** Indicador. El número va en el color del texto; con `tone`, en su acento (solo si el estado lo pide).
+/** Indicador. El número va en el color del texto; con `tone`, en su acento (solo si el estado lo pide). Con `onClick` es un botón que abre su detalle.
  * @example <KpiCard label="FPY" value="96.4 %" hint="Meta 95 %" tone="yield" /> */
-export function KpiCard({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: Tono }) {
+export function KpiCard({ label, value, hint, tone, onClick }: { label: string; value: ReactNode; hint?: ReactNode; tone?: Tono; onClick?: () => void }) {
+  const C = onClick ? 'button' : 'div';
   return (
-    <div className="grid content-start gap-2 rounded-lg border border-edge-1 bg-data p-4 backdrop-blur-1">
+    <C {...(onClick && { type: 'button', onClick, 'aria-haspopup': 'dialog' })} className={`grid content-start gap-2 rounded-lg border border-edge-2 bg-data p-4 text-left font-sans text-fg ${onClick ? 'cursor-pointer hover:border-blue' : ''}`}>
       <span className="text-sm text-fg-2">{label}</span>
       <b className={`font-mono text-2xl font-semibold tabular-nums ${tone ? TEXTO[tone] : ''}`}>{value}</b>
       {hint && <span className="text-xs text-fg-2">{hint}</span>}
-    </div>
+    </C>
   );
 }
 

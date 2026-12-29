@@ -1,9 +1,9 @@
 // Resumen de WIP: la vista de entrada del área. Con el último corte guardado en la base (o, sin base, con el WIP cargado aquí) responde
-// una sola pregunta: ¿hay demasiado WIP o está fluyendo? Un titular, tres gráficas (tendencia contra el tope, dónde se acumula y las 5 piezas
+// una sola pregunta: ¿hay demasiado WIP o está fluyendo? Tres indicadores, tres gráficas (tendencia contra el tope, dónde se acumula y las 5 piezas
 // más antiguas) y hasta tres hallazgos. Lo demás (gráficos, flujo por etapa y rutas) está en «Más detalle», cerrado.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Ampliable, Badge, Button, Select } from '../../components/ui.tsx';
+import { Ampliable, Badge, Button, Esqueleto, Select } from '../../components/ui.tsx';
 import { Graficas } from './Graficos.tsx';
 import { TrendChart } from '../../components/charts.tsx';
 import { META_WIP } from '../../lib/tcqs.ts';
@@ -17,6 +17,7 @@ import { PageHead, useMenu } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
 import { Apartado, deLista, dur, FILTRO0, Filtros, n, QuitarFiltros, Seriales, type Lista } from './wipParts.tsx';
 import { useFiltro } from '../../lib/filtro.ts';
+import { KpiCard } from '../../design-system/index.tsx';
 
 export type P = WipDetalle[number];
 interface Datos { fuente: 'base' | 'archivo'; dueno?: string; corte: string; archivo: string; piezas: P[]; terminadas: number; fin: P[]; antes?: { corte: string; resumen: WipResumen }; turnoAnt?: { corte: string; resumen: WipResumen }; aviso?: string }
@@ -98,7 +99,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
   };
   // contra el turno anterior: el mismo filtro (sin orden) sobre el resumen de su último corte
   const vsTurno = useMemo(() => (!d?.turnoAnt || f.mo.length ? undefined : contra(filtrado.ps, filasDe(d.turnoAnt.resumen))), [d, pasos, f, filtrado]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (d === undefined) return <><PageHead title="Resumen" /><p className="app-muted">Cargando el último corte…</p></>;
+  if (d === undefined) return <><PageHead title="Resumen" /><Esqueleto filas={6} /></>;
   if (!d) return (
     <>
       <PageHead title="Resumen" sub="Cuánto hay en proceso y dónde está" />
@@ -124,16 +125,13 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
   const serie = d.fuente !== 'base' ? [] : sinHuecos(deTurno(cortes.filter((c) => c.corte <= d.corte)).slice(0, 14).reverse());
   if (incompleto) while (serie.length && serie.at(-1)!.piezas < antesN / 2) serie.pop(); // los parciales del final
   const rumbo = total ? rumboWip(serie.map((c) => c.piezas)) : undefined, cu = f.station.length ? undefined : cuello(deLista(ps, 'linea')); // hold y reparación no son estaciones de la línea; con una estación elegida sería ella misma
+  const masSubio = ps.filter((p) => p.station === vsTurno?.sube[0]?.[0]); // las piezas que abre «Contra el turno anterior»
   const hallazgos = [
     cu && { k: 'cu', tono: 'bad', i: '!', t: `Libera ${cu.station}: junta ${n(cu.ps.length)} piezas`, s: `${Math.round(cu.pct * 100)} % de la línea · esperan ${dur(cu.prom)} en promedio; en las demás, ${dur(cu.resto)}`, ps: cu.ps, v: `Cuello de botella · ${cu.station}` },
     urg.length > 0 && { k: 'urg', tono: 'bad', i: '!', t: `Revisa ${urg.length === 1 ? 'la pieza' : `las ${n(urg.length)} piezas`} con más de 100 h`, s: `La mayoría en ${masEn(urg)}`, ps: urg, v: 'Urgentes · más de 100 h' },
-    !incompleto && !!vsTurno?.cambio && { k: 'vs', tono: vsTurno.cambio > 0 ? 'warn' : 'info', i: vsTurno.cambio > 0 ? '▲' : '▼', t: `${n(Math.abs(vsTurno.cambio))} ${Math.abs(vsTurno.cambio) === 1 ? 'pieza' : 'piezas'} ${vsTurno.cambio > 0 ? 'más' : 'menos'} que el turno anterior`,
-      s: `De ${n(vsTurno.antes)} a ${n(ps.length)}${vsTurno.sube[0] ? ` · donde más subió: ${vsTurno.sube[0][0]} (+${n(vsTurno.sube[0][1])})` : ''}`, ps: ps.filter((p) => p.station === vsTurno.sube[0]?.[0]), v: `${vsTurno.sube[0]?.[0]}` },
     bloq.length > 0 && { k: 'bloq', tono: 'warn', i: '⏸', t: `Libera ${bloq.length === 1 ? 'la pieza bloqueada' : `las ${n(bloq.length)} piezas bloqueadas`}`, s: `No avanzan hasta que se liberen · la mayoría en ${masEn(bloq)}`, ps: bloq, v: 'Bloqueadas' },
   ].filter((x) => !!x).slice(0, 3);
   const nFiltros = activos + (lista === 'linea' ? 0 : 1), hayCortes = duenos.length > 1 || porTurno(cortes).length > 1;
-  /** Una cifra del titular que abre sus seriales (sin piezas guardadas, solo el texto). */
-  const cifra = (texto: string, xs: P[], titulo: string) => (xs.length ? <button type="button" className="app-cifra" aria-haspopup="dialog" title={tr('Ver seriales')} onClick={() => setVer({ titulo, ps: xs })}>{texto}</button> : texto);
   const arbol = (
     <Ampliable label="el flujo por etapa y board" className="app-db-tree">
       <div className="app-db-tree-t">
@@ -161,11 +159,17 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
       </PageHead>
       <section className="app-db-hola" aria-label="Resumen">
         <div>
-          <p className="app-db-frase app-wip-tit">{rumbo ? `WIP ${{ sube: 'al alza', baja: 'a la baja', estable: 'estable' }[rumbo]}:` : 'WIP actual:'} <em className={tope && cuantas > tope ? 'is-warn' : undefined}>{cifra(`${n(cuantas)} ${cuantas === 1 ? 'pieza' : 'piezas'}`, ps, 'En proceso')}</em>{activos > 0 && !sinDetalle && ' con los filtros'}
-            {tope > 0 && (cuantas > tope ? <span className="is-warn">{`, ${n(cuantas - tope)} sobre el tope de ${n(tope)}`}</span> : `, dentro del tope de ${n(tope)}`)}
-            {urg.length > 0 && <>{' · '}<span className="is-warn">{cifra(`${n(urg.length)} con más de 100 h sin moverse`, urg, 'Urgentes · más de 100 h')}</span></>}</p>
           <p className="app-muted">{tr(sel ? 'Corte elegido' : 'Último corte')} <span className="app-mono">{d.corte}</span> · {TURNO[t]} · {semana(d.corte)[1]} · <span className={edad > 24 ? 'is-warn' : undefined}>{edad < 1 ? 'hace menos de 1 h' : `hace ${dur(edad)}`}</span> · {d.fuente === 'base' ? 'guardado en la base' : 'cargado en este equipo'}</p>
         </div>
+      </section>
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Indicadores">
+        <KpiCard label={tr('En proceso')} value={n(cuantas)} tone={tope && cuantas > tope ? 'wip' : undefined} onClick={ps.length ? () => setVer({ titulo: 'En proceso', ps }) : undefined}
+          hint={<><span>{rumbo ? `WIP ${{ sube: 'al alza', baja: 'a la baja', estable: 'estable' }[rumbo]}` : 'WIP actual'}</span>{activos > 0 && !sinDetalle && <> · <span>con los filtros</span></>}
+            {tope > 0 && <> · <span>{cuantas > tope ? `${n(cuantas - tope)} sobre el tope de ${n(tope)}` : `dentro del tope de ${n(tope)}`}</span></>}</>} />
+        {!sinDetalle && <KpiCard label={tr('Más de 100 h sin moverse')} value={n(urg.length)} tone={urg.length ? 'faults' : undefined} onClick={urg.length ? () => setVer({ titulo: 'Urgentes · más de 100 h', ps: urg }) : undefined}
+          hint={`${ps.length ? Math.round((urg.length / ps.length) * 100) : 0} % del total`} />}
+        {!incompleto && vsTurno && <KpiCard label={tr('Contra el turno anterior')} value={`${vsTurno.cambio > 0 ? '+' : vsTurno.cambio < 0 ? '−' : ''}${n(Math.abs(vsTurno.cambio))}`} onClick={masSubio.length ? () => setVer({ titulo: vsTurno.sube[0][0], ps: masSubio }) : undefined}
+          hint={<><span>{`De ${n(vsTurno.antes)} a ${n(ps.length)}`}</span>{vsTurno.sube[0] && <> · <span>{`donde más subió: ${vsTurno.sube[0][0]} (+${n(vsTurno.sube[0][1])})`}</span></>}</>} />}
       </section>
       {panel === 'corte' && (
         <section className="yc-card app-db-head" aria-label="Corte">

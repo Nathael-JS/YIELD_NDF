@@ -9,6 +9,9 @@ const IMAGENES: Partial<Record<Variante, string>> = {};
 /** Según la ruta; las páginas sin módulo (inicio, cuentas…) usan la neutra, la del login. */
 export const varianteDe = (path: string): Variante => (({ wip: 'wip', yield: 'yield', fallas: 'faults' }) as Record<string, Variante>)[path.split('/')[1]] ?? 'login';
 
+/** Módulos ya rediseñados (ver modulo.css). Piso es la vista de TV: tiene su propio diseño. */
+const conDiseno = (path: string) => (varianteDe(path) === 'wip' && path !== '/wip/piso' ? 'wip' : undefined);
+
 /** Fondo de toda la app. Las cuatro capas quedan montadas: al cambiar de ruta solo cambia cuál se ve.
  * @example <AppBackground variant="wip" /> */
 export function AppBackground({ variant }: { variant: Variante }) {
@@ -41,7 +44,7 @@ export function Raiz() {
   return (
     <LazyMotion features={domAnimation} strict><MotionConfig reducedMotion="user">
       {!path.startsWith('/pantalla/') && <><AppBackground variant={varianteDe(path)} /><AmbientGlow /></>}
-      <div className="relative z-10"><Outlet /></div>
+      <div className="relative z-10" data-ds={conDiseno(path)}><Outlet /></div>
     </MotionConfig></LazyMotion>
   );
 }

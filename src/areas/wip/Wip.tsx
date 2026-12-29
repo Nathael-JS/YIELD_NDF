@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Badge, Button, Segmented, Select } from '../../components/ui.tsx';
+import { Badge, Button, Esqueleto, Segmented, Select } from '../../components/ui.tsx';
 import { avanzaron, CAMPOS, cruce, desde, estadoOf, filtrar, local, lugarDe, ordenes, proximoCorte, readWipMo, stations, turno, urgente, type Filtro, type Paso, type Pieza, type Ventana, type VentanaHoras } from '../../lib/wip.ts';
 import { useApp, useData } from '../../store.ts';
 import { loadWipHxh, type WipMov } from '../../lib/db.ts';
@@ -148,10 +148,11 @@ function WipView() {
       <p className="yc-card app-empty"><Badge tone="bad">Faltan columnas</Badge> Al archivo le faltan: {read.missing.join(', ')}.</p>
     </>
   );
+  if (d === undefined && !mio) return <><PageHead title={TITULO} sub={SUB} /><Esqueleto filas={6} /></>;
   if (!d && !mio) return (
     <>
       <PageHead title={TITULO} sub={SUB} />
-      <p className="yc-card app-empty">{d === undefined ? 'Buscando tu último corte guardado…' : <>{fallo ? `No se pudo leer el último corte de la base (${fallo}). ` : 'Aún no hay un WIP guardado. '}Carga el reporte WIP (general o por orden) en <Link to="/wip/carga">Cargar archivos</Link>.</>}</p>
+      <p className="yc-card app-empty">{fallo ? `No se pudo leer el último corte de la base (${fallo}). ` : 'Aún no hay un WIP guardado. '}Carga el reporte WIP (general o por orden) en <Link to="/wip/carga">Cargar archivos</Link>.</p>
     </>
   );
   const corte = (mio ?? d!).corte, archivo = mio?.archivo ?? d!.archivo, ultimo = mio?.ultimo ?? d!.piezas.reduce((m, p) => (p.at > m ? p.at : m), '');

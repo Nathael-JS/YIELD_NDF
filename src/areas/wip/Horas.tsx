@@ -50,7 +50,7 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
     })).filter((g) => g.filas.length);
   }, [pasos, filtrado, esAvance, ubicarCortes, a, mov, cols.join(), ini]); // constante al reproducir: solo cambia la hora
 
-  if (d === undefined) return <><PageHead title="Hora por hora"><VistasHoras /></PageHead><p className="app-muted">Cargando el último corte…</p></>;
+  if (d === undefined) return <><PageHead title="Hora por hora"><VistasHoras /></PageHead><Esqueleto filas={6} /></>;
   if (!d) return (
     <>
       <PageHead title="Hora por hora"><VistasHoras /></PageHead>

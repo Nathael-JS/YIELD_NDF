@@ -3,7 +3,7 @@
 // el pastel, el reparto al 100 % y los datos; un clic en una barra, una rebanada o «Ver» abre los seriales.
 import { useState } from 'react';
 import { BarChart, ParetoChart, PieChart, ShareChart } from '../../components/charts.tsx';
-import { Ampliable, Badge, Button, ChartCarousel, Segmented, type CarouselSlide } from '../../components/ui.tsx';
+import { Ampliable, Badge, Button, ChartCarousel, Esqueleto, Segmented, type CarouselSlide } from '../../components/ui.tsx';
 import { agrupar, filtrar, nivel, RANGOS, type Dim } from '../../lib/wip.ts';
 import type { FiltrosPiso } from '../../lib/db.ts';
 import { useDatos, type P } from './Dashboard.tsx';
@@ -70,7 +70,7 @@ export function Graficas({ ps, corte, onFiltrar, tabla }: { ps: P[]; corte: stri
 /** Pantalla de piso: las gráficas del último corte. `dueno`, `etapa` y `filtros`: de quién y qué muestra, como el Dashboard. */
 export default function GraficosWip({ dueno, etapa, filtros }: { dueno?: string; etapa?: string; filtros?: FiltrosPiso } = {}) {
   const { d, pasos, fallo } = useDatos(0, dueno);
-  if (d === undefined) return <p className="app-muted">Cargando el último corte…</p>;
+  if (d === undefined) return <Esqueleto />;
   if (!d) return <p className="yc-card app-empty">{fallo ? `No se pudo leer el último corte de la base (${fallo}).` : 'Aún no hay un WIP guardado.'}</p>;
   return (
     <>

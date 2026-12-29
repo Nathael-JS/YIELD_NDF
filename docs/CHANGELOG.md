@@ -8,6 +8,14 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.63.0] — 2026-12-29
+
+### Cambiado
+- **WIP con el diseño nuevo.** Resumen, Flujo y acumulación, Hora por hora, Historial, Subensambles, Stock y ensamble, Cargar archivos y Descargas comparten tarjetas de vidrio, Inter y JetBrains Mono, la escala de texto y el acento ámbar del módulo. Las tablas, los menús y las ventanas van sobre fondo sólido para que se lean bien. Piso (TV) sigue igual.
+- **Indicadores en Resumen.** El titular pasa a tres cifras: en proceso, más de 100 h sin moverse y el cambio contra el turno anterior. Cada una abre sus seriales. El cambio contra el turno anterior ya no se repite en «Qué atender».
+- **Vacíos y carga.** Los avisos sin datos llevan un ícono, y mientras llega el último corte se ve el contorno de la página en vez de un texto.
+- **`KpiCard`.** Acepta `onClick`: con él es un botón que abre su detalle.
+
 ## [2.62.0] — 2026-12-29
 
 ### Agregado

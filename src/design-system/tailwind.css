@@ -4,9 +4,11 @@
  * - Solo genera clases de los archivos de @source: al rediseñar una pantalla se agrega aquí. */
 @import "tailwindcss/theme.css" layer(theme);
 @import "./tokens.css";
+@import "./modulo.css";
 @import "tailwindcss/utilities.css" source(none);
 @source "./*.tsx";
 @source "../pages/Login.tsx";
+@source "../areas/wip/Dashboard.tsx";
 
 /* `inline`: cada clase lleva el valor, así no choca con --radius-*, --font-* y --shadow-* de src/styles/tokens.css */
 @theme inline {
