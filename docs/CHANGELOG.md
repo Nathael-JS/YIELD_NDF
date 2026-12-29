@@ -16,6 +16,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 - **Sin datos.** Si no hay cortes o piezas con los filtros elegidos, el aviso sale centrado y con ícono, como en los otros módulos.
 
 ### Corregido
+- **Carruseles con teclado.** Al cambiar de lámina con ← → o con un clic, el foco se queda en el carrusel y las flechas siguen funcionando.
 - **Singular.** Un grupo con una sola estación dice «1 estación · 1 pieza ahora», también en inglés.
 
 ## [2.65.0] — 2026-12-29
