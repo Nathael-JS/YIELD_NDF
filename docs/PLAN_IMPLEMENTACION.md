@@ -50,7 +50,7 @@ El orden pedido, con lo mínimo de cada una.
 | **0.5** (hecha) | Datos sintéticos: WIP madre (200 seriales), fallas (50), salidas (80) y sus casos límite, con README. Pruebas que fijan los contratos actuales | Las funciones de hoy corren con ellos y el resultado queda escrito |
 | **0.6** (agregada, hecha) | Corregir D1, D2, D3 y D8 en el código actual, si apruebas la definición | Mismas cifras en toda la app |
 | **1** ✔ 2.69.0 | Catálogo de familias (WIP madre y archivos pesados por metadato), sinónimos, confirmación solo del administrador, aviso con más de 5 archivos | Un usuario carga pero no mapea; un archivo desconocido no se guarda solo |
-| **2** | Trabajo en segundo plano con etapas y reconexión | Recargar la página no pierde el avance |
+| **2** ✔ 2.70.0 | Trabajo en segundo plano con etapas y reconexión | Recargar la página no pierde el avance |
 | **3** | Eventos por serial, conflictos y reporte del administrador | Cada caso límite de la 0.5 sale en el reporte |
 | **3.5** | Archivo histórico con simulacro obligatorio | Los conteos de antes y después cuadran |
 | **4** | Métricas en el servidor, con el cálculo del navegador de respaldo | Diferencia 0 contra los datos de la 0.5 |
@@ -80,7 +80,7 @@ Todos se agregan; ninguno actual cambia.
 | Tabla | Fase | Nota |
 | --- | --- | --- |
 | `familias_archivo` | 1 | Nombre, área, `es_wip_madre`, `es_pesada`, columnas y sinónimos |
-| `ingesta_trabajos` | 2 | Etapa, avance, resultado y dueño |
+| `ingesta_trabajos` | 2 | Dueño, tipo, resultado y cuándo terminó; sin las filas |
 | `eventos_serial` | 3 | Serial, modelo, orden, estación, hora, fuente y dueño |
 | `conflictos` | 3 | Tipo (tiempo, huérfano, orden inválida), valores y gravedad |
 | `eventos_serial_historico`, `archivado_corridas` | 3.5 | Lo archivado y cada corrida |
@@ -121,7 +121,7 @@ Todos se agregan; ninguno actual cambia.
 | Tablas | Después de probarlas en Neon | Primero |
 
 - Falta confirmar los límites actuales del plan gratis de Render (memoria, suspensión y tiempo de conexión) antes de la Fase 2.
-- Si se suspende a la mitad, un trabajo se pierde: por eso su estado va en la base y no en memoria.
+- Si se suspende a la mitad, un trabajo se pierde: por eso su estado va en la base y no en memoria. Las filas sí esperan en memoria: la fila avisa y hay que volver a cargar (2.70).
 
 ## Riesgos
 

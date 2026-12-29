@@ -8,6 +8,17 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.70.0] — 2026-12-29
+
+### Agregado
+- **Guardar en segundo plano** (Cargar archivos: WIP, Total de subensambles y QC): el servidor contesta en cuanto recibe las filas y sigue solo. Recargar o cambiar de página ya no pierde el avance ni el resultado.
+- `POST /api/v1/ingest?tipo=`, `GET /api/v1/jobs/{id}` y `GET /api/v1/jobs/{id}/stream` (SSE). Un trabajo lo ven su dueño y el administrador.
+- Tabla `ingesta_trabajos`: en qué va y cómo terminó cada guardado, sin las filas. Se borra a los 7 días y no entra en el respaldo.
+
+### Cambiado
+- La fila dice «Enviando…» y después «Guardando en la base…», con el indicador girando. La validación y lo que se guarda son los de siempre; las rutas anteriores siguen igual.
+- Si el servidor se reinicia a la mitad, la fila lo avisa y hay que volver a cargar el archivo.
+
 ## [2.69.0] — 2026-12-29
 
 ### Agregado

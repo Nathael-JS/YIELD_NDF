@@ -12,15 +12,27 @@ export const json = (res, code, body) => {
   res.end(gz ? gzipSync(s) : s);
 };
 
-async function leerCuerpo(req, limit = LIMIT) {
+const muyGrande = (limit) => Object.assign(new Error(`Archivo demasiado grande (máx. ${limit / 1024 / 1024} MB)`), { code: 413 });
+/** El cuerpo tal como llega (comprimido o no). */
+export async function bruto(req, limit) {
   let size = 0; const parts = [];
-  const grande = () => Object.assign(new Error(`Archivo demasiado grande (máx. ${limit / 1024 / 1024} MB)`), { code: 413 });
-  for await (const c of req) { size += c.length; if (size > limit) throw grande(); parts.push(c); }
+  for await (const c of req) { size += c.length; if (size > limit) throw muyGrande(limit); parts.push(c); }
+  return Buffer.concat(parts);
+}
+/** Un error de una ruta → [código, respuesta]; lo que no es de quien pide se registra y no se le cuenta. */
+export function deError(e) {
+  if (e.code === 413 || e instanceof SyntaxError || e instanceof URIError) return [e.code === 413 ? 413 : 400, { error: e.message }]; // JSON o dirección mal formados
+  console.error(e);
+  return [500, { error: 'Error del servidor' }];
+}
+
+async function leerCuerpo(req, limit = LIMIT) {
+  const b = await bruto(req, limit);
   // cuerpo comprimido (el WIP lo manda en gzip): el tope vale también ya descomprimido, para que un archivo chico no infle la memoria
   if (req.headers['content-encoding'] === 'gzip') {
-    try { return JSON.parse(gunzipSync(Buffer.concat(parts), { maxOutputLength: limit }).toString('utf8')); } catch (e) { throw e.code === 'ERR_BUFFER_TOO_LARGE' ? grande() : Object.assign(new SyntaxError('Cuerpo comprimido inválido'), { code: 400 }); }
+    try { return JSON.parse(gunzipSync(b, { maxOutputLength: limit }).toString('utf8')); } catch (e) { throw e.code === 'ERR_BUFFER_TOO_LARGE' ? muyGrande(limit) : Object.assign(new SyntaxError('Cuerpo comprimido inválido'), { code: 400 }); }
   }
-  return JSON.parse(Buffer.concat(parts).toString('utf8'));
+  return JSON.parse(b.toString('utf8'));
 }
 export const body = async (req, limit) => { const b = await leerCuerpo(req, limit); if (!b || typeof b !== 'object') throw new SyntaxError('Se esperaba un objeto JSON'); return b; };
 

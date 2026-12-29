@@ -8,7 +8,8 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
 import { db, METAS, own, PRINCIPAL, purge, ready, tx } from './base.js';
-import { body, DAY, json, VE, visibles } from './comun.js';
+import { body, DAY, deError, json, VE, visibles } from './comun.js';
+import { ingesta } from './ingesta.js';
 import { wip } from './wip.js';
 import { PAGINAS_USO, validate, validateFamilia, validateFeedback, validateReparaciones } from './validate.js';
 import { cambioFallas } from './cambioFallas.js';
@@ -308,7 +309,7 @@ async function database(req, res, me) {
       // borrar deja la configuración (estructura de flujo, rutas, ajustes y accesos); cargar reemplaza todo lo del respaldo
       // un respaldo viejo sin alguna tabla (p. ej. ml_ejemplos antes de 0.71) la deja como está
       const ts = d ? RESPALDO.filter((t) => Array.isArray(d.tablas[t])) : RESPALDO.filter((t) => !CONFIG.includes(t));
-      await c.query(`truncate ${ts.join(', ')} restart identity`);
+      await c.query(`truncate ${ts.join(', ')}, ingesta_trabajos restart identity`);
       if (d) for (const t of ts) {
         const xs = Array.isArray(d.tablas[t]) ? d.tablas[t] : [];
         if (xs.length) filas[t] = (await c.query(`insert into ${t} select * from json_populate_recordset(null::${t}, $1)`, [JSON.stringify(xs)])).rowCount;
@@ -794,6 +795,9 @@ async function feedback(req, res, me, url) {
   return json(res, 200, guardado);
 }
 
+/** Lo que se guarda en segundo plano (2.70): el área que pide y la ruta de siempre que lo valida y lo guarda. */
+const INGESTA = { WIP: ['wip', '/api/wip/cortes', wip], SUBTOTAL: ['wip', '/api/wip/total', wip], QC: ['fallas', '/api/reparaciones', reparaciones] };
+
 async function api(req, res) {
   if (req.url === '/api/salud') return health(res);
   if (!db) return json(res, 503, { error: 'Base de datos no configurada (falta DATABASE_URL)' });
@@ -828,6 +832,7 @@ async function api(req, res) {
   if (url.pathname === '/api/pantallas') return pantallas(req, res, s, url);
   if (url.pathname === '/api/ml/ejemplos') return mlEjemplos(req, res, s);
   if (url.pathname === '/api/v1/familias') return familias(req, res, s);
+  if (url.pathname === '/api/v1/ingest' || url.pathname.startsWith('/api/v1/jobs/')) return ingesta(req, res, s, url, INGESTA);
   if (url.pathname === '/api/uso') return uso(req, res, s);
   if (url.pathname === '/api/feedback') return feedback(req, res, s, url);
   if (url.pathname.startsWith('/api/wip/')) return wip(req, res, s, url);
@@ -899,9 +904,7 @@ createServer(async (req, res) => {
     if (req.url.startsWith('/api/')) await api(req, res);
     else await file(req, res);
   } catch (e) {
-    const mala = e instanceof SyntaxError || e instanceof URIError; // JSON o dirección mal formados: es de quien pide, no del servidor
-    json(res, e.code === 413 ? 413 : mala ? 400 : 500, { error: e.code === 413 || mala ? e.message : 'Error del servidor' });
-    if (e.code !== 413 && !mala) console.error(e);
+    json(res, ...deError(e));
   }
 }).listen(process.env.PORT || 3001, process.env.LISTEN_HOST, () => // LISTEN_HOST=127.0.0.1 detrás de Nginx; sin ella, todas las interfaces (Render)
   console.log(`Line Control en el puerto ${process.env.PORT || 3001}${db ? ' con base de datos' : ' sin base de datos'}`));
