@@ -1,0 +1,138 @@
+# Plan de implementación del back de ingesta
+
+Resultado de la Fase 0 (2026-12-29). **Nada de esto está hecho.** Se basa en [AUDIT_FRONT.md](AUDIT_FRONT.md) y [AUDIT_BACKEND.md](AUDIT_BACKEND.md). Cada fase espera tu aprobación.
+
+## Decisiones que necesito
+
+| # | Decisión | Mi recomendación |
+| --- | --- | --- |
+| **1** | **Python/FastAPI o ampliar el back de Node** | **Ampliar Node** (abajo el porqué). El plan sirve para los dos |
+| **2** | **¿Pueden salir del equipo los Excel completos?** Hoy se leen en el navegador y solo viaja un resumen | Que el navegador siga leyendo y mande filas normalizadas, sin las columnas privadas |
+| **3** | **Diferencias D1, D2 y D3:** ¿qué definición vale? | D1: tope por estación. D2: incluir la barra que cruza. D3: la madrugada cuenta con el día anterior |
+| 4 | Definiciones nuevas: HxH (D4), NDF verdadero o falso (D5) y peso del NDF (D6) | Campos nuevos, sin cambiar los actuales; peso 0 |
+| 5 | ¿Un solo WIP madre para la planta, o uno por cuenta como hoy? | Uno por cuenta hasta que lo confirmes |
+| 6 | La lista de las 15 a 20 familias, cuáles son pesadas y cuáles traen hora. La app reconoce 10 tipos | Tú la das; no la invento |
+
+Para empezar la Fase 0.5 bastan la 1 y la 3.
+
+### Por qué recomiendo ampliar Node
+
+| | Python/FastAPI, como pediste | Ampliar Node |
+| --- | --- | --- |
+| Fórmulas | Se reescriben unas 25 y hay que mantener dos copias iguales | El servidor importa las mismas de `src/lib`: front y back iguales por construcción |
+| Sesión y permisos | Se vuelven a hacer en Python | Ya están |
+| Despliegue | Segundo servicio, segundo entorno en la PC de planta, y Alembic junto a `server/base.js` | El mismo servicio |
+| Clasificación | scikit-learn, con más algoritmos | El clasificador que ya funciona |
+| A favor | pandas para archivos muy grandes; ecosistema de ML | Mucho menos código y menos puntos de falla |
+
+Python vale la pena si después quieres modelos de ML más pesados o si otro equipo de Python lo va a mantener. Con las familias de hoy, que traen columnas fijas, no hace falta.
+
+Si eliges Python: servicio aparte bajo `/api/v1`, detrás del mismo dominio, validando la misma cookie. Usa un esquema propio de PostgreSQL (`ingesta`) que solo maneja Alembic, y **no toca** las tablas actuales.
+
+## Qué ya existe
+
+| Pedido | Hoy | Falta |
+| --- | --- | --- |
+| Clasificar archivos | Reglas más Naive Bayes, hoja y encabezado automáticos | Familias nuevas y catálogo editable |
+| Mapear columnas | Nombres fijos; si faltan, el asistente dice cuáles | Sinónimos y confirmación del administrador |
+| Un serial, varias fuentes | WIP con TCQS, vínculos, FirstFail y Data Analysis | Reporte de conflictos y huérfanos |
+| Progreso | «Leyendo», «Guardando» y resultado por archivo | Etapas visibles y reconexión |
+| Métricas | En el navegador, con 133 pruebas | Versión del servidor y comparación |
+| Vaciado | Vaciado, retención y respaldo | Archivar antes de borrar, simulacro |
+| Retroalimentación del ML | Aprende de cada carga; un administrador corrige | Versiones y precisión por familia |
+
+## Fases
+
+El orden pedido, con lo mínimo de cada una.
+
+| Fase | Entrega | Terminado cuando |
+| --- | --- | --- |
+| **0.5** | Datos sintéticos: WIP madre (200 seriales), fallas (50), salidas (80) y sus casos límite, con README. Pruebas que fijan los contratos actuales | Las funciones de hoy corren con ellos y el resultado queda escrito |
+| **0.6** (agregada) | Corregir D1, D2, D3 y D8 en el código actual, si apruebas la definición | Mismas cifras en toda la app |
+| **1** | Catálogo de familias (WIP madre y archivos pesados por metadato), sinónimos, confirmación solo del administrador, aviso con más de 5 archivos | Un usuario carga pero no mapea; un archivo desconocido no se guarda solo |
+| **2** | Trabajo en segundo plano con etapas y reconexión | Recargar la página no pierde el avance |
+| **3** | Eventos por serial, conflictos y reporte del administrador | Cada caso límite de la 0.5 sale en el reporte |
+| **3.5** | Archivo histórico con simulacro obligatorio | Los conteos de antes y después cuadran |
+| **4** | Métricas en el servidor, con el cálculo del navegador de respaldo | Diferencia 0 contra los datos de la 0.5 |
+| **5** | Qué archivos se pueden cruzar y con cuánta coincidencia | Reporte de conexiones |
+| **6** | Versiones del clasificador y precisión por familia | Un modelo nuevo no entra si es peor |
+| **7** | Limpieza del front | Fase 4 estable, a tu juicio |
+
+## Endpoints nuevos
+
+Todos se agregan; ninguno actual cambia.
+
+| Ruta | Fase | Quién |
+| --- | --- | --- |
+| `GET /api/v1/familias`, `POST /api/v1/familias` | 1 | Leer: todos. Cambiar: administrador |
+| `POST /api/v1/ingest/classify` | 1 | Cuenta con el área |
+| `POST /api/v1/ingest/confirm` | 1 | Administrador |
+| `POST /api/v1/ingest` → 202 con `job_id` | 2 | Cuenta con el área |
+| `GET /api/v1/jobs/{id}`, `GET /api/v1/jobs/{id}/stream` | 2 | Dueño del trabajo o administrador |
+| `GET /api/v1/normalize/report` | 3 | Administrador |
+| `GET /api/v1/metrics/{yield,ndf,wip,hxh,pareto}` | 4 | Cuenta con el área |
+| `GET /api/v1/parametros`, `POST /api/v1/parametros` | 4 | Leer: todos. Cambiar: administrador |
+| `POST /api/v1/ingest/similarity` | 5 | Cuenta con el área |
+| `POST /api/v1/ml/retrain` | 6 | Administrador |
+
+## Tablas nuevas
+
+| Tabla | Fase | Nota |
+| --- | --- | --- |
+| `familias_archivo` | 1 | Nombre, área, `es_wip_madre`, `es_pesado`, columnas y sinónimos |
+| `ingesta_trabajos` | 2 | Etapa, avance, resultado y dueño |
+| `eventos_serial` | 3 | Serial, modelo, orden, estación, hora, fuente y dueño |
+| `conflictos` | 3 | Tipo (tiempo, huérfano, orden inválida), valores y gravedad |
+| `eventos_serial_historico`, `archivado_corridas` | 3.5 | Lo archivado y cada corrida |
+| `parametros_analisis` | 4 | Umbral 80, incluir NDF, ventana de días, peso NDF 0, ventana de 5 min |
+| `ml_modelos` | 6 | Versión, precisión y activo |
+
+- `modelos`, `ordenes_modelo` y `seriales` **no las propongo**: salen de `eventos_serial` con una consulta. Se agregan si una consulta real sale lenta.
+- `mapeos_confirmados` tampoco: `familias_archivo` y `ml_ejemplos` ya cubren eso.
+
+## Cambios en el front
+
+| Fase | Qué cambia | Qué se conserva |
+| --- | --- | --- |
+| 0.6 | `totals`, `top80`, `day` y `hora` en `src/lib` | Todo lo visual: solo cambian números |
+| 1 | `src/pages/Carga.tsx`: el aviso del asistente ofrece confirmar columnas; aviso con más de 5 archivos | Filas, tira de columnas, zona para soltar y `yc-flota`. Dirección unslop B |
+| 2 | `src/pages/Carga.tsx`: las etapas van donde hoy dice «Guardando…» | La estructura de cada fila. Reutiliza `yc-spin`, sin animación nueva |
+| 3 y 5 | Una sección en Validación para los reportes | Tarjetas `app-checks` actuales |
+| 4 | `src/store.ts` y `src/areas/wip/useHoras.ts` pueden leer del servidor; una marca muestra los dos valores | Todas las páginas, props y animaciones: reciben los mismos campos |
+| 7 | Quitar lo de «Eliminar» y unificar lo aprobado en [AUDIT_FRONT.md](AUDIT_FRONT.md#código-muerto-o-duplicado) | `yc-pop` no se toca sin aprobación aparte |
+
+**Antes de tocar un componente:** leerlo completo, anotar sus animaciones y estructura, y comparar capturas en claro, oscuro, celular y PDF.
+
+**No propongo borrar el cálculo del navegador en la Fase 7.** Es el respaldo si el servidor no responde y lo que usan los HTML descargados.
+
+## Durante la transición
+
+- El cálculo del navegador sigue mandando hasta que la Fase 4 dé diferencia 0 con archivos reales.
+- Con la marca encendida se ven los dos valores y su diferencia; solo para administradores.
+- El guardado actual (`/api/resumen`, `/api/wip/cortes`, `/api/reparaciones`) sigue igual.
+
+## Ambientes
+
+| | Local (producción) | Render y Neon (pruebas) |
+| --- | --- | --- |
+| `APP_ENV` | `local` | `sandbox` |
+| Eventos canónicos | Se escriben | Desactivados: solo clasificar y simular |
+| Archivar | Sí, tras un simulacro | Solo simulacro |
+| Tablas | Después de probarlas en Neon | Primero |
+
+- Falta confirmar los límites actuales del plan gratis de Render (memoria, suspensión y tiempo de conexión) antes de la Fase 2.
+- Si se suspende a la mitad, un trabajo se pierde: por eso su estado va en la base y no en memoria.
+
+## Riesgos
+
+| Riesgo | Cómo se cubre |
+| --- | --- |
+| Corregir D1 puede bajar el Final Yield ya reportado | Comparar antes y después con un TCQS real y avisar en el CHANGELOG |
+| D3 vacía piezas de la madrugada hoy | Primera corrección de la 0.6. Lo ya vaciado no se recupera |
+| `eventos_serial` crece sin control | Guardar solo cambios, como `wip_hxh`, y archivar en 3.5 |
+| Dos sistemas cambiando el esquema | Uno solo por tabla |
+| Datos privados del QC | Se descartan antes de escribir, con prueba |
+
+## Fuera de alcance
+
+El ML no predice qué pieza va a fallar, no cambia métricas, no decide familias sin confirmación y no define el WIP madre.
