@@ -6,6 +6,7 @@ import { after, before, test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import pg from 'pg';
 import readXlsx from 'read-excel-file/node';
+import { archivar } from '../scripts/archivar.mjs';
 import { eventosDe } from '../src/lib/familias.ts';
 import { detalleWip, readWip, resumenWip } from '../src/lib/wip.ts';
 
@@ -272,6 +273,29 @@ test('historia por serial: cada caso límite de fixtures/ sale en el reporte, ca
   assert.deepEqual((await q.query("select serial, tipo from eventos_serial where fuente = 'X_SALIDAS' order by 1, 2")).rows.map((x) => x.serial + x.tipo), ['A2entrada', 'A2salida', 'A3entrada']);
   assert.equal((await post('/api/v1/familias', { accion: 'borrar', clave: 'X_SALIDAS' }, jefa)).status, 200);
   assert.equal((await q.query("select count(*)::int n from eventos_serial where fuente = 'X_SALIDAS'")).rows[0].n, 0);
+});
+
+test('archivar: sin simulacro no aplica, los conteos cuadran y lo que sigue en el WIP se queda', async () => {
+  await q.query('truncate eventos_serial, eventos_serial_historico, archivado_corridas, wip_cortes');
+  const n = async (t) => (await q.query(`select count(*)::int n from ${t}`)).rows[0].n, pon = (s, dias, tipo = 'entrada') => q.query(`insert into eventos_serial (dueno, fuente, serial, modelo, orden, etapa, tipo, hora) values ('demo', 'WIP', $1, 'M', 'O', 'FT', $3, now() - make_interval(days => $2))`, [s, dias, tipo]);
+  await pon('VIEJO', 300); await pon('VIEJO', 200, 'salida'); await pon('ACTIVO', 300); await pon('ACTIVO', 5, 'salida'); await pon('PARADO', 300);
+  await q.query(`insert into wip_cortes (archivo, usuario, corte, piezas, terminadas, resumen, detalle, fin, dueno) values ('a', 'Ana Prueba', '2026-12-01 08:00', 1, 0, '[]', '[{"serial": "PARADO"}]', '[]', 'demo')`);
+  await assert.rejects(archivar(q, undefined, false), /simulacro/);
+  await assert.rejects(archivar(q, 5, false), /30/);
+  const s = await archivar(q, 180, true); // en pruebas se simula, no se aplica
+  assert.deepEqual([s.antes, s.archivadas, s.despues, s.historico], [5, 2, 3, 2]);
+  assert.deepEqual([await n('eventos_serial'), await n('eventos_serial_historico')], [5, 0]);
+  await assert.rejects(archivar(q, undefined, true), /pruebas/);
+  await pon('OTRO', 300);
+  await assert.rejects(archivar(q, undefined, false), /Cambió/);
+  assert.deepEqual([await n('eventos_serial'), await n('eventos_serial_historico')], [6, 0]);
+  await archivar(q, 180, false); const r = await archivar(q, undefined, false);
+  assert.deepEqual([r.simulacro, r.antes, r.archivadas, r.despues, r.historico], [false, 6, 3, 3, 3]);
+  assert.deepEqual((await q.query('select distinct serial from eventos_serial order by 1')).rows.map((x) => x.serial), ['ACTIVO', 'PARADO']);
+  await assert.rejects(archivar(q, undefined, false), /simulacro/); // un simulacro vale para una sola vez
+  // un archivo viejo cargado otra vez vuelve a la activa y se archiva sin duplicarse
+  await q.query(`insert into eventos_serial select ${'dueno, fuente, archivos, serial, modelo, orden, etapa, tipo, hora, previa, contra, veces'} from eventos_serial_historico where serial = 'OTRO'`);
+  await archivar(q, 180, false); assert.deepEqual([(await archivar(q, undefined, false)).archivadas, await n('eventos_serial_historico')], [1, 3]);
 });
 
 test('una conexión que cierra la base no tumba el servidor', async () => {
