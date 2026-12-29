@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.67.2 | Reportes HTML en inglés completos | Textos que faltaban en el diccionario y una regla para las descripciones de las gráficas | `en.ts` y `traducir.ts` |
 | 2.67.1 | Reportes HTML revisados en pantalla, celular y PDF | Una sola corrección en la plantilla común de los reportes: al imprimir, sin animaciones y con los colores de la pantalla | `@media print` en `report.tsx` |
 | 2.67.0 | Repaso final del diseño | Las páginas fuera de los módulos tenían otra letra y otros colores, y quedaban tamaños sueltos de 10 a 38 px | El diseño se aplica a toda la app menos Piso y pantallas, con siete tamaños de letra | `data-ds` en `<body>` (`fondo.tsx`), `yc.css` y `app.css` |
 | 2.66.0 | Hora por hora con el diseño nuevo | Cifras de 11 px y la barra de avance más corta que la tabla | El cabezal, el mapa de calor, el conteo y los encabezados fijos ya existían: solo cambian tamaños y márgenes en `modulo.css`. Sin virtualizar: con 60 filas se mueve bien aun con el procesador limitado a la cuarta parte | CSS del proyecto |

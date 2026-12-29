@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.67.2] — 2026-12-29
+
+### Corregido
+- **Reportes HTML en inglés**: quedaban textos en español en los de Yield, WIP, Fallas y Hora por hora: notas al pie, subtítulos, unidades y encabezados de tablas. También se traduce lo que un lector de pantalla dice de cada gráfica.
+
 ## [2.67.1] — 2026-12-29
 
 ### Corregido

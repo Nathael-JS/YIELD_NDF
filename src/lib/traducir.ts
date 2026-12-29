@@ -11,7 +11,7 @@ function motor(dic: Record<string, string>) {
   const num = /^[\d.,:%\s+−-]*$/;
   // `{}` cualquier texto, `{#}` un número; los más largos primero para que gane el más específico
   const pat = Object.entries(dic).filter(([k]) => k.includes('{')).sort((a, b) => b[0].length - a[0].length).map(([k, v]) => ({
-    lit: k.split(/\{#?\}/).sort((a, b) => b.length - a.length)[0], v,
+    lit: k.split(/\{#?\}/).sort((a, b) => b.length - a.length)[0], v, dos: k.includes(': '),
     re: new RegExp(`^${k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{#\}/g, '([\\d.,]+)').replace(/\{\}/g, '(.*?)')}$`, 's'),
   }));
   const cache = new Map<string, string>();
@@ -22,14 +22,24 @@ function motor(dic: Record<string, string>) {
     let r = cache.get(t);
     if (r === undefined) {
       r = dic[t];
-      if (r === undefined) for (const p of pat) {
-        if (!t.includes(p.lit)) continue;
-        const m = t.match(p.re);
-        if (!m) continue;
-        let i = 0;
-        r = p.v.replace(/\{(\d?)\}/g, (_, d: string) => aIngles(m[d ? +d : ++i] ?? ''));
-        break;
-      }
+      const patron = (ps: typeof pat) => {
+        for (const p of ps) {
+          if (!t.includes(p.lit)) continue;
+          const m = t.match(p.re);
+          if (!m) continue;
+          let i = 0;
+          return p.v.replace(/\{(\d?)\}/g, (_, d: string) => aIngles(m[d ? +d : ++i] ?? ''));
+        }
+      };
+      // lo que describe una gráfica, «título: dato 12, dato 8; dato 5»: título y nombre de cada dato por separado, salvo que haya
+      // una frase con «: » para ese texto
+      const g = r === undefined ? t.match(/^([^:]+): (.*[\d)%—])$/s) : null;
+      if (g) r = patron(pat.filter((p) => p.dos));
+      if (g && r === undefined && aIngles(g[1]) !== g[1]) r = `${aIngles(g[1])}: ${g[2].split(/([;,] )/).map((x) => {
+        const e = aIngles(x);
+        return e !== x ? e : x.replace(/^(.*?)((?: \(?[\d.,]+(?: %)?\)?)+)$/s, (_, nombre: string, valor: string) => aIngles(nombre) + valor);
+      }).join('')}`;
+      r ??= patron(pat);
       // sin coincidencia: probar sin la puntuación de los lados («· 5 estaciones ·» → «estaciones»)
       const q = r === undefined ? t.match(/^([·:,.;()\s-]+)?(.*?)([·:,.;()\s-]+)?$/s) : null;
       if (q && (q[1] || q[3]) && q[2]) { const c = aIngles(q[2]); if (c !== q[2]) r = (q[1] ?? '') + c + (q[3] ?? ''); }
