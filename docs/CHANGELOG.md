@@ -8,6 +8,22 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.60.0] — 2026-12-29
+
+### Cambiado
+- **Reproducir en Hora por hora.** Ahora es la tabla de estaciones por hora, no una lista de barras. Una línea cruza las horas de izquierda a derecha, la hora en curso va resaltada y sus cifras cuentan hasta su valor. Las horas que faltan se ven tenues en lugar de vacías. Las pantallas de piso y el HTML descargado siguen igual.
+- **Mapa de calor.** Más piezas, más color. Usa la raíz de la proporción: junto a una estación con miles, las de decenas también se distinguen.
+- **Controles.** Botón con icono, línea de tiempo con las horas marcadas y velocidad. La pausa detiene la línea donde va y continúa desde ahí.
+- **Más ligera al reproducir.** La lista de estaciones ya no se vuelve a calcular en cada hora, y solo se animan las filas a la vista.
+
+### Agregado
+- **Barra de avance.** Movimientos hasta la hora en curso contra los de todas las horas. No son piezas producidas: la misma pieza cuenta en cada estación por la que pasa.
+- **Entradas y salidas por estación.** Al pasar el cursor por una fila se ve cuántas entraron y salieron hasta esa hora. Los encabezados de hora, etapa y estación quedan fijos al deslizar.
+
+### Corregido
+- **Cambio de ventana al reproducir.** Pasar de 12 h o 24 h a un turno podía dejar la página en error (E78).
+- **Conteos interrumpidos.** Si una cifra cambia antes de terminar de contar, sigue desde donde iba, sin saltar hacia atrás.
+
 ## [2.59.0] — 2026-12-29
 
 ### Cambiado

@@ -267,7 +267,7 @@ export function useCuenta(valor: number, ms = 600, inicio = valor) {
     if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) { setV(valor); desde.current = valor; return; }
     const a = desde.current, t0 = performance.now();
     let id = 0;
-    const paso = (t: number) => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3; setV(Math.round(a + (valor - a) * e)); if (k < 1) id = requestAnimationFrame(paso); else desde.current = valor; };
+    const paso = (t: number) => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3; setV(desde.current = Math.round(a + (valor - a) * e)); if (k < 1) id = requestAnimationFrame(paso); }; // si se interrumpe, el siguiente conteo sigue desde lo que se veía
     id = requestAnimationFrame(paso);
     return () => { cancelAnimationFrame(id); };
   }, [valor, ms]);

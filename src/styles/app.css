@@ -520,7 +520,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-rp-ctrl { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-4); }
 .app-rp-hora { flex: 1 1 260px; }
 .app-rp-hora input { width: 100%; accent-color: var(--brand); }
-.app-rp-res { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
 .app-rp-alerta { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-3) var(--space-4); border: 1px solid var(--warn-fg); border-left-width: 4px; border-radius: var(--radius-md); background: var(--warn-bg); color: var(--ink); }
 .app-rp-alerta b { color: var(--warn-fg); }
 .app-rp-g { margin: 0 0 var(--space-2); font-size: 13px; color: var(--brand); }
@@ -542,6 +541,55 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 }
 @keyframes app-rp-in { 0% { opacity: 0; transform: translateX(-20px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateX(min(40vw, 260px)); } }
 @keyframes app-rp-out { 0% { opacity: 0; transform: translateX(-120px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateX(20px); } }
+/* 2.60: Reproducir en la app. Tabla de columnas iguales: el cabezal mide una columna y avanza con transform (100 % = una hora), sin medir nada */
+.app-hx { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.app-hx-avance { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-1) var(--space-4); padding-inline-end: 170px; } /* a la derecha va «Pantalla completa» */
+.app-hx-avance p { margin: 0; } .app-hx-avance p[role] b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.app-hx-avance [role="progressbar"] { flex: 1 0 100%; height: 6px; overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-200); }
+.app-hx-avance i { display: block; height: 100%; border-radius: inherit; background: var(--brand); transform-origin: left; }
+.app-hx-ctrl .yc-btn { min-width: 128px; justify-content: center; } .app-hx-ctrl .yc-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.app-hx-linea { flex: 1 1 260px; min-width: 0; }
+.app-hx-linea input { display: block; width: 100%; height: 24px; margin: 0; background: none; appearance: none; cursor: grab; } .app-hx-linea input:active { cursor: grabbing; } .app-hx-linea input:disabled { opacity: .5; cursor: not-allowed; }
+.app-hx-linea input::-webkit-slider-runnable-track { height: 6px; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--brand) var(--p), var(--surface-200) var(--p)); }
+.app-hx-linea input::-moz-range-track { height: 6px; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--brand) var(--p), var(--surface-200) var(--p)); }
+.app-hx-linea input::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border: 3px solid var(--brand); border-radius: 50%; background: var(--panel); }
+.app-hx-linea input::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border: 3px solid var(--brand); border-radius: 50%; background: var(--panel); }
+.app-hx-linea ol { display: flex; justify-content: space-between; margin: 0; padding: 0; list-style: none; font: 500 11px/14px var(--font-mono); color: var(--ink-faint); }
+.app-hx-linea li { width: 18px; text-align: center; } .app-hx-linea li.is-ahora { color: var(--nav-active-ink); font-weight: 600; }
+.app-hx-caja { --alto: min(70vh, 720px); max-height: var(--alto); overflow: auto; overscroll-behavior-x: contain; } .yc-ampliable:fullscreen .app-hx .app-hx-caja { --alto: calc(100vh - 220px); max-height: var(--alto); }
+.app-hx-caja > div { --est: 190px; --mov: 130px; position: relative; overflow-y: clip; min-width: calc(var(--est) + var(--mov) + var(--n) * 66px); }
+.app-hx-caja table { table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.app-hx-caja thead th { z-index: 7; transition: color var(--dur-2); } .app-hx-caja thead th.is-ahora { color: var(--ink); font-weight: 700; box-shadow: inset 0 -2px 0 var(--brand); }
+.app-hx-caja thead th:first-child { z-index: 8; left: 0; width: var(--est); } .app-hx-caja thead th:last-child { width: var(--mov); }
+.app-hx-caja tbody th[scope="row"] { position: sticky; top: auto; left: 0; z-index: 4; padding: 6px var(--space-3); border-top: 1px solid var(--line); background: var(--panel); color: var(--ink); font-weight: 400; }
+.app-hx-caja tbody td { padding-block: 6px; background: none; }
+.app-hx-caja .app-wip-sec th { top: 36px; z-index: 5; border-top: 1px solid var(--line); color: var(--ink); font-weight: 600; } .app-hx-caja .app-wip-sec span { position: sticky; left: var(--space-3); }
+/* celda: el color va en una capa aparte y solo cambia su opacidad */
+.app-hx-c { position: relative; } .app-hx-c > span { position: relative; }
+.app-hx-c::before { content: ""; position: absolute; inset: 2px; border-radius: 6px; background: var(--brand); opacity: calc(var(--hh) * .45); }
+.app-hx-c.is-est::before { background: var(--warn-fg); opacity: calc(var(--hh) * .14); } /* el texto también es naranja: más fondo le quita contraste */ .app-hx-c.is-est { color: var(--warn-fg); }
+.app-hx-c.is-aun, .app-hx-c.is-nada { color: var(--ink-faint); } .app-hx-c.is-aun::before { opacity: 0; } .app-hx-c.is-ahora:not(.is-nada) { font-weight: 600; }
+.app-hx-caja tbody tr:not(.app-wip-sec):hover > * { background: color-mix(in srgb, var(--brand) 9%, var(--panel)); }
+.app-hx-tip { position: absolute; top: calc(100% - 4px); left: var(--space-3); padding: 4px var(--space-2); border-radius: var(--radius-sm); background: var(--ink); color: var(--panel); font: 400 12px/18px var(--font-sans); pointer-events: none; visibility: hidden; }
+.app-hx-caja tr:hover > th[scope="row"] { z-index: 6; } .app-hx-caja tr:hover .app-hx-tip { visibility: visible; }
+.app-hx-caja tbody:last-child tr:last-child .app-hx-tip { top: auto; bottom: calc(100% - 4px); } /* abajo ya no hay tabla: quedaría recortado */
+/* mide lo que se ve, no toda la tabla: con cientos de filas, una capa de miles de px se repinta lento */
+.app-hx-cabezal { position: sticky; top: 0; z-index: 2; height: var(--alto); margin: 0 0 calc(var(--alto) * -1) var(--est); width: calc((100% - var(--est) - var(--mov)) / var(--n)); pointer-events: none; }
+.app-hx-cabezal i { position: absolute; inset: 0; border-inline: 1px solid color-mix(in srgb, var(--brand) 45%, transparent); background: linear-gradient(color-mix(in srgb, var(--brand) 16%, transparent), color-mix(in srgb, var(--brand) 5%, transparent)); transform: translateX(calc(var(--paso) * 100%)); }
+.app-hx-cabezal b { position: absolute; inset: 0; transform: translateX(calc(var(--paso) * 100%)); animation: app-hx-cruza var(--ms) steps(1, end) both paused; }
+.app-hx-cabezal.is-play b { animation-play-state: running; }
+.app-hx-cabezal b::before { content: ""; position: absolute; inset-block: 0; left: -1px; width: 2px; background: var(--brand); opacity: .45; } .app-hx-cabezal.is-play b::before { opacity: 1; }
+@keyframes app-hx-cruza { from { transform: translateX(calc(var(--paso) * 100%)); } to { transform: translateX(calc((var(--paso) + 1) * 100%)); } }
+@media (prefers-reduced-motion: no-preference) {
+  .app-hx-caja { scroll-behavior: smooth; }
+  .app-hx-avance i { transition: transform var(--dur-3) var(--ease-out); }
+  .app-hx-cabezal b { animation-timing-function: linear; }
+  .app-hx-cabezal i { transition: transform var(--dur-3) var(--ease-out); } .app-hx-cabezal.is-play i { animation: app-hx-late 1.4s ease-in-out infinite; }
+  .app-hx-c.is-anima:not(.is-nada)::before { animation: app-hx-llena .7s var(--ease-out); } .app-hx-c.is-anima:not(.is-nada) > span { animation: yc-fade .5s var(--ease-out); }
+}
+@keyframes app-hx-late { 50% { opacity: .45; } }
+@keyframes app-hx-llena { from { opacity: 0; transform: scale(.7); } 55% { opacity: calc(var(--hh) * .45 + .3); } }
+@media (max-width: 640px) { .app-hx-caja > div { --est: 128px; --mov: 104px; } .app-hx-caja .code { font-size: 11px; white-space: normal; overflow-wrap: anywhere; } .app-hx-tip { white-space: nowrap; overflow-wrap: normal; } .app-hx-avance { padding-inline-end: 0; } }
 /* 0.113: Reproducir en la TV (sin controles): hora en grande, resumen y línea de horas; barras gruesas con el color de la marca */
 .app-rp-tv { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-2) var(--space-6); }
 .app-rp.is-tv b.app-rp-tv-h { grid-row: span 2; font-size: clamp(48px, 6vw, 112px); line-height: 1; color: var(--brand); font-variant-numeric: tabular-nums; }

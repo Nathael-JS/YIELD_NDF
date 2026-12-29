@@ -18,7 +18,7 @@ import { descargarHoras, useHoras, VENTANAS_HORAS } from './useHoras.ts';
 import { FILTRO0, Filtros, n, QuitarFiltros, Seriales, VistasHoras } from './wipParts.tsx';
 
 const VER = [{ value: 'avance' as const, label: 'Avance entre cortes' }, { value: 'reproducir' as const, label: 'Reproducir' }, { value: 'llegadas' as const, label: 'Llegadas' }];
-const Reproducir = lazy(() => import('./Reproducir.tsx'));
+const Reproducir = lazy(() => import('./Reproducir.tsx')), HxHTable = lazy(() => import('./HxHTable.tsx'));
 const signo = (d: number) => (d > 0 ? `+${n(d)}` : d < 0 ? `−${n(-d)}` : '0');
 const Cuenta = ({ n: x, f }: { n: number; f: (v: number) => string }) => <>{f(useCuenta(x))}</>;
 const Cambio = ({ d }: { d?: number }) => (d ? <small className={`app-hh-d ${d > 0 ? 'is-up' : 'is-down'}`}>{signo(d)}</small> : null);
@@ -38,6 +38,20 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
   const filtrado = useMemo(() => filtrar(d?.piezas ?? [], pasos, f), [d, pasos, f]);
   const ubicarCortes = useMemo(() => enCortes.map((r): P => ({ serial: '', model: r.model, mo: '', station: r.station, prev: '', at: '', hours: 0, blocked: false })), [enCortes]);
 
+  const esAvance = ver !== 'llegadas'; // Reproducir usa los mismos datos que el avance
+  // listado etapa → board → estación; en avance también las estaciones que solo traen los cortes anteriores
+  const grupos = useMemo(() => {
+    const flujo = flujoDe(pasos, filtrado.ps, esAvance ? ubicarCortes : []);
+    return flujo.stages.flatMap((s) => s.boards.map((b) => {
+      const titulo = b.board ? `${s.stage} · ${b.board}` : s.stage;
+      const filas = b.stations.map((x) => {
+        const k = `${s.stage}|${b.board}|${x.station}`, ps = flujo.piezasDe(s.stage, b.board, x.station);
+        return { station: x.station, k, ps, serie: a.de(k), llegadas: porHora(ps, ini, horas).filas.get(x.station) };
+      }).filter((x) => (esAvance ? a.claves.has(x.k) || x.ps.length || cols.some((c) => mov.de(x.k, c)) : x.ps.length));
+      return { titulo, filas, piezas: filas.reduce((t, x) => t + x.ps.length, 0) };
+    })).filter((g) => g.filas.length);
+  }, [pasos, filtrado, esAvance, ubicarCortes, a, mov, cols.join(), ini]); // constante al reproducir: solo cambia la hora
+
   if (d === undefined) return <><PageHead title="Hora por hora"><VistasHoras /></PageHead><p className="app-muted">Cargando el último corte…</p></>;
   if (!d) return (
     <>
@@ -46,17 +60,6 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
     </>
   );
 
-  const esAvance = ver !== 'llegadas'; // Reproducir usa los mismos datos que el avance
-  // listado etapa → board → estación; en avance también las estaciones que solo traen los cortes anteriores
-  const flujo = flujoDe(pasos, filtrado.ps, esAvance ? ubicarCortes : []);
-  const grupos = flujo.stages.flatMap((s) => s.boards.map((b) => {
-    const titulo = b.board ? `${s.stage} · ${b.board}` : s.stage;
-    const filas = b.stations.map((x) => {
-      const k = `${s.stage}|${b.board}|${x.station}`, ps = flujo.piezasDe(s.stage, b.board, x.station);
-      return { station: x.station, k, ps, serie: a.de(k), llegadas: porHora(ps, ini, horas).filas.get(x.station) };
-    }).filter((x) => (esAvance ? a.claves.has(x.k) || x.ps.length || cols.some((c) => mov.de(x.k, c)) : x.ps.length));
-    return { titulo, filas, piezas: filas.reduce((t, x) => t + x.ps.length, 0) };
-  })).filter((g) => g.filas.length);
   const todas = grupos.flatMap((g) => g.filas);
   const llegaron = cols.map((_, i) => todas.reduce((t, x) => t + (x.llegadas?.horas[i].length ?? 0), 0));
   const tope = Math.max(1, ...todas.flatMap((x) => (esAvance ? x.serie.map((s) => s.v ?? 0) : x.llegadas?.horas.map((h) => h.length) ?? [])));
@@ -121,11 +124,11 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
       {/* también en la TV: el avance no se filtra por orden */}
       {esAvance && f.mo.length > 0 && <p className="app-muted" role="status"><Badge tone="info">Orden</Badge> El avance entre cortes no se separa por orden (cada corte guarda estación × modelo): se muestra sin ese filtro.</p>}
 
-      {!tabla && d.fuente === 'base' && <Produccion corte={d.corte} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} movs={movsF} antes={movsAntF} paso={ver === 'reproducir' ? paso : undefined}
+      {!tabla && d.fuente === 'base' && <Produccion corte={d.corte} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} movs={movsF} antes={movsAntF} paso={ver === 'reproducir' && cols[paso ?? -1] ? paso : undefined /* al pasar de 12 h a un turno, la hora anterior puede no existir */}
         ventana={{ cols, nombre: VENTANAS_HORAS.find((x) => x.value === v)!.label, v }} />}
       <section className="yc-card yc-pad app-hh-sec">
         {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : ver === 'reproducir' ? (
-          <Ampliable label="la reproducción"><Suspense fallback={<Esqueleto />}><Reproducir grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} auto={pantalla} hasta={hasta} /></Suspense></Ampliable>
+          <Ampliable label="la reproducción"><Suspense fallback={<Esqueleto />}>{pantalla ? <Reproducir grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} hasta={hasta} /> : <HxHTable grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} />}</Suspense></Ampliable>
         ) : (
         <Ampliable label="la tabla de estaciones">
         <div className="yc-table-wrap">

@@ -1186,4 +1186,17 @@ export const MAS: Record<string, string> = {
   '¿Borrar cargas de hace más de {} días?': 'Delete uploads older than {} days?',
   'Entradas 0: se muestran como «—», no como 0 % de yield (regla 2).': 'Zero input: shown as «—», not as 0 % yield (rule 2).',
   'Por estación: re-pruebas de unidades que entraron antes del corte o se re-probaron en otro equipo. No suben el yield: el retest nunca cuenta más que las primeras fallas (fórmula 10).': 'By station: retests of units that came in before the cutoff or were retested on other equipment. They do not raise the yield: retest never counts more than the first failures (formula 10).',
+  // 2.60: tabla de la reproducción
+  'Avance de los movimientos': 'Progress of movements',
+  'Sin movimientos guardados en estas horas': 'No saved movements in these hours',
+  '{}: estimación, no un cambio real': '{}: estimate, not an actual change',
+  'Cargar el WIP de las {}': 'Upload the {} WIP',
+  'Entró / salió': 'In / out',
+  'Sin WIP cargado en esta hora': 'No WIP uploaded this hour',
+  'Piezas que entraron (↘) y salieron (↗) en la hora en curso': 'Units that came in (↘) and went out (↗) in the current hour',
+  'Hasta las {}: entraron {}, salieron {}': 'Until {}: {} in, {} out',
+  'de {#} movimientos · {#} %': 'of {} movements · {} %',
+  'No hay un WIP cargado en esta hora. Las cifras naranjas ({#} estaciones) son el corte anterior más los movimientos guardados (HxH). Carga el WIP de esta hora para ver el cambio real.': 'No WIP is uploaded for this hour. The orange figures ({} stations) are the previous snapshot plus the saved movements (HxH). Upload this hour\'s WIP to see the actual change.',
+  'No hay un WIP cargado en esta hora. Las cifras naranjas (1 estación) son el corte anterior más los movimientos guardados (HxH). Carga el WIP de esta hora para ver el cambio real.': 'No WIP is uploaded for this hour. The orange figures (1 station) are the previous snapshot plus the saved movements (HxH). Upload this hour\'s WIP to see the actual change.',
+  'Piezas en cada estación al corte de cada hora; más color, más piezas. Tenue: las horas que la reproducción aún no alcanza. Naranja: estimación, sin WIP en esa hora. Pasa el cursor por una estación para ver cuántas entraron y salieron.': 'Units at each station at each hour\'s snapshot; more colour, more units. Dim: hours the replay has not reached yet. Orange: estimate, no WIP in that hour. Hover a station to see how many came in and went out.',
 };

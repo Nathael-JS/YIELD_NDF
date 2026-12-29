@@ -44,10 +44,11 @@ Versiones en [CHANGELOG.md](CHANGELOG.md); la tabla, en [BASE_DE_DATOS.md](BASE_
 
 Tercera vista de Hora por hora: el turno paso a paso, una hora a la vez.
 
-- **Controles:** Reproducir / Pausa, una barra para moverse a cualquier hora y velocidad 1×, 2× o 4×. Arriba: la hora, los movimientos y las piezas en proceso. Funciona también en pantalla completa.
-- **Por estación** (en grupos etapa · board): una barra con sus piezas a esa hora y puntos que entran desde la izquierda (piezas que llegaron) o salen hacia la derecha (piezas que se fueron); un punto ≈ 5 piezas, máximo 6 por lado.
+- **Controles:** Reproducir / Pausa, una línea de tiempo para moverse a cualquier hora con datos y velocidad 1×, 2× o 4×. Arriba: la hora, las piezas en proceso y el avance (movimientos hasta esa hora contra los de todas las horas). Funciona también en pantalla completa.
+- **En la app (2.60), tabla estación × hora** (`HxHTable.tsx`): una línea cruza las horas; la hora en curso va resaltada y sus cifras cuentan desde la hora anterior. Las horas que ya pasaron llevan mapa de calor (raíz de la proporción contra la celda más alta) y las que siguen se ven tenues. Al pasar el cursor por una estación, cuántas entraron y salieron hasta esa hora.
+- **En las pantallas de piso** (`Reproducir.tsx`), por estación en grupos etapa · board: una barra con sus piezas a esa hora y puntos que entran desde la izquierda (piezas que llegaron) o salen hacia la derecha (piezas que se fueron); un punto ≈ 5 piezas, máximo 6 por lado. Sin controles y en bucle.
 - **Real o estimado:**
-  - **Gris = real:** hay un WIP cargado en esa hora.
+  - **Azul = real:** hay un WIP cargado en esa hora.
   - **Naranja = estimación:** no hay WIP en esa hora. El valor es el de la hora anterior más las que entraron y menos las que salieron según el HxH. Un recuadro naranja avisa que esa hora es una estimación y no un cambio real, y pide cargar el WIP de esa hora, con el botón «Cargar el WIP de las HH:00».
   - Antes del primer corte y después del último de la ventana no hay datos (no se inventa nada): la reproducción se detiene en la última hora con datos.
 - **Límites:**
@@ -96,6 +97,7 @@ Carga de cada WIP total en local: ~3.5 s (leer, guardar y calcular el HxH).
 
 | Versión | Cambio |
 |---|---|
+| 2.60.0 | **Reproducir** en la app es la tabla estación × hora con cabezal, mapa de calor y línea de tiempo; las pantallas de piso conservan las barras. |
 | 0.65.0 | Producción por hora en HxH (filtros y reproducción), HTML descargable de HxH y HxH de un día o turno anterior. |
 | 0.64.0 | **Producción por hora** en el Dashboard; se guardan las piezas del último corte de cada turno (Dashboard por fecha y turno); envío comprimido y sin repetir. |
 | 0.62.0 | Vista **Reproducir**: el turno hora por hora con barras y puntos que entran y salen; las horas sin WIP son estimaciones en naranja con aviso para cargar el archivo. |
