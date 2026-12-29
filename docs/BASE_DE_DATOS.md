@@ -184,6 +184,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `pantallas` | Pantallas de piso (0.67, en pruebas): qué vista muestra cada una, de qué usuario, la etapa, el mensaje, quién la creó, la huella de su enlace (0.68, nunca la llave) y cuándo se vio por última vez. Máximo 8 |
 | `uso` | Visitas por día y página (2.43), **sin usuario**. Se borran a los 90 días y no entran en el respaldo general. Lo que cada quien suele abrir se queda en su navegador |
 | `ml_ejemplos` | ML (0.71, experimental): ejemplos confirmados con su tipo y **solo rasgos** (palabras de los encabezados y formas como `A9`), nunca valores; tope de 5000. Desde 2.40 aprende de cada carga correcta y `usuarios.ml` ya no se usa. Su calidad y los ejemplos dudosos se ven y se borran en Base de datos (0.72) |
+| `familias_archivo` | Catálogo de familias de archivo (2.69): clave (la del reporte, o `X_…` si es nueva), nombre, área, `es_wip_madre` (solo una puede serlo), `es_pesada` y las columnas con sus otros nombres. **Solo nombres de columnas**, nunca datos. La cambia un administrador; entra en el respaldo general y no se borra con los datos |
 
 **Qué no se guarda nunca:** precios unitarios, direcciones de clientes, pedimentos ni cuentas. Esos datos se quedan en el navegador de quien carga el archivo.
 

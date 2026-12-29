@@ -8,6 +8,7 @@ import { SUBTOTAL_REQUIRED } from './empaque.ts';
 import { VINC_REQUIRED, WIP_REQUIRED, WIPMO_REQUIRED } from './wip.ts';
 import { QC_REQUIRED } from './reparaciones.ts';
 import { DFAN_REQUIRED, QM_REQUIRED } from './analisis.ts';
+import { col, leerComo, reconocerNueva, type Familia } from './familias.ts';
 
 export const TIPOS = {
   TCQS: { nombre: 'TCQS (yield por estación)', firma: REQUIRED, ruta: '/yield/carga', donde: 'Yield → Cargar archivos' },
@@ -62,10 +63,10 @@ export function rasgos(headers: string[], filas: Cell[][]) {
   return [...r].slice(0, 300);
 }
 
-/** Reglas: qué parte de la firma (columnas obligatorias) trae el archivo. El BOM no tiene firma: se reconoce por sus números de modelo. */
+/** Reglas: qué parte de la firma (columnas obligatorias) trae el archivo, también con los nombres que confirmó un administrador. El BOM no tiene firma: se reconoce por sus números de modelo. */
 export function reglas(headers: string[], filas: Cell[][]): Record<Tipo, number> {
-  const hs = new Set(headers.map((h) => h.trim().toUpperCase()));
-  const out = Object.fromEntries(LISTA.map((t) => [t, TIPOS[t].firma.length ? TIPOS[t].firma.filter((c) => hs.has(c)).length / TIPOS[t].firma.length : 0])) as Record<Tipo, number>;
+  const hs = new Set(headers.map(col)), parte = (t: Tipo) => { const s = new Set(leerComo(t, headers).map(col)); return TIPOS[t].firma.filter((c) => s.has(c)).length / TIPOS[t].firma.length; };
+  const out = Object.fromEntries(LISTA.map((t) => [t, TIPOS[t].firma.length ? parte(t) : 0])) as Record<Tipo, number>;
   // la lista de modelos no trae órdenes: un reporte con MO también trae modelos y no es el BOM (el resumen de WIP del MES salía BOM 90 %)
   if (!hs.has('MO') && !hs.has('MO_NUMBER') && modelsFrom({ headers, rows: filas.slice(0, 200) }).length >= 3) out.BOM = 0.9;
   return out;
@@ -151,7 +152,10 @@ export function revisar(tipo: Tipo, hojas: Hoja[], ejemplos: Ejemplo[]) {
 export function reconocer(hojas: Hoja[], ejemplos: Ejemplo[]) {
   const r = detectar(hojas, ejemplos), otro = (min: number, por: 'total' | 'reglas') => r.puntajes.find((p) => p.tipo !== 'BOM' && p.tipo !== r.tipo && p[por] >= min)?.tipo;
   const tipo = (r.tipo === 'BOM' ? otro(MIN, 'total') : r.tipo === 'VINCULOS' ? otro(0.8, 'reglas') : undefined) ?? r.tipo;
-  return { tipo, donde: { hoja: r.lectura.hoja, fila: r.lectura.fila } };
+  // una familia nueva va antes que un reporte a medias, pero no antes que uno completo
+  const completo = r.puntajes.some((p) => p.tipo !== 'BOM' && p.reglas === 1);
+  const familia: Familia | undefined = completo ? undefined : hojas.map((h) => reconocerNueva((h.filas[encabezado(h.filas)] ?? []).map((c) => String(c ?? '')))).find(Boolean);
+  return { tipo, familia, donde: { hoja: r.lectura.hoja, fila: r.lectura.fila } };
 }
 
 // «Cargar en…»: el archivo pasa a la página de Carga de su área, que lo lee con su lector de siempre (y guarda el WIP en el historial)

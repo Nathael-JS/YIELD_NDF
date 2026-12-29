@@ -8,6 +8,17 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.69.0] — 2026-12-29
+
+### Agregado
+- **Confirmar columnas** (Cargar archivos, solo administrador): si a un archivo le faltan columnas o no se reconoce, se elige cuál es cuál, con una sugerencia y un ejemplo de cada una. Queda confirmado para todos y el archivo se carga. Un usuario normal ve el aviso y el archivo no se guarda.
+- **Familias de archivo** (página de ML, solo administrador): reportes que la app reconoce, con los otros nombres de sus columnas, cuáles son pesados y cuál es el **WIP madre**. Se puede dar de alta una familia nueva desde un archivo que no se reconoce: se reconoce la próxima vez, pero **sus datos todavía no entran a las métricas**.
+- **Más de 5 archivos a la vez**: la app pregunta antes de leerlos.
+- Tabla `familias_archivo` y `GET/POST /api/v1/familias`. Entra en el respaldo general y no se borra con los datos.
+
+### Cambiado
+- El reconocimiento acepta los nombres de columna confirmados. Los archivos con los nombres de siempre se cargan solos, igual que antes.
+
 ## [2.68.0] — 2026-12-29
 
 ### Cambiado

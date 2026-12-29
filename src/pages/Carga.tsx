@@ -10,6 +10,8 @@ import { ensambles } from '../lib/ensambles.ts';
 import { porEmpacar, relevo, SIN_FILTRO, SUBTOTAL_COLUMNAS } from '../lib/empaque.ts';
 import { cambiosWip, detalleWip, local, readWip, readWipMo, resumenSub, resumenWip, subensambles, VINC_COLUMNAS, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
 import { shortDate, useApp, type FileType, totalListo } from '../store.ts';
+import { ConfirmarColumnas, traerFamilias } from './Familias.tsx';
+import { familia, leerComo } from '../lib/familias.ts';
 import { Icon, PageHead } from './Layout.tsx';
 import { I, useArea, type Area } from '../areas.ts';
 import { useT } from '../lib/i18n.ts';
@@ -32,7 +34,11 @@ const conFormato = (s: string) => s.split(/(\.(?:csv|xlsx|xls)\b)/).map((x, i) =
 /** Extensión fuera de `accept` (al arrastrar no se filtra): se rechaza antes de leer. */
 const fueraDe = (accept: string, f: File) => !accept.split(',').some((e) => f.name.toLowerCase().endsWith(e.trim()));
 
-interface Ayuda { tono: Tone; texto: string; /** Columnas que no trae, del reporte de la fila. */ falta?: string[]; otro?: { tipo: Tipo; file: File; donde: Donde } }
+interface Ayuda { tono: Tone; texto: string; /** Columnas que no trae, del reporte de la fila. */ falta?: string[]; otro?: { tipo: Tipo; file: File; donde: Donde };
+  /** Le faltan columnas o no se reconoce: el administrador puede decir cuál es cuál. `recargar`: la fila que lo pidió lo vuelve a leer (si no, va a la fila de su reporte). */ mapear?: { file: File; tipo?: Tipo; recargar?: () => void } }
+/** Muchos archivos de una vez: se pregunta antes de leerlos. */
+const MUCHOS = 5;
+const seguir = async (n: number) => n <= MUCHOS || confirmar(`Son ${n} archivos: leerlos todos puede tardar y la página puede ir lenta. ¿Seguir?`, 'Cargar todos');
 
 /** Un cuadrito por columna obligatoria del reporte; hueco: no vino. */
 const Tira = ({ tipo, falta = [] }: { tipo: Tipo; falta?: string[] }) => {
@@ -42,14 +48,22 @@ const Tira = ({ tipo, falta = [] }: { tipo: Tipo; falta?: string[] }) => {
 
 /** Lo que dice el asistente y, si el archivo es de otra fila o área, el botón para llevarlo. */
 function Aviso({ a, tipo, cerrar }: { a: Ayuda; tipo?: Tipo; cerrar: () => void }) {
-  const go = useNavigate(), areas = useApp((s) => s.cuenta.areas), { otro } = a;
+  const go = useNavigate(), areas = useApp((s) => s.cuenta.areas), admin = useApp((s) => s.admin), { otro, mapear } = a, [abierto, setAbierto] = useState(false), [nueva, setNueva] = useState<string>();
   const puede = otro && areas?.some((x) => TIPOS[otro.tipo].ruta.startsWith(`/${x}/`));
+  if (nueva) return <div className="app-carga-aviso" role="status"><p className="app-muted"><Badge tone="ok">Asistente</Badge> {`Familia «${nueva}» guardada: se reconocerá la próxima vez. Sus datos todavía no entran a las métricas.`}</p></div>;
   return (
     <div className="app-carga-aviso" role="status">
       {tipo && a.falta && <Tira tipo={tipo} falta={a.falta} />}
       <p className="app-muted"><Badge tone={a.tono}>Asistente</Badge> {a.texto}</p>
       {otro && (puede ? <Button onClick={() => { cerrar(); enviarACarga(otro.tipo, otro.file, otro.donde); go(TIPOS[otro.tipo].ruta); }}>Cargarlo ahí</Button>
         : <p className="app-muted">Tu cuenta no tiene esa área: pídela a un administrador.</p>)}
+      {mapear && (admin ? <Button onClick={() => setAbierto(true)}>Confirmar columnas</Button> : <p className="app-muted">Un administrador puede confirmar sus columnas desde Cargar archivos.</p>)}
+      {mapear && abierto && <ConfirmarColumnas file={mapear.file} tipo={mapear.tipo} onClose={() => setAbierto(false)} onListo={(r) => {
+        setAbierto(false);
+        if (!r.tipo) return setNueva(r.nombre);
+        cerrar();
+        if (mapear.recargar && r.tipo === tipo) mapear.recargar(); else { enviarACarga(r.tipo, mapear.file, r.donde); go(TIPOS[r.tipo].ruta); }
+      }} />}
     </div>
   );
 }
@@ -83,6 +97,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
   // varios archivos del mismo reporte se unen en uno (los repetidos se quitan al leerlo: una pieza por serial, una entrega por DN)
   // `antes`: «Actualizar» (WIP): el archivo anterior, para enviar al historial solo lo que cambió
   async function load(...args: (File | Donde | { antes: NonNullable<typeof f> })[]) {
+    const recargar = () => { load(...todos); }, todos = args;
     const antes = (args.find((x) => x && 'antes' in x) as { antes: NonNullable<typeof f> } | undefined)?.antes;
     args = args.filter((x) => !(x && 'antes' in x));
     const donde = args[0] instanceof File ? undefined : (args[0] as Donde), fs = args.filter((x): x is File => x instanceof File);
@@ -96,13 +111,17 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
     try {
       const notas: Ayuda[] = [];
       const parts = await Promise.all(fs.map(async (x) => {
-        const p = await parseFile(x, donde).catch((e) => { throw new Error(`${x.name}: ${e instanceof Error ? e.message : 'no se pudo leer'}`); }), falta = faltan(type, p.headers);
-        if (!falta.length) return p;
+        const p = await parseFile(x, donde).catch((e) => { throw new Error(`${x.name}: ${e instanceof Error ? e.message : 'no se pudo leer'}`); }), falta0 = faltan(type, p.headers);
+        if (!falta0.length) return p;
+        // con otros nombres de columna: los que ya confirmó un administrador
+        await traerFamilias();
+        const con = { ...p, headers: leerComo(type, p.headers) }, falta = faltan(type, con.headers);
+        if (!falta.length) return con;
         // sin base se decide solo con las reglas
         const { propia, otro, parecido } = revisar(type, await leerHojas(x), await loadEjemplosMl().catch(() => [])), nombre = TIPOS[type].nombre;
-        if (propia) { notas.push({ tono: 'ok', texto: `${x.name}: los datos se leyeron de la hoja «${propia.hoja}», renglón ${propia.fila + 1}.` }); return { headers: propia.headers, rows: propia.filas }; }
+        if (propia) { notas.push({ tono: 'ok', texto: `${x.name}: los datos se leyeron de la hoja «${propia.hoja}», renglón ${propia.fila + 1}.` }); return { headers: leerComo(type, propia.headers), rows: propia.filas }; }
         notas.push(otro ? { tono: 'warn', texto: `${x.name} es ${TIPOS[otro.tipo].nombre} y va en ${TIPOS[otro.tipo].donde}. Aquí no se cargó.`, otro: { ...otro, file: x } }
-          : { tono: 'warn', falta: parecido === type ? falta : undefined, texto: `${x.name}: ${parecido === type ? `parece ${nombre}, pero` : `no parece ${nombre}${parecido === 'desconocido' ? '' : `, se parece más a ${TIPOS[parecido].nombre}`};`} le faltan columnas: ${falta.join(', ')}. No se cargó.` });
+          : { tono: 'warn', mapear: { file: x, tipo: type, recargar }, falta: parecido === type ? falta : undefined, texto: `${x.name}: ${parecido === type ? `parece ${nombre}, pero` : `no parece ${nombre}${parecido === 'desconocido' ? '' : `, se parece más a ${TIPOS[parecido].nombre}`};`} le faltan columnas: ${falta.join(', ')}. No se cargó.` });
         return p;
       }));
       if (!vale()) return;
@@ -183,11 +202,11 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
     setAyuda(undefined); setDb(undefined); setSub(undefined); removeFile(type);
     if (type === 'SUBTOTAL') dropTotales().catch((e) => setDb(['warn', `No se borró de la base: ${e.message} Volverá al iniciar sesión.`]));
   }
-  const elegir = (xs: FileList | null, ...mas: { antes: NonNullable<typeof f> }[]) => { const fs = [...(xs ?? [])]; if (fs.length) load(...fs, ...mas); };
+  const elegir = (xs: FileList | null, ...mas: { antes: NonNullable<typeof f> }[]) => { const fs = [...(xs ?? [])]; if (fs.length) seguir(fs.length).then((si) => { if (si) load(...fs, ...mas); }); };
   const mal = ayuda && ayuda.tono !== 'ok';
   return (
     <li className={mal ? 'is-mal' : undefined}>
-      <div className="app-carga-n"><b>{label}</b><small>{para}</small></div>
+      <div className="app-carga-n"><b>{label}</b><small>{para}{familia(type)?.es_wip_madre && <> · <span>WIP madre</span></>}</small></div>
       <div className="app-carga-d">
         {f ? <><Tira tipo={type} falta={faltan(type, f.headers)} /><small><span className="app-mono">{f.name}</span> · {plural(f.rows.length, 'fila')}</small></>
           : !ayuda && <small>{conFormato(t(hint)) /* traducido antes de partir: la traducción de la página va por nodo de texto */}</small>}
@@ -196,7 +215,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
         {sub && <p className="app-muted" role="status"><Badge tone={sub[0]}>Subensambles</Badge> {sub[1]}</p>}
       </div>
       <div className="app-carga-b">
-        {busy ? <Badge tone="info">Leyendo</Badge> : f ? <Badge tone="ok">Cargado</Badge> : mal && <Badge tone="warn">No se cargó</Badge>}
+        {busy ? <Badge tone="info">{familia(type)?.es_pesada ? 'Leyendo: es pesado, puede tardar' : 'Leyendo'}</Badge> : f ? <Badge tone="ok">Cargado</Badge> : mal && <Badge tone="warn">No se cargó</Badge>}
         <input ref={pick} type="file" hidden accept={accept} multiple={multiple} aria-label={`Cargar ${label}`} onChange={(e) => { elegir(e.target.files); e.target.value = ''; }} />
         <Button variant={f ? 'quiet' : 'secondary'} disabled={busy} onClick={() => pick.current?.click()}>{f ? 'Cambiar archivo' : 'Elegir archivo'}</Button>
         {f && <>
@@ -219,20 +238,22 @@ export default function Carga() { const area = useArea(); return <Lista key={are
 function Lista({ area }: { area: Area }) {
   const files = useApp((s) => s.files), modelos = useApp((s) => s.modelos);
   const go = useNavigate(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => s.type !== 'WIPMO' && s.type !== 'VINCULOS' && s.type !== 'SUBTOTAL' && files[s.type]); // el WIP por orden no se valida: se ve en Piezas
-  const [entregas, setEntregas] = useState<Partial<Record<FileType, File[]>>>({}), [avisos, setAvisos] = useState<Ayuda[]>([]), [leyendo, setLeyendo] = useState(false), [encima, setEncima] = useState(false), pick = useRef<HTMLInputElement>(null);
+  const [entregas, setEntregas] = useState<Partial<Record<FileType, File[]>>>({}), [avisos, setAvisos] = useState<Ayuda[]>([]), [leyendo, setLeyendo] = useState(false), [encima, setEncima] = useState(false), pick = useRef<HTMLInputElement>(null), [, pinta] = useState(0);
+  useEffect(() => { traerFamilias().then(() => pinta(1)); }, []); // cuál es el WIP madre y cuáles son pesadas
 
   // el asistente reparte: cada archivo a la fila de su reporte, que lo lee y lo revisa como siempre
   // shortcut: se lee dos veces (reconocer y cargar); pasar la lectura a la fila si un WIP grande se siente lento
   async function repartir(fs: File[]) {
-    if (!fs.length) return;
+    if (!fs.length || !(await seguir(fs.length))) return;
     setLeyendo(true); setAvisos([]);
-    const ejemplos = await loadEjemplosMl().catch(() => []), van: typeof entregas = {}, notas: Ayuda[] = [];
+    const [ejemplos] = await Promise.all([loadEjemplosMl().catch(() => []), traerFamilias()]), van: typeof entregas = {}, notas: Ayuda[] = [];
     const vistos = await Promise.all(fs.map((file) => leerHojas(file).then((h) => ({ file, ...reconocer(h, ejemplos) }), (e) => ({ file, error: e instanceof Error ? e.message : 'no se pudo leer' }))));
     for (const v of vistos) {
       if ('error' in v) { notas.push({ tono: 'bad', texto: `${v.file.name}: ${v.error}` }); continue; }
-      const { file, tipo, donde } = v, fila = slots.find((s) => s.type === tipo);
-      if (tipo === 'desconocido') notas.push({ tono: 'warn', texto: `${file.name}: no se reconoce. Si sabes qué reporte es, elígelo desde su fila.` });
-      else if (!fila) notas.push({ tono: 'warn', texto: `${file.name} parece ${TIPOS[tipo].nombre} y va en ${TIPOS[tipo].donde}.`, otro: tipo === 'BOM' ? undefined : { tipo, file, donde } });
+      const { file, tipo, familia: nueva, donde } = v, fila = slots.find((s) => s.type === tipo);
+      if (nueva) notas.push({ tono: 'info', texto: `${file.name} es ${nueva.nombre}: se reconoce, pero sus datos todavía no entran a las métricas. No se cargó.` });
+      else if (tipo === 'desconocido') notas.push({ tono: 'warn', texto: `${file.name}: no se reconoce. Si sabes qué reporte es, elígelo desde su fila.`, mapear: { file } });
+      else if (!fila) notas.push({ tono: 'warn', texto: `${file.name} parece ${TIPOS[tipo].nombre} y va en ${TIPOS[tipo].donde}.`, ...(tipo === 'BOM' ? { mapear: { file } } : { otro: { tipo, file, donde } }) });
       else if (van[fila.type] && !fila.multiple) notas.push({ tono: 'warn', texto: `${file.name}: no se cargó, porque ${fila.label} acepta un solo archivo.` });
       else (van[fila.type] ??= []).push(file);
     }

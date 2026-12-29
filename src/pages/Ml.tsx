@@ -8,6 +8,7 @@ import { leerHojas } from '../lib/files.ts';
 import { detectar, enviarACarga, LISTA, TIPOS, type Resultado, type Tipo } from '../lib/ml.ts';
 import { modelKey, text } from '../lib/tcqs.ts';
 import { useApp } from '../store.ts';
+import { CatalogoFamilias } from './Familias.tsx';
 import { PageHead } from './Layout.tsx';
 
 const pct = (x: number) => `${Math.round(x * 100)} %`;
@@ -115,6 +116,7 @@ export default function Ml() {
             </section>
           </>
         )}
+        <CatalogoFamilias />
       </div>
     </>
   );
