@@ -1,6 +1,7 @@
 // Reporte de fallas descargable en HTML: el mismo cuerpo que la página, sin filtros.
 // Con varias partes (todas), una sección por estación × modelo y dos listas para ver una a la vez: el archivo no se vuelve
 // una lista interminable y al imprimir sale solo la elegida.
+import type { CSSProperties } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Reporte } from '../../lib/fallas.ts';
 import type { ReporteRep } from '../../lib/reparaciones.ts';
@@ -22,7 +23,7 @@ const unicos = (xs: string[]) => [...new Set(xs)];
 export function fallasHtml({ title, sub, partes, cambio }: { title: string; sub: string; partes: Parte[]; cambio?: CambioFallas }) {
   const varias = partes.length > 1, primera = partes[0];
   const body = renderToStaticMarkup(
-    <main className="app-main">
+    <main className="app-main" style={{ '--data-fail': 'var(--sem-bad)' } as CSSProperties}>{/* rojo, como en la app: en ámbar los números del mapa de calor no se leían */}
       <header className="app-head"><div><span className="app-eyebrow">Line Control · reporte de fallas</span><h1>{title}</h1><p>{sub}</p></div></header>
       {cambio && <CambioCarga c={cambio} />}
       {varias && (

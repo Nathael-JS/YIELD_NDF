@@ -118,16 +118,21 @@ export const htmlDoc = (title: string, body: string, script = '') => `<!doctype 
 .app-charts, .app-doc-cuerpo { display: block; }
 .app-charts > * + *, .app-doc-cuerpo > * + * { margin-top: var(--space-6); }
 .app-doc-cuerpo[hidden], [data-vacio][hidden] { display: none; }
-.app-doc-ley { max-width: 1120px; margin: var(--space-4) auto 0; }
+.app-doc-ley { margin: var(--space-4) max(var(--space-4), calc((100% - 1120px) / 2)) 0; }
 /* al imprimir el HTML: fondo blanco, sin botones ni buscadores, y sin cortar tarjetas ni filas entre páginas */
 @media print {
-  :root { color-scheme: light; } body { background: #fff; }
+  :root { color-scheme: light; } body { min-height: 0; background: #fff; } .app-main { padding-bottom: 0; } /* sin una última hoja en blanco */
   button, input, select, .yc-carousel-dots, [data-filter], .app-wip-filters, .app-hxh-play { display: none !important; }
   .yc-card, tr, figure { break-inside: avoid; } .yc-carousel [data-slide][hidden] { display: block !important; }
-  .yc-demo-leyenda { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* el papel lleva los colores de barras y mapas de calor, y sin animaciones: al imprimir empiezan de cero y la gráfica sale vacía */
+  *, ::before, ::after { print-color-adjust: exact; -webkit-print-color-adjust: exact; animation: none !important; transition: none !important; }
+  [role="img"] polyline:not(.is-dash) { stroke-dashoffset: 0 !important; }
+  /* todas las láminas salen seguidas, cada una con su título; en bloque, por lo mismo de arriba */
+  .yc-carousel-head { display: none; } .app-view:not([hidden]) { display: block; } .app-view > * + *, .yc-carousel-body + .yc-carousel-body { margin-top: var(--space-4); }
   /* en papel no hay barra para desplazar: las tablas anchas se ajustan a la hoja en vez de cortarse */
   .yc-table-wrap { overflow: visible; } .yc-table { font-size: 10px; line-height: 14px; }
   .yc-table th, .yc-table td { padding: 4px 6px; white-space: normal; }
 }</style></head>
 <body><div class="app-doc-ley"><button type="button" class="yc-btn yc-btn-secondary" onclick="print()">Guardar como PDF</button> <button type="button" class="yc-btn yc-btn-secondary" data-png>Descargar imagen</button></div>${body.includes('yc-demo-leyenda') ? body : `<p class="yc-demo-leyenda app-doc-ley" role="note">VERSION DEMO DEL SISTEMA &quot;LINE CONTROL&quot;, NO ES UN SISTEMA 100% AUTOMATICO | SIGUE SUJETO A CAMBIOS.</p>${body}`}<script>${htmlToImage}
-${PNG}</script>${script && `<script>${script}</script>`}</body></html>`;
+${PNG}
+document.querySelectorAll('.yc-table-wrap').forEach((t) => { t.tabIndex = 0; }); // las tablas anchas se deslizan también con el teclado</script>${script && `<script>${script}</script>`}</body></html>`;

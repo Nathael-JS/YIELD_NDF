@@ -97,7 +97,7 @@ function YGrid({ r, label, w }: { r: Range; label?: string; w: number }) {
           </Fragment>
         );
       })}
-      {label && <text className="yc-chart-label" x={CL - 8} y={CT - 10} textAnchor="end">{label}</text>}
+      {label && <text className="yc-chart-label" x={0} y={CT - 10}>{label}</text>}
     </>
   );
 }

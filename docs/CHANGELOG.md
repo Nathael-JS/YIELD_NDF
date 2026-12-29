@@ -8,6 +8,14 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.67.1] — 2026-12-29
+
+### Corregido
+- **Reportes guardados como PDF**: en Yield, cuatro de las cinco gráficas salían vacías y la tabla podía quedar encima de la última. Ahora salen todas. Los cinco reportes conservan el color de barras, mapas de calor y etiquetas, y Hora por hora ya no termina con una hoja en blanco.
+- **Reporte de Fallas en rojo**: como en la app. En modo oscuro los números del mapa de calor no se leían sobre el ámbar.
+- **Nombre del eje en las gráficas**: los largos, como «Primeras fallas», ya no se cortan a la izquierda.
+- **Reportes en celular y con teclado**: los botones y el aviso ya no quedan pegados a la orilla, y las tablas anchas se deslizan con el teclado.
+
 ## [2.67.0] — 2026-12-29
 
 ### Cambiado
