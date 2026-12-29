@@ -8,6 +8,16 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.66.0] — 2026-12-29
+
+### Cambiado
+- **Hora por hora con el diseño nuevo.** La hora en curso y las piezas en proceso van más grandes, y la barra de avance ocupa todo el ancho de la tabla. La tabla y su reproducción funcionan igual.
+- **Entradas y salidas más legibles.** Las cifras de entrada (↘) y salida (↗), las horas de la línea de tiempo y, en celular, los nombres de estación suben de 11 a 12 px.
+- **Sin datos.** Si no hay cortes o piezas con los filtros elegidos, el aviso sale centrado y con ícono, como en los otros módulos.
+
+### Corregido
+- **Singular.** Un grupo con una sola estación dice «1 estación · 1 pieza ahora», también en inglés.
+
 ## [2.65.0] — 2026-12-29
 
 ### Agregado

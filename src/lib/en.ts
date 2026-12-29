@@ -745,7 +745,7 @@ export const MAS: Record<string, string> = {
   'urgente > 100 h': 'urgent > 100 h', 'Urgentes (> 100 h)': 'Urgent (> 100 h)', 'Urgentes (> 100 h) y bloqueadas': 'Urgent (> 100 h) and blocked', 'Idioma del HTML': 'HTML language',
   'Sesión · {}': 'Session · {}', 'Esta sesión · {}': 'This session · {}',
   'estación': 'station', 'estaciones': 'stations', 'turno': 'shift', 'semana': 'week', 'ahora': 'now', 'a': 'to', 'y': 'and', 'o': 'or', 'de': 'of', 'modelo': 'model', 'orden': 'order', 'etapa': 'stage', 'board': 'board',
-  'piezas en la ruta': 'units on the route', 'estaciones con piezas': 'stations with units', 'piezas ahora': 'units now', 'piezas · corte': 'units · snapshot', '{} · {} · {#} piezas': '{} · {} · {} units',
+  'piezas en la ruta': 'units on the route', 'estaciones con piezas': 'stations with units', 'piezas ahora': 'units now', 'pieza ahora': 'unit now', 'piezas · corte': 'units · snapshot', '{} · {} · {#} piezas': '{} · {} · {} units',
   'Hace falta más de un': 'You need more than one', 'con cortes para ver la tendencia': 'with snapshots to see the trend', '(hay {})': '(there are {})', '{}\nClic para ver las unidades': '{}\nClick to see the units',
   'Cuenta las piezas que avanzaron de una estación a otra, por su hora de llegada (HxH). Entre más WIP total se carguen en el día (uno por hora), más exacta es la comparación.': 'Counts the units that moved from one station to another, by arrival time (HxH). The more total WIPs uploaded in the day (one per hour), the more exact the comparison.',
   'en STOCKIN y': 'in STOCKIN and', 'en empaque (FG, PACK_CTN, PACK_PALT) no se muestran.': 'in packing (FG, PACK_CTN, PACK_PALT) are not shown.',

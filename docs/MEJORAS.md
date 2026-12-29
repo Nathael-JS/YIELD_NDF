@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.66.0 | Hora por hora con el diseño nuevo | Cifras de 11 px y la barra de avance más corta que la tabla | El cabezal, el mapa de calor, el conteo y los encabezados fijos ya existían: solo cambian tamaños y márgenes en `modulo.css`. Sin virtualizar: con 60 filas se mueve bien aun con el procesador limitado a la cuarta parte | CSS del proyecto |
 | 2.65.0 | Fallas con el diseño nuevo | Los diez indicadores se perdían al pasar de lámina y las fallas iban en ámbar, el color de WIP | Los diez se definen una vez: la página pone cuatro en `KpiCard` y el HTML los lleva juntos como antes. El rojo es una variable del módulo | CSS del proyecto y `KpiCard` |
 | 2.64.0 | Yield con el diseño nuevo | Siete indicadores del mismo tamaño y una frase que repetía el FPY | `modulo.css` ya servía: Yield solo pone su acento. Los rendimientos van en `KpiCard` y el resto sigue en la franja; el reporte HTML no cambia | CSS del proyecto y `KpiCard` |
 | 2.63.0 | WIP con el diseño nuevo | Diez pantallas con su propio estilo | `<Raiz>` marca el módulo con `data-ds` y `modulo.css` cambia ahí las variables que ya usaban todas; solo se reescribió el titular de Resumen. Sin `backdrop-filter` en las tarjetas: detrás hay un degradado y el desenfoque no se vería | CSS del proyecto y `KpiCard` |

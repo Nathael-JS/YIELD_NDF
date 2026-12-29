@@ -45,6 +45,17 @@
 [data-ds] :is(.app-graficos, .app-fallas-car) .yc-carousel-body { align-content: start; } /* centrada dejaba un hueco entre el título y la gráfica */
 [data-ds] .yc-btn-primary:not(:disabled) { background: var(--ds-action); color: #fff; }
 
+/* Hora por hora. En la tabla los números de abajo van a 12 px: con menos margen a los lados siguen cabiendo tres cifras de entrada y tres de salida */
+[data-ds] .app-hx-avance { row-gap: 8px; } [data-ds] .app-hx-avance p[role] b { font-size: 24px; line-height: 32px; }
+[data-ds] .app-hx-avance [role="progressbar"] { height: 8px; }
+@media (min-width: 641px) { [data-ds] .app-hx-avance [role="progressbar"] { margin-inline-end: -170px; } } /* de lado a lado, como la tabla; el hueco es del botón de arriba */
+[data-ds] .app-hx-c { padding-inline: 8px; } [data-ds] .app-hx-caja thead th.num:not(:last-child), [data-ds] .app-hx-caja tfoot td:not(:last-child) { padding-inline: 8px; }
+[data-ds] .app-hx-c::before { border-radius: 8px; }
+[data-ds] :is(.app-hh-mv, .app-hh-d) { font-size: 12px; } [data-ds] .app-hh-mv { flex-wrap: wrap; gap: 0 4px; } [data-ds] strong.app-hh-d { font-size: 18px; }
+@media (max-width: 640px) { [data-ds] .app-hx-caja .code { font-size: 12px; } [data-ds] .app-hx-caja > div { --est: 136px; } }
+[data-ds] .app-hx-linea ol { font-size: 12px; line-height: 16px; } [data-ds] .app-hh-c button { font-size: 14px; }
+[data-ds] .app-hh-grupo .app-muted { font-size: 14px; font-weight: 400; }
+
 /* vacíos: con ícono y aire, para que no parezcan un error */
 [data-ds] .app-empty { padding: 48px 24px; font-size: 16px; line-height: 24px; }
 [data-ds] .app-empty::before { content: ""; display: block; width: 32px; height: 32px; margin: 0 auto 16px; background: var(--ds-acento);
