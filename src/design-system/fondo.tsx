@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { domAnimation, LazyMotion, MotionConfig } from 'framer-motion';
 
@@ -9,8 +9,8 @@ const IMAGENES: Partial<Record<Variante, string>> = {};
 /** Según la ruta; las páginas sin módulo (inicio, cuentas…) usan la neutra, la del login. */
 export const varianteDe = (path: string): Variante => (({ wip: 'wip', yield: 'yield', fallas: 'faults' }) as Record<string, Variante>)[path.split('/')[1]] ?? 'login';
 
-/** Módulos ya rediseñados (ver modulo.css). Piso es la vista de TV: tiene su propio diseño. */
-const conDiseno = (path: string) => { const v = varianteDe(path); return v === 'yield' || v === 'faults' || (v === 'wip' && path !== '/wip/piso') ? v : undefined; };
+/** Las páginas que toman los valores de modulo.css. Piso y las pantallas son vistas de TV y el login se arma con los primitivos: van aparte. */
+const conDiseno = (path: string) => !/^\/(login|pantalla|wip\/piso)(\/|$)/.test(path);
 
 /** Fondo de toda la app. Las cuatro capas quedan montadas: al cambiar de ruta solo cambia cuál se ve.
  * @example <AppBackground variant="wip" /> */
@@ -40,11 +40,13 @@ export function AmbientGlow() {
 
 /** Ruta raíz: el fondo y la luz viven aquí, así que no se desmontan al navegar. Las pantallas de piso (TV) no los llevan. */
 export function Raiz() {
-  const path = useLocation().pathname;
+  const path = useLocation().pathname, ds = conDiseno(path) ? varianteDe(path) : undefined;
+  // en <body>: los avisos, ventanas y globos de las gráficas se dibujan fuera de la app y también lo toman
+  useLayoutEffect(() => { if (ds) document.body.dataset.ds = ds; else delete document.body.dataset.ds; }, [ds]);
   return (
     <LazyMotion features={domAnimation} strict><MotionConfig reducedMotion="user">
       {!path.startsWith('/pantalla/') && <><AppBackground variant={varianteDe(path)} /><AmbientGlow /></>}
-      <div className="relative z-10" data-ds={conDiseno(path)}><Outlet /></div>
+      <div className="relative z-10"><Outlet /></div>
     </MotionConfig></LazyMotion>
   );
 }

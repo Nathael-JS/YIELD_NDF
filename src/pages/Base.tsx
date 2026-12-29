@@ -71,7 +71,7 @@ export default function Base() {
         </div>
       )}
       {st && (
-        <div className="yc-table-wrap">
+        <div className="yc-table-wrap" tabIndex={0} role="region" aria-label="Contenido por tabla">
           <table className="yc-table">
             <thead><tr><th>Tabla</th><th>Qué guarda</th><th className="num">Filas</th><th className="num">Espacio</th></tr></thead>
             <tbody>

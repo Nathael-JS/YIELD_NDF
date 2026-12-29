@@ -8,6 +8,16 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.67.0] — 2026-12-29
+
+### Cambiado
+- **El diseño nuevo en toda la app**: Inicio, Cuentas, Base de datos, Seguridad, Comentarios, Pantallas, Robot y ML usan la misma letra, colores y fondo que WIP, Yield y Fallas. Piso y las pantallas de TV siguen con su propio diseño.
+- **Una sola escala de letra**: 12, 14, 16, 18, 24, 32 y 48 px. El texto de 11 px o menos sube a 12, también en las gráficas y en los reportes que se descargan.
+
+### Corregido
+- **Contraste en modo oscuro**: «Entrar» en las tarjetas de Inicio y la etiqueta «Sin cargar» se leen mejor.
+- **Lector de pantalla y teclado**: los títulos de Gráficos e Historial siguen el orden correcto, y las tablas de Base de datos se pueden deslizar con el teclado.
+
 ## [2.66.0] — 2026-12-29
 
 ### Cambiado

@@ -25,7 +25,7 @@ export default function CalidadMl() {
         <KpiTile label="Aciertos" value={ev.filas.length ? Math.round((ev.aciertos / ev.filas.length) * 100) : 0} unit="%" />
         <KpiTile label="Dudosos" value={(ev.filas.length - ev.aciertos).toLocaleString('es-MX')} />
       </div>
-      <div className="yc-table-wrap"><table className="yc-table app-ml-mat">
+      <div className="yc-table-wrap" tabIndex={0} role="region" aria-label="Matriz de confusión"><table className="yc-table app-ml-mat">
         <caption className="app-muted">Matriz de confusión: renglón = tipo confirmado, columna = lo que dijo el modelo</caption>
         <thead><tr><th>Confirmado</th><th className="num">Ejemplos</th>{cols.map((c) => <th key={c} className="num">{c === 'desconocido' ? 'Desconocido' : c}</th>)}</tr></thead>
         <tbody>{LISTA.map((t) => {
