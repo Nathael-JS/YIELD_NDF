@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.62.0 | Sistema de diseño y login nuevo | Cada pantalla repetía su propio estilo y el login mostraba cifras inventadas | Tailwind convive con el CSS actual: sin preflight, sin capas y solo para los archivos ya rediseñados. El contraste se midió con los píxeles del fondo, porque axe no evalúa texto sobre degradados | Tailwind 4, Framer Motion (`LazyMotion`), Inter y JetBrains Mono |
 | 2.61.0 | Avance entre cortes con la tabla de Reproducir | La vista principal de Hora por hora seguía estática | `HxHTable` recibe `detalle` con lo propio de esa vista; no hay una segunda tabla | React y CSS del proyecto, sin dependencias nuevas |
 | 2.60.0 | Reproducir en Hora por hora | Las barras cambiaban de golpe y no dejaban ver el turno completo | Tabla de columnas iguales: el cabezal mide una columna y avanza con `transform`; el fin de su animación es el reloj de la reproducción. Medido con 400 filas: el cabezal mide lo visible, no toda la tabla, para que no se repinte lento | CSS del proyecto, `React.memo` e `IntersectionObserver`; sin Framer Motion ni virtualización |
 | 2.59.0 | Servidor por partes | Un solo archivo de 1,361 líneas con rutas, SQL y migraciones, y la transacción repetida 9 veces | Primero la prueba con el código anterior; después se movieron los bloques sin reescribirlos y las transacciones pasaron a `tx()` | Módulos de Node; sin dependencias nuevas |

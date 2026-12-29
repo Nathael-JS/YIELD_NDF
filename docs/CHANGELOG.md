@@ -8,6 +8,18 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.62.0] — 2026-12-29
+
+### Agregado
+- **Sistema de diseño.** `src/design-system/`: tokens (cuadrícula de 8, escala de texto 12 a 48, vidrio en tres niveles, acentos por módulo), Tailwind configurado sobre ellos y los componentes `AppBackground`, `AmbientGlow`, `GlassPanel`, `PageShell`, `SectionHeader`, `KpiCard` y `DataTable`. Por ahora solo Login los usa; las demás pantallas se cambian una por una.
+- **Fondo por módulo.** Un degradado propio para WIP, Yield y Fallas y una luz que sigue al cursor, montados una sola vez para toda la app. No salen en las pantallas de piso ni al imprimir, y la luz no aparece con «reducir movimiento».
+
+### Cambiado
+- **Login.** Un panel de vidrio al centro, con campos que se iluminan al enfocarlos y las fuentes Inter y JetBrains Mono. Conserva el código de verificación, recordar usuario, el aviso de mayúsculas, el idioma, el estado del servidor, el turno y la planta.
+
+### Quitado
+- **Vista de ejemplo del login.** La ruta con cifras inventadas que estaba a la derecha.
+
 ## [2.61.0] — 2026-12-29
 
 ### Cambiado

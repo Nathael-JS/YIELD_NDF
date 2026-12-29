@@ -55,11 +55,7 @@ export const MAS: Record<string, string> = {
   'Recordar mi usuario': 'Remember my user',
   '¿Olvidaste tu contraseña?': 'Forgot your password?',
   'Pide una temporal a tu administrador de Line Control. Dura 1 día y al entrar eliges la nueva.': 'Ask your Line Control administrator for a temporary one. It lasts 1 day and you choose the new one when you sign in.',
-  'Por estación, en el orden de la ruta, con lo más atorado en rojo.': 'By station, in route order, with what is most stuck in red.',
-  'Vista de ejemplo, cifras inventadas': 'Example view, made-up figures',
-  'Ruta del modelo': 'Model route',
   'Ensamble': 'Assembly',
-  '{} % de las piezas · la más antigua, {}': '{} % of the units · the oldest, {}',
   // 2.51: Flujo y acumulación
   'Flujo y acumulación': 'Flow and accumulation',
   'Qué está atorado ahora y cómo se movió en el turno': 'What is stuck now and how it moved during the shift',

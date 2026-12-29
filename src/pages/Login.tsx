@@ -1,33 +1,34 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
+import { m } from 'framer-motion';
 import { Badge, Button, Segmented } from '../components/ui.tsx';
 import { apiCodigo, apiLogin } from '../lib/db.ts';
 import { marcarActividad, useApp } from '../store.ts';
 import { useT } from '../lib/i18n.ts';
-import { SEMAFORO, turno } from '../lib/tiempos.ts';
+import { turno } from '../lib/tiempos.ts';
 import { local } from '../lib/wip.ts';
+import { GlassPanel, PageShell } from '../design-system/index.tsx';
 
-// Formulario y, a la derecha, una vista de EJEMPLO de la ruta (2.52). Antes de entrar no hay sesión: sus cifras son inventadas y van
-// marcadas así; lo único real es el estado del servidor, el turno y la planta (PLANTA, opcional, al compilar).
+// Panel de vidrio al centro (2.62). Todo lo que se ve es real: el estado del servidor, el turno y la planta (PLANTA, opcional, al compilar).
 
 // solo con `npm run dev`: al compilar vale null y ni el botón ni la contraseña llegan al navegador
 const DEMO = import.meta.env.DEV ? { user: 'demo', password: 'yield2026', name: 'Usuario de prueba' } : null;
-// vista de ejemplo (no son datos de la planta): etapa y estaciones con sus piezas por antigüedad, en el orden de SEMAFORO
-const EJEMPLO: { etapa: string; estaciones: [string, [number, number, number, number]][] }[] = [
-  { etapa: 'SMT · TOP', estaciones: [['SMT_TOP', [16, 2, 0, 0]], ['AOI', [4, 8, 0, 0]]] },
-  { etapa: 'Ensamble', estaciones: [['INPUT', [9, 19, 2, 0]], ['ASSY', [3, 9, 21, 12]], ['ICT', [2, 6, 11, 0]], ['FCT', [7, 1, 0, 0]]] },
-];
-const CUELLO = { estacion: 'ASSY', espera: '5 d 2 h' };
-const suma = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-const PIEZAS = EJEMPLO.flatMap((e) => e.estaciones.map(([, xs]) => suma(xs))), TOTAL = suma(PIEZAS), MAYOR = Math.max(...PIEZAS);
 const TURNO = { T1: 'Turno 1', T2: 'Turno 2', pendiente: 'Fuera de turno' };
 const RECORDAR = 'yc-usuario'; // solo el usuario; la contraseña nunca se guarda
 const recordado = () => { try { return localStorage.getItem(RECORDAR) ?? ''; } catch { return ''; } };
 
 // íconos de trazo de 24px (mismo estilo que el menú)
-const Ico = ({ d, className }: { d: string; className?: string }) => <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden className={className}><path d={d} /></svg>;
+const Ico = ({ d, className = '' }: { d: string; className?: string }) => <svg viewBox="0 0 24 24" aria-hidden className={`size-4 fill-none stroke-current stroke-2 ${className}`} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
+const USUARIO = 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', CANDADO = 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', FLECHA = 'M5 12h14M13 6l6 6-6 6';
 const OJO = 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z';
 const OJO_NO = 'M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2';
+
+// clases que se repiten: campo con anillo luminoso, su ícono y el mensaje de error
+const CAMPO = 'h-12 w-full rounded-md border border-field-line bg-field text-fg focus-visible:border-blue focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-blue focus-visible:shadow-focus aria-invalid:border-red';
+const CAMPO_ICO = 'pointer-events-none absolute left-4 top-4 text-fg-2', ETIQUETA = 'text-sm font-medium text-fg', FALTA = 'm-0 text-sm font-medium text-red-fg';
+const PUNTO: Record<Salud, string> = { cargando: 'bg-fg-3', ok: 'bg-green', 'sin-base': 'bg-amber', 'sin-servidor': 'bg-amber' };
+const PRINCIPAL = 'group h-12 justify-center gap-2 rounded-md bg-action hover:bg-action text-base text-white font-semibold shadow-focus transition-transform hover:-translate-y-px active:scale-[.98] motion-reduce:transform-none';
+const Panel = m.create(GlassPanel);
 
 type Salud = 'cargando' | 'ok' | 'sin-base' | 'sin-servidor';
 function useSalud() {
@@ -88,83 +89,62 @@ export default function Login() {
   const caps = (e: React.KeyboardEvent) => setMayus(e.getModifierState('CapsLock'));
 
   return (
-    <main className="app-login">
-      <section className="app-login-card">
-        <header className="app-login-top">
-          <span className="app-login-mark"><img src="/logo.svg" width="30" height="30" alt="" />Line Control</span>
-          <div translate="no"><Segmented options={[{ value: 'es', label: 'Español' }, { value: 'en', label: 'English' }]} value={idioma === 'en' ? 'en' : 'es'} onChange={setIdioma} /></div>
-        </header>
-        <form className="app-login-form" onSubmit={submit} noValidate={!ticket} key={ticket ? 'codigo' : 'login'}>
-          <div>
-            <h1>{ticket ? 'Código de verificación' : 'Iniciar sesión'}</h1>
-            <p>{ticket ? 'Escribe el código de 6 dígitos de tu app autenticadora.' : 'Con tu cuenta de la planta.'}</p>
-          </div>
-          {ticket ? (
-            <label>Código<input className="yc-input yc-code" name="code" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" autoFocus /></label>
-          ) : (
-            <>
-              <div>
-                <label htmlFor="lg-user">ID de empleado o correo</label>
-                <span className="app-login-campo is-user"><input id="lg-user" className="yc-input" name="user" required autoComplete="username" autoCapitalize="none" spellCheck={false} defaultValue={guardado} autoFocus={!guardado}
-                  aria-invalid={faltan.user || undefined} aria-describedby={faltan.user ? 'lg-user-e' : undefined} onInput={() => faltan.user && setFaltan({ ...faltan, user: false })} /></span>
-                {faltan.user && <p id="lg-user-e" className="app-login-error">Escribe tu ID de empleado o correo</p>}
-              </div>
-              <div>
-                <label htmlFor="lg-clave">Contraseña</label>
-                <span className="app-login-campo app-login-pass is-lock">
-                  <input id="lg-clave" className="yc-input" name="password" type={ver ? 'text' : 'password'} required autoComplete="current-password" autoFocus={!!guardado} onKeyUp={caps} onKeyDown={caps}
-                    aria-invalid={faltan.password || undefined} aria-describedby={faltan.password ? 'lg-clave-e' : undefined} onInput={() => faltan.password && setFaltan({ ...faltan, password: false })} />
-                  <button type="button" aria-pressed={ver} aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setVer(!ver)}><Ico d={ver ? OJO_NO : OJO} /></button>
-                </span>
-                {faltan.password && <p id="lg-clave-e" className="app-login-error">Escribe tu contraseña</p>}
-              </div>
-              {mayus && <p className="app-login-caps" role="status">⇪ Bloq Mayús está activado</p>}
-              <div className="app-login-ayuda">
-                <label className="app-check"><input type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} /> <span>Recordar mi usuario</span></label>
-                <details><summary>¿Olvidaste tu contraseña?</summary><p>Pide una temporal a tu administrador de Line Control. Dura 1 día y al entrar eliges la nueva.</p></details>
-              </div>
-            </>
-          )}
-          {error && <p className="yc-login-note" role="alert"><Badge tone="bad">Error</Badge>{error}</p>}
-          <Button variant="primary" type="submit" loading={cargando}>{cargando ? 'Entrando…' : ticket ? 'Verificar' : 'Entrar'}{!cargando && <Ico className="app-login-flecha" d="M5 12h14M13 6l6 6-6 6" />}</Button>
-          {ticket ? (
-            <button type="button" className="yc-link" onClick={() => { setTicket(undefined); setError(undefined); }}>Volver a usuario y contraseña</button>
-          ) : DEMO && (
-            <>
-              <div className="app-login-or">o</div>
-              <Button variant="quiet" disabled={cargando} onClick={() => entrar(DEMO.user, DEMO.password)}>Entrar con la cuenta de prueba</Button>
-            </>
-          )}
-        </form>
-        {DEMO && (salud === 'sin-base' || salud === 'sin-servidor') && <p className="app-login-nota">La cuenta de prueba entra sin servidor, con datos solo en este equipo.</p>}
-        <div className="app-login-foot">
-          <span role="status" className={`app-login-salud is-${salud}`}>{SALUD[salud]}</span>
-          <span>{[__PLANTA__, t(TURNO[ahora])].filter(Boolean).join(' · ')}</span>
-          <span>v{__VERSION__}</span>
-        </div>
-      </section>
-      <section className="app-login-vista" aria-labelledby="lg-vista">
-        <div><h2 id="lg-vista">Dónde está cada pieza y desde hace cuánto</h2><p>Por estación, en el orden de la ruta, con lo más atorado en rojo.</p></div>
-        <div className="yc-card app-login-prev">
-          <header><h3>Ruta del modelo</h3><small>Vista de ejemplo, cifras inventadas</small></header>
-          {EJEMPLO.map(({ etapa, estaciones }) => (
-            <section key={etapa}><h4>{etapa}</h4>
-              <ol>{estaciones.map(([st, xs]) => {
-                const n = suma(xs), cuello = st === CUELLO.estacion;
-                return (
-                  <li key={st} className={cuello ? 'is-cuello' : undefined}>
-                    <span className="app-login-st">{st}</span>
-                    <span className="app-login-barra" aria-hidden><span className="app-db-acum-bar" style={{ inlineSize: `${(n / MAYOR) * 100}%` }}>{xs.map((x, i) => x > 0 && <i key={i} className={`is-${SEMAFORO[i].k}`} style={{ flexGrow: x }} />)}</span></span>
-                    <b>{n}<span className="yc-sr-only"> {t('piezas')}</span></b>
-                    {cuello && <p><Badge tone="bad">Cuello de botella</Badge><span>{t(`${Math.round((n / TOTAL) * 100)} % de las piezas · la más antigua, ${CUELLO.espera}`)}</span></p>}
-                  </li>
-                );
-              })}</ol>
-            </section>
-          ))}
-          <footer><span>Tiempo en la estación</span>{SEMAFORO.map(({ k, corto }) => <span key={k}><span className="app-db-acum-bar" aria-hidden><i className={`is-${k}`} /></span><span>{corto}</span></span>)}</footer>
-        </div>
-      </section>
-    </main>
+    <PageShell as="main" centered className="overflow-clip">
+      <div className="relative isolate w-full max-w-[448px]">
+        <div className="ds-respira" aria-hidden />
+        <Panel level={2} className="grid gap-8 p-6 sm:p-10" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: 'easeOut' }}>
+          <header className="flex flex-wrap items-center justify-between gap-4">
+            <span className="inline-flex items-center gap-2 text-base font-semibold tracking-tight"><img src="/logo.svg" width="32" height="32" alt="" />Line Control</span>
+            <div translate="no" className="**:font-sans"><Segmented options={[{ value: 'es', label: 'Español' }, { value: 'en', label: 'English' }]} value={idioma === 'en' ? 'en' : 'es'} onChange={setIdioma} /></div>
+          </header>
+          <m.form className="grid gap-6" onSubmit={submit} noValidate={!ticket} key={ticket ? 'codigo' : 'login'} initial={ticket ? { opacity: 0, x: 24 } : false} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.24 }}>
+            <div className="grid gap-2">
+              <h1 className="m-0 text-2xl font-semibold tracking-tight">{ticket ? 'Código de verificación' : 'Iniciar sesión'}</h1>
+              <p className="m-0 text-base text-fg-2">{ticket ? 'Escribe el código de 6 dígitos de tu app autenticadora.' : 'Con tu cuenta de la planta.'}</p>
+            </div>
+            {ticket ? (
+              <label className={`grid gap-2 ${ETIQUETA}`}>Código<input className={`${CAMPO} px-4 text-center font-mono text-xl tracking-[8px] tabular-nums`} name="code" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" autoFocus /></label>
+            ) : (
+              <>
+                <div className="grid gap-2">
+                  <label htmlFor="lg-user" className={ETIQUETA}>ID de empleado o correo</label>
+                  <span className="relative grid"><Ico d={USUARIO} className={CAMPO_ICO} /><input id="lg-user" className={`${CAMPO} pr-4 pl-12 font-sans text-base`} name="user" required autoComplete="username" autoCapitalize="none" spellCheck={false} defaultValue={guardado} autoFocus={!guardado}
+                    aria-invalid={faltan.user || undefined} aria-describedby={faltan.user ? 'lg-user-e' : undefined} onInput={() => faltan.user && setFaltan({ ...faltan, user: false })} /></span>
+                  {faltan.user && <p id="lg-user-e" className={FALTA}>Escribe tu ID de empleado o correo</p>}
+                </div>
+                <div className="grid gap-2">
+                  <label htmlFor="lg-clave" className={ETIQUETA}>Contraseña</label>
+                  <span className="relative grid">
+                    <Ico d={CANDADO} className={CAMPO_ICO} />
+                    <input id="lg-clave" className={`${CAMPO} px-12 font-sans text-base`} name="password" type={ver ? 'text' : 'password'} required autoComplete="current-password" autoFocus={!!guardado} onKeyUp={caps} onKeyDown={caps}
+                      aria-invalid={faltan.password || undefined} aria-describedby={faltan.password ? 'lg-clave-e' : undefined} onInput={() => faltan.password && setFaltan({ ...faltan, password: false })} />
+                    <button type="button" className="absolute top-1 right-1 grid size-10 cursor-pointer place-items-center rounded-sm border-0 bg-transparent text-fg-2 hover:bg-glass-3 hover:text-fg" aria-pressed={ver} aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setVer(!ver)}><Ico d={ver ? OJO_NO : OJO} /></button>
+                  </span>
+                  {faltan.password && <p id="lg-clave-e" className={FALTA}>Escribe tu contraseña</p>}
+                </div>
+                {mayus && <p className="m-0 text-sm text-amber-fg" role="status">⇪ Bloq Mayús está activado</p>}
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+                  <label className="inline-flex min-h-6 cursor-pointer items-center gap-2"><input type="checkbox" className="m-0 size-4 accent-action" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} /> <span>Recordar mi usuario</span></label>
+                  <details className="open:basis-full"><summary className="min-h-6 cursor-pointer list-none text-blue-fg hover:underline">¿Olvidaste tu contraseña?</summary><p className="m-0 mt-2 rounded-md bg-data p-4 text-fg-2">Pide una temporal a tu administrador de Line Control. Dura 1 día y al entrar eliges la nueva.</p></details>
+                </div>
+              </>
+            )}
+            {error && <p className="m-0 flex items-start gap-2 text-sm" role="alert"><Badge tone="bad">Error</Badge>{error}</p>}
+            <Button variant="primary" type="submit" className={PRINCIPAL} loading={cargando}>{cargando ? 'Entrando…' : ticket ? 'Verificar' : 'Entrar'}{!cargando && <Ico className="transition-transform group-hover:translate-x-1 motion-reduce:transition-none" d={FLECHA} />}</Button>
+            {ticket ? (
+              <button type="button" className="yc-link" onClick={() => { setTicket(undefined); setError(undefined); }}>Volver a usuario y contraseña</button>
+            ) : DEMO && (
+              <Button variant="quiet" className="h-12 justify-center rounded-md" disabled={cargando} onClick={() => entrar(DEMO.user, DEMO.password)}>Entrar con la cuenta de prueba</Button>
+            )}
+          </m.form>
+          {DEMO && (salud === 'sin-base' || salud === 'sin-servidor') && <p className="m-0 text-xs text-fg-2">La cuenta de prueba entra sin servidor, con datos solo en este equipo.</p>}
+          <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-0 border-t border-edge-2 pt-4 text-xs text-fg-2">
+            <span role="status" className="inline-flex items-center gap-2"><i className={`size-2 rounded-full ${PUNTO[salud]}`} aria-hidden />{SALUD[salud]}</span>
+            <span>{[__PLANTA__, t(TURNO[ahora])].filter(Boolean).join(' · ')}</span>
+            <span className="font-mono tabular-nums">v{__VERSION__}</span>
+          </footer>
+        </Panel>
+      </div>
+    </PageShell>
   );
 }
