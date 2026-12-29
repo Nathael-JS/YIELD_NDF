@@ -36,13 +36,16 @@ function useSvgWidth() {
  * tarjetas atrapa a los `position: fixed`. Las filas llevan su color; el teclado sigue teniendo la tabla de cada página. */
 type TipRow = [name: string, value: string, color?: string];
 const tc = (t: string) => `var(--data-${t})`;
+// al cerrar una ventana con Escape el foco regresa solo a la barra: eso no debe abrir otra vez el globo
+let conTab = false;
+if (typeof document !== 'undefined') document.addEventListener('keydown', (e) => { conTab = e.key === 'Tab'; }, true);
 export function useTip() {
   const [t, setT] = useState<{ x: number; y: number; head: string; rows: TipRow[]; k?: number } | null>(null);
   const on = (head: string, rows: TipRow[], k?: number) => ({
     onPointerMove: (e: PointerEvent) => setT({ x: e.clientX, y: e.clientY, head, rows, k }),
     onPointerLeave: () => setT(null),
     // con el teclado sale junto al elemento enfocado
-    onFocus: (e: FocusEvent<Element>) => { if (e.currentTarget.matches(':focus-visible')) { const r = e.currentTarget.getBoundingClientRect(); setT({ x: r.left, y: r.top, head, rows, k }); } },
+    onFocus: (e: FocusEvent<Element>) => { if (conTab && e.currentTarget.matches(':focus-visible')) { const r = e.currentTarget.getBoundingClientRect(); setT({ x: r.left, y: r.top, head, rows, k }); } },
     onBlur: () => setT(null),
   });
   // con la rueda la página se mueve bajo el cursor quieto y no llega pointerleave
@@ -64,7 +67,7 @@ export function useTip() {
 /** Degradados de las barras y las áreas, una sola vez en la app (Layout). Sin ellos (reporte descargable) el CSS cae al color sólido. */
 export function ChartDefs() {
   return (
-    <svg width={0} height={0} aria-hidden style={{ position: 'absolute' }}>
+    <svg width={0} height={0} aria-hidden className="yc-defs">
       <defs>
         {TONES.map((t) => (
           <Fragment key={t}>

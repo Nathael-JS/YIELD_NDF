@@ -3,15 +3,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { BarChart } from '../../components/charts.tsx';
 import { Badge, Esqueleto, Segmented, Select } from '../../components/ui.tsx';
 import { loadWipDias, type WipCorte, type WipDia } from '../../lib/db.ts';
+import { useFiltro } from '../../lib/filtro.ts';
 import { local, reparacion } from '../../lib/wip.ts';
 import { useApp } from '../../store.ts';
 import { n } from './wipParts.tsx';
 
 export default function Reparacion({ cortes }: { cortes: WipCorte[] }) {
   const usuario = useApp((s) => s.cuenta.usuario);
-  const [por, setPor] = useState<'dia' | 'semana'>('dia'), [quien, setQuien] = useState<string>(), [dias, setDias] = useState<WipDia[]>(), [err, setErr] = useState<string>();
+  const [por, setPor] = useFiltro<'dia' | 'semana'>('wip-rep-por', 'dia'), [quien, setQuien] = useFiltro<string | undefined>('wip-rep-quien', undefined);
+  const [dias, setDias] = useState<WipDia[]>(), [err, setErr] = useState<string>();
   const duenos = [...new Map(cortes.map((c) => [c.dueno ?? '', c.usuario]))].map(([value, label]) => ({ value, label: label || value }));
-  const de = quien ?? (duenos.some((x) => x.value === usuario) ? usuario : duenos[0]?.value) ?? '';
+  const hay = (u?: string) => duenos.some((x) => x.value === u), de = (hay(quien) ? quien : hay(usuario) ? usuario : duenos[0]?.value) ?? '';
   useEffect(() => {
     let vivo = true; setDias(undefined); setErr(undefined);
     // con dueño '' (cortes de antes de 0.61) el servidor devuelve los de todos: aquí se queda solo el elegido

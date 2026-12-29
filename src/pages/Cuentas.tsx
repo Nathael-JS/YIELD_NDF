@@ -1,6 +1,7 @@
 import { AREAS } from '../areas.ts';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button } from '../components/ui.tsx';
+import { confirmar } from '../lib/confirmar.ts';
 import { avisoAccion, cuentaAccion, DEPTOS, loadAvisos, loadCuentas, type AccionCuenta, type Aviso, type Cuenta } from '../lib/db.ts';
 import { shortDate, useApp } from '../store.ts';
 import { PageHead } from './Layout.tsx';
@@ -34,7 +35,7 @@ export default function Cuentas() {
     act({ accion: 'clave', id: c.id, clave, fija: true }, `${c.usuario}: contraseña cambiada.`);
   };
   const rename = (c: Cuenta) => { const nombre = prompt(`Nombre para ${c.usuario}`, c.nombre); if (nombre?.trim()) act({ accion: 'editar', id: c.id, nombre }, `${c.usuario}: nombre actualizado.`); };
-  const remove = (c: Cuenta) => { if (confirm(`¿Borrar la cuenta ${c.usuario}? No se puede deshacer.`)) act({ accion: 'borrar', id: c.id }, `${c.usuario}: cuenta borrada.`); };
+  const remove = async (c: Cuenta) => { if (await confirmar(`¿Borrar la cuenta ${c.usuario}? No se puede deshacer.`)) act({ accion: 'borrar', id: c.id }, `${c.usuario}: cuenta borrada.`); };
 
   return (
     <div className="app-ajustes">
@@ -127,7 +128,7 @@ function Notificaciones() {
         <p key={a.id} className="app-muted yc-row"><Badge tone="info">Activo</Badge> {a.texto} · <span>Día de salida</span>: {a.para && shortDate(new Date(a.para))}
           <Button variant="quiet" onClick={() => hecho(avisoAccion({ accion: 'cerrar', id: a.id }), 'Aviso quitado.')}>Quitar</Button></p>
       ))}
-      <Button onClick={() => { if (confirm('¿Quitar todas las notificaciones de la campana de todos?')) hecho(avisoAccion({ accion: 'limpiarAvisos' }), 'Notificaciones limpiadas.'); }}>Limpiar notificaciones</Button>
+      <Button onClick={async () => { if (await confirmar('¿Quitar todas las notificaciones de la campana de todos?', 'Quitar')) hecho(avisoAccion({ accion: 'limpiarAvisos' }), 'Notificaciones limpiadas.'); }}>Limpiar notificaciones</Button>
     </section>
   );
 }

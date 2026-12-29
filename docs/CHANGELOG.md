@@ -8,6 +8,27 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.58.0] — 2026-12-28
+
+### Agregado
+- **Ventana propia para confirmar.** Antes de borrar, vaciar o reemplazar, la app pregunta con su propia ventana y no con el aviso del navegador. El foco empieza en «Cancelar» y Escape cancela. Se traduce al inglés.
+
+### Cambiado
+- **Color de las rutas de flujo.** Cada estación toma el color de su pieza de en medio, como en «Por etapa y board». Antes, una sola pieza vieja pintaba toda la estación de rojo. Las de más de 100 h se siguen marcando aparte.
+- **Filtros recordados.** «Comparar días» (días o semanas, turno, fechas y cuenta) y la gráfica de reparación (día o semana y cuenta) conservan lo elegido al cambiar de página o recargar. Se borran al cerrar sesión.
+- **Pedir acceso a otra cuenta.** La respuesta es la misma exista o no la cuenta. Cada persona puede tener hasta 20 pedidos sin respuesta.
+- **Barra «sin cargar un WIP».** Va pegada al borde de abajo: ya no asoma un renglón cortado debajo de ella.
+
+### Corregido
+- **Nombres de otras cuentas.** Al pedir acceso ya no se ve el nombre del dueño antes de que un administrador lo apruebe.
+- **Cuentas nuevas.** Una cuenta creada con el usuario de otra ya borrada no hereda sus accesos compartidos.
+- **Borrar archivo.** Se desactiva mientras se lee otro archivo, para no borrar el que está entrando.
+- **Globo de datos.** Ya no reaparece al cerrar la ventana de seriales con Escape.
+- **«!» en estaciones críticas.** Aparece siempre que haya piezas de más de 100 h.
+- **«Expandir todo».** Se desactiva cuando no hay nada cerrado en el corte que se ve.
+- **Página en inglés.** Se tradujeron las frases de resumen, los menús, los avisos y las preguntas que seguían en español.
+- **Comparar días.** Al cambiar de cuenta con prisa ya no se queda la respuesta de la anterior.
+
 ## [2.57.0] — 2026-12-28
 
 ### Agregado

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { enviarACarga, faltan, rasgos, reconocer, revisar, TIPOS, tomarParaCargar, type Donde, type Tipo } from '../lib/ml.ts';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, type Tone } from '../components/ui.tsx';
+import { confirmar } from '../lib/confirmar.ts';
 import { loadEjemplosMl, loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveEjemploMl, saveReparaciones, saveCargaVinc, saveSubDia, saveTotal, dropTotales, saveWipCorte } from '../lib/db.ts';
 import { readQc } from '../lib/reparaciones.ts';
 import { leerHojas, mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
@@ -116,7 +117,10 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
       // otro total: contra el que ya había, que pudo venir de la base
       const rel = type === 'SUBTOTAL' ? (await totalListo(), relevo(useApp.getState().files.SUBTOTAL, leido)) : undefined, f = rel?.file ?? leido;
       if (!vale()) return;
-      if (rel?.faltan && !confirm(`En ${name} no vienen ${rel.faltan.toLocaleString('es-MX')} de las ${rel.de.toLocaleString('es-MX')} piezas que ya tenías. Puede ser un reporte parcial. ¿Usarlo de todos modos?`)) { setAyuda({ tono: 'warn', texto: `${name}: no se cargó; se queda el anterior.` }); return; }
+      const usar = !rel?.faltan || await confirmar(`En ${name} no vienen ${rel.faltan.toLocaleString('es-MX')} de las ${rel.de.toLocaleString('es-MX')} piezas que ya tenías.`
+        + ' Puede ser un reporte parcial. ¿Usarlo de todos modos?', 'Usarlo');
+      if (!vale()) return;
+      if (!usar) { setAyuda({ tono: 'warn', texto: `${name}: no se cargó; se queda el anterior.` }); return; }
       puesta.current = esta;
       setFile(type, f);
       saveEjemploMl(type, rasgos(todo.headers, todo.rows), true).catch(() => {}); // aprende de la carga correcta; sin base no pasa nada
@@ -173,8 +177,9 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
       if (esta === ultima.current) setBusy(false);
     }
   }
-  function borrar() {
-    if (!confirm(type === 'SUBTOTAL' ? `¿Borrar ${f!.name} de este equipo y de la base? También se borra la carga anterior.` : `¿Quitar ${f!.name} de la carga? Lo guardado en el historial no se borra.`)) return;
+  async function borrar() {
+    if (!(await (type === 'SUBTOTAL' ? confirmar(`¿Borrar ${f!.name} de este equipo y de la base? También se borra la carga anterior.`)
+      : confirmar(`¿Quitar ${f!.name} de la carga? Lo guardado en el historial no se borra.`, 'Quitar')))) return;
     setAyuda(undefined); setDb(undefined); setSub(undefined); removeFile(type);
     if (type === 'SUBTOTAL') dropTotales().catch((e) => setDb(['warn', `No se borró de la base: ${e.message} Volverá al iniciar sesión.`]));
   }
@@ -201,7 +206,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
             <Button variant="quiet" disabled={busy} onClick={() => actualizar.current?.click()} title="Carga el WIP nuevo y envía al historial solo las piezas que cambiaron contra el anterior">Actualizar</Button>
           </>}
           {/* quita el archivo de la app; lo ya guardado en el historial se borra desde Historial */}
-          <Button variant="quiet" onClick={borrar}>Borrar archivo</Button>
+          <Button variant="quiet" disabled={busy} onClick={borrar}>Borrar archivo</Button>
         </>}
       </div>
     </li>

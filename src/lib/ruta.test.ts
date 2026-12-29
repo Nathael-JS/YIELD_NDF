@@ -23,6 +23,9 @@ test('mapaDe: piezas por estación (holds con su estación), reparación debajo,
   assert.equal(m.nodes[2].rep!.urgent, 1);
   assert.deepEqual(m.bands, [[{ label: 'S1', from: 0, to: 1 }, { label: 'S2', from: 2, to: 2 }], [{ label: 'B', from: 0, to: 2 }]]);
   assert.deepEqual([m.retornos, m.saltos], [[[2, 0]], [[0, 2]]]);
+  // el color lo da la pieza de en medio: una sola vieja no pinta la estación, pero sí se cuenta como urgente
+  const una = mapaDe(r, [1, 1, 120].map((hours) => ({ station: 'B', hours })), () => ({ stage: 'S', board: 'B' })).nodes[1];
+  assert.deepEqual([una.tone, una.urgent], ['ok', 1]);
   assert.equal(m.piezasDe('A').length, 2); assert.equal(m.fuera, 1);
 });
 

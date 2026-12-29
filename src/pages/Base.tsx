@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button, FileChip, HistoryList, KpiTile, Select, type HistoryItem } from '../components/ui.tsx';
+import { confirmar } from '../lib/confirmar.ts';
 import { baseAccion, loadBase, loadCargas, loadSummary, respaldoAccion, saveModelos, type Carga, type EstadoBase } from '../lib/db.ts';
 import { parseFile } from '../lib/files.ts';
 import { download } from '../lib/download.ts';
@@ -26,8 +27,8 @@ export default function Base() {
   const [msg, setMsg] = useState<['ok' | 'bad', string]>();
   const reload = () => Promise.all([loadBase().then(setSt), loadCargas().then(setCargas)]).catch((e) => setMsg(['bad', e.message]));
   useEffect(() => { reload(); }, []);
-  const act = (a: Parameters<typeof baseAccion>[0], what: string) => {
-    if (!confirm(`¿${what}?`)) return;
+  const act = async (a: Parameters<typeof baseAccion>[0], what: string) => {
+    if (!(await confirmar(`¿${what}?`))) return;
     baseAccion(a).then((r) => { setMsg(['ok', `${what}: ${r.borradas} filas borradas.`]); reload(); }).catch((e) => setMsg(['bad', e.message]));
   };
   const exportCsv = async () => {
@@ -107,10 +108,10 @@ export default function Base() {
         title="Historial de cargas"
         action={principal ? 'Borrar' : 'Ver'}
         items={cargas.map((c) => ({ carga: c, type: 'TCQS', name: c.archivo, date: shortDate(new Date(c.guardado_en)), period: `${c.usuario} · ${shortDay(c.desde)} – ${shortDay(c.hasta)} · ${c.filas} filas` }))}
-        onCompare={({ carga: c }) => {
+        onCompare={async ({ carga: c }) => {
           if (!principal) return setMsg(['ok', `${c.archivo}: ábrela desde Historial.`]);
           // igual que en Historial: antes de borrar se crea un respaldo automático de 7 días
-          if (confirm(`¿Borrar del historial la carga ${c.archivo} y sus datos? Se crea un respaldo automático que dura 7 días.`))
+          if (await confirmar(`¿Borrar del historial la carga ${c.archivo} y sus datos? Se crea un respaldo automático que dura 7 días.`))
             respaldoAccion({ accion: 'borrar', carga: c.id }).then(() => { setMsg(['ok', `${c.archivo} borrada; su respaldo está en Historial (7 días).`]); reload(); }).catch((e) => setMsg(['bad', e.message]));
         }}
       />

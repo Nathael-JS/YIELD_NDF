@@ -51,7 +51,7 @@ export default function Tendencia({ cortes }: { cortes: WipCorte[] }) {
         <details className="yc-card app-db-mas" onToggle={(e) => setAbierto(e.currentTarget.open)}>
           <summary><span><b>Cambio por estación</b> · antes, después y bloqueadas</span></summary>
           <div className="app-db-mas-body">
-            {/* simple (0.90): el cambio entre los dos cortes en una frase; los cortes se cambian a pedido. shortcut: la frase se queda en español */}
+            {/* simple (0.90): el cambio entre los dos cortes en una frase; los cortes se cambian a pedido. */}
             {ca && cb && (
               <section className="app-db-hola" aria-label="Resumen">
                 <div>

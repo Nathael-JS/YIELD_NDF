@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Badge, Button, FileChip, HistoryList, type HistoryItem } from '../../components/ui.tsx';
+import { confirmar } from '../../lib/confirmar.ts';
 import { getRespaldo, loadCargas, loadRespaldos, loadSummary, respaldoAccion, type Carga, type Respaldo } from '../../lib/db.ts';
 import { download } from '../../lib/download.ts';
 import { fromDb, pctText, shortDay } from '../../lib/tcqs.ts';
@@ -24,7 +25,7 @@ export default function Historial() {
   useEffect(() => { reload(); }, []);
   const act = (a: Parameters<typeof respaldoAccion>[0], ok: string) => respaldoAccion(a).then(() => { setMsg(ok); reload(); }).catch((e) => setMsg(`No se pudo: ${e.message}`));
   const backup = (c: Carga) => act({ accion: 'crear', carga: c.id }, `Respaldo de ${c.archivo} creado: se guarda 7 días.`);
-  const remove = (c: Carga) => confirm(`¿Borrar del historial ${c.archivo} (${shortDay(c.desde)} – ${shortDay(c.hasta)}) y sus datos? Se crea un respaldo automático que dura 7 días.`)
+  const remove = async (c: Carga) => await confirmar(`¿Borrar del historial ${c.archivo} (${shortDay(c.desde)} – ${shortDay(c.hasta)}) y sus datos? Se crea un respaldo automático que dura 7 días.`)
     && act({ accion: 'borrar', carga: c.id }, `${c.archivo} borrado. Su respaldo automático se guarda 7 días: puedes restaurarlo abajo.`);
   const save = (r: Respaldo) => getRespaldo(r.id)
     .then((d) => download(`respaldo-${r.archivo.replace(/\W+/g, '-')}-${r.desde}.json`, new Blob([JSON.stringify(d)], { type: 'application/json' })))
@@ -53,7 +54,7 @@ export default function Historial() {
   return (
     <>
       <PageHead title="Historial" sub="Las cargas guardadas. Abre una para verla en Yield con sus fechas." />
-      {/* simple (0.94): lo guardado en una frase; los respaldos a pedido. shortcut: la frase se queda en español */}
+      {/* simple (0.94): lo guardado en una frase; los respaldos a pedido. */}
       {!!cargas?.length && (
         <section className="app-db-hola" aria-label="Resumen">
           <div>

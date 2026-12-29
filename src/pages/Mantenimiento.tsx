@@ -1,6 +1,7 @@
 // Base de datos (administrador): recordatorio de carga del WIP y vaciado completo con aviso previo a todos.
 import { useEffect, useState } from 'react';
 import { Badge, Button } from '../components/ui.tsx';
+import { confirmar } from '../lib/confirmar.ts';
 import { avisoAccion, borrarTodo, cargarRespaldoGeneral, compactar, loadAvisos, loadBase, respaldoGeneral, TABLAS_DATOS, vaciar, vaciarTablas, type Aviso, type EstadoBase, type Recordatorio } from '../lib/db.ts';
 import { download } from '../lib/download.ts';
 import { useApp } from '../store.ts';
@@ -13,8 +14,9 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
   const recargar = () => loadAvisos().then((d) => { setR(d.recordatorio); setAvisos(d.avisos); }, (e) => setMsg(['bad', e.message]));
   useEffect(() => { recargar(); }, []);
   const hecho = (p: Promise<unknown>, ok: string) => p.then(() => { setMsg(['ok', ok]); recargar(); }, (e) => setMsg(['bad', e.message]));
-  const ejecutar = () => {
-    if (!confirm('¿Vaciar ahora? Se borran los cortes WIP viejos (queda el último de cada usuario), su HxH, los respaldos vencidos y los adjuntos de comentarios de más de 90 días. No se puede deshacer.')) return;
+  const ejecutar = async () => {
+    if (!(await confirmar('¿Vaciar ahora? Se borran los cortes WIP viejos (queda el último de cada usuario), su HxH, los respaldos vencidos'
+      + ' y los adjuntos de comentarios de más de 90 días. No se puede deshacer.', 'Vaciar'))) return;
     vaciar().then((x) => { setMsg(['ok', `Vaciado: ${x.cortes} cortes, ${x.hxh} movimientos HxH, ${x.respaldos} respaldos y ${x.adjuntos} adjuntos borrados.`]); recargar(); onCambio(); }, (e) => setMsg(['bad', e.message]));
   };
   const vaciados = avisos.filter((a) => a.tipo === 'vaciado'), [ocupado, setOcupado] = useState<string>();
@@ -23,14 +25,19 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
   useEffect(() => { if (principal) loadBase().then(setBase, () => {}); }, [principal, ocupado]);
   const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1)} MB`, tabla = (t: string) => base?.tablas.find((x) => x.tabla === t);
   // antes de vaciar, el respaldo general se descarga solo: lo borrado se puede volver a cargar
-  const limpiar = () => { if (elegidas.length && confirm(`¿Vaciar ${elegidas.length} tabla(s)? Primero se descarga el respaldo general; después se borran sus filas.`)) trabajo('limpiar', async () => {
+  const limpiar = async () => { if (elegidas.length && await confirmar(`¿Vaciar ${elegidas.length} tabla(s)? Primero se descarga el respaldo general; después se borran sus filas.`, 'Vaciar')) trabajo('limpiar', async () => {
     const r = await respaldoGeneral(); download(r.nombre, r.blob); await vaciarTablas(elegidas); setElegidas([]);
     return `Vaciadas: ${elegidas.map((t) => TABLAS_DATOS.find((x) => x[0] === t)?.[1] ?? t).join(', ')}. Respaldo descargado (${r.nombre}). Compacta la base para liberar el espacio.`; }); };
   const compactarBase = () => trabajo('compactar', async () => { const r = await compactar(); return `Base compactada: de ${mb(r.antes)} a ${mb(r.despues)} (${mb(Math.max(0, r.antes - r.despues))} liberados).`; });
   const cuenta = (filas: Record<string, number>) => Object.values(filas).reduce((t, x) => t + x, 0).toLocaleString('es-MX');
   const descargarTodo = () => trabajo('descargar', async () => { const r = await respaldoGeneral(); download(r.nombre, r.blob); return `Respaldo general descargado (${r.nombre}, ${Math.ceil(r.blob.size / 1024)} kB). Guárdalo fuera del sistema.`; });
-  const cargar = (f: File) => { if (confirm(`¿Cargar «${f.name}»? Reemplaza TODOS los datos actuales (WIP, HxH, Yield, rutas, comentarios…) por los del respaldo. Las cuentas se quedan.`)) trabajo('cargar', async () => `Respaldo cargado: ${cuenta((await cargarRespaldoGeneral(f)).filas)} filas.`); };
-  const borrar = () => { if (confirm('¿Borrar TODOS los datos para liberar espacio? WIP, HxH, Yield, comentarios y avisos. Se quedan las cuentas, la estructura de flujo, las rutas, los ajustes y los accesos. Antes descarga el respaldo general.') && prompt('Escribe BORRAR para confirmar') === 'BORRAR') trabajo('borrar', async () => { await borrarTodo(); return 'Datos borrados (la configuración se quedó). Para volver a tenerlos, carga el respaldo general.'; }); };
+  const cargar = async (f: File) => {
+    if (await confirmar(`¿Cargar «${f.name}»? Reemplaza TODOS los datos actuales (WIP, HxH, Yield, rutas, comentarios…) por los del respaldo. Las cuentas se quedan.`, 'Reemplazar'))
+      trabajo('cargar', async () => `Respaldo cargado: ${cuenta((await cargarRespaldoGeneral(f)).filas)} filas.`); };
+  const borrar = async () => {
+    if (await confirmar('¿Borrar TODOS los datos para liberar espacio? WIP, HxH, Yield, comentarios y avisos. Se quedan las cuentas, la estructura de flujo,'
+      + ' las rutas, los ajustes y los accesos. Antes descarga el respaldo general.') && prompt('Escribe BORRAR para confirmar') === 'BORRAR')
+      trabajo('borrar', async () => { await borrarTodo(); return 'Datos borrados (la configuración se quedó). Para volver a tenerlos, carga el respaldo general.'; }); };
   return (
     <>
       <section id="recordatorio" className="yc-card yc-pad app-sec" aria-labelledby="rec-t">

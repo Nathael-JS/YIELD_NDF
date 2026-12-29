@@ -88,7 +88,7 @@ function Periodos({ vista }: { vista: ReactNode }) {
       )}
       {rows && rb.length > 0 && ra.length > 0 && (
         <>
-          {/* simple (0.93): la respuesta en una frase; la tabla por estación y lo que no cuadra, a pedido. shortcut: la frase se queda en español */}
+          {/* simple (0.93): la respuesta en una frase; la tabla por estación y lo que no cuadra, a pedido. */}
           <section className="app-db-hola" aria-label="Resumen">
             <div>
               <p className="app-db-frase">{mode === 'dia' ? 'El' : 'La semana del'} {label(cur)} el FPY fue <em>{pctText(tb.fpy)} %</em>{dF ? <>, <em className={dF < 0 ? 'is-warn' : undefined}>{dF > 0 ? '▲' : '▼'} {Math.abs(dF)} pts</em> contra {mode === 'dia' ? 'el ' : 'la semana del '}{label(prev)}</> : dF === 0 ? <>, igual que {mode === 'dia' ? 'el ' : 'la semana del '}{label(prev)}</> : <>; no se compara: hay menos de 10 entradas en alguno de los dos</>}.</p>

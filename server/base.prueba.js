@@ -66,14 +66,33 @@ test('el MFA pide la contraseña y la lista de cuentas es solo del administrador
   assert.equal((await post('/api/seguridad/mfa/iniciar', { actual: CLAVE }, h)).status, 200);
   const cuentas = async () => (await (await fetch(`${B}/api/accesos`, { headers: h })).json()).usuarios.map((u) => u.usuario);
   assert.deepEqual(await cuentas(), ['demo']);
-  assert.equal((await post('/api/accesos', { accion: 'pedir', dueno: 'nadie' }, h)).status, 400);
-  assert.equal((await post('/api/accesos', { accion: 'pedir', dueno: 'jefa.prueba' }, h)).status, 200);
+  // pedir contesta y guarda lo mismo exista o no la cuenta, y no enseña su nombre hasta que se apruebe
+  const pedir = async (dueno) => { const r = await post('/api/accesos', { accion: 'pedir', dueno }, h); return [r.status, await r.json()]; };
+  assert.deepEqual(await pedir('nadie'), await pedir('jefa.prueba'));
+  const { accesos } = await (await fetch(`${B}/api/accesos`, { headers: h })).json();
+  assert.deepEqual(accesos.map((a) => [a.dueno, a.estado]).sort(), [['jefa.prueba', 'pedido'], ['nadie', 'pedido']]);
+  assert.deepEqual(await cuentas(), ['demo']);
+  await q.query("update accesos set estado = 'dado' where dueno = 'jefa.prueba'");
   assert.deepEqual((await cuentas()).sort(), ['demo', 'jefa.prueba']);
+  assert.equal((await post('/api/accesos', { accion: 'quitar', dueno: 'nadie', lector: 'demo' }, h)).status, 200);
+  for (let i = 0; i < 20; i++) assert.equal((await pedir(`x${i}`))[0], 200);
+  assert.equal((await pedir('otra'))[0], 429);
+  assert.equal((await pedir('x1'))[0], 200); // repetir uno no cuenta
   const { rows: [{ id }] } = await q.query("select id from usuarios where usuario = 'demo'");
   for (let i = 0; i < 11; i++) await entrar(`seg:${id}`, 'mala', '10.5.0.1'); // sin sesión no se gastan los intentos de otra cuenta
   assert.equal((await post('/api/seguridad/clave', { actual: 'mala' }, h)).status, 400);
   for (let i = 0; i < 10; i++) await post('/api/seguridad/clave', { actual: 'mala' }, h);
   assert.equal((await post('/api/seguridad/clave', { actual: 'mala' }, h)).status, 429);
+});
+
+test('una cuenta nueva no hereda los accesos de otra borrada con el mismo usuario', async () => {
+  const cookie = (await entrar('demo', CLAVE, '10.4.0.1')).headers.get('set-cookie').split(';')[0];
+  await q.query("update usuarios set admin = true, mfa = 'secreto' where usuario = 'demo'");
+  await q.query("insert into accesos (dueno, lector, estado) values ('jefa.prueba', 'vuelve', 'dado'), ('jefa.prueba', 'otra', 'dado')");
+  const r = await post('/api/usuarios', { accion: 'crear', usuario: 'vuelve', clave: 'Temporal-2026-x' }, { cookie });
+  assert.equal(r.status, 201, await r.text());
+  assert.deepEqual((await q.query("select lector from accesos where dueno = 'jefa.prueba' and lector in ('vuelve', 'otra')")).rows, [{ lector: 'otra' }]);
+  await q.query("update usuarios set admin = false, mfa = null where usuario = 'demo'");
 });
 
 test('una conexión que cierra la base no tumba el servidor', async () => {

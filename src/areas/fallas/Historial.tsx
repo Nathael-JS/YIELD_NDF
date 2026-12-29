@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Button, Esqueleto } from '../../components/ui.tsx';
+import { confirmar } from '../../lib/confirmar.ts';
 import { num as n } from '../../lib/chart.ts';
 import { borrarReparaciones, loadArchivosFallas } from '../../lib/db.ts';
 import { useApp } from '../../store.ts';
@@ -15,7 +16,7 @@ export default function HistorialFallas() {
   // contado en la base: antes bajaban todas las filas solo para contarlas por archivo
   const cargar = () => loadArchivosFallas().then((r) => setArchivos(r.archivos), (e) => { setErr(e.message); setArchivos([]); });
   useEffect(() => { cargar(); }, []);
-  const borrar = (archivo: string, dueno: string) => confirm(`¿Borrar de la base las fallas de ${archivo}?`)
+  const borrar = async (archivo: string, dueno: string) => await confirmar(`¿Borrar de la base las fallas de ${archivo}?`)
     && borrarReparaciones(archivo, dueno).then((r) => { setMsg(`${n(r.borradas)} filas borradas de ${archivo}.`); cargar(); }, (e) => setMsg(`No se borró: ${e.message}`));
   return (
     <>
