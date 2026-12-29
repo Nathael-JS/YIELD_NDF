@@ -43,10 +43,11 @@ const HxHRow = memo(function HxHRow({ station, r, movs, tope, paso, cuando }: { 
 
 /** Banda de la hora en curso y línea que la cruza. La línea es el reloj: al terminar (`onFin`) empieza la hora siguiente, así que
  * la pausa la detiene donde va y seguir continúa desde ahí. Con «reducir movimiento» la línea no se desliza, pero marca el mismo tiempo. */
-function Playhead({ paso, play, ms, onFin }: { paso: number; play: boolean; ms: number; onFin: () => void }) {
+function Playhead({ paso, ultima, play, ms, onFin }: { paso: number; ultima: number; play: boolean; ms: number; onFin: () => void }) {
   return (
     <div className={`app-hx-cabezal${play ? ' is-play' : ''}`} style={{ '--paso': paso, '--ms': `${ms}ms` } as CSSProperties} aria-hidden>
-      <i /><b key={paso} onAnimationEnd={onFin} />
+      {/* `ultima` en la key: si llegan horas nuevas, la línea que ya terminó vuelve a correr */}
+      <i /><b key={`${paso}|${ultima}`} onAnimationEnd={onFin} />
     </div>
   );
 }
@@ -73,11 +74,11 @@ function PlaybackControls({ cols, primera, ultima, i, play, vel, onPlay, onPaso,
  * shortcut: sin virtualizar; medido fluido con 400 filas × 8 horas, con miles agregar @tanstack/react-virtual. */
 export default function HxHTable({ grupos, cols, mov, onPaso }: { grupos: { titulo: string; filas: FilaRepro[] }[]; cols: string[]; mov: (k: string, hora: string) => Mov; onPaso?: (i: number) => void }) {
   const [elegido, setPaso] = useState(0), [play, setPlay] = useState(false), [vel, setVel] = useState('1'), caja = useRef<HTMLDivElement>(null);
-  const { datos, tope, primera, ultima, total, movs, estimadas } = useMemo(() => {
+  const { datos, con, tope, primera, ultima, total, movs, estimadas } = useMemo(() => {
     const datos = grupos.map((g) => ({ titulo: g.titulo, filas: g.filas.map((x) => { const movs = cols.map((c) => mov(x.k, c)); return { station: x.station, movs, r: reproducir(x.serie, movs) }; }) }));
     const filas = datos.flatMap((g) => g.filas), con = cols.map((_, i) => filas.some((x) => x.r[i].v !== undefined)), primera = Math.max(0, con.indexOf(true));
     const porHora = <T,>(f: (x: (typeof filas)[number], i: number) => T, q: (t: T) => number) => cols.map((_, i) => filas.reduce((t, x) => t + q(f(x, i)), 0));
-    return { datos, filas, primera, ultima: Math.max(primera, con.lastIndexOf(true)), tope: filas.reduce((t, x) => x.r.reduce((a, y) => Math.max(a, y.v ?? 0), t), 1),
+    return { datos, con, primera, ultima: Math.max(primera, con.lastIndexOf(true)), tope: filas.reduce((t, x) => x.r.reduce((a, y) => Math.max(a, y.v ?? 0), t), 1),
       total: porHora((x, i) => x.r[i].v, (v) => v ?? 0), movs: porHora((x, i) => x.movs[i], (m) => m?.e ?? 0), estimadas: porHora((x, i) => x.r[i].est, Number) };
   }, [grupos, mov, cols.join()]);
   const i = Math.min(Math.max(elegido, primera), ultima), h = hora(cols[i]), hasta = (k: number) => movs.slice(0, k + 1).reduce((a, b) => a + b, 0);
@@ -88,7 +89,7 @@ export default function HxHTable({ grupos, cols, mov, onPaso }: { grupos: { titu
   return (
     <div className="app-hx">
       <div className="app-hx-avance">
-        <p role="status"><b className="app-mono">{h}</b> · en proceso <b className="app-mono"><Cuenta v={total[i]} desde={total[i]} /></b>{estimadas[i] > 0 && <> <Badge tone="warn">Estimado</Badge></>}</p>
+        <p role="status"><b className="app-mono">{h}</b> · {con[i] ? <>en proceso <b className="app-mono"><Cuenta v={total[i]} desde={total[i]} /></b></> : 'Sin WIP cargado en esta hora'}{estimadas[i] > 0 && <> <Badge tone="warn">Estimado</Badge></>}</p>
         <p className="app-muted">{todos ? <><b className="app-mono">{n(van)}</b> {`de ${n(todos)} movimientos · ${Math.round(pct * 100)} %`}</> : 'Sin movimientos guardados en estas horas'}</p>
         <div role="progressbar" aria-label="Avance de los movimientos" aria-valuenow={Math.round(pct * 100)}><i style={{ transform: `scaleX(${pct})` }} /></div>
       </div>
@@ -96,7 +97,7 @@ export default function HxHTable({ grupos, cols, mov, onPaso }: { grupos: { titu
         onPlay={() => { if (!play && i >= ultima) setPaso(primera); setPlay(!play); }} />
       <div className="yc-table-wrap app-hx-caja" ref={caja} tabIndex={0} role="region" aria-label="Piezas por estación y hora">
         <div style={{ '--n': cols.length } as CSSProperties}>
-          <Playhead paso={i} play={play} ms={PASO / Number(vel)} onFin={() => (i >= ultima ? setPlay(false) : setPaso(i + 1))} />
+          <Playhead paso={i} ultima={ultima} play={play} ms={PASO / Number(vel)} onFin={() => (i >= ultima ? setPlay(false) : setPaso(i + 1))} />
           <table className="yc-table">
             <thead><tr><th scope="col">Estación</th>{cols.map((c, j) => <th key={c} scope="col" className={`num${j === i ? ' is-ahora' : ''}`} aria-current={j === i ? 'time' : undefined}>{hora(c)}</th>)}<th scope="col" className="num" title="Piezas que entraron (↘) y salieron (↗) en la hora en curso">Entró / salió</th></tr></thead>
             {datos.map((g) => (

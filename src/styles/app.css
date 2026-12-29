@@ -556,7 +556,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-hx-linea input::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border: 3px solid var(--brand); border-radius: 50%; background: var(--panel); }
 .app-hx-linea ol { display: flex; justify-content: space-between; margin: 0; padding: 0; list-style: none; font: 500 11px/14px var(--font-mono); color: var(--ink-faint); }
 .app-hx-linea li { width: 18px; text-align: center; } .app-hx-linea li.is-ahora { color: var(--nav-active-ink); font-weight: 600; }
-.app-hx-caja { --alto: min(70vh, 720px); max-height: var(--alto); overflow: auto; overscroll-behavior-x: contain; } .yc-ampliable:fullscreen .app-hx-caja { --alto: calc(100vh - 220px); }
+.app-hx-caja { --alto: min(70vh, 720px); max-height: var(--alto); overflow: auto; overscroll-behavior-x: contain; } .yc-ampliable:fullscreen .app-hx .app-hx-caja { --alto: calc(100vh - 220px); max-height: var(--alto); }
 .app-hx-caja > div { --est: 190px; --mov: 130px; position: relative; overflow-y: clip; min-width: calc(var(--est) + var(--mov) + var(--n) * 66px); }
 .app-hx-caja table { table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .app-hx-caja thead th { z-index: 7; transition: color var(--dur-2); } .app-hx-caja thead th.is-ahora { color: var(--ink); font-weight: 700; box-shadow: inset 0 -2px 0 var(--brand); }
@@ -572,6 +572,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-hx-caja tbody tr:not(.app-wip-sec):hover > * { background: color-mix(in srgb, var(--brand) 9%, var(--panel)); }
 .app-hx-tip { position: absolute; top: calc(100% - 4px); left: var(--space-3); padding: 4px var(--space-2); border-radius: var(--radius-sm); background: var(--ink); color: var(--panel); font: 400 12px/18px var(--font-sans); pointer-events: none; visibility: hidden; }
 .app-hx-caja tr:hover > th[scope="row"] { z-index: 6; } .app-hx-caja tr:hover .app-hx-tip { visibility: visible; }
+.app-hx-caja tbody:last-child tr:last-child .app-hx-tip { top: auto; bottom: calc(100% - 4px); } /* abajo ya no hay tabla: quedaría recortado */
 /* mide lo que se ve, no toda la tabla: con cientos de filas, una capa de miles de px se repinta lento */
 .app-hx-cabezal { position: sticky; top: 0; z-index: 2; height: var(--alto); margin: 0 0 calc(var(--alto) * -1) var(--est); width: calc((100% - var(--est) - var(--mov)) / var(--n)); pointer-events: none; }
 .app-hx-cabezal i { position: absolute; inset: 0; border-inline: 1px solid color-mix(in srgb, var(--brand) 45%, transparent); background: linear-gradient(color-mix(in srgb, var(--brand) 16%, transparent), color-mix(in srgb, var(--brand) 5%, transparent)); transform: translateX(calc(var(--paso) * 100%)); }

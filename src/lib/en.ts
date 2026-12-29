@@ -1192,6 +1192,7 @@ export const MAS: Record<string, string> = {
   '{}: estimación, no un cambio real': '{}: estimate, not an actual change',
   'Cargar el WIP de las {}': 'Upload the {} WIP',
   'Entró / salió': 'In / out',
+  'Sin WIP cargado en esta hora': 'No WIP uploaded this hour',
   'Piezas que entraron (↘) y salieron (↗) en la hora en curso': 'Units that came in (↘) and went out (↗) in the current hour',
   'Hasta las {}: entraron {}, salieron {}': 'Until {}: {} in, {} out',
   'de {#} movimientos · {#} %': 'of {} movements · {} %',
