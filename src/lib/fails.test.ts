@@ -19,12 +19,13 @@ test('classify: cada primera falla con lo que dice el TCQS de su orden × estaci
   assert.equal(grupos, 5); assert.equal(distintos, 2); // M4: 1 falla en el archivo y 2 en el TCQS; M5 no está en el TCQS
   const codes = byLabel(marked, (m) => m.code);
   assert.deepEqual(codes.map((c) => [c.name, c.total, c.NDF, c.est]), [['X', 4, 2, 2], ['Y', 1, 0, 0], ['Z', 1, 0, 0.5]]);
-  assert.deepEqual(top80(codes).map((c) => c.name), ['X']); // X 4/6 = 67 %; con Y llega a 83 % > 80 %
+  assert.deepEqual(top80(codes).map((c) => c.name), ['X', 'Y']); // X 4/6 = 67 %; Y cruza el 80 % (83 %)
 });
 
-test('top80: siempre la primera; luego mientras el acumulado no pase de 80 %', () => {
+test('top80: hasta la que cruza el 80 %, incluida', () => {
   assert.deepEqual(top80([{ total: 9 }, { total: 1 }]).length, 1);
   assert.deepEqual(top80([{ total: 4 }, { total: 4 }, { total: 2 }]).length, 2);
+  assert.deepEqual(top80([{ total: 50 }, { total: 25 }, { total: 15 }, { total: 10 }]).length, 3);
 });
 
 test('ndfStations: NDF = 2do pase, real = FAIL_QTY, pendiente = el resto; sin FAIL_QTY no se inventa', () => {

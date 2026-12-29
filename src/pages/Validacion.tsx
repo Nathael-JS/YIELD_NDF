@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useArea } from '../areas.ts';
 import { Badge, Button, KpiTile, type Tone } from '../components/ui.tsx';
-import { by, congruence, modelKey, pctText } from '../lib/tcqs.ts';
+import { by, congruence, modelKey, pctText, totals } from '../lib/tcqs.ts';
 import { useApp, useData } from '../store.ts';
 import { readQm } from '../lib/analisis.ts';
 import { readQc, reporteRep } from '../lib/reparaciones.ts';
@@ -72,8 +72,7 @@ function ValidacionYield() {
   );
   const byModel = by(all, (r) => r.model).sort((a, b) => b.input - a.input);
   const noInput = records.filter((r) => r.input === 0).length;
-  // por estación, que es como se leen las tablas: en el periodo completo se compensan
-  const extra = by(records, (r) => r.group).reduce((a, s) => a + s.extra, 0);
+  const { extra } = totals(records);
   const rawBom = new Set(bom);
   // comprobaciones de la «Guía de interpretación – YieldRateSFC y RetestRate»
   const checks: [Tone, string, string][] = [

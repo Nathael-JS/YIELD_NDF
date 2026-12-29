@@ -3,8 +3,8 @@
 // pendiente). Cada unidad se marca con su orden × estación del TCQS en todo el rango: el retest suele quedar
 // registrado otro día u en otro tester que la primera falla. El conteo fino (día × orden × estación × tester) solo
 // comprueba que el archivo cuadre con FIRST_FAIL_QTY.
-import type { Cell, ParsedFile } from './files.ts';
-import { by, text, type Rec } from './tcqs.ts';
+import type { ParsedFile } from './files.ts';
+import { by, day, text, type Rec } from './tcqs.ts';
 
 export const FAIL_REQUIRED = ['MO_NUMBER', 'MODEL_NAME', 'SERIAL_NUMBER', 'GROUP_NAME', 'STATION_NAME', 'ERROR_CODE', 'ERROR_DESC', 'IN_STATION_TIME'] as const;
 
@@ -13,14 +13,6 @@ export interface Fail { date: string; model: string; mo: string; group: string; 
  * Mezcla: el grupo tiene de varios y no se sabe cuál es esta (`ndf` = probabilidad) · Sin TCQS: el TCQS no registra esa falla. */
 export type Estado = 'NDF' | 'Mezcla' | 'Real' | 'Pendiente' | 'Sin TCQS';
 export type Marked = Fail & { estado: Estado; ndf: number };
-
-/** «2026-11-13 11:20:40», fecha de Excel o número de serie de Excel → 2026-11-13. */
-function day(v: Cell) {
-  if (v instanceof Date) return v.toISOString().slice(0, 10);
-  if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + Math.round(v * 86400) * 1000).toISOString().slice(0, 10);
-  const s = text(v);
-  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '';
-}
 
 export function readFails(f: ParsedFile) {
   const at = Object.fromEntries(FAIL_REQUIRED.map((c) => [c, f.headers.findIndex((h) => h.toUpperCase() === c)])) as Record<(typeof FAIL_REQUIRED)[number], number>;
@@ -81,9 +73,9 @@ export function byLabel(ms: Marked[], label: (m: Marked) => string) {
   return [...m.values()].sort((a, b) => b.total - a.total);
 }
 
-/** Etiquetas dentro del 80 % acumulado (y siempre la primera), como la columna «Pareto 80 %» del Excel. */
+/** Etiquetas que juntan el 80 %, con la que lo cruza: las mismas barras fuertes de ParetoChart. */
 export function top80<T extends { total: number }>(rows: T[]) {
   const all = rows.reduce((s, r) => s + r.total, 0);
   let cum = 0;
-  return rows.filter((r, i) => { cum += r.total; return i === 0 || cum / all <= 0.8 + 1e-9; });
+  return rows.filter((r) => { const antes = cum / all; cum += r.total; return antes < 0.8 - 1e-9; });
 }

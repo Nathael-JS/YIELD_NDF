@@ -26,7 +26,7 @@ const corto = (v, max = 200) => typeof v === 'string' && v.length <= max;
 const num = (v, max = 1e6) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max;
 export function validateCorte(b) {
   if (!b || !corto(b.archivo, 300) || !b.archivo.trim()) return { error: 'Nombre de archivo inválido' };
-  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(b.corte ?? '')) return { error: 'Corte inválido (AAAA-MM-DD HH:MM)' };
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(b.corte ?? '') || Number.isNaN(Date.parse(b.corte.replace(' ', 'T')))) return { error: 'Corte inválido (AAAA-MM-DD HH:MM)' };
   if (!entero(b.piezas) || !entero(b.terminadas)) return { error: 'Piezas inválidas' };
   if (!Array.isArray(b.resumen) || b.resumen.length > 5000) return { error: 'Resumen inválido' };
   const resumen = [];

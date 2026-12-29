@@ -11,7 +11,6 @@ import { useUnidades } from './Ndf.tsx';
 import { slides } from './slides.tsx';
 import { cumple, FILTROY0, filtrarY } from '../../lib/analisis.ts';
 import { BarraFiltrosY } from '../wip/wipParts.tsx';
-import { ndfStations } from '../../lib/fails.ts';
 import { useFiltro } from '../../lib/filtro.ts';
 
 export const ALL = 'Todos los modelos';
@@ -161,11 +160,10 @@ export function view(rs: Rec[], period: Grain, key: string | undefined, prevKey:
   };
   // órdenes distintas (MO_NUMBER) del periodo; de la base salen solo si se guardaron desde 0.15.1
   const orders = countOrders(now);
-  const nd = ndfStations(now).reduce((a, x) => a + x.ndf, 0);
   const kpiList = [{ ...kpiData(orders ? 'Entradas / órdenes' : 'Entradas', 'input'), unit: orders ? ` / ${orders.toLocaleString('es-MX')} órdenes` : undefined }, kpiData('FPY', 'fpy'), kpiData('Final Yield', 'final'),
     kpiData('A retest', 'retest', true), kpiData('Recuperado en retest', 'recovered', true), kpiData('RTY', 'rty'),
     // NDF = 2do pase (falló y pasó al re-probar sin reparación), sumado por estación como en la página NDF; % sobre las primeras fallas
-    { label: 'NDF', value: nd.toLocaleString('es-MX'), unit: ` · ${pctText((nd / t.ff) * 100)} % de 1ra falla`, delta: undefined, deltaUnit: '', good: true }];
+    { label: 'NDF', value: t.sp.toLocaleString('es-MX'), unit: ` · ${pctText(t.recovered)} % de 1ra falla`, delta: undefined, deltaUnit: '', good: true }];
   const table = (
     <div className="yc-table-wrap" tabIndex={0} role="region" aria-label="Por estación">
       <table className="yc-table">

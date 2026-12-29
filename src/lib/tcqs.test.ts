@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alertasY, by, change, congruence, countOrders, daily, fromDb, diagnose, dxHint, day, modelKey, setMetas, modelsFrom, periodOf, periodsOf, ranges, readTcqs, REQUIRED, rty, totals } from './tcqs.ts';
+import { when, alertasY, by, change, congruence, countOrders, daily, fromDb, diagnose, dxHint, day, modelKey, setMetas, modelsFrom, periodOf, periodsOf, ranges, readTcqs, REQUIRED, rty, totals } from './tcqs.ts';
 
 const H = ['WORK_DATE', 'MODEL_NAME', 'SAP_MODEL_NAME', 'MO_NUMBER', 'GROUP_NAME', 'STATION_NAME', 'INPUT_QTY', 'FIRST_PASS_QTY', 'FIRST_FAIL_QTY', 'SECOND_PASS_QTY'];
 // filas con la forma del TCQS real (cantidades como texto, como las deja el lector de CSV)
@@ -113,6 +113,21 @@ test('congruence: el archivo contra las fórmulas, fila por fila', () => {
   assert.equal(Math.round(c.reportado.fpy), 72); // (75·4 + 50·4 + 80·10) / 18
   assert.equal(Math.round(c.calculado.fpy), 78); // 14 / 18
   assert.equal(congruence(f, (m) => m === 'SA2').filas, 1);
+});
+
+test('fechas: todas las familias leen lo mismo (guion, diagonal, número de serie y fecha de Excel)', () => {
+  const serie = 46357 + 8 / 24; // 2026-12-01 08:00
+  for (const v of ['2026-12-01 08:00', '2026/12/01 08:00:00', '2026-12-01T08:00:00', serie, new Date(Date.UTC(2026, 11, 1, 8))]) assert.deepEqual([day(v), when(v)], ['2026-12-01', '2026-12-01 08:00:00'], String(v));
+  assert.deepEqual(['20261201', 20261201, '2026/12/01'].map(day), ['2026-12-01', '2026-12-01', '2026-12-01']);
+  for (const v of ['', null, 0, 5, 'ayer', '2026-13-01 08:00', '2026/12/01']) assert.equal(when(v), '', String(v)); // una cantidad no es fecha; sin hora no hay momento
+  assert.deepEqual([0, 5, '20261301'].map(day), ['', '', '']);
+});
+
+test('totals: el tope del 2do pase va por estación y el total cuadra con sus estaciones', () => {
+  const r = (group: string, input: number, ff: number, sp: number) => ({ date: '2026-12-01', model: 'M', mo: 'O', group, tester: '', input, fp: input - ff, ff, sp });
+  const rs = [r('ICT', 100, 5, 9), r('FT', 100, 20, 5)], t = totals(rs), st = by(rs, (x) => x.group);
+  assert.deepEqual([t.sp, t.extra, t.final], [10, 4, 92.5]);
+  assert.equal(st.reduce((a, s) => a + s.sp, 0), t.sp);
 });
 
 test('day: una fecha que no existe deja la fila como inválida', () => {

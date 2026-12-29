@@ -137,7 +137,7 @@ La gráfica (`ParetoChart`) recibe `{ label, value }[]` y calcula ella misma el 
 
 ## Discrepancias con la definición de negocio
 
-Hay que decidirlas antes de replicar o migrar.
+Hay que decidirlas antes de replicar o migrar. **D1, D2, D3 y D8 se corrigieron en 2.68.0**; la tabla describe la 2.67.2.
 
 | # | Qué pasa hoy | Evidencia | Propuesta |
 | --- | --- | --- | --- |

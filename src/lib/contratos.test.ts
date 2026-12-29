@@ -51,9 +51,9 @@ test('contratos yield y ndf: campos y cifras', async () => {
   assert.deepEqual(forma(by(rs, (r) => r.group)[0]), { name: 'string', ...T });
   assert.deepEqual(forma(ndfStations(rs)[0]), { name: 'string', ...T, ndf: n, real: n, pend: n });
   assert.deepEqual(daily(rs)[0], { fecha: '2026-12-01', modelo: 'DEMO-A', estacion: 'ICT', entradas: 100, primer_pase: 95, primera_falla: 5, segundo_pase: 9, ordenes: 'MO-DEMO-1' });
-  // D1 (docs/AUDIT_FRONT.md): hoy el total topa el 2do pase contra todas las fallas (14) y NDF por estación (10). Se unifica en la Fase 0.6
-  assert.deepEqual([t.fpy, t.sp, t.final], [87.5, 14, 94.5]);
-  assert.equal(ndfStations(rs).reduce((a, x) => a + x.ndf, 0), 10);
+  // D1 (docs/AUDIT_FRONT.md): tope del 2do pase por estación, así el total cuadra con el NDF (antes 14 y 94.5 %)
+  assert.deepEqual([t.fpy, t.sp, t.extra, t.final], [87.5, 10, 4, 92.5]);
+  assert.equal(ndfStations(rs).reduce((a, x) => a + x.ndf, 0), t.sp);
 });
 
 test('contrato pareto: desglose por código y corte de 80 %', async () => {
@@ -61,7 +61,7 @@ test('contrato pareto: desglose por código y corte de 80 %', async () => {
   const filas = byLabel(classify(x, await tcqs()).marked, (m) => m.code), n = 'number';
   assert.deepEqual(forma(filas[0]), { name: 'string', desc: 'string', total: n, est: n, NDF: n, Mezcla: n, Real: n, Pendiente: n, 'Sin TCQS': n });
   assert.deepEqual(filas.map((r) => r.total), [22, 13, 8, 5, 2]);
-  assert.equal(top80(filas).length, 2); // D2: la barra que cruza el 80 % (la 3) queda fuera de la lista y dentro de la gráfica. Se unifica en la 0.6
+  assert.equal(top80(filas).length, 3); // D2: con la barra que cruza el 80 %, como la gráfica
 });
 
 test('fallas y salidas: traen los casos límite que dice fixtures/README.md; hoy ningún lector las reconoce', async () => {

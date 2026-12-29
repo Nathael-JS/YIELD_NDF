@@ -1,7 +1,7 @@
 // Reparaciones (2.9): el reporte QC trae prueba y reparación en la misma fila, con tester, RefDes y código RC.
 // No se guarda quién reparó (número de empleado), ni proveedor, date code o lote.
-import type { Cell, ParsedFile } from './files.ts';
-import { text } from './tcqs.ts';
+import type { ParsedFile } from './files.ts';
+import { text, when } from './tcqs.ts';
 
 export const QC_REQUIRED = ['SERIAL_NUMBER', 'MO_NUMBER', 'MODEL_NAME', 'TEST_TIME', 'TEST_CODE', 'TEST_STATION', 'TEST_GROUP', 'TEST_LINE', 'REPAIR_TIME',
   'REASON_CODE', 'REASON_DESC', 'ERROR_ITEM_CODE', 'LOCATION_CODE', 'ERROR_DESC'] as const;
@@ -9,12 +9,6 @@ export const QC_REQUIRED = ['SERIAL_NUMBER', 'MO_NUMBER', 'MODEL_NAME', 'TEST_TI
 export interface Reparacion { prueba: string; serial: string; modelo: string; mo: string; estacion: string; tester: string; linea: string; codigo: string;
   descripcion: string; rc: string; rcDesc: string; refdes: string; pn: string; reparada: string }
 
-/** «2026-12-01 07:47:27» (texto) o fecha de Excel → «2026-12-01 07:47:27»; si no, ''. */
-export function hora(v: Cell) {
-  if (v instanceof Date) return v.toISOString().slice(0, 19).replace('T', ' ');
-  const m = text(v).trim().match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(:\d{2})?/);
-  return m ? `${m[1]} ${m[2]}${m[3] ?? ':00'}` : '';
-}
 const corta = (s: string, n: number) => s.replace(/\s+/g, ' ').trim().slice(0, n);
 const sinNa = (s: string) => (/^(N\/?A|NA|-)$/i.test(s.trim()) ? '' : s);
 
@@ -25,9 +19,9 @@ export function readQc(f: ParsedFile) {
   if (missing.length) return { rows: [] as Reparacion[], missing, bad };
   f.rows.forEach((r, i) => {
     const t = (c: (typeof QC_REQUIRED)[number], n = 80) => corta(text(r[at[c]]), n);
-    const x: Reparacion = { prueba: hora(r[at.TEST_TIME]), serial: t('SERIAL_NUMBER'), modelo: t('MODEL_NAME'), mo: t('MO_NUMBER'), estacion: t('TEST_GROUP'),
+    const x: Reparacion = { prueba: when(r[at.TEST_TIME]), serial: t('SERIAL_NUMBER'), modelo: t('MODEL_NAME'), mo: t('MO_NUMBER'), estacion: t('TEST_GROUP'),
       tester: t('TEST_STATION'), linea: t('TEST_LINE'), codigo: t('TEST_CODE', 120), descripcion: t('ERROR_DESC', 300), rc: t('REASON_CODE'), rcDesc: t('REASON_DESC', 200),
-      refdes: sinNa(t('LOCATION_CODE')), pn: sinNa(t('ERROR_ITEM_CODE')), reparada: hora(r[at.REPAIR_TIME]) };
+      refdes: sinNa(t('LOCATION_CODE')), pn: sinNa(t('ERROR_ITEM_CODE')), reparada: when(r[at.REPAIR_TIME]) };
     if (!x.serial || !x.prueba || !x.estacion) { bad.push(i + 2); return; }
     if (x.reparada && x.reparada < x.prueba) x.reparada = ''; // una reparación antes de su prueba no cuenta
     m.set([x.serial, x.prueba, x.codigo, x.refdes, x.pn, x.rc].join('\u0000'), x);

@@ -31,7 +31,7 @@ Los revisa `src/lib/contratos.test.ts`, que corre con `npm test`.
 | Orden inválida | Fallas: 0060 (`???`) | No se cruza |
 | NDF verdadero y falso | Fallas: 15 y 35 | No se lee |
 | Serial del WIP que falta en el secundario | Salidas: 0081 a 0200 (120) | No se cruza |
-| Más segundos pases que fallas | TCQS: ICT, 5 fallas y 9 pases | El total cuenta 14; por estación, 10 (D1) |
+| Más segundos pases que fallas | TCQS: ICT, 5 fallas y 9 pases | Cuentan 10: tope por estación |
 | `INPUT` distinto de pases más fallas | TCQS: tercera fila | Se aparta |
 
 «No se cruza»: la app todavía no reconoce las familias de fallas y salidas. Llegan en las fases 1 y 3.
@@ -40,5 +40,5 @@ Los revisa `src/lib/contratos.test.ts`, que corre con `npm test`.
 
 - **WIP:** 150 en proceso (75 en línea, 25 en reparación, 25 retenidas y 25 en bonepile), 25 terminadas y 25 en empaque.
 - **HxH, turno 1:** avance 9, 9, 9, 8, 9, 9, 9, 8 y terminadas 1, 1, 1, 2, 1, 1, 1, 2.
-- **Yield:** FPY 87.5 % y Final Yield 94.5 %. Con el tope por estación (Fase 0.6), 92.5 %.
+- **Yield:** FPY 87.5 % y Final Yield 92.5 %.
 - **Pareto por tipo de falla:** 22, 13, 8, 5, 2. La tercera barra cruza el 80 %.

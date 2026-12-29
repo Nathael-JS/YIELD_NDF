@@ -4,8 +4,9 @@ import { body, DAY, json, VE, visibles } from './comun.js';
 import { aplicarCambios, cruceRep, movimientos, termina } from './hxh.js';
 import { validateCorte, validateRuta, validateSub, validateTotal, validateVinc } from './validate.js';
 
-/** Turno de un corte en SQL («2026-11-30T1»): T1 07:00–15:00, T2 15:00–22:30, T3 el resto (pendiente). Se guardan las piezas del último de cada uno. */
-const TURNO_SQL = (t) => `left(${t}.corte, 10) || case when substr(${t}.corte, 12, 5) between '07:00' and '14:59' then 'T1' when substr(${t}.corte, 12, 5) between '15:00' and '22:29' then 'T2' else 'T3' end`;
+/** Turno de un corte en SQL («2026-11-30T1»): T1 07:00–15:00, T2 15:00–22:30, T3 el resto (pendiente);
+ * de 00:00 a 06:59 cuenta con la noche del día anterior, igual que claveTurno en src/lib/wip.ts. Se guardan las piezas del último de cada uno. */
+const TURNO_SQL = (t) => `case when substr(${t}.corte, 12, 5) < '07:00' then to_char(${t}.corte::timestamp - interval '1 day', 'YYYY-MM-DD') else left(${t}.corte, 10) end || case when substr(${t}.corte, 12, 5) between '07:00' and '14:59' then 'T1' when substr(${t}.corte, 12, 5) between '15:00' and '22:29' then 'T2' else 'T3' end`;
 // del mismo alcance (entre la mitad y el doble de piezas): un WIP de una orden no vacía las piezas de un total del mismo turno
 const PIEZAS = (t) => `(${t}.piezas + ${t}.terminadas)`;
 const HAY_OTRO_MAS_NUEVO = `exists (select 1 from wip_cortes y where y.dueno = x.dueno and ${TURNO_SQL('y')} = ${TURNO_SQL('x')} and (y.corte > x.corte or (y.corte = x.corte and y.id > x.id))

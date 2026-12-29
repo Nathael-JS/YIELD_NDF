@@ -35,7 +35,7 @@ Verificados contra las tasas del propio TCQS (211/211 filas) y contra la *Guía 
 
 Decisiones tomadas a partir de la guía:
 - **Entradas 0 = sin dato** (regla 2): se muestra «—», no 0 %, y no entra a gráficas de porcentaje.
-- **El retest nunca cuenta más que las primeras fallas** del mismo grupo. Así un retest de una unidad que entró antes del corte no infla el yield (caso SA016491 de la guía) y FPY + Retest = Final Yield siempre. Reproduce el ejemplo ponderado de la guía (1 ÷ 6 = 16.7 %).
+- **El retest nunca cuenta más que las primeras fallas** de su misma estación (desde 2.68; antes, del grupo completo). Así un retest de una unidad que entró antes del corte no infla el yield (caso SA016491 de la guía) y FPY + Retest = Final Yield siempre. Reproduce el ejemplo ponderado de la guía (1 ÷ 6 = 16.7 %).
 - **MA y SA son el mismo número de parte** (MA016491 en el BOM = SA016491 en el TCQS).
 - Pendientes de la guía que el TCQS no permite: horario de corte 08:00 (el TCQS solo trae fecha), Pareto por error code y recuperación por error (no trae códigos), retest en otro tester (no trae seriales).
 

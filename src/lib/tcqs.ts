@@ -18,11 +18,20 @@ export const setMetas = (m?: { fpy: number; min: number; wip?: number }) => { if
 export interface Rec { date: string; model: string; mo: string; group: string; tester: string; input: number; fp: number; ff: number; sp: number; fail?: number }
 
 const qty = (v: Cell) => { const n = Number(text(v)); return Number.isFinite(n) && n >= 0 ? n : NaN; };
-/** WORK_DATE llega como 20261105 (texto o número) o como fecha de Excel; sale como 2026-11-05. Una que no existe (mes 13) queda vacía: la fila es inválida. */
+/** Una celda con fecha → texto ISO: fecha de Excel, su número de serie (de 2000 a 2099: otro número no es fecha) o texto con «-» o «/». El único lector de fechas. */
+function iso(v: Cell) {
+  if (typeof v === 'number' && v >= 36526 && v < 73051) v = new Date(Date.UTC(1899, 11, 30) + Math.round(v * 86400) * 1000); // al segundo: la fracción del día no es exacta
+  return v instanceof Date ? v.toISOString().slice(0, 19).replace('T', ' ') : text(v).replace(/^(\d{4})[-/](\d{2})[-/](\d{2})/, '$1-$2-$3');
+}
+/** El día: 20261105 (WORK_DATE, texto o número) o cualquier fecha, con hora o sin ella → 2026-11-05. Una que no existe (mes 13) queda vacía: la fila es inválida. */
 export function day(v: Cell) {
-  if (v instanceof Date) return v.toISOString().slice(0, 10);
-  const s = text(v), iso = /^\d{8}$/.test(s) ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}` : /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '';
-  return Number.isNaN(Date.parse(iso)) ? '' : iso;
+  const s = iso(v).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3'), d = /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '';
+  return Number.isNaN(Date.parse(d)) ? '' : d;
+}
+/** Fecha y hora → «2026-05-21 14:58:21» (hora de planta, sin zona); sin hora, vacía. */
+export function when(v: Cell) {
+  const m = iso(v).match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(:\d{2})?/);
+  return m && day(m[1]) ? `${m[1]} ${m[2]}${m[3] ?? ':00'}` : '';
 }
 
 /** Filas válidas; `bad` son números de fila del archivo (contando el encabezado) con fecha, modelo, estación o
@@ -75,7 +84,7 @@ export function congruence(f: ParsedFile, keep: (model: string) => boolean = () 
     const IN = qty(r[at.IN]), FP = qty(r[at.FP]), FF = qty(r[at.FF]), SP = qty(r[at.SP]);
     row = r; fila = i + 2;
     if (!(IN > 0) || [FP, FF, SP].some(Number.isNaN) || !keep(text(r[at.M]))) return;
-    rs.push({ date: '', model: '', mo: '', group: '', tester: '', input: IN, fp: FP, ff: FF, sp: SP });
+    rs.push({ date: '', model: '', mo: '', group: text(r[at.G]), tester: '', input: IN, fp: FP, ff: FF, sp: SP });
     mark('entradas', IN, FP + FF, FP + FF === IN); // fórmula 1
     // 2da falla = 1ra falla que no pasó el retest; un retest de otro día la descuadra (esperado, no es error del archivo)
     if (at.RF >= 0) mark('segunda_falla', qty(r[at.RF]), Math.max(0, FF - SP), qty(r[at.RF]) === Math.max(0, FF - SP));
@@ -101,7 +110,7 @@ export const modelKey = (m: string) => m.trim().toUpperCase().replace(/^MA(?=\d{
 
 export interface Totals {
   input: number; fp: number; ff: number;
-  /** Segundos pases que sí cuentan: nunca más que las primeras fallas del mismo grupo. */
+  /** Segundos pases que sí cuentan: nunca más que las primeras fallas de su misma estación. */
   sp: number;
   /** Segundos pases sin su primera falla en el rango (retest de otro día o de una entrada anterior). */
   extra: number;
@@ -113,8 +122,11 @@ const pct = (a: number, b: number) => (b ? (a / b) * 100 : NaN);
 export function totals(rs: Rec[]): Totals {
   const t = { input: 0, fp: 0, ff: 0, sp: 0 };
   for (const r of rs) { t.input += r.input; t.fp += r.fp; t.ff += r.ff; t.sp += r.sp; }
-  // ponderado (guía, fórmula 10), y así FPY + Retest = Final Yield (regla de comprobación)
-  const sp = Math.min(t.sp, t.ff);
+  // ponderado (guía, fórmula 10), y así FPY + Retest = Final Yield (regla de comprobación). El tope va por estación: los retests
+  // de más de una no cubren las fallas de otra, y el total es la suma de sus estaciones (y el NDF)
+  const est = new Map<string, { ff: number; sp: number }>();
+  for (const r of rs) { const e = est.get(r.group) ?? est.set(r.group, { ff: 0, sp: 0 }).get(r.group)!; e.ff += r.ff; e.sp += r.sp; }
+  const sp = [...est.values()].reduce((a, e) => a + Math.min(e.sp, e.ff), 0);
   return {
     ...t, sp, extra: t.sp - sp,
     fpy: pct(t.fp, t.input),
