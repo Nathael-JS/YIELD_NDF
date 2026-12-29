@@ -8,6 +8,63 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.66.0] — 2026-12-29
+
+### Cambiado
+- **Hora por hora con el diseño nuevo.** La hora en curso y las piezas en proceso van más grandes, y la barra de avance ocupa todo el ancho de la tabla. La tabla y su reproducción funcionan igual.
+- **Entradas y salidas más legibles.** Las cifras de entrada (↘) y salida (↗), las horas de la línea de tiempo y, en celular, los nombres de estación suben de 11 a 12 px.
+- **Sin datos.** Si no hay cortes o piezas con los filtros elegidos, el aviso sale centrado y con ícono, como en los otros módulos.
+
+### Corregido
+- **Carruseles con teclado.** Al cambiar de lámina con ← → o con un clic, el foco se queda en el carrusel y las flechas siguen funcionando.
+- **Singular.** Un grupo con una sola estación dice «1 estación · 1 pieza ahora», también en inglés.
+
+## [2.65.0] — 2026-12-29
+
+### Agregado
+- **`Cambio`.** Muestra ▲/▼ contra otro periodo dentro de un `KpiCard`; lo usan Yield y Fallas.
+
+### Cambiado
+- **Fallas con el diseño nuevo.** Reporte de fallas, Historial, Validación, Cargar archivos y Descargas usan el mismo sistema que WIP y Yield, con el rojo como acento.
+- **Indicadores siempre a la vista.** Fallas de componente, sin reparación, mediana a reparar y seriales con fallas repetidas salen del carrusel y quedan arriba. Los otros seis siguen en la lámina «Más indicadores», y el carrusel abre en el resumen del análisis.
+- **Rojo para las fallas.** En este módulo las gráficas y los mapas de calor de fallas pasan de ámbar a rojo. El reporte HTML no cambia.
+- **Indicadores en celular.** En Yield y Fallas van de dos en dos.
+
+### Corregido
+- **Láminas y tablas.** El contenido del carrusel empieza bajo su título, sin hueco, y las cifras de las tablas van alineadas a la derecha.
+- **Accesibilidad.** Las láminas largas se recorren con el teclado, la columna de acciones de Historial tiene encabezado y el origen de los datos ya sale en inglés.
+
+## [2.64.0] — 2026-12-29
+
+### Cambiado
+- **Yield con el diseño nuevo.** Resumen, NDF, Comparar periodos, Gráficos, Historial, Validación, Cargar archivos y Descargas usan las tarjetas de vidrio, las fuentes y la escala de WIP, con el verde como acento del módulo.
+- **Indicadores en Resumen.** El titular y los siete indicadores iguales pasan a dos niveles: FPY, Final Yield, RTY y estaciones bajo meta en grande; entradas, retest, recuperado y NDF en la franja de abajo. El FPY va en verde si cumple la meta y en rojo si no.
+- **Vacíos y carga.** Si los filtros no dejan entradas se dice en lugar de mostrar indicadores vacíos, y Comparar periodos e Historial muestran el contorno de la página mientras leen la base.
+
+### Corregido
+- **Hueco en Gráficos.** La gráfica va justo debajo de su título.
+- **Accesibilidad.** Los enlaces en azul ya cumplen el contraste en oscuro, la tabla por estación se desliza con el teclado en celular y la columna «Ver códigos» de NDF tiene encabezado para lectores de pantalla.
+
+## [2.63.0] — 2026-12-29
+
+### Cambiado
+- **WIP con el diseño nuevo.** Resumen, Flujo y acumulación, Hora por hora, Historial, Subensambles, Stock y ensamble, Cargar archivos y Descargas comparten tarjetas de vidrio, Inter y JetBrains Mono, la escala de texto y el acento ámbar del módulo. Las tablas, los menús y las ventanas van sobre fondo sólido para que se lean bien. Piso (TV) sigue igual.
+- **Indicadores en Resumen.** El titular pasa a tres cifras: en proceso, más de 100 h sin moverse y el cambio contra el turno anterior. Cada una abre sus seriales. El cambio contra el turno anterior ya no se repite en «Qué atender».
+- **Vacíos y carga.** Los avisos sin datos llevan un ícono, y mientras llega el último corte se ve el contorno de la página en vez de un texto.
+- **`KpiCard`.** Acepta `onClick`: con él es un botón que abre su detalle.
+
+## [2.62.0] — 2026-12-29
+
+### Agregado
+- **Sistema de diseño.** `src/design-system/`: tokens (cuadrícula de 8, escala de texto 12 a 48, vidrio en tres niveles, acentos por módulo), Tailwind configurado sobre ellos y los componentes `AppBackground`, `AmbientGlow`, `GlassPanel`, `PageShell`, `SectionHeader`, `KpiCard` y `DataTable`. Por ahora solo Login los usa; las demás pantallas se cambian una por una.
+- **Fondo por módulo.** Un degradado propio para WIP, Yield y Fallas y una luz que sigue al cursor, montados una sola vez para toda la app. No salen en las pantallas de piso ni al imprimir, y la luz no aparece con «reducir movimiento».
+
+### Cambiado
+- **Login.** Un panel de vidrio al centro, con campos que se iluminan al enfocarlos y las fuentes Inter y JetBrains Mono. Conserva el código de verificación, recordar usuario, el aviso de mayúsculas, el idioma, el estado del servidor, el turno y la planta.
+
+### Quitado
+- **Vista de ejemplo del login.** La ruta con cifras inventadas que estaba a la derecha.
+
 ## [2.61.0] — 2026-12-29
 
 ### Cambiado

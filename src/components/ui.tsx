@@ -150,10 +150,15 @@ export function ChartCarousel({ slides, label = 'Gráficas', auto }: { slides: C
   const [dx, setDx] = useState(0); // cuánto se ha arrastrado
   const [settle, setSettle] = useState(false); // regresando a su lugar tras un arrastre corto
   const from = useRef<number | null>(null), last = useRef({ x: 0, t: 0, v: 0 });
+  const cuerpo = useRef<HTMLDivElement>(null);
   const n = slides.length;
   if (!n) return null;
   const i = Math.min(idx, n - 1);
-  const go = (k: number) => { setSettle(false); setDir(k < i ? 'prev' : 'next'); setIdx((k + n) % n); };
+  const go = (k: number) => {
+    // la lámina se desmonta al cambiar: si tiene el foco, pasa al carrusel para que ← → sigan funcionando
+    if (cuerpo.current?.contains(document.activeElement)) cuerpo.current.closest('section')!.focus({ preventScroll: true });
+    setSettle(false); setDir(k < i ? 'prev' : 'next'); setIdx((k + n) % n);
+  };
   const keys = (e: KeyboardEvent) => { if (e.key === 'ArrowRight') go(i + 1); if (e.key === 'ArrowLeft') go(i - 1); };
   // arrastrar más de 60 px (o un gesto rápido de 20 px) cambia de gráfica; uno corto regresa con rebote;
   // un clic sin arrastrar avanza o retrocede según el lado
@@ -199,7 +204,7 @@ export function ChartCarousel({ slides, label = 'Gráficas', auto }: { slides: C
         </div>
       </header>
       <div className="yc-carousel-track" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { from.current = null; setDx(0); }}>
-        <div key={i} className={cx('yc-carousel-body', `is-${dir}`, dx !== 0 && 'is-dragging', settle && 'is-settling')} onTransitionEnd={() => setSettle(false)}
+        <div key={i} ref={cuerpo} tabIndex={0} className={cx('yc-carousel-body', `is-${dir}`, dx !== 0 && 'is-dragging', settle && 'is-settling')} onTransitionEnd={() => setSettle(false)}
           style={dx ? { transform: `translateX(${dx}px) skewX(${Math.max(-4, Math.min(4, -dx / 60))}deg)`, opacity: 1 - Math.min(Math.abs(dx) / 600, 0.5), filter: `blur(${Math.min(Math.abs(dx) / 40, 6)}px)` } : undefined}>
           {slides[i].content}
         </div>

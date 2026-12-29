@@ -361,7 +361,7 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app-db-head strong { font: 600 22px var(--font-sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .app-db-head .yc-field { min-width: 220px; }
 .app-db-head[aria-label="Filtros"] { justify-content: start; }
-.app-db-frase.app-wip-tit { max-width: none; font-size: 21px; line-height: 28px; }
+.app-db-frase.app-wip-tit { max-width: none; }
 .app-wip-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--space-4); }
 .app-db-acum { display: grid; gap: var(--space-2); align-content: start; }
 .app-db-acum h2 { margin: 0; }
@@ -639,7 +639,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-pr li.is-muerto .app-pr-col { box-shadow: inset 0 -3px 0 var(--pr-muerto); background: color-mix(in srgb, var(--bad-fg) 10%, var(--surface-200)); }
 .app-pr li.is-sin .app-pr-pm { display: none; }
 .app-pr-n { font-size: 12px; font-weight: 600; } .app-pr li.is-muerto .app-pr-n { color: var(--bad-fg); }
-.app-pr-h { font-size: 11px; color: var(--ink-muted); }
+.app-pr-h { font-size: 12px; color: var(--ink-muted); }
 /* el promedio: un trazo punteado en cada columna, a la misma altura; juntos forman la línea */
 .app-pr-pm { position: absolute; left: calc(var(--space-2) / -2); right: calc(var(--space-2) / -2); height: 0; border-top: 2px dashed var(--ink-muted); z-index: 1; pointer-events: none; }
 .app-pr-pm-leg { display: inline-block; width: 16px; vertical-align: middle; border-top: 2px dashed var(--ink-muted); }
@@ -780,49 +780,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 
 @keyframes app-draw { to { stroke-dashoffset: 0; } }
 @keyframes app-in { from { opacity: 0; transform: translateY(16px); } }
-/* 0.117: login B del diseño final (FINAL.md): formulario a la izquierda y una vista de ejemplo de la ruta en vidrio a la derecha */
-.app-login { display: grid; grid-template-columns: minmax(400px, 2fr) minmax(0, 3fr); min-height: 100vh; }
-.app-login-card { display: flex; flex-direction: column; justify-content: center; gap: var(--space-8); padding: var(--space-12, 48px) var(--space-16, 64px); border-right: 1px solid var(--line); animation: app-in .5s cubic-bezier(.2, .7, .2, 1) both; }
-.app-login-card > * { max-width: 360px; width: 100%; } .app-login-card .app-login-foot { margin-top: 0; }
-/* chip de vidrio que flota sobre la esquina de arriba (fija aunque las tarjetas cambien de fila): desenfoca lo de abajo */
-.app-login-mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
-.app-login-form { display: grid; gap: 14px; }
-.app-login-form h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -.03em; }
-.app-login-form h1 + p { margin: 4px 0 6px; color: var(--ink-muted); }
-.app-login-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(--ink-muted); }
-.app-login-form .yc-input, .app-login-form .yc-btn { min-height: 44px; }
-.app-login-form .yc-btn { justify-content: center; }
-.app-login-pass { position: relative; display: grid; }
-.app-login-pass .yc-input { padding-right: 84px; }
-.app-login-pass button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-muted); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
-.app-login-pass button:hover { background: var(--surface-200); color: var(--ink); }
-.app-login-caps { margin: -4px 0 0; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--warn-bg); color: var(--warn-fg); font-size: 12.5px; }
-.app-login-or { display: flex; align-items: center; gap: 10px; color: var(--ink-faint); font-size: 12px; }
-.app-login-or::before, .app-login-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.app-login-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; color: var(--ink-faint); font-size: 12.5px; }
-.app-login-salud { display: inline-flex; align-items: center; gap: 6px; font: 12px var(--font-mono); }
-.app-login-salud::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-faint); }
-.app-login-nota { margin: 0; color: var(--ink-muted); font-size: 12px; }
-.app-login-salud.is-ok::before { background: var(--sem-ok); }
-.app-login-salud.is-sin-base::before, .app-login-salud.is-sin-servidor::before { background: var(--sem-warn); }
-@media (max-width: 960px) { .app-login { grid-template-columns: minmax(0, 1fr); } .app-login-card { border-right: 0; padding: var(--space-8) var(--space-4); align-items: center; } .app-login-vista { display: none; } }
-@media (prefers-reduced-motion: reduce) { .app-login * { animation: none !important; } }
-/* 0.134 login: logo arriba, formulario al centro y estado abajo; íconos en los campos; ojo para la contraseña; flecha en Entrar; luces detrás del cristal */
-.app-login-card { justify-content: flex-start; background: var(--surface-100); }
-.app-login-form { margin-block: auto; }
-.app-login-campo { position: relative; display: grid; }
-.app-login-campo::before { content: ""; position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; margin-top: -9px; background: var(--ink-faint); pointer-events: none; }
-.app-login-campo.is-user::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21a8 8 0 0 0-16 0M12 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21a8 8 0 0 0-16 0M12 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10z'/%3E%3C/svg%3E") center / contain no-repeat; }
-.app-login-campo.is-lock::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat; }
-.app-login-campo .yc-input { padding-left: 40px; }
-.app-login-pass .yc-input { padding-right: 48px; }
-.app-login-pass button { display: grid; place-items: center; width: 36px; padding: 0; }
-.app-login-form svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.app-login-form .yc-btn-primary { gap: 8px; transition: background-color var(--dur-1), transform var(--dur-1); }
-.app-login-flecha { width: 16px; height: 16px; transition: transform var(--dur-1) var(--ease-out); }
-.app-login-form .yc-btn-primary:hover .app-login-flecha { transform: translateX(4px); }
-@media (prefers-reduced-motion: reduce) { .app-login-flecha { transition: none; } }
-
 /* 0.88: Dashboard WIP simple (docs/rediseno/paneles-wip-simple.html): la frase, tres cifras, lo que pide atención y el detalle a pedido */
 .app-db-hola { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3) var(--space-6); }
 .app-db-hola > div:first-child { display: grid; gap: 6px; }
@@ -1197,32 +1154,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-fp > :is(thead, tbody, tfoot) > tr > :is(th, td):not(:first-child) { padding-inline: 6px; } .app-fp .yc-btn-quiet { padding-inline: 6px; }
 .app-fp .yc-unit { padding-inline: 4px; } .app-fp > :is(thead, tbody, tfoot) > tr > :is(th, td):first-child { padding-right: 4px; }
 
-/* 2.52: login */
-.app-login-card { align-items: center; } .app-login-card > * { max-width: 400px; } .app-login-card > .app-login-nota { margin-top: calc(-1 * var(--space-4)); }
-.app-login-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
-.app-login-form > div:not([class]) { display: grid; gap: 6px; } .app-login-form > div:not([class]):first-child { gap: 0; }
-.app-login-form label { color: var(--ink); } .app-login-form .yc-input { inline-size: 100%; min-height: 48px; border-color: var(--ink-muted); background: var(--panel); font-size: 16px; }
-.app-login-campo::before { background: var(--ink-muted); }
-.app-login-form .yc-input:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; border-color: var(--brand); box-shadow: none; }
-.app-login-form .yc-input[aria-invalid] { border-color: var(--sem-bad); box-shadow: inset 0 0 0 1px var(--sem-bad); }
-.app-login-error { margin: 0; color: var(--bad-fg); font-size: 13px; font-weight: 500; }
-.app-login-form .yc-btn-quiet { border: 1px solid var(--line-strong); }
-.app-login-form .yc-btn-primary { min-height: 52px; font-size: 16px; font-weight: 600; }
-.app-login-ayuda { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); font-size: 13px; } .app-login-form .app-login-ayuda label { display: inline-flex; align-items: center; gap: 8px; height: 24px; min-height: 0; font-weight: 400; cursor: pointer; }
-.app-login-ayuda input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand); } .app-login-ayuda summary { min-height: 24px; color: var(--nav-active-ink); line-height: 24px; list-style: none; cursor: pointer; } .app-login-ayuda summary::-webkit-details-marker { display: none; } .app-login-ayuda summary:hover { text-decoration: underline; }
-.app-login-ayuda details[open] { flex-basis: 100%; } .app-login-ayuda details p { margin: 4px 0 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-200); }
-.app-login-foot { flex-wrap: wrap; gap: var(--space-1) var(--space-4); color: var(--ink-muted); }
-.app-login-vista { display: grid; align-content: center; justify-items: center; gap: var(--space-8); padding: var(--space-12, 48px) var(--space-12, 48px); background: var(--surface-000); } .app-login-vista > * { inline-size: 100%; max-width: 760px; }
-.app-login-vista h2 { margin: 0; font: 600 clamp(30px, 3vw, 44px)/1.12 var(--font-sans); letter-spacing: -.03em; text-wrap: balance; } .app-login-vista h2 + p { margin: var(--space-3) 0 0; color: var(--ink-muted); font-size: 16px; }
-.app-login-prev { display: grid; gap: var(--space-4); padding: var(--space-6); } .app-login-prev > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); }
-.app-login-prev h3 { margin: 0; font: 600 16px var(--font-sans); } .app-login-prev small { padding: 2px 8px; border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); color: var(--ink-muted); font-size: 12px; }
-.app-login-prev h4 { margin: 0 0 var(--space-1); color: var(--ink-muted); font: 500 13px var(--font-sans); } .app-login-prev ol { margin: 0; padding: 0; list-style: none; }
-.app-login-prev li { display: grid; grid-template-columns: 88px minmax(0, 1fr) 32px; align-items: center; gap: 0 var(--space-4); padding: 10px var(--space-3); border-radius: var(--radius-md); } .app-login-st { font: 500 13px var(--font-mono); } .app-login-prev li > b { font: 600 18px var(--font-mono); text-align: right; }
-.app-login-barra .app-db-acum-bar { gap: 2px; block-size: 14px; border-radius: 4px; }
-.app-login-prev li.is-cuello { background: var(--bad-bg); box-shadow: inset 0 0 0 1px var(--sem-bad); } .app-login-prev li p { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 0; color: var(--bad-fg); font-size: 13px; }
-.app-login-prev > footer { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); color: var(--ink-muted); font-size: 13px; } .app-login-prev > footer > span { display: inline-flex; align-items: center; gap: 6px; } .app-login-prev > footer .app-db-acum-bar { inline-size: 16px; block-size: 8px; }
-@media (max-width: 960px) { .app-login-vista { display: none; } }
-
 /* 2.53: buscador en la barra (Ctrl K) con su panel a la derecha, sin velo; en pantallas anchas la página le hace sitio */
 .app-busca { display: flex; flex: 0 1 300px; min-width: 0; margin-left: auto; }
 .app-buscar { flex: 1; height: 32px; margin: 0; cursor: text; } .app-buscar:focus-within { box-shadow: 0 0 0 2px var(--focus-ring); }
@@ -1252,7 +1183,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 @media (min-width: 901px) { .is-corto :is(.app-side-link, .app-side-toggle):is(:hover, :focus-visible) .app-side-txt { display: block; position: fixed; left: 76px; z-index: 40; padding: 6px 10px; border-radius: var(--radius-md); background: var(--ink); color: var(--surface-000); font-size: 13px; font-weight: 500; line-height: 18px; opacity: 1; pointer-events: none; } }
 @media (max-width: 900px) { .app-side-link kbd { display: none; } }
 /* Resumen: cifras y filas que se tocan, y la barra de estado */
-.app-cifra { padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: start; text-decoration: underline dotted 2px; text-underline-offset: 5px; cursor: pointer; } .app-cifra:hover { text-decoration-style: solid; } .app-cifra:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .app-wip-dos .app-db-acum button { grid-template-columns: minmax(0, 180px) minmax(0, 1fr) 48px 10px; } .app-wip-dos .app-db-acum.app-wip-viejas button { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 84px 10px; }
 .app-wip-dos .app-db-acum button::after { content: "›"; color: var(--ink-muted); font-size: 16px; } .app-wip-dos .app-db-acum button > span:first-child, .app-wip-viejas button > span:first-child > * { white-space: normal; overflow-wrap: anywhere; } .app-wip-dos .app-db-acum button:hover .app-mono:first-child { text-decoration: underline; }
 summary.yc-btn > svg { fill: none; stroke: currentColor; stroke-width: 2; }

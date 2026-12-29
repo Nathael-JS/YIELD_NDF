@@ -176,7 +176,6 @@ body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); f
 @media (max-width: 560px) { .yc-history-row { grid-template-columns: minmax(0, 1fr) auto; } .yc-history-name, .yc-history-meta { grid-column: 1 / -1; } .yc-history-meta { white-space: normal; } .yc-history-actions { grid-row: 1; grid-column: 2; } }
 
 /* Login: aviso de error */
-.yc-login-note { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; font-size: 12px; line-height: 18px; color: var(--ink-muted); }
 
 /* BarChart · Histogram · ScatterPlot */
 .yc-chart-grid { stroke: var(--line); }

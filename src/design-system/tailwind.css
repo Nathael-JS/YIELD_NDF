@@ -1,0 +1,49 @@
+/* Tailwind 4: se configura aquí, sin tailwind.config. Va después de app.css en main.tsx.
+ * - Sin preflight: borraría los estilos de las pantallas que aún no se rediseñan.
+ * - Las utilidades van sin @layer: dentro de una capa, cualquier regla de yc.css o app.css les ganaría.
+ * - Solo genera clases de los archivos de @source: al rediseñar una pantalla se agrega aquí. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "./tokens.css";
+@import "./modulo.css";
+@import "tailwindcss/utilities.css" source(none);
+@source "./*.tsx";
+@source "../pages/Login.tsx";
+@source "../areas/wip/Dashboard.tsx";
+@source "../areas/yield/Yield.tsx";
+@source "../areas/fallas/Reporte.tsx";
+
+/* `inline`: cada clase lleva el valor, así no choca con --radius-*, --font-* y --shadow-* de src/styles/tokens.css */
+@theme inline {
+  --spacing: 4px; /* cuadrícula de 8: usar pares (2 = 8 px, 4 = 16, 6 = 24, 12 = 48); 1 = 4 px solo para ajustes finos */
+
+  --text-*: initial;
+  --text-xs: 12px;  --text-xs--line-height: 16px;
+  --text-sm: 14px;  --text-sm--line-height: 20px;
+  --text-base: 16px; --text-base--line-height: 24px;
+  --text-lg: 18px;  --text-lg--line-height: 24px;
+  --text-xl: 24px;  --text-xl--line-height: 32px;
+  --text-2xl: 32px; --text-2xl--line-height: 40px;
+  --text-3xl: 48px; --text-3xl--line-height: 56px;
+  --font-sans: var(--ds-sans);
+  --font-mono: var(--ds-num);
+
+  --radius-*: initial;
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 24px;
+
+  --color-*: initial;
+  --color-white: #fff;
+  --color-bg: var(--ds-bg);
+  --color-fg: var(--ds-fg); --color-fg-2: var(--ds-fg-2); --color-fg-3: var(--ds-fg-3);
+  --color-glass-1: var(--ds-glass-1); --color-glass-2: var(--ds-glass-2); --color-glass-3: var(--ds-glass-3);
+  --color-edge-1: var(--ds-edge-1); --color-edge-2: var(--ds-edge-2); --color-edge-3: var(--ds-edge-3);
+  --color-data: var(--ds-data); --color-field: var(--ds-field); --color-field-line: var(--ds-field-line);
+  --color-red: var(--ds-red); --color-red-fg: var(--ds-red-fg);
+  --color-green: var(--ds-green); --color-green-fg: var(--ds-green-fg);
+  --color-amber: var(--ds-amber); --color-amber-fg: var(--ds-amber-fg);
+  --color-blue: var(--ds-blue); --color-blue-fg: var(--ds-blue-fg);
+  --color-action: var(--ds-action);
+
+  --shadow-panel: var(--ds-shadow-panel);
+  --shadow-focus: var(--ds-shadow-focus);
+  --backdrop-blur-1: 24px; --backdrop-blur-2: 40px; --backdrop-blur-3: 56px;
+}

@@ -1,10 +1,11 @@
 // Reporte de fallas: las fallas del QC por P/N, descripción (ERROR_DESC), línea y periodo, con la tasa contra el TCQS,
 // y de la misma fuente RefDes, tester, código RC y tiempo a reparar (2.9).
 // Los datos vienen de la base (se guardan al cargar el QC en esta área); sin base, del archivo cargado en este equipo.
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart, ParetoChart, PieChart, TrendChart } from '../../components/charts.tsx';
 import { Badge, ChartCarousel, Esqueleto, KpiTile, Select, type CarouselSlide } from '../../components/ui.tsx';
+import { Cambio, KpiCard } from '../../design-system/index.tsx';
 import ChartZoom from '../yield/ChartZoom.tsx';
 import type { Slide } from '../yield/slides.tsx';
 import { num as n } from '../../lib/chart.ts';
@@ -67,6 +68,7 @@ export function CambioCarga({ c }: { c: CambioFallas }) {
   );
 }
 
+type KpiTileProps = ComponentProps<typeof KpiTile>;
 type F = { est?: string; desc?: string; modelo: string; linea: string; desde: string; hasta: string; rc: string; tester: string; top?: string; pn?: string; refdes?: string };
 /** Lo que se filtra con un clic en las tablas del reporte. */
 export type Clave = 'pn' | 'refdes' | 'tester' | 'rc' | 'modelo';
@@ -255,25 +257,24 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom, pick }
         </section>
       ) },
   ] as (CarouselSlide | false)[]).filter(ok);
-  const kpis = (
-    <>
-      {/* como el reporte original: fallas, P/N, modelo, tasa de daño del modelo, TOP1 discreto y seriales repetidos */}
-      <div className="yc-grid-kpi">
-        <KpiTile label="Fallas de componente" value={n(r.total)} {...dif(r.total, ra?.total)} sub={r.tasa !== undefined ? `tasa ${pct(r.tasa)} % de ${n(r.entradas)} entradas del TCQS` : sinTasa ?? 'sin entradas del TCQS en la base'} />
-        <KpiTile label="P/N de componente" value={n(r.pns)} {...dif(r.pns, ra?.pns)} sub={`${pct(r.conPn / Math.max(1, r.total))} % de las fallas traen P/N`} />
-        <KpiTile label="Modelo" value={<span className="app-kpi-largo">{r.modelo?.nombre ?? '—'}</span>} sub={r.modelo ? `${n(r.modelo.n)} fallas (${pct(r.modelo.n / Math.max(1, r.total))} %)${r.modelos > 1 ? ` · ${n(r.modelos)} modelos` : ''}` : undefined} />
-        <KpiTile label="Tasa de daño del modelo" value={pct(r.modelo?.tasa ?? r.modelo?.pRepetir)} unit={r.modelo ? '%' : undefined}
-          sub={!r.modelo ? undefined : r.modelo.tasa !== undefined ? `fallas ÷ ${n(r.modelo.entradas)} entradas · repetir: ${pct(r.modelo.pRepetir)} %` : `probabilidad de repetir: ${n(r.modelo.repiten)} de ${n(r.modelo.seriales)} seriales con falla fallaron 2+ veces`} />
-        <KpiTile label="TOP1 P/N discreto" value={<span className="app-kpi-largo">{r.topDiscreto?.[0] ?? '—'}</span>} sub={r.topDiscreto ? `${n(r.topDiscreto[1])} fallas · ${categoria(r.topDiscreto[0])}` : 'sin resistores, capacitores ni diodos'} />
-        <KpiTile label="SN con fallas repetidas" value={n(r.repetidos.length)} {...dif(r.repetidos.length, ra?.repetidos.length)} sub={`${pct(r.repetidos.length / Math.max(1, r.seriales))} % de ${n(r.seriales)} seriales${r.repetidos[0] ? ` · máx. ${n(r.repetidos[0][1])}` : ''}`} />
-      </div>
-      <div className="yc-grid-kpi">
-        <KpiTile label="Sin reparación" value={n(rr.pendientes)} sub={`${pct(rr.pendientes / Math.max(1, rr.total))} % de las fallas`} />
-        <KpiTile label="Mediana a reparar" value={horasTxt(rr.mediana)} sub="de la prueba a la reparación" />
-        <KpiTile label={`Más de ${MAS_DE} h`} value={n(rr.lentas)} sub={`${pct(rr.lentas / Math.max(1, rr.reparadas))} % de las reparadas`} />
-        <KpiTile label="Con RefDes" value={n(rr.conRefdes)} sub={`${pct(rr.conRefdes / Math.max(1, rr.total))} % de las fallas`} />
-      </div>
-    </>
+  // como el reporte original: fallas, P/N, modelo, tasa de daño del modelo, TOP1 discreto y seriales repetidos; abajo, la reparación
+  const kpi = {
+    fallas: { label: 'Fallas de componente', value: n(r.total), ...dif(r.total, ra?.total), sub: r.tasa !== undefined ? `tasa ${pct(r.tasa)} % de ${n(r.entradas)} entradas del TCQS` : sinTasa ?? 'sin entradas del TCQS en la base' },
+    pns: { label: 'P/N de componente', value: n(r.pns), ...dif(r.pns, ra?.pns), sub: `${pct(r.conPn / Math.max(1, r.total))} % de las fallas traen P/N` },
+    modelo: { label: 'Modelo', value: <span className="app-kpi-largo">{r.modelo?.nombre ?? '—'}</span>, sub: r.modelo ? `${n(r.modelo.n)} fallas (${pct(r.modelo.n / Math.max(1, r.total))} %)${r.modelos > 1 ? ` · ${n(r.modelos)} modelos` : ''}` : undefined },
+    tasa: { label: 'Tasa de daño del modelo', value: pct(r.modelo?.tasa ?? r.modelo?.pRepetir), unit: r.modelo ? '%' : undefined, sub: !r.modelo ? undefined : r.modelo.tasa !== undefined ? `fallas ÷ ${n(r.modelo.entradas)} entradas · repetir: ${pct(r.modelo.pRepetir)} %` : `probabilidad de repetir: ${n(r.modelo.repiten)} de ${n(r.modelo.seriales)} seriales con falla fallaron 2+ veces` },
+    top1: { label: 'TOP1 P/N discreto', value: <span className="app-kpi-largo">{r.topDiscreto?.[0] ?? '—'}</span>, sub: r.topDiscreto ? `${n(r.topDiscreto[1])} fallas · ${categoria(r.topDiscreto[0])}` : 'sin resistores, capacitores ni diodos' },
+    repetidos: { label: 'SN con fallas repetidas', value: n(r.repetidos.length), ...dif(r.repetidos.length, ra?.repetidos.length), sub: `${pct(r.repetidos.length / Math.max(1, r.seriales))} % de ${n(r.seriales)} seriales${r.repetidos[0] ? ` · máx. ${n(r.repetidos[0][1])}` : ''}` },
+    pendientes: { label: 'Sin reparación', value: n(rr.pendientes), sub: `${pct(rr.pendientes / Math.max(1, rr.total))} % de las fallas` },
+    mediana: { label: 'Mediana a reparar', value: horasTxt(rr.mediana), sub: 'de la prueba a la reparación' },
+    lentas: { label: `Más de ${MAS_DE} h`, value: n(rr.lentas), sub: `${pct(rr.lentas / Math.max(1, rr.reparadas))} % de las reparadas` },
+    refdes: { label: 'Con RefDes', value: n(rr.conRefdes), sub: `${pct(rr.conRefdes / Math.max(1, rr.total))} % de las fallas` },
+  } satisfies Record<string, KpiTileProps>;
+  const tiles = (...xs: (keyof typeof kpi)[]) => <div className="yc-grid-kpi">{xs.map((k) => <KpiTile key={k} {...kpi[k]} />)}</div>;
+  // en la página, lo principal en tarjetas arriba del carrusel y el resto en su lámina; el HTML los lleva todos juntos
+  const tarjeta = (k: 'fallas' | 'repetidos' | 'pendientes' | 'mediana', x: KpiTileProps = kpi[k], malo = k === 'pendientes' && rr.pendientes > 0) => (
+    <KpiCard label={x.label} value={x.value} tone={malo ? 'faults' : undefined}
+      hint={<>{x.delta != null && <><Cambio delta={x.delta} good={!!x.good} label={x.deltaLabel!} /> · </>}<span>{x.sub}</span></>} />
   );
   const pk = ra ? picos(r, ra) : [];
   const pico = pk.length > 0 && `${pk.map(([k, p, x]) => `**${k}** **${n(p)} → ${n(x)}**`).join(', ')}: al doble o más contra ${rango}`;
@@ -312,16 +313,20 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom, pick }
     </div>
   ) })));
   if (carrusel) return (
+    <>
+    <section className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Indicadores">{tarjeta('fallas')}{tarjeta('pendientes')}{tarjeta('mediana')}{tarjeta('repetidos')}</section>
     <div className="app-fallas-car">
-      <ChartCarousel key={zoom?.alcance} label="Reporte de fallas" slides={[{ kind: 'Indicadores', title: 'Indicadores', content: kpis }, { kind: 'Resumen', title: 'Resumen del análisis', content: resumenSec },
+      <ChartCarousel key={zoom?.alcance} label="Reporte de fallas" slides={[{ kind: 'Resumen', title: 'Resumen del análisis', content: resumenSec }, { kind: 'Indicadores', title: 'Más indicadores', content: tiles('top1', 'modelo', 'tasa', 'pns', 'lentas', 'refdes') },
         ...(cambio ? [{ kind: 'Comparación', title: 'Qué cambió', content: cambio }] : []), ...ampliable(principales), ...calores, ...tablas, ...ampliable(detalle), ...caloresFin]} />
       {/* comentarios por gráfica y rango de fechas, como en Gráficos de Yield */}
       {open && zoom && <ChartZoom slide={open} origen="Reporte de fallas" range={`${corto(zoom.desde)} – ${corto(zoom.hasta)}`} grafica={`fallas|${open.id}|${zoom.desde}|${zoom.hasta}|${huella(zoom.alcance)}`} onClose={() => setOpen(undefined)} />}
     </div>
+    </>
   );
   return (
     <>
-      {kpis}
+      {tiles('fallas', 'pns', 'modelo', 'tasa', 'top1', 'repetidos')}
+      {tiles('pendientes', 'mediana', 'lentas', 'refdes')}
       {resumenSec}
       {cambio}
       <div className="app-charts">{lista(principales)}</div>

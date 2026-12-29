@@ -1,0 +1,66 @@
+/* Tokens del sistema de diseño (2.62). Con prefijo --ds- para convivir con src/styles/tokens.css mientras se cambian las pantallas.
+ * light-dark() sigue a `color-scheme`, que ya pone tokens.css según el tema del equipo o el elegido. */
+:root {
+  /* superficies de vidrio, del fondo (1) a lo interactivo (3); en claro el vidrio es blanco */
+  --ds-bg: light-dark(#eef2f7, #0b0f17);
+  --ds-glass-1: light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .05));
+  --ds-glass-2: light-dark(rgb(255 255 255 / .72), rgb(255 255 255 / .07));
+  --ds-glass-3: light-dark(rgb(255 255 255 / .86), rgb(255 255 255 / .10));
+  --ds-edge-1: light-dark(rgb(15 23 42 / .08), rgb(255 255 255 / .08));
+  --ds-edge-2: light-dark(rgb(15 23 42 / .12), rgb(255 255 255 / .12));
+  --ds-edge-3: light-dark(rgb(15 23 42 / .18), rgb(255 255 255 / .18));
+  --ds-data: light-dark(rgb(255 255 255 / .60), rgb(15 23 42 / .40)); /* base extra bajo las celdas de datos */
+  --ds-field: light-dark(rgb(255 255 255 / .80), rgb(15 23 42 / .55));
+  --ds-field-line: light-dark(#75849a, #708099); /* 3:1 (WCAG 1.4.11) */
+  --ds-shine: light-dark(rgb(255 255 255 / .90), rgb(255 255 255 / .08));
+  --ds-overlay: light-dark(rgb(238 242 247 / .60), rgb(11 15 23 / .55));
+
+  --ds-fg: light-dark(#0f172a, #f8fafc);
+  --ds-fg-2: light-dark(#475569, #94a3b8);
+  --ds-fg-3: light-dark(#56657a, #8290a5); /* #64748b daba 3.9:1 sobre el vidrio oscuro */
+
+  /* acentos: rojo fallas, verde yield, ámbar WIP, azul información. `-fg` es el mismo color cuando es texto */
+  --ds-red: #ef4444;    --ds-red-fg: light-dark(#b91c1c, #fca5a5);
+  --ds-green: #22c55e;  --ds-green-fg: light-dark(#166534, #4ade80);
+  --ds-amber: #f59e0b;  --ds-amber-fg: light-dark(#92400e, #fbbf24);
+  --ds-blue: #3b82f6;   --ds-blue-fg: light-dark(#1d4ed8, #60a5fa);
+  --ds-indigo: #6366f1;
+  --ds-action: #2563eb; /* botón: texto blanco a 5.2:1; con #3b82f6 da 3.7:1 */
+
+  --ds-shadow-panel: 0 8px 32px light-dark(rgb(15 23 42 / .12), rgb(0 0 0 / .35)), inset 0 1px 0 var(--ds-shine);
+  --ds-shadow-focus: 0 0 0 4px rgb(59 130 246 / .20), 0 0 24px rgb(59 130 246 / .35);
+
+  --ds-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ds-num: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+
+  --ds-z-bg: -1; --ds-z-glow: 0; --ds-z-content: 10; --ds-z-overlay: 100; --ds-z-modal: 1000;
+}
+
+/* AppBackground: una capa por módulo, siempre montadas; al cambiar de ruta solo cambia la opacidad */
+.ds-fondo { position: fixed; inset: 0; z-index: var(--ds-z-bg); overflow: hidden; background: var(--ds-bg); pointer-events: none; }
+.ds-fondo > div { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; }
+.ds-fondo > .is-on { opacity: 1; }
+.ds-fondo > [data-v] {
+  background:
+    radial-gradient(60% 55% at 12% 0%, light-dark(color-mix(in srgb, var(--c1) 6%, transparent), color-mix(in srgb, var(--c1) 22%, transparent)), transparent),
+    radial-gradient(50% 60% at 95% 100%, light-dark(color-mix(in srgb, var(--c2) 6%, transparent), color-mix(in srgb, var(--c2) 22%, transparent)), transparent); /* en claro, más y los textos tenues bajan de 4.5:1 */
+}
+.ds-fondo > [data-v="login"] { --c1: var(--ds-blue); --c2: var(--ds-indigo); }
+.ds-fondo > [data-v="wip"] { --c1: var(--ds-amber); --c2: var(--ds-blue); }
+.ds-fondo > [data-v="yield"] { --c1: var(--ds-green); --c2: var(--ds-blue); }
+.ds-fondo > [data-v="faults"] { --c1: var(--ds-red); --c2: var(--ds-indigo); }
+.ds-fondo img { width: 100%; height: 100%; object-fit: cover; filter: blur(24px); transform: scale(1.1); }
+.ds-fondo img + i { position: absolute; inset: 0; background: var(--ds-overlay); }
+
+/* AmbientGlow: sigue al cursor moviendo una sola capa con transform */
+.ds-luz { position: fixed; top: -320px; left: -320px; z-index: var(--ds-z-glow); width: 640px; height: 640px; border-radius: 9999px; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(59 130 246 / .12), transparent); opacity: 0; transform: translate3d(var(--gx, 0), var(--gy, 0), 0); transition: opacity .4s ease; }
+.ds-luz.is-on { opacity: 1; }
+
+/* foco que respira detrás de un panel */
+.ds-respira { position: absolute; inset: -96px; z-index: -1; border-radius: 9999px; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(59 130 246 / .30), rgb(99 102 241 / .10) 60%, transparent); animation: ds-respira 8s ease-in-out infinite; }
+@keyframes ds-respira { 0%, 100% { opacity: .6; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
+
+@media (prefers-reduced-motion: reduce) { .ds-respira { animation: none; } .ds-fondo > div, .ds-luz { transition: none; } .ds-luz { display: none; } }
+@media print { .ds-fondo, .ds-luz { display: none; } }

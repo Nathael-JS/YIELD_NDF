@@ -27,7 +27,7 @@ export default function HistorialFallas() {
         <section className="yc-card yc-pad app-sec" aria-label="Archivos guardados">
           <div className="yc-table-wrap">
             <table className="yc-table">
-              <thead><tr><th>Archivo</th><th>Desde</th><th>Hasta</th><th className="num">Fallas</th><th className="num">Reparadas</th><th>Cuenta</th><th /></tr></thead>
+              <thead><tr><th>Archivo</th><th>Desde</th><th>Hasta</th><th className="num">Fallas</th><th className="num">Reparadas</th><th>Cuenta</th><th><span className="yc-sr-only">Acciones</span></th></tr></thead>
               <tbody>{archivos.map((a) => (
                 <tr key={`${a.dueno}/${a.archivo}`}><td>{a.archivo}</td><td>{a.desde}</td><td>{a.hasta}</td><td className="num">{n(a.filas)}</td><td className="num">{n(a.reparadas)}</td><td>{a.dueno || '—'}</td>
                   <td>{(!usuario || a.dueno === usuario) && <Button variant="quiet" onClick={() => borrar(a.archivo, a.dueno)}>Borrar</Button>}</td></tr>

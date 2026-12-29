@@ -97,6 +97,7 @@ Carga de cada WIP total en local: ~3.5 s (leer, guardar y calcular el HxH).
 
 | Versión | Cambio |
 |---|---|
+| 2.66.0 | Diseño nuevo: hora y total más grandes, barra de avance del ancho de la tabla y cifras de 12 px. Los datos y la reproducción no cambian. |
 | 2.61.0 | **Avance entre cortes** usa la tabla de Reproducir (`HxHTable` con `detalle`), abre en la última hora y muestra en naranja la estimación de las horas sin WIP. |
 | 2.60.0 | **Reproducir** en la app es la tabla estación × hora con cabezal, mapa de calor y línea de tiempo; las pantallas de piso conservan las barras. |
 | 0.65.0 | Producción por hora en HxH (filtros y reproducción), HTML descargable de HxH y HxH de un día o turno anterior. |

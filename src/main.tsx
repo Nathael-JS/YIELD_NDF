@@ -11,9 +11,13 @@ import '@fontsource/ibm-plex-mono/600.css';
 import './styles/tokens.css';
 import './styles/yc.css';
 import './styles/app.css';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
+import './design-system/tailwind.css'; // después de app.css: sus clases ganan a igual peso
 // el tema elegido, desde el arranque (también en el login)
 try { const t = localStorage.getItem('yc-tema'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch { /* sin almacenamiento */ }
 import Areas from './pages/Areas.tsx';
+import { Raiz } from './design-system/fondo.tsx';
 import Layout from './pages/Layout.tsx';
 import Login from './pages/Login.tsx';
 import Seguridad from './pages/Seguridad.tsx'; // ya va en el paquete principal: Layout la muestra si falta el MFA
@@ -49,7 +53,7 @@ const Ml = lazy(() => import('./pages/Ml.tsx'));
 const viejas: [string, string][] = [['/carga', '/yield/carga'], ['/validacion', '/yield/validacion'], ['/graficos', '/yield/graficos'], ['/comparativas', '/yield/comparativas'],
   ['/ndf', '/yield/ndf'], ['/historial', '/yield/historial'], ['/descargas', '/yield/descargas'], ['/wip/historico', '/wip/historial'], ['/yield/estaciones', '/yield'], ['/wip/graficos', '/wip#graficos']];
 
-const router = createBrowserRouter([
+const router = createBrowserRouter([{ element: <Raiz />, children: [
   { path: '/login', element: <Login /> },
   { path: '/pantalla/:nombre', element: <Suspense fallback={null}><Pantalla /></Suspense> },
   {
@@ -90,7 +94,7 @@ const router = createBrowserRouter([
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
-]);
+] }]);
 
 // el inglés se aplica a toda la página (también login y pantallas de piso) y sigue al selector ES/EN
 traducirPagina(useApp.getState().idioma);

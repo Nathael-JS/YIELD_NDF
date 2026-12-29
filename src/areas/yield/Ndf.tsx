@@ -65,7 +65,7 @@ export function StationTable({ stations, focus, onPick }: { stations: ReturnType
   return (
     <div className="yc-table-wrap">
       <table className="yc-table">
-        <thead><tr><th>Estación</th><th className="num">Entradas</th><th className="num">1ra falla</th><th className="num">NDF</th><th className="num">Real</th><th className="num">Pendiente</th><th className="num">SPY</th>{onPick && <th />}</tr></thead>
+        <thead><tr><th>Estación</th><th className="num">Entradas</th><th className="num">1ra falla</th><th className="num">NDF</th><th className="num">Real</th><th className="num">Pendiente</th><th className="num">SPY</th>{onPick && <th><span className="yc-sr-only">Códigos</span></th>}</tr></thead>
         <tbody>
           {stations.map((s) => (
             <tr key={s.name} className={s.name === focus ? 'is-focus' : undefined} aria-current={s.name === focus || undefined}>

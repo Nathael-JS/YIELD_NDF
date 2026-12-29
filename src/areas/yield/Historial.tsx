@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, FileChip, HistoryList, type HistoryItem } from '../../components/ui.tsx';
+import { Badge, Button, Esqueleto, FileChip, HistoryList, type HistoryItem } from '../../components/ui.tsx';
 import { confirmar } from '../../lib/confirmar.ts';
 import { getRespaldo, loadCargas, loadRespaldos, loadSummary, respaldoAccion, type Carga, type Respaldo } from '../../lib/db.ts';
 import { download } from '../../lib/download.ts';
@@ -65,6 +65,7 @@ export default function Historial() {
         </section>
       )}
       {msg && <p className="app-muted" role="status"><Badge tone="info">Base</Badge> {msg}</p>}
+      {!cargas && !msg && <Esqueleto />}
       {cargas && !cargas.length && <p className="yc-card app-empty">Todavía no hay cargas guardadas. Se guardan solas al cargar el TCQS y el Excel de modelos.</p>}
       {[...sessions].map(([id, list]) => (
         <HistoryList<Row>

@@ -50,7 +50,7 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
     })).filter((g) => g.filas.length);
   }, [pasos, filtrado, esAvance, ubicarCortes, a, mov, cols.join(), ini]); // constante al reproducir: solo cambia la hora
 
-  if (d === undefined) return <><PageHead title="Hora por hora"><VistasHoras /></PageHead><p className="app-muted">Cargando el último corte…</p></>;
+  if (d === undefined) return <><PageHead title="Hora por hora"><VistasHoras /></PageHead><Esqueleto filas={6} /></>;
   if (!d) return (
     <>
       <PageHead title="Hora por hora"><VistasHoras /></PageHead>
@@ -125,7 +125,7 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
       {!tabla && d.fuente === 'base' && <Produccion corte={d.corte} conCorte={new Set(cortes.map((c) => c.corte.slice(0, 13)))} movs={movsF} antes={movsAntF} paso={esAvance && cols[paso ?? -1] ? paso : undefined /* al pasar de 12 h a un turno, la hora anterior puede no existir */}
         ventana={{ cols, nombre: VENTANAS_HORAS.find((x) => x.value === v)!.label, v }} />}
       <section className="yc-card yc-pad app-hh-sec">
-        {!todas.length ? <p className="app-muted">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : ver === 'reproducir' || (esAvance && !tabla) ? (
+        {!todas.length ? <p className="app-empty">{esAvance ? 'No hay cortes guardados en estas horas con estos filtros.' : 'Ninguna pieza con estos filtros.'}</p> : ver === 'reproducir' || (esAvance && !tabla) ? (
           <Ampliable label={ver === 'reproducir' ? 'la reproducción' : 'la tabla de estaciones'}><Suspense fallback={<Esqueleto />}>{pantalla ? <Reproducir grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso} hasta={hasta} /> : <HxHTable key={ver} grupos={grupos} cols={cols} mov={mov.de} onPaso={setPaso}
             detalle={ver === 'avance' ? { cerrados, alternar, onAbrir: setAbrir, colDesf, hayMov: mov.total > 0 } : undefined} />}</Suspense></Ampliable>
         ) : (
@@ -143,7 +143,7 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
                   <Fragment key={g.titulo}>
                     <tr className="app-wip-sec"><th colSpan={cols.length + (esAvance ? 2 : 3)} scope="colgroup">
                       <button type="button" className="app-hh-grupo" aria-expanded={!cerrado} onClick={() => alternar(g.titulo)}>
-                        <span aria-hidden>{cerrado ? '▸' : '▾'}</span> {g.titulo} <span className="app-muted">· {g.filas.length} estaciones · {n(g.piezas)} piezas ahora</span>
+                        <span aria-hidden>{cerrado ? '▸' : '▾'}</span> {g.titulo} <span className="app-muted">· {g.filas.length} {g.filas.length === 1 ? 'estación' : 'estaciones'} · {n(g.piezas)} {g.piezas === 1 ? 'pieza ahora' : 'piezas ahora'}</span>
                       </button>
                     </th></tr>
                     {!cerrado && g.filas.map((x, i) => (
