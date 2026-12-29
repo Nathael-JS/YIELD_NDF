@@ -42,6 +42,8 @@ const MUCHOS = 5;
 /** El guardado que corre en el servidor: su número y lo que hace falta para decir cómo terminó. */
 interface Trabajo { id: string; corte?: string; piezas?: number }
 const GUARDANDO = 'Guardando en la base… Puedes cambiar de página o recargar: sigue en el servidor.';
+/** «Actualizar» manda solo los cambios; si el servidor pide el corte completo y la página ya se recargó, nadie lo reenvía. */
+const SIN_BASE = 'el servidor necesita el corte completo. Vuelve a cargar el archivo.';
 const enMarcha = (s: string) => s === GUARDANDO || s === 'Enviando…' || s.startsWith('Actualizando:');
 const noGuardado = (type: FileType, error: string) => (type === 'WIP' ? `No se guardó en el historial: ${error}` : `No se guardó en la base: ${error}${type === 'SUBTOTAL' ? ' Al cerrar sesión se borra de este equipo.' : ''}`);
 /** Cómo terminó, con lo que contestó el servidor. */
@@ -102,7 +104,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
     if (!x) return;
     setDb(['info', GUARDANDO]);
     const poner = (d?: [Tone, string]) => { if (aqui && sigue()) setDb(d); };
-    seguirTrabajo(x.id).finally(loadWipCortes.olvidar).then((r) => poner(guardado(type, r, x)), (e) => poner(e.status === 404 ? undefined : ['warn', noGuardado(type, e.message)]));
+    seguirTrabajo(x.id).finally(loadWipCortes.olvidar).then((r) => poner(guardado(type, r, x)), (e) => poner(e.status === 404 ? undefined : ['warn', noGuardado(type, e.status === 409 ? SIN_BASE : e.message)]));
     return () => { aqui = false; };
   }, []);
 

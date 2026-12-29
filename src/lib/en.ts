@@ -1290,6 +1290,7 @@ export const MAS: Record<string, string> = {
   '¿Olvidar los otros nombres de columnas de {}?': 'Forget the other column names of {}?',
   'QC (reparaciones)': 'QC (repairs)',
   'Enviando…': 'Sending…',
+  'el servidor necesita el corte completo. Vuelve a cargar el archivo.': 'the server needs the full snapshot. Upload the file again.',
   'Guardando en la base… Puedes cambiar de página o recargar: sigue en el servidor.': 'Saving to the database… You can change page or reload: it goes on in the server.',
   'El servidor se reinició a la mitad: vuelve a cargar el archivo.': 'The server restarted halfway: upload the file again.',
   'No se supo cómo terminó: vuelve a cargar el archivo.': 'It is not known how it ended: upload the file again.',
