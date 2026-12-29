@@ -8,6 +8,15 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.59.0] — 2026-12-29
+
+### Cambiado
+- **Servidor por partes.** `server/index.js` pasa de 1,361 a unas 890 líneas. La conexión, las tablas y las transacciones van en `server/base.js`; lo común de las rutas, en `server/comun.js`; el área WIP, en `server/wip.js`. Las direcciones, las respuestas y las tablas son las mismas.
+- **Una sola forma de guardar todo o nada.** Las 9 transacciones escritas a mano usan `tx()`. Si la conexión se cae a la mitad, el registro del servidor muestra el error original y no el de deshacer.
+
+### Agregado
+- **Prueba de escritura.** `npm run test:db` hace fallar a la mitad 7 operaciones (guardar Yield, cambiar modelos, borrar un rango, borrar una carga, subensambles por día, comentarios con archivos y cargar el respaldo general) y revisa que no quede nada a medias. También recorre el total de subensambles, el vaciado y el borrado completo.
+
 ## [2.58.0] — 2026-12-28
 
 ### Agregado

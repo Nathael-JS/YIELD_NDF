@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { after, before, test } from 'node:test';
+import { gunzipSync } from 'node:zlib';
 import pg from 'pg';
 
 const URL_BASE = process.env.TEST_DATABASE_URL ?? '', PORT = 3989, B = `http://127.0.0.1:${PORT}`;
@@ -93,6 +94,70 @@ test('una cuenta nueva no hereda los accesos de otra borrada con el mismo usuari
   assert.equal(r.status, 201, await r.text());
   assert.deepEqual((await q.query("select lector from accesos where dueno = 'jefa.prueba' and lector in ('vuelve', 'otra')")).rows, [{ lector: 'otra' }]);
   await q.query("update usuarios set admin = false, mfa = null where usuario = 'demo'");
+});
+
+test('cada escritura en varias tablas guarda todo o nada', async () => {
+  const h = { cookie: (await entrar('jefa.prueba', 'temporal-de-prueba', '10.6.0.1')).headers.get('set-cookie').split(';')[0] };
+  await q.query("update usuarios set debe_cambiar = false, mfa = 'secreto' where usuario = 'jefa.prueba'");
+  await q.query('truncate yield_cargas, yield_resumen, yield_respaldos, yield_modelos, wip_cortes, wip_hxh, wip_sub_dias, wip_totales, comentarios restart identity cascade');
+  const ok = async (ruta, cuerpo) => { const r = await post(ruta, cuerpo, h), j = await r.json(); assert.equal(r.status, 200, `${ruta} ${JSON.stringify(j)}`); return j; };
+  const n = async (tabla) => (await q.query(`select count(*)::int n from ${tabla}`)).rows[0].n;
+  // si `tabla` no deja escribir, la respuesta es 500 y no queda nada a medias; el servidor sigue sirviendo con su grupo de 3 conexiones
+  const falla = async (tabla, ruta, cuerpo) => {
+    await q.query(`create or replace function falla() returns trigger language plpgsql as $$ begin raise exception 'a propósito'; end $$`);
+    await q.query(`create trigger falla before insert or delete on ${tabla} for each row execute function falla()`);
+    try { for (let i = 0; i < 4; i++) assert.equal((await post(ruta, cuerpo, h)).status, 500); } finally { await q.query(`drop trigger falla on ${tabla}`); }
+  };
+
+  const fila = (fecha) => ({ fecha, modelo: 'M1', estacion: 'A', entradas: 10, primer_pase: 9, primera_falla: 1, segundo_pase: 1 }), carga = { archivo: 'a.xlsx', filas: [fila('2026-12-01'), fila('2026-12-02')] };
+  await falla('yield_resumen', '/api/resumen', carga);
+  assert.equal(await n('yield_cargas'), 0);
+  assert.deepEqual(await ok('/api/resumen', carga), { guardadas: 2 });
+
+  await ok('/api/modelos', { archivo: 'bom.xlsx', modelos: ['SA000001'] });
+  await falla('yield_modelos', '/api/modelos', { archivo: 'bom.xlsx', modelos: ['SA000002'] });
+  assert.deepEqual(await ok('/api/modelos', { archivo: 'bom.xlsx', modelos: ['SA000002', 'SA000003'] }), { guardados: 2 });
+  assert.equal(await n('yield_modelos'), 2);
+
+  const rango = { accion: 'borrarRango', desde: '2026-12-02', hasta: '2026-12-02' };
+  await falla('yield_resumen', '/api/base', rango);
+  assert.equal(await n('yield_respaldos'), 0);
+  assert.deepEqual(await ok('/api/base', rango), { borradas: 1 });
+  const { rows: [{ id }] } = await q.query('select id from yield_cargas');
+  await falla('yield_cargas', '/api/respaldos', { accion: 'borrar', carga: id });
+  assert.deepEqual([await n('yield_respaldos'), await n('yield_resumen')], [1, 1]);
+  assert.ok((await ok('/api/respaldos', { accion: 'borrar', carga: id })).vence);
+  assert.deepEqual([await n('yield_respaldos'), await n('yield_resumen'), await n('yield_cargas')], [2, 0, 0]);
+
+  const sub = (corte, stock) => ({ corte, vinculos: corte, filas: [{ modelo: 'M1', orden: 'O1', stock, proceso: 0, rep: 0, hold: 0, consumidas: 0, sin_iniciar: null }] });
+  assert.deepEqual(await ok('/api/wip/sub', sub('2026-12-01 10:00', 100)), { dia: '2026-12-01', motivo: null });
+  await falla('wip_sub_dias', '/api/wip/sub', sub('2026-12-01 11:00', 110));
+  assert.equal((await ok('/api/wip/sub', sub('2026-12-01 11:00', 10))).motivo, 'parcial');
+  assert.equal((await ok('/api/wip/sub', sub('2026-12-01 09:00', 100))).motivo, 'antiguo');
+  assert.equal((await q.query('select stock from wip_sub_dias')).rows[0].stock, 100);
+
+  const headers = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'WIP_GROUP', 'IN_STATION_TIME', 'HOUR', 'ERROR_FLAG', 'SHIP_NO'];
+  const total = (corte) => ({ corte, nombre: 't.xlsx', cargado: '2026-12-03 10:00:00', headers, rows: [headers.map(() => 'x')] });
+  for (const d of ['01', '02', '03']) assert.equal((await ok('/api/wip/total', total(`2026-12-${d} 10:00`))).antiguo, null);
+  assert.equal((await ok('/api/wip/total', total('2026-12-01 10:00'))).antiguo, '2026-12-03 10:00');
+  assert.equal(await n('wip_totales'), 2);
+
+  const csv = { nombre: 'a.csv', datos: Buffer.from('a,b\n1,2\n').toString('base64') };
+  await falla('comentario_archivos', '/api/feedback', { tipo: 'fallo', texto: 'hola', archivos: [csv] });
+  assert.equal(await n('comentarios'), 0);
+  assert.ok((await ok('/api/feedback', { tipo: 'fallo', texto: 'hola', archivos: [csv] })).id);
+
+  for (const c of ['2026-12-01 08:00', '2026-12-01 09:00']) await ok('/api/wip/cortes', { archivo: `${c}.xlsx`, corte: c, piezas: 1, terminadas: 0, fin: [], resumen: [{ estacion: 'A', modelo: 'M1', piezas: 1, bloqueadas: 0, horas: 1, max: 1 }],
+    detalle: [{ serial: 'S1', model: 'M1', mo: 'O1', station: 'A', prev: '', at: '2026-12-01 07:30:00', hours: 1, blocked: false }] });
+  assert.equal((await ok('/api/base', { accion: 'vaciar' })).cortes, 1);
+
+  const respaldo = await (await fetch(`${B}/api/base?respaldo=1`, { headers: h })).arrayBuffer().then((b) => JSON.parse(gunzipSync(Buffer.from(b))));
+  await ok('/api/base', { accion: 'borrarTodo' });
+  assert.deepEqual([await n('wip_cortes'), await n('comentarios')], [0, 0]);
+  await falla('comentarios', '/api/base', respaldo);
+  assert.equal(await n('wip_cortes'), 0);
+  assert.equal((await ok('/api/base', respaldo)).filas.wip_cortes, 1);
+  assert.deepEqual([await n('wip_cortes'), await n('comentarios'), await n('comentario_archivos')], [1, 1, 1]);
 });
 
 test('una conexión que cierra la base no tumba el servidor', async () => {

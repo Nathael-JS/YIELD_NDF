@@ -1,264 +1,26 @@
 // Servidor de Line Control en Render: sirve la app (dist/), las cuentas y la API del resumen en Neon.
+// La base y las transacciones están en base.js; lo común de las rutas, en comun.js; el área WIP, en wip.js.
 // La conexión vive solo aquí (DATABASE_URL en Render), nunca en el navegador. Toda la API de datos exige sesión.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { readFileSync } from 'node:fs';
-import { brotliCompressSync, constants, gunzipSync, gzipSync } from 'node:zlib';
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { extname, join, normalize, resolve } from 'node:path';
-import pg from 'pg';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
-import { aplicarCambios, cruceRep, movimientos, termina } from './hxh.js';
-import { PAGINAS_USO, validate, validateCorte, validateRuta, validateSub, validateTotal, validateVinc, validateFeedback, validateReparaciones } from './validate.js';
+import { db, METAS, own, PRINCIPAL, purge, ready, tx } from './base.js';
+import { body, DAY, json, VE, visibles } from './comun.js';
+import { wip } from './wip.js';
+import { PAGINAS_USO, validate, validateFeedback, validateReparaciones } from './validate.js';
 import { cambioFallas } from './cambioFallas.js';
 
 const DIST = resolve('dist');
 const TYPES = { '.ico': 'image/x-icon', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json' };
-const LIMIT = 5 * 1024 * 1024;
 
-const db = process.env.DATABASE_URL ? new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3 }) : null;
-// MIGRATION_URL (0.74, opcional): el usuario dueño de las tablas, solo para crearlas y migrarlas al arrancar, vaciar (truncate) y compactar
-// (vacuum). DATABASE_URL puede ser entonces un usuario con solo select, insert, update y delete (docs/BASE_DE_DATOS.md, «Dos usuarios»).
-const own = process.env.MIGRATION_URL && db ? new pg.Pool({ connectionString: process.env.MIGRATION_URL, max: 1 }) : db;
-/** Respaldos vencidos (7 días): se borran al arrancar, al ver Base de datos y en cada uso de respaldos. */
-const purge = () => db.query("delete from yield_respaldos where vence < now(); delete from uso where dia < current_date - 90");
-// sin esto, una conexión que la base cierra (Neon al dormirse, un reinicio) tumba el proceso: el grupo abre otra en la siguiente consulta
-for (const p of new Set([db, own])) {
-  p?.on('error', (e) => console.error('Conexión en reposo cerrada:', e.message));
-  p?.on('connect', (c) => c.on('error', () => {})); // la que está en uso: su consulta ya falla con el error
-}
-/** Corre `f` en una transacción: se guarda todo o nada. */
-async function tx(f, pool = db) {
-  const c = await pool.connect();
-  try { await c.query('begin'); const r = await f(c); await c.query('commit'); return r; }
-  catch (e) { await c.query('rollback').catch(() => {}); throw e; } finally { c.release(); }
-}
-const ready = own?.query(`create table if not exists yield_resumen (
-  fecha date not null, modelo text not null, estacion text not null,
-  entradas int not null, primer_pase int not null, primera_falla int not null, segundo_pase int not null,
-  archivo text not null, guardado_en timestamptz not null default now(), dueno text not null default '',
-  primary key (dueno, fecha, modelo, estacion));
-create table if not exists yield_cargas (
-  id serial primary key, sesion text not null, usuario text not null, archivo text not null,
-  filas int not null, entradas int not null, primer_pase int not null, primera_falla int not null, segundo_pase int not null,
-  desde date not null, hasta date not null, guardado_en timestamptz not null default now(), dueno text not null default '');
-create table if not exists usuarios (
-  id serial primary key, usuario text not null unique, nombre text not null, clave text not null,
-  activo boolean not null default false, admin boolean not null default false, creado timestamptz not null default now());
--- debe_cambiar: contraseña temporal (creada por un administrador o desde Render); mfa: secreto TOTP confirmado; mfa_nuevo: en configuración
--- órdenes (MO_NUMBER) de cada día × modelo × estación, separadas por coma: para contar órdenes distintas
-alter table yield_resumen add column if not exists ordenes text;
--- qué carga escribió cada fila (la última): borrar o respaldar una carga toca solo lo suyo, aunque otro archivo se llame igual
-alter table yield_resumen add column if not exists carga int;
--- congruencia del TCQS con las fórmulas (por campo: filas que cuadran y que no); solo para revisión, no se muestra en la app
-alter table yield_cargas add column if not exists congruencia jsonb;
--- respaldos de cargas del historial (al borrar una, o a mano): la carga y sus filas del resumen; vencen a los 7 días
-create table if not exists yield_respaldos (
-  id serial primary key, motivo text not null, usuario text not null, datos jsonb not null,
-  creado timestamptz not null default now(), vence timestamptz not null default now() + interval '7 days');
-alter table usuarios add column if not exists debe_cambiar boolean not null default false;
-alter table usuarios add column if not exists mfa text;
-alter table usuarios add column if not exists mfa_nuevo text;
--- modelos del proyecto (Juliet), sacados del Excel del BOM: filtran el TCQS de todos sin volver a cargar el Excel
-create table if not exists yield_modelos (
-  modelo text primary key, archivo text not null, usuario text not null, guardado_en timestamptz not null default now());
--- comentarios de una gráfica ampliada (Gráficos); grafica = qué gráfica y con qué rango de fechas
-create table if not exists yield_comentarios (
-  id serial primary key, grafica text not null, usuario text not null, texto text not null, creado timestamptz not null default now());
-create index if not exists yield_comentarios_grafica on yield_comentarios (grafica);
--- WIP: cada corte cargado (resumen por estación × modelo); el mismo archivo con el mismo corte se guarda una vez
-create table if not exists wip_cortes (
-  id serial primary key, archivo text not null, usuario text not null, corte text not null, piezas int not null, terminadas int not null,
-  resumen jsonb not null, subida timestamptz not null default now(), dueno text not null default '',
-  constraint wip_cortes_dueno_archivo_corte unique (dueno, archivo, corte));
--- WIP: estructura de flujo (Process Stage → Board → Model → Station) del reporte de yield; vale la más reciente
-create table if not exists wip_flujo (id serial primary key, archivo text not null, usuario text not null, pasos jsonb not null, guardado_en timestamptz not null default now());
--- 0.45: las piezas en proceso del corte (serial, modelo, orden, estación, horas…) para el Dashboard sin el archivo
-alter table wip_cortes add column if not exists detalle jsonb not null default '[]'::jsonb;
--- 0.53: las terminadas del corte (STOCKIN), con la misma forma que el detalle, para abrirlas desde el Dashboard
-alter table wip_cortes add column if not exists fin jsonb not null default '[]'::jsonb;
--- 0.54: ruta de cada modelo (línea principal, reparaciones, retornos y saltos), como el diagrama de ruta del MES
-create table if not exists wip_rutas (modelo text primary key, ruta jsonb not null, usuario text not null, guardada timestamptz not null default now());
--- 0.60: HxH, lo que cambió de un corte al siguiente (server/hxh.js): una fila por serial que se movió, entró o salió
-create table if not exists wip_hxh (corte text not null, serial text not null, modelo text not null, orden text not null, desde text not null, hacia text not null, llego text not null, dueno text not null default '', primary key (dueno, corte, serial));
-create index if not exists wip_hxh_llego on wip_hxh (llego);
--- 2.8: fallas del DATA ANALYSIS. Sin uso desde 2.9 (el QC es el archivo de FALLAS): se queda por los datos ya guardados; borrarla en producción es decisión del usuario
-create table if not exists fallas (dueno text not null default '', fecha date not null, linea text not null, serial text not null, modelo text not null,
-  mo text not null, pn text not null, estacion text not null, codigo text not null, descripcion text not null, qty int not null, archivo text not null,
-  usuario text not null, subida timestamptz not null default now(), primary key (dueno, fecha, serial, estacion, codigo, descripcion, pn));
-create index if not exists fallas_fecha on fallas (fecha);
--- 2.9: reparaciones del reporte QC (prueba y reparación de cada falla, con tester, RefDes y código RC); sin quién reparó, proveedor ni lote
-create table if not exists reparaciones (dueno text not null default '', prueba timestamp not null, serial text not null, modelo text not null, mo text not null,
-  estacion text not null, tester text not null, linea text not null, codigo text not null, descripcion text not null, rc text not null, rc_desc text not null,
-  refdes text not null, pn text not null, reparada timestamp, archivo text not null, usuario text not null, subida timestamptz not null default now(),
-  primary key (dueno, serial, prueba, codigo, refdes, pn, rc));
-create index if not exists reparaciones_prueba on reparaciones (prueba);
--- 2.24–2.26: el robot es un script grabado en la laptop y no guarda nada aquí: se borran sus tablas y ajustes viejos
-drop table if exists robot_corridas, robot_tareas, robot_auditoria, robot_credencial;
--- quién puede ver lo de quién: lo pide el lector (pedido) y lo da un administrador (dado)
-create table if not exists accesos (dueno text not null, lector text not null, estado text not null default 'pedido', creado timestamptz not null default now(), primary key (dueno, lector));
--- ajustes del sistema (recordatorio de carga…) y avisos a todos (vaciado programado); avisos_limpios: hasta cuándo vació su campana
-create table if not exists ajustes (clave text primary key, valor jsonb not null, usuario text not null, guardado timestamptz not null default now());
--- (después de crear ajustes: en una base nueva aún no existe)
-delete from ajustes where clave in ('robot_mapa', 'robot_login', 'robot_vinculo', 'robot_latido');
-create table if not exists avisos (id serial primary key, tipo text not null, texto text not null, para timestamptz, autor text not null, creado timestamptz not null default now(), cerrado timestamptz);
-alter table usuarios add column if not exists avisos_limpios timestamptz;
--- 2.0: último inicio de sesión de cada cuenta (las sesiones se borran al salir; esto se queda)
-alter table usuarios add column if not exists ultimo_ingreso timestamptz;
--- chat «Línea» (0.122.0): un solo canal para todos; se borra solo a los 30 días
-create table if not exists chat (id serial primary key, usuario text not null, nombre text not null, texto text not null, creado timestamptz not null default now());
--- caja de comentarios: feedback, recomendaciones y fallos, con imágenes y Excel (2 MB c/u, máx. 3)
-create table if not exists comentarios (id serial primary key, usuario text not null, nombre text not null, tipo text not null, texto text not null, estado text not null default 'nuevo', creado timestamptz not null default now());
-create table if not exists comentario_archivos (id serial primary key, comentario int not null references comentarios on delete cascade, nombre text not null, tipo text not null, bytes int not null, datos bytea not null, creado timestamptz not null default now());
-create index if not exists comentario_archivos_c on comentario_archivos (comentario);
--- respuesta del administrador a un comentario (0.123.0): llega al buzón de quien lo escribió
-alter table comentarios add column if not exists respuesta text, add column if not exists respondido timestamptz;
--- 0.61: las consultas ahora van por dueño (cortes) y por fecha sin dueño delante (resumen de Yield, la llave empieza por dueño)
-create index if not exists wip_cortes_dueno_corte on wip_cortes (dueno, corte desc);
--- 2.3: HxH y su historial filtran por dueño (acceso compartido) y el vaciado por dueño y corte; sin índice se recorría toda la tabla
-create index if not exists wip_hxh_dueno_corte on wip_hxh (dueno, corte);
-create index if not exists yield_resumen_fecha on yield_resumen (fecha);
-create index if not exists comentarios_usuario on comentarios (usuario, creado desc);
--- 2.43: visitas por día y página, sin usuario (90 días); lo que cada quien suele abrir se queda en su navegador
-create table if not exists uso (dia date not null, pagina text not null, visitas int not null default 1, primary key (dia, pagina));
--- 0.63: sesiones en la base (cerrar sesión o restablecer la contraseña las revoca de verdad) e intentos fallidos de entrar
--- (antes en la memoria del servidor: se perdían al reiniciar Render y no se compartían entre instancias)
-create table if not exists sesiones (sid text primary key, uid int not null references usuarios on delete cascade, creada timestamptz not null default now(), vence timestamptz not null);
-create index if not exists sesiones_uid on sesiones (uid);
-create table if not exists intentos (ip text not null, t timestamptz not null default now());
-alter table intentos add column if not exists cuenta text;
-alter table intentos add column if not exists id bigserial;
-alter table usuarios add column if not exists ultima_ip text;
-create index if not exists intentos_ip on intentos (ip, t);
--- 0.67: de dónde y cuándo se usa cada sesión (sesiones activas: cada quien cierra las suyas; el administrador, cualquiera)
-alter table sesiones add column if not exists ip text;
-alter table sesiones add column if not exists agente text;
-alter table sesiones add column if not exists ultimo timestamptz not null default now();
--- 0.67: pantallas de piso controladas a distancia (en pruebas): qué vista muestra cada una y un mensaje
-create table if not exists pantallas (nombre text primary key, vista text not null default 'dashboard', dueno text, mensaje text not null default '',
-  por text not null default '', actualizada timestamptz not null default now(), visto timestamptz);
--- 0.68: quién creó cada pantalla (cualquier cuenta maneja las suyas), filtro de etapa y la huella del enlace sin inicio de sesión;
--- una sesión de pantalla es de solo lectura (sesiones.pantalla)
-alter table pantallas add column if not exists creador text;
-alter table pantallas add column if not exists etapa text;
--- 0.99: los filtros de Piso de cada pantalla (modelo, MO y estación; varios valores se turnan)
-alter table pantallas add column if not exists filtros jsonb;
--- 0.113: HxH · reproducir en la TV: minutos que repite la animación (null: siempre)
-alter table pantallas add column if not exists repetir integer;
--- 0.100: meta de piezas por hora de la TV (Piso)
-alter table pantallas add column if not exists meta integer;
-alter table pantallas add column if not exists clave text;
-alter table sesiones add column if not exists pantalla text;
--- 0.105: QR en la TV para verla en el celular: 'enlace' (clave propia de solo lectura, sesión de 12 h) o 'cuenta' (pide iniciar sesión).
--- qr_k va en claro: la TV la muestra en su QR y quien vea la TV ya puede escanearla; se regenera sin tocar la clave de la TV
-alter table pantallas add column if not exists qr text;
-alter table pantallas add column if not exists qr_k text;
-alter table sesiones add column if not exists qr boolean;
--- 0.107: rango aceptable por hora en el Piso (opcional; sin él, la meta ±15 %)
-alter table pantallas add column if not exists rango_min integer;
-alter table pantallas add column if not exists rango_max integer;
--- 0.71: ML (experimental): ejemplos confirmados (tipo y rasgos: palabras de encabezados y formas, nunca valores) y quién puede usarlo
-create table if not exists ml_ejemplos (id serial primary key, tipo text not null, rasgos text[] not null, usuario text not null, creado timestamptz not null default now());
--- sin uso desde 2.40 (el asistente es para todos y la página de ML, de administradores)
-alter table usuarios add column if not exists ml boolean not null default false;
--- 0.74: áreas que usa cada cuenta (las de antes, las tres) y su departamento
-alter table usuarios add column if not exists areas text[] not null default '{wip,yield}';
--- 2.5: sin el área Pallets (se borró); las cuentas que la tenían se quedan con las otras
-update usuarios set areas = array_remove(areas, 'pallets') where 'pallets' = any(areas);
-alter table usuarios add column if not exists depto text;
--- 0.111: la contraseña temporal que da un administrador vence en 1 día (null: no vence)
-alter table usuarios add column if not exists clave_vence timestamptz;
--- 0.66: HxH por día (para ver y comparar días y semanas): por dueño y hora, cuántas piezas avanzaron, terminaron y se movieron,
--- y las piezas en proceso del último corte de esa hora. Se suma con cada corte nuevo; el vaciado no la toca
-create table if not exists wip_hxh_dias (dueno text not null, hora text not null, avance int not null default 0, terminadas int not null default 0,
-  movimientos int not null default 0, en_proceso int, corte text, primary key (dueno, hora));
--- la primera vez se llena con el HxH que ya existe
-insert into wip_hxh_dias (dueno, hora, avance, terminadas, movimientos)
-  select dueno, h, count(*) filter (where desde <> '' and hacia <> '' and desde <> hacia), count(*) filter (where desde <> '' and desde <> hacia and desde ~ 'WC_KIT_PRESSURE$' and hacia ~ 'STOCKIN|SHIP' and hacia !~ '^HOLD-'), count(*)
-  from (select dueno, desde, hacia, left(coalesce(nullif(llego, ''), corte), 13) h from wip_hxh) m
-  where not exists (select 1 from wip_hxh_dias) group by 1, 2;
--- 2.32: Subensambles por día (la última carga de cada día), por modelo y orden; sin series
-create table if not exists wip_sub_dias (dueno text not null, dia text not null, modelo text not null, orden text not null, stock int not null, proceso int not null, rep int not null,
-  hold int not null, consumidas int not null, sin_iniciar int, corte text not null, vinculos text not null, primary key (dueno, dia, modelo, orden));
--- 2.46: total de cada carga de vínculos (Stock y ensamble); corte = la fecha más reciente del archivo; sin series
-create table if not exists wip_vinc_cargas (dueno text not null, corte text not null, stockin int not null, assy int not null, primary key (dueno, corte));
--- 2.48: el último total de subensambles de cada cuenta y el anterior, para compararlos; datos = solo las 9 columnas que se usan
-create table if not exists wip_totales (dueno text not null, corte text not null, nombre text not null, cargado text not null, datos jsonb not null, primary key (dueno, corte));
--- 2.31: entradas y salidas de reparación por hora (regla: cruceRep en server/hxh.js). null = esa hora es de antes y ya no tiene sus movimientos
-alter table wip_hxh_dias add column if not exists rep_in int;
-alter table wip_hxh_dias add column if not exists rep_out int;
--- las horas de antes se llenan solo si conservan todos sus movimientos (el vaciado y la retención los borran)
-update wip_hxh_dias d set rep_in = x.i, rep_out = x.o from (
-  select dueno, h, count(*)::int n, count(*) filter (where desde <> '' and hacia <> '' and hacia ~ '^(HOLD-)?(R_|REPAIR|B[0-9]+M$)' and desde !~ '^(HOLD-)?(R_|REPAIR|B[0-9]+M$)') i,
-    count(*) filter (where desde <> '' and hacia <> '' and desde ~ '^(HOLD-)?(R_|REPAIR|B[0-9]+M$)' and hacia !~ '^(HOLD-)?(R_|REPAIR|B[0-9]+M$)') o
-  from (select dueno, desde, hacia, left(coalesce(nullif(llego, ''), corte), 13) h from wip_hxh) m group by 1, 2) x
-  where d.rep_in is null and d.dueno = x.dueno and d.hora = x.h and d.movimientos = x.n`)
-  // la estructura de flujo (yield W48) y la ruta base viven en la base para todos: se siembran solo si la tabla está vacía
-  .then(async () => {
-    const semilla = (f) => JSON.parse(readFileSync(new URL(`./semilla/${f}`, import.meta.url), 'utf8'));
-    const f = semilla('flujo.json');
-    await own.query(`insert into wip_flujo (archivo, usuario, pasos) select $1, 'sistema', $2 where not exists (select 1 from wip_flujo)`, [f.archivo, JSON.stringify(f.pasos)]);
-    // 0.58: las rutas se nombran por su última estación antes de STOCKIN
-    await own.query(`update wip_rutas set modelo = 'KANBAN_IN', ruta = jsonb_set(ruta, '{model}', '"KANBAN_IN"') where modelo = 'Final Assy · SA029400' and not exists (select 1 from wip_rutas where modelo = 'KANBAN_IN')`);
-    // cada ruta de la semilla se pone una sola vez (ajustes.semillas_rutas): si un administrador la quita, no regresa al reiniciar
-    const { rows: [hechas] } = await own.query(`select valor from ajustes where clave = 'semillas_rutas'`), ya = new Set(hechas?.valor ?? []);
-    const rutas = semilla('rutas.json');
-    for (const r of rutas.filter((x) => !ya.has(x.model))) await own.query(`insert into wip_rutas (modelo, ruta, usuario) values ($1, $2, 'sistema') on conflict (modelo) do nothing`, [r.model, JSON.stringify(r)]);
-    await own.query(`insert into ajustes (clave, valor, usuario) values ('semillas_rutas', $1, 'sistema') on conflict (clave) do update set valor = excluded.valor`, [JSON.stringify([...new Set([...ya, ...rutas.map((x) => x.model)])])]);
-    const { rows: [mt] } = await own.query(`select valor from ajustes where clave = 'metas'`); Object.assign(METAS, mt?.valor);
-    // 0.61: el dueño de lo de antes se buscó por el nombre visible; con nombres repetidos pudo quedar con otra cuenta: revisar a mano
-    const { rows: rep } = await own.query('select nombre from usuarios group by nombre having count(*) > 1');
-    if (rep.length) console.warn(`Nombres repetidos (revisa el dueño de sus cargas viejas): ${rep.map((r) => r.nombre).join(', ')}`);
-  })
-  // cuenta principal (super administrador) desde el entorno: ADMIN_USER (y ADMIN_PASSWORD si hay que crearla)
-  .then(async () => {
-    // si la cuenta ya existe (creada desde «Crear cuenta») se activa como administradora y conserva su contraseña
-    // cuenta de prueba (contraseña pública): solo con DEMO=1; sin ella se desactiva y se cierran sus sesiones
-    if (process.env.DEMO === '1') {
-      await own.query(`insert into usuarios (usuario, nombre, clave, activo, areas) values ('demo', 'Usuario de prueba', $1, true, '{wip,yield,fallas}') on conflict (usuario) do update set activo = true`, [await hashPassword('yield2026')]);
-      console.warn('Cuenta de prueba activa (DEMO=1): su contraseña es pública');
-    } else {
-      await own.query(`update usuarios set activo = false where usuario = 'demo'`);
-      await own.query(`delete from sesiones where uid in (select id from usuarios where usuario = 'demo')`);
-    }
-    if (!PRINCIPAL) return console.log('Cuenta principal: falta ADMIN_USER');
-    const { rowCount } = await own.query('update usuarios set activo = true, admin = true where usuario = $1', [PRINCIPAL]);
-    if (rowCount) return console.log(`Cuenta principal: ${PRINCIPAL} activada como administradora (con su propia contraseña)`);
-    if (!process.env.ADMIN_PASSWORD) return console.log(`Cuenta principal: ${PRINCIPAL} no existe; créala desde «Crear cuenta» o pon ADMIN_PASSWORD`);
-    // la contraseña de Render es temporal: se pide cambiarla (y configurar el MFA) al primer inicio
-    await own.query(`insert into usuarios (usuario, nombre, clave, activo, admin, debe_cambiar) values ($1, $1, $2, true, true, true)`, [PRINCIPAL, await hashPassword(process.env.ADMIN_PASSWORD)]);
-    console.log(`Cuenta principal: ${PRINCIPAL} creada; pedirá cambiar la contraseña y configurar el MFA`);
-  });
-// sin esto, una base que no responde al arrancar tumba el servidor; así sigue en pie y /api/salud lo explica
-ready?.then(purge).catch((e) => console.error('No se pudo preparar la base:', e.message));
 // sin SESSION_SECRET (Render la genera) las sesiones duran hasta que se reinicie el servidor
 const SECRET = process.env.SESSION_SECRET || randomBytes(32).toString('hex');
 const SECURE = process.env.NODE_ENV === 'production' || !!process.env.RENDER;
 // la pantalla de piso usa su propia cookie: abrir su enlace en el navegador de una cuenta no la reemplaza ni la cierra
 const cookie = (value, maxAge, nombre = 'yc_sesion') => `${nombre}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${SECURE ? '; Secure' : ''}`;
-/** La cuenta principal solo se cambia desde Render: ningún otro administrador puede desactivarla ni quitarle el rol. */
-const PRINCIPAL = process.env.ADMIN_USER?.trim().toLowerCase() || null;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-// respuestas grandes (el detalle de un corte, el resumen de Yield) van comprimidas si el navegador lo acepta
-const json = (res, code, body) => {
-  const s = JSON.stringify(body), gz = res.gzip && s.length > 2048;
-  res.writeHead(code, { 'content-type': 'application/json', vary: 'accept-encoding', ...(gz ? { 'content-encoding': 'gzip' } : {}) });
-  res.end(gz ? gzipSync(s) : s);
-};
-
-async function leerCuerpo(req, limit = LIMIT) {
-  let size = 0; const parts = [];
-  const grande = () => Object.assign(new Error(`Archivo demasiado grande (máx. ${limit / 1024 / 1024} MB)`), { code: 413 });
-  for await (const c of req) { size += c.length; if (size > limit) throw grande(); parts.push(c); }
-  // cuerpo comprimido (el WIP lo manda en gzip): el tope vale también ya descomprimido, para que un archivo chico no infle la memoria
-  if (req.headers['content-encoding'] === 'gzip') {
-    try { return JSON.parse(gunzipSync(Buffer.concat(parts), { maxOutputLength: limit }).toString('utf8')); } catch (e) { throw e.code === 'ERR_BUFFER_TOO_LARGE' ? grande() : Object.assign(new SyntaxError('Cuerpo comprimido inválido'), { code: 400 }); }
-  }
-  return JSON.parse(Buffer.concat(parts).toString('utf8'));
-}
-const body = async (req, limit) => { const b = await leerCuerpo(req, limit); if (!b || typeof b !== 'object') throw new SyntaxError('Se esperaba un objeto JSON'); return b; };
-
 const NOPE = 'Usuario o contraseña incorrectos'; // nunca decir cuál de los dos falló
 
 /** Sesión válida de una cuenta que sigue activa (se mira en la base cada vez: desactivar o quitar el rol vale al instante). */
@@ -331,40 +93,6 @@ async function reparaciones(req, res, s, url) {
   return json(res, 405, { error: 'Método no permitido' });
 }
 
-/** Dueños cuyos datos ve una cuenta: los suyos, los que le compartieron y los de antes de 0.61 (sin dueño). El administrador, todos (null). */
-async function visibles(s) {
-  if (s.pantalla) return [s.usuario]; // una pantalla ve solo a su dueño (ni lo compartido con él ni lo de antes de 0.61)
-  if (s.admin) return null;
-  const { rows } = await db.query(`select dueno from accesos where lector = $1 and estado = 'dado'`, [s.usuario]);
-  return ['', s.usuario, ...rows.map((r) => r.dueno)];
-}
-/** Turno de un corte en SQL («2026-11-30T1»): T1 07:00–15:00, T2 15:00–22:30, T3 el resto (pendiente). Se guardan las piezas del último de cada uno. */
-const TURNO_SQL = (t) => `left(${t}.corte, 10) || case when substr(${t}.corte, 12, 5) between '07:00' and '14:59' then 'T1' when substr(${t}.corte, 12, 5) between '15:00' and '22:29' then 'T2' else 'T3' end`;
-// del mismo alcance (entre la mitad y el doble de piezas): un WIP de una orden no vacía las piezas de un total del mismo turno
-const PIEZAS = (t) => `(${t}.piezas + ${t}.terminadas)`;
-const HAY_OTRO_MAS_NUEVO = `exists (select 1 from wip_cortes y where y.dueno = x.dueno and ${TURNO_SQL('y')} = ${TURNO_SQL('x')} and (y.corte > x.corte or (y.corte = x.corte and y.id > x.id))
-  and ${PIEZAS('y')} between ${PIEZAS('x')} / 2 and ${PIEZAS('x')} * 2)`;
-/** HxH por día: suma los movimientos de este corte por hora (de su llegada) y anota las piezas en proceso de la hora del corte. */
-async function sumarDias(db, dueno, corte, ms, piezas) {
-  const h = new Map();
-  for (const m of ms) {
-    const k = (m.llego || corte).slice(0, 13), x = h.get(k) ?? h.set(k, { a: 0, t: 0, m: 0, i: 0, o: 0 }).get(k);
-    const r = cruceRep(m); if (r > 0) x.i++; else if (r) x.o++;
-    x.m++; if (m.desde && m.hacia && m.desde !== m.hacia) { x.a++; if (termina(m)) x.t++; }
-  }
-  const filas = [...h].map(([hora, x]) => ({ hora, avance: x.a, terminadas: x.t, movimientos: x.m, rep_in: x.i, rep_out: x.o }));
-  if (filas.length) await db.query(`insert into wip_hxh_dias (dueno, hora, avance, terminadas, movimientos, rep_in, rep_out) select $1, x.* from jsonb_to_recordset($2) x(hora text, avance int, terminadas int, movimientos int, rep_in int, rep_out int)
-    on conflict (dueno, hora) do update set avance = wip_hxh_dias.avance + excluded.avance, terminadas = wip_hxh_dias.terminadas + excluded.terminadas, movimientos = wip_hxh_dias.movimientos + excluded.movimientos,
-      rep_in = case when wip_hxh_dias.movimientos = 0 then excluded.rep_in else wip_hxh_dias.rep_in + excluded.rep_in end, rep_out = case when wip_hxh_dias.movimientos = 0 then excluded.rep_out else wip_hxh_dias.rep_out + excluded.rep_out end`, [dueno, JSON.stringify(filas)]);
-  await db.query(`insert into wip_hxh_dias (dueno, hora, en_proceso, corte) values ($1, $2, $3, $4)
-    on conflict (dueno, hora) do update set en_proceso = excluded.en_proceso, corte = excluded.corte where (wip_hxh_dias.corte is null or wip_hxh_dias.corte <= excluded.corte) and (wip_hxh_dias.en_proceso is null or excluded.en_proceso >= wip_hxh_dias.en_proceso / 2)` /* un WIP de una orden no pisa al total */, [dueno, corte.slice(0, 13), piezas, corte]);
-}
-
-const VE = (i) => `($${i}::text[] is null or dueno = any($${i}))`;
-
-// meta FPY y mínimo de entradas para juzgar una estación (0.73): en memoria, se leen al arrancar y las cambia un administrador
-// shortcut: una sola instancia del servidor (Render); con varias, leerlas de la base en cada /api/me
-const METAS = { fpy: 95, min: 10, wip: 0 }; // wip: tope de piezas en proceso (0 = sin tope)
 const AREAS = ['wip', 'yield', 'fallas'], DEPTOS = ['Calidad', 'Producto', 'Pruebas', 'IT', 'Producción'];
 const me = (s) => ({ metas: METAS, areas: s.areas, depto: s.depto, nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
 const strong = (c) => typeof c === 'string' && c.length >= 12 && c.length <= 200;
@@ -541,16 +269,13 @@ async function database(req, res, me) {
     const { rows: filas } = await db.query(`select to_char(fecha, 'YYYY-MM-DD') fecha, modelo, estacion, entradas, primer_pase, primera_falla, segundo_pase, ordenes
       from yield_resumen where fecha between $1 and $2 order by fecha, modelo, estacion`, [b.desde, b.hasta]);
     if (!filas.length) return json(res, 200, { borradas: 0 });
-    const c = await db.connect();
-    try {
-      await c.query('begin');
+    const borradas = await tx(async (c) => {
       const carga = { archivo: `Rango ${b.desde} a ${b.hasta}`, usuario: me.usuario, desde: b.desde, hasta: b.hasta };
       await c.query(`insert into yield_respaldos (motivo, usuario, datos) values ('borrado', $1, $2)`,
         [me.usuario, { tipo: 'yield-respaldo', v: 1, carga, filas: filas.map(({ ordenes, ...f }) => (ordenes ? { ...f, ordenes } : f)) }]);
-      const r = await c.query('delete from yield_resumen where fecha between $1 and $2', [b.desde, b.hasta]);
-      await c.query('commit');
-      return json(res, 200, { borradas: r.rowCount });
-    } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
+      return (await c.query('delete from yield_resumen where fecha between $1 and $2', [b.desde, b.hasta])).rowCount;
+    });
+    return json(res, 200, { borradas });
   }
   // borrado completo: todas las tablas del respaldo general (las cuentas se quedan). Primero se descarga el respaldo
   // cargar: el navegador manda el archivo tal cual (.json.gz): el cuerpo es el respaldo mismo
@@ -558,9 +283,8 @@ async function database(req, res, me) {
   if (b.accion === 'borrarTodo' || b.accion === 'cargarRespaldo') {
     const d = b.accion === 'cargarRespaldo' ? b : null;
     if (d && (d.tipo !== 'yield-control-respaldo-general' || typeof d.tablas !== 'object' || !d.tablas)) return json(res, 400, { error: 'No es un respaldo general de Yield Control' });
-    const c = await own.connect(), filas = {}; // truncate: con el usuario dueño
-    try {
-      await c.query('begin');
+    const filas = {};
+    await tx(async (c) => {
       // cargar = reemplazar: se borra todo y se vuelve a poner lo del archivo, en una transacción (si falla, queda como estaba)
       // borrar deja la configuración (estructura de flujo, rutas, ajustes y accesos); cargar reemplaza todo lo del respaldo
       // un respaldo viejo sin alguna tabla (p. ej. ml_ejemplos antes de 0.71) la deja como está
@@ -573,12 +297,11 @@ async function database(req, res, me) {
         const { rows: [seq] } = await c.query(`select pg_get_serial_sequence($1, 'id') s from information_schema.columns where table_name = $1 and column_name = 'id'`, [t]);
         if (seq?.s) await c.query(`select setval($1, coalesce((select max(id) from ${t}), 0) + 1, false)`, [seq.s]);
       }
-      await c.query('commit');
-      // el respaldo pudo traer otras metas (o ninguna): las de memoria siguen a la base
-      const { rows: [mt] } = await db.query(`select valor from ajustes where clave = 'metas'`); Object.assign(METAS, { fpy: 95, min: 10, wip: 0 }, mt?.valor);
-      console.log(`${b.accion} por ${me.usuario}:`, filas);
-      return json(res, 200, { filas });
-    } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
+    }, own); // truncate: con el usuario dueño
+    // el respaldo pudo traer otras metas (o ninguna): las de memoria siguen a la base
+    const { rows: [mt] } = await db.query(`select valor from ajustes where clave = 'metas'`); Object.assign(METAS, { fpy: 95, min: 10, wip: 0 }, mt?.valor);
+    console.log(`${b.accion} por ${me.usuario}:`, filas);
+    return json(res, 200, { filas });
   }
   // limpieza por tabla: solo tablas de datos (la configuración se queda); cascade por los adjuntos de comentarios
   if (b.accion === 'vaciarTablas') {
@@ -597,21 +320,19 @@ async function database(req, res, me) {
   }
   // vaciado completo: deja el último corte WIP de cada usuario (y su HxH) y todo el resumen de Yield
   if (b.accion === 'vaciar') {
-    const c = await db.connect();
-    try {
-      await c.query('begin');
+    const r = await tx(async (c) => {
       const n = async (q) => (await c.query(q)).rowCount;
-      const r = {
+      const borrado = {
         cortes: await n(`delete from wip_cortes c where exists (select 1 from wip_cortes x where x.dueno = c.dueno and (x.corte > c.corte or (x.corte = c.corte and x.id > c.id)))`),
         hxh: await n(`delete from wip_hxh h where h.corte < coalesce((select max(corte) from wip_cortes c where c.dueno = h.dueno), '9999')`),
         respaldos: await n('delete from yield_respaldos where vence < now()'),
         adjuntos: await n(`delete from comentario_archivos where creado < now() - interval '90 days'`),
       };
       await c.query(`update avisos set cerrado = now() where tipo = 'vaciado' and cerrado is null`);
-      await c.query('commit');
-      console.log(`Vaciado por ${me.usuario}:`, r);
-      return json(res, 200, r);
-    } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
+      return borrado;
+    });
+    console.log(`Vaciado por ${me.usuario}:`, r);
+    return json(res, 200, r);
   }
   if (b.accion === 'retener' && Number.isInteger(b.dias) && b.dias >= 30) {
     const r = await db.query(`delete from yield_cargas where guardado_en < now() - make_interval(days => $1)`, [b.dias]);
@@ -634,14 +355,11 @@ async function models(req, res, me) {
   const b = await body(req), list = b.modelos;
   if (typeof b.archivo !== 'string' || !b.archivo || b.archivo.length > 200 || !Array.isArray(list) || !list.length || list.length > 5000 || !list.every((m) => typeof m === 'string' && MODEL.test(m)))
     return json(res, 400, { error: 'Lista de modelos inválida' });
-  const c = await db.connect();
-  try {
-    // se reemplaza completa: la lista vieja no se mezcla con la del BOM nuevo
-    await c.query('begin');
+  // se reemplaza completa: la lista vieja no se mezcla con la del BOM nuevo
+  await tx(async (c) => {
     await c.query('delete from yield_modelos');
     await c.query('insert into yield_modelos (modelo, archivo, usuario) select distinct unnest($1::text[]), $2, $3', [list, b.archivo, me.usuario]);
-    await c.query('commit');
-  } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
+  });
   return json(res, 200, { guardados: new Set(list).size });
 }
 
@@ -657,186 +375,6 @@ async function comments(req, res, me, url) {
   if (typeof b.grafica !== 'string' || !b.grafica || b.grafica.length > 200 || !texto || texto.length > 2000) return json(res, 400, { error: 'Comentario vacío o demasiado largo (máx. 2000)' });
   const { rows: [c] } = await db.query('insert into yield_comentarios (grafica, usuario, texto) values ($1, $2, $3) returning id, usuario, texto, creado', [b.grafica, me.usuario, texto]);
   return json(res, 200, c);
-}
-
-/** WIP: historial de cortes. */
-async function wip(req, res, me, url) {
-  if (url.pathname === '/api/wip/rutas') {
-    if (req.method === 'GET') {
-      const { rows } = await db.query('select ruta, usuario, guardada from wip_rutas order by modelo');
-      return json(res, 200, rows.map((r) => ({ ...r.ruta, usuario: r.usuario, guardada: r.guardada })));
-    }
-    if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-    if (!me.admin) return json(res, 403, { error: 'Solo un administrador cambia las rutas' });
-    const b = await body(req);
-    // sin estaciones = borrar la guardada (vuelve a valer la base o lo que enseña el WIP)
-    if (typeof b?.model === 'string' && Array.isArray(b.estaciones) && !b.estaciones.length) {
-      if (!b.model.trim() || b.model.length > 80) return json(res, 400, { error: 'Modelo inválido' });
-      await db.query('delete from wip_rutas where modelo = $1', [b.model]);
-      return json(res, 200, { borrada: true });
-    }
-    const v = validateRuta(b);
-    if (v.error) return json(res, 400, { error: v.error });
-    await db.query(`insert into wip_rutas (modelo, ruta, usuario) values ($1, $2, $3)
-      on conflict (modelo) do update set ruta = excluded.ruta, usuario = excluded.usuario, guardada = now()`, [v.model, JSON.stringify(v), me.nombre]);
-    return json(res, 200, { guardada: true });
-  }
-  if (url.pathname === '/api/wip/flujo') {
-    // solo lectura: la estructura se siembra al arrancar (server/semilla/flujo.json) y no se vuelve a cargar
-    if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido' });
-    const { rows: [f] } = await db.query('select archivo, usuario, pasos, guardado_en from wip_flujo order by id desc limit 1');
-    return json(res, 200, f ?? { pasos: [] });
-  }
-  if (url.pathname === '/api/wip/dias') {
-    // HxH por día de un dueño visible (Comparativas y Hora por hora de un día anterior), entre dos fechas
-    if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido' });
-    const [desde, hasta] = ['desde', 'hasta'].map((k) => url.searchParams.get(k) ?? '');
-    if (![desde, hasta].every((x) => DAY.test(x))) return json(res, 400, { error: 'Fechas inválidas (AAAA-MM-DD)' });
-    const { rows } = await db.query(`select dueno, hora, avance, terminadas, movimientos, en_proceso, rep_in, rep_out from wip_hxh_dias where ${VE(3)} and ($4::text is null or dueno = $4)
-      and left(hora, 10) between $1 and $2 order by dueno, hora`, [desde, hasta, await visibles(me), url.searchParams.get('dueno')]);
-    return json(res, 200, { dias: rows });
-  }
-  if (url.pathname === '/api/wip/sub') {
-    // Subensambles por día: cada carga reemplaza la de ese día
-    if (req.method === 'GET') {
-      const desde = url.searchParams.get('desde') ?? '';
-      if (!DAY.test(desde)) return json(res, 400, { error: 'Fecha inválida (AAAA-MM-DD)' });
-      const { rows } = await db.query(`select * from wip_sub_dias where ${VE(2)} and dia >= $1 order by dueno, dia, modelo, orden`, [desde, await visibles(me)]);
-      return json(res, 200, { filas: rows });
-    }
-    if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-    const v = validateSub(await body(req));
-    if (v.error) return json(res, 400, v);
-    const dia = v.corte.slice(0, 10), n = v.filas.reduce((t, f) => t + f.stock + f.proceso + f.rep + f.hold + f.consumidas, 0), c = await db.connect();
-    try {
-      await c.query('begin');
-      await c.query('select pg_advisory_xact_lock(hashtext($1))', [`sub:${me.usuario}`]); // dos cargas a la vez: una espera a la otra
-      const { rows: [ya] } = await c.query('select max(corte) corte, sum(stock + proceso + rep + hold + consumidas)::int n from wip_sub_dias where dueno = $1 and dia = $2', [me.usuario, dia]);
-      // un WIP de una orden no pisa al total del día (menos de la mitad de piezas); uno más viejo tampoco, salvo que lo guardado fuera parcial
-      const motivo = !ya.corte ? null : n * 2 < ya.n ? 'parcial' : v.corte < ya.corte && n <= ya.n * 2 ? 'antiguo' : null;
-      if (!motivo) {
-        await c.query('delete from wip_sub_dias where dueno = $1 and dia = $2', [me.usuario, dia]);
-        await c.query(`insert into wip_sub_dias (dueno, dia, corte, vinculos, modelo, orden, stock, proceso, rep, hold, consumidas, sin_iniciar) select $1, $2, $3, $4, x.*
-          from jsonb_to_recordset($5) x(modelo text, orden text, stock int, proceso int, rep int, hold int, consumidas int, sin_iniciar int)`, [me.usuario, dia, v.corte, v.vinculos, JSON.stringify(v.filas)]);
-      }
-      await c.query('commit');
-      return json(res, 200, { dia, motivo });
-    } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
-  }
-  if (url.pathname === '/api/wip/vinculos') {
-    // total de cada carga de vínculos, solo las propias: el archivo que se ve es el del equipo de quien lo cargó
-    if (req.method === 'GET') {
-      const desde = url.searchParams.get('desde') ?? '';
-      if (!DAY.test(desde)) return json(res, 400, { error: 'Fecha inválida (AAAA-MM-DD)' });
-      const { rows } = await db.query('select corte, stockin, assy from wip_vinc_cargas where dueno = $1 and corte >= $2 order by corte', [me.usuario, desde]);
-      return json(res, 200, { cargas: rows });
-    }
-    if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-    const v = validateVinc(await body(req));
-    if (v.error) return json(res, 400, v);
-    // el mismo corte se guarda una vez: el corregido reemplaza; uno parcial (menos de la mitad) no pisa al completo
-    const { rowCount } = await db.query(`insert into wip_vinc_cargas as t (dueno, corte, stockin, assy) values ($1, $2, $3, $4)
-      on conflict (dueno, corte) do update set stockin = excluded.stockin, assy = excluded.assy where (excluded.stockin + excluded.assy) * 2 >= t.stockin + t.assy`, [me.usuario, v.corte, v.stockin, v.assy]);
-    return json(res, 200, { corte: v.corte, parcial: !rowCount });
-  }
-  if (url.pathname === '/api/wip/total') {
-    // el último total de subensambles y el anterior, solo los propios (traen series): vuelven al iniciar sesión en cualquier equipo
-    if (req.method === 'GET') {
-      const { rows } = await db.query('select corte, nombre, cargado, datos from wip_totales where dueno = $1 order by corte desc limit 2', [me.usuario]);
-      return json(res, 200, { cargas: rows });
-    }
-    if (req.method === 'DELETE') return json(res, 200, { borradas: (await db.query('delete from wip_totales where dueno = $1', [me.usuario])).rowCount });
-    if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-    const v = validateTotal(await body(req, 12 * 1024 * 1024));
-    if (v.error) return json(res, 400, v);
-    const c = await db.connect();
-    try {
-      await c.query('begin');
-      await c.query('select pg_advisory_xact_lock(hashtext($1))', [`total:${me.usuario}`]); // dos cargas a la vez: una espera a la otra
-      const { rows: [u] } = await c.query('select max(corte) corte from wip_totales where dueno = $1', [me.usuario]);
-      const antiguo = u.corte > v.corte ? u.corte : null; // otro equipo ya guardó uno más nuevo
-      if (!antiguo) {
-        await c.query(`insert into wip_totales (dueno, corte, nombre, cargado, datos) values ($1, $2, $3, $4, $5)
-          on conflict (dueno, corte) do update set nombre = excluded.nombre, cargado = excluded.cargado, datos = excluded.datos`, [me.usuario, v.corte, v.nombre, v.cargado, JSON.stringify(v.datos)]);
-        await c.query('delete from wip_totales where dueno = $1 and corte not in (select corte from wip_totales where dueno = $1 order by corte desc limit 2)', [me.usuario]);
-      }
-      await c.query('commit');
-      return json(res, 200, { corte: v.corte, antiguo });
-    } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
-  }
-  if (url.pathname === '/api/wip/hxh') {
-    // movimientos agregados por hora (de su llegada; las salidas, a la hora del corte), estación de salida y de llegada y modelo
-    if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido' });
-    const [desde, hasta] = ['desde', 'hasta'].map((k) => url.searchParams.get(k) ?? '');
-    if (![desde, hasta].every((x) => /^\d{4}-\d{2}-\d{2} \d{2}$/.test(x))) return json(res, 400, { error: 'Rango inválido (AAAA-MM-DD HH)' });
-    const { rows } = await db.query(`select desde, hacia, modelo, orden, hora, count(*)::int n from (select *, left(coalesce(nullif(llego, ''), corte), 13) hora from wip_hxh where ${VE(3)} and ($4::text is null or dueno = $4) and ($5::text is null or corte <= $5)) m
-      where hora between $1 and $2 group by 1, 2, 3, 4, 5`, [desde, hasta, await visibles(me), url.searchParams.get('dueno'), url.searchParams.get('corte')]);
-    return json(res, 200, { movimientos: rows });
-  }
-  if (url.pathname !== '/api/wip/cortes') return json(res, 404, { error: 'No encontrado' });
-  if (req.method === 'GET') {
-    const id = Number(url.searchParams.get('id'));
-    if (id) {
-      // las piezas (seriales) solo cuando se piden (Dashboard); Historial e Histórico usan el resumen
-      const { rows: [c] } = await db.query(`select resumen${url.searchParams.get('detalle') ? ', detalle, fin' : ''} from wip_cortes where id = $1 and ${VE(2)}`, [id, await visibles(me)]);
-      return c ? json(res, 200, c) : json(res, 404, { error: 'Corte no encontrado' });
-    }
-    // bloqueadas = suma del resumen (para la tendencia del Histórico); bonepile = sus piezas en B28M, B30M… (misma regla que estadoOf)
-    const { rows } = await db.query(`select id, archivo, usuario, corte, piezas, terminadas, subida,
-      (select coalesce(sum((r->>'bloqueadas')::int), 0) from jsonb_array_elements(resumen) r)::int bloqueadas,
-      (select coalesce(jsonb_agg(jsonb_build_object('estacion', r->'estacion', 'modelo', r->'modelo', 'piezas', r->'piezas')), '[]'::jsonb) from jsonb_array_elements(resumen) r where r->>'estacion' ~ '^B[0-9]+M$') bonepile, dueno from wip_cortes where ${VE(1)} order by corte desc, id desc limit 500`, [await visibles(me)]); // el más reciente por hora del corte, no de subida
-    return json(res, 200, { cortes: rows });
-  }
-  if (req.method === 'POST') {
-    const b = await body(req, 12 * 1024 * 1024), v = validateCorte(b); // un WIP total trae ~25 mil piezas (~4 MB)
-    if (v.error) return json(res, 400, { error: v.error });
-    // todo o nada: si algo falla a medias, el corte no queda guardado sin su HxH (al reintentar saldría «repetido»); dos a la vez, en fila
-    const [codigo, r] = await tx(async (t) => {
-      await t.query('select pg_advisory_xact_lock(hashtext($1))', [`corte:${me.usuario}`]);
-      // «Actualizar»: llegan solo las piezas que cambiaron contra el corte guardado del WIP anterior (`base`); aquí se arma completo.
-      // 409 si esa base ya no tiene sus piezas o los conteos no cuadran: el equipo envía entonces el corte completo.
-      if (b.base) {
-        const q = b.quitar;
-        if (typeof b.base.archivo !== 'string' || b.base.archivo.length > 300 || typeof b.base.corte !== 'string' || b.base.corte.length > 20 || !Array.isArray(q) || q.length > 50000 || !q.every((x) => typeof x === 'string' && x.length <= 60)
-          || !Array.isArray(b.total) || !b.total.every((x) => Number.isInteger(x) && x >= 0)) return [400, { error: 'Actualización inválida' }];
-        const { rows: [base] } = await t.query(`select corte, detalle, fin from wip_cortes where dueno = $1 and archivo = $2 and left(corte, 16) = $3 and jsonb_array_length(detalle) > 0`, [me.usuario, b.base.archivo, b.base.corte.slice(0, 16)]);
-        if (!base) return [409, { error: 'Sin base para actualizar' }];
-        Object.assign(v, aplicarCambios(base, v, q));
-        if (v.detalle.length !== b.total[0] || v.fin.length !== b.total[1] || v.detalle.length + v.fin.length > 50000) return [409, { error: 'La base no cuadra' }];
-      }
-      const { rows: [c] } = await t.query(`insert into wip_cortes (archivo, usuario, corte, piezas, terminadas, resumen, detalle, fin, dueno) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-        on conflict (dueno, archivo, corte) do nothing returning id`, [v.archivo, me.nombre, v.corte, v.piezas, v.terminadas, JSON.stringify(v.resumen), JSON.stringify(v.detalle), JSON.stringify(v.fin), me.usuario]);
-      if (!c) return [200, { id: null, repetido: true }];
-      // las pantallas con datos de esta cuenta se actualizan solas (en menos de 15 s)
-      await t.query('update pantallas set actualizada = now() where coalesce(dueno, creador) = $1', [me.usuario]);
-      // HxH: solo si es el corte más reciente, contra el anterior que aún tiene sus piezas. Luego se vacían las piezas de los anteriores
-      // que no son el último de su turno (el resumen se queda).
-      // shortcut: un corte más viejo que el último se guarda sin HxH; si se cargan desordenados, cargar en orden.
-      // un corte más viejo que el último: datos antiguos. Se guarda su resumen (Hora por hora lo muestra como desfasado si se pide);
-      // sus piezas no (se ven del archivo cargado, en WIP y Dashboard)
-      // todo contra los cortes del mismo dueño: los de otro usuario no se tocan
-      const { rows: [despues] } = await t.query('select max(corte) ultimo from wip_cortes where corte > $1 and dueno = $2', [v.corte, me.usuario]);
-      if (despues.ultimo) {
-        // solo si en su turno ya hay uno más nuevo: el último de un turno pasado se queda con sus piezas (Dashboard por fecha y turno)
-        await t.query(`update wip_cortes x set detalle = '[]', fin = '[]' where id = $1 and ${HAY_OTRO_MAS_NUEVO}`, [c.id]);
-        await sumarDias(t, me.usuario, v.corte, [], v.piezas);
-        return [200, { id: c.id, repetido: false, movimientos: null, antiguo: despues.ultimo }];
-      }
-      // solo contra cortes del mismo alcance (entre la mitad y el doble de piezas): un WIP de una orden no se compara con el total
-      // ni le vacía sus piezas, y cada alcance conserva las de su último corte
-      const n = v.detalle.length + v.fin.length, alcance = `id <> $2 and dueno = $4 and jsonb_array_length(detalle) > 0 and jsonb_array_length(detalle) + jsonb_array_length(fin) between $3 / 2 and $3 * 2`;
-      const { rows: [ant] } = await t.query(`select corte, detalle, fin from wip_cortes where corte <= $1 and ${alcance} order by corte desc, id desc limit 1`, [v.corte, c.id, n, me.usuario]);
-      let ms = ant ? movimientos([...ant.detalle, ...ant.fin], [...v.detalle, ...v.fin]) : [];
-      if (ms.length > 0.5 * n) ms = []; // aun así casi todo «cambia»: no son comparables
-      if (ms.length) await t.query(`insert into wip_hxh (corte, serial, modelo, orden, desde, hacia, llego, dueno) select $1, x.*, $3 from jsonb_to_recordset($2) x(serial text, modelo text, orden text, desde text, hacia text, llego text) on conflict do nothing`, [v.corte, JSON.stringify(ms), me.usuario]);
-      await sumarDias(t, me.usuario, v.corte, ms, v.piezas);
-      // de los anteriores del mismo alcance, se vacían las piezas de los que no son el último de su turno
-      await t.query(`update wip_cortes x set detalle = '[]', fin = '[]' where corte <= $1 and ${alcance} and ${HAY_OTRO_MAS_NUEVO}`, [v.corte, c.id, n, me.usuario]);
-      return [200, { id: c.id, repetido: false, movimientos: ant ? ms.length : null }];
-    });
-    return json(res, codigo, r);
-  }
-  return json(res, 405, { error: 'Método no permitido' });
 }
 
 /** Intentos fallidos en 15 min (en la base: valen tras reiniciar y entre instancias). Por cuenta, porque la IP de x-forwarded-for la puede
@@ -916,12 +454,10 @@ const avisoBase = (e) => (e.code === '42501' ? 'Sin permiso para preparar las ta
 
 /** Guarda una carga ya validada: resumen (upsert) + registro en el historial, en una transacción. Devuelve filas guardadas. */
 async function store(v, dueno) {
-    const col = (k) => v.filas.map((f) => f[k]);
-    const sum = (k) => v.filas.reduce((t, f) => t + f[k], 0);
-    const dias = col('fecha').sort();
-    const c = await db.connect();
-    try {
-    await c.query('begin');
+  const col = (k) => v.filas.map((f) => f[k]);
+  const sum = (k) => v.filas.reduce((t, f) => t + f[k], 0);
+  const dias = col('fecha').sort();
+  return tx(async (c) => {
     // registro de la carga para el historial por sesión (primero: sus filas del resumen llevan su id)
     const { rows: [carga] } = await c.query(`insert into yield_cargas (sesion, usuario, archivo, filas, entradas, primer_pase, primera_falla, segundo_pase, desde, hasta, congruencia, dueno)
       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
@@ -935,14 +471,8 @@ async function store(v, dueno) {
     // en el registro del servidor solo si algo no cuadra (2da falla no cuenta: los retests de otro día la descuadran)
     const mal = Object.entries(v.congruencia?.campos ?? {}).filter(([k, c]) => k !== 'segunda_falla' && c.mal).map(([k, c]) => `${k} ${c.mal}`);
     if (mal.length) console.log(`Congruencia ${v.archivo}: no cuadran ${mal.join(', ')} filas`);
-    await c.query('commit');
     return r.rowCount;
-    } catch (e) {
-      await c.query('rollback');
-      throw e;
-    } finally {
-      c.release();
-    }
+  });
 }
 
 /** La carga `id` con las filas del resumen que siguen siendo suyas (no las pisó otra carga): lo que va en un respaldo.
@@ -988,18 +518,16 @@ async function backups(req, res, me, url) {
     if (b.accion === 'crear' && n >= MAX_RESPALDOS) return json(res, 429, { error: `Tienes ${MAX_RESPALDOS} respaldos manuales; se liberan al vencer (7 días).` });
     const d = await snapshot(b.carga), vis = await visibles(me);
     if (!d || (vis && !vis.includes(d.carga.dueno))) return json(res, 404, { error: 'Esa carga ya no existe' });
-    const c = await db.connect();
-    try {
-      await c.query('begin');
+    const guardado = await tx(async (c) => {
       // al borrar, primero el respaldo automático: si algo falla no se pierde nada
       const { rows: [r] } = await c.query('insert into yield_respaldos (motivo, usuario, datos) values ($1, $2, $3) returning id, vence', [b.accion === 'borrar' ? 'borrado' : 'manual', me.usuario, d]);
       if (b.accion === 'borrar') {
         await c.query('delete from yield_resumen where (carga = $1 or (carga is null and fecha between $2 and $3 and archivo = $4))', [b.carga, d.carga.desde, d.carga.hasta, d.carga.archivo]);
         await c.query('delete from yield_cargas where id = $1', [b.carga]);
       }
-      await c.query('commit');
-      return json(res, 200, r);
-    } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
+      return r;
+    });
+    return json(res, 200, guardado);
   }
   return json(res, 400, { error: 'Acción inválida' });
 }
@@ -1239,14 +767,12 @@ async function feedback(req, res, me, url) {
   const { rows: [t] } = await db.query(`select (select count(*) from comentarios where usuario = $1 and creado > now() - interval '1 day')::int n,
     (select coalesce(sum(a.bytes), 0) from comentario_archivos a join comentarios c on c.id = a.comentario where c.usuario = $1)::bigint b`, [me.usuario]);
   if (t.n >= 20 || Number(t.b) + v.archivos.reduce((s, a) => s + a.datos.length, 0) > 30 * 1024 * 1024) return json(res, 429, { error: 'Llegaste al tope de comentarios (20 al día, 30 MB de archivos). Intenta mañana o pide a un administrador que libere espacio.' });
-  const c = await db.connect();
-  try {
-    await c.query('begin');
+  const guardado = await tx(async (c) => {
     const { rows: [n] } = await c.query('insert into comentarios (usuario, nombre, tipo, texto) values ($1, $2, $3, $4) returning id', [me.usuario, me.nombre, v.tipo, v.texto]);
     for (const a of v.archivos) await c.query('insert into comentario_archivos (comentario, nombre, tipo, bytes, datos) values ($1, $2, $3, $4, $5)', [n.id, a.nombre, a.tipo, a.datos.length, a.datos]);
-    await c.query('commit');
-    return json(res, 200, n);
-  } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
+    return n;
+  });
+  return json(res, 200, guardado);
 }
 
 async function api(req, res) {
