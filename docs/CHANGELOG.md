@@ -14,6 +14,10 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 - **Avance entre cortes en Hora por hora.** La vista con la que abre la página usa la misma tabla que Reproducir: línea que avanza, mapa de calor, controles y encabezados fijos. Abre en la última hora, con todo a la vista. Conserva las entradas y salidas de cada hora, el cambio, el total, los grupos que se cierran y los seriales al tocar una estación. Las pantallas de piso siguen igual.
 - **Horas sin WIP.** Antes salían como «·»; ahora muestran la estimación en naranja, igual que en Reproducir. Antes del primer corte y después del último siguen en «·».
 
+### Corregido
+- **Nombres largos de estación.** Se parten en dos renglones; tapaban las cifras de la primera hora, también en Reproducir.
+- **Impresión de Hora por hora.** Sale la tabla completa, sin la línea ni los controles; solo salían las filas visibles.
+
 ## [2.60.0] — 2026-12-29
 
 ### Cambiado

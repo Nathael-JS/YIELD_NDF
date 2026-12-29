@@ -565,6 +565,9 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-hx-caja tbody th[scope="row"] { position: sticky; top: auto; left: 0; z-index: 4; padding: 6px var(--space-3); border-top: 1px solid var(--line); background: var(--panel); color: var(--ink); font-weight: 400; }
 .app-hx-caja tbody td { padding-block: 6px; background: none; }
 .app-hx-caja .app-wip-sec th { top: 36px; z-index: 5; border-top: 1px solid var(--line); color: var(--ink); font-weight: 600; } .app-hx-caja .app-hh-st { margin-left: -4px; } .app-hx-caja .app-wip-sec th > * { position: sticky; left: var(--space-3); }
+.app-hx-caja .code { white-space: normal; overflow-wrap: anywhere; } .app-hx-caja .app-hh-st { display: inline; } .app-hx-tip { white-space: nowrap; overflow-wrap: normal; } /* la columna es fija: un nombre largo va en dos renglones */
+/* al imprimir, la tabla completa y sin la línea */
+@media print { .app-hx .app-hx-caja { max-height: none; overflow: visible; } .app-hx-cabezal, .app-hx-ctrl { display: none; } .app-hx-caja table th { position: static !important; } .app-hx-caja tfoot { display: table-row-group; } }
 /* celda: el color va en una capa aparte y solo cambia su opacidad */
 .app-hx-c { position: relative; } .app-hx-c > :is(span, small) { position: relative; } .app-hx-c .app-hh-mv span { animation: none; } /* una por celda: con cientos de filas traba la tabla */
 .app-hx-caja tfoot :is(th, td) { position: static; padding: 6px var(--space-3); border-top: 2px solid var(--line-strong); background: var(--panel); font-weight: 600; } .app-hx-caja tfoot th { position: sticky; top: auto; left: 0; z-index: 4; color: var(--ink); }
@@ -592,7 +595,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 }
 @keyframes app-hx-late { 50% { opacity: .45; } }
 @keyframes app-hx-llena { from { opacity: 0; transform: scale(.7); } 55% { opacity: calc(var(--hh) * .45 + .3); } }
-@media (max-width: 640px) { .app-hx-caja > div { --est: 128px; --mov: 104px; } .app-hx-caja .code { font-size: 11px; white-space: normal; overflow-wrap: anywhere; } .app-hx-tip { white-space: nowrap; overflow-wrap: normal; } .app-hx-avance { padding-inline-end: 0; } }
+@media (max-width: 640px) { .app-hx-caja > div { --est: 128px; --mov: 104px; } .app-hx-caja .code { font-size: 11px; } .app-hx-avance { padding-inline-end: 0; } }
 /* 0.113: Reproducir en la TV (sin controles): hora en grande, resumen y línea de horas; barras gruesas con el color de la marca */
 .app-rp-tv { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-2) var(--space-6); }
 .app-rp.is-tv b.app-rp-tv-h { grid-row: span 2; font-size: clamp(48px, 6vw, 112px); line-height: 1; color: var(--brand); font-variant-numeric: tabular-nums; }
