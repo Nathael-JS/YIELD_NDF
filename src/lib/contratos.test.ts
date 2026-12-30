@@ -87,6 +87,7 @@ test('métricas (Fase 4): las mismas cifras de los contratos, y HxH = armado ter
   const h = metHxh('2026-12-01 14:00', undefined, [], ps);
   assert.deepEqual([h.ventana, h.deWip, h.avance, h.terminadas, h.transcurridas], ['T1', true, 70, 10, 7]);
   assert.equal(h.hxh, 10 / 7);
+  assert.deepEqual(metHxh('2026-12-01 09:00', 'T1', [], []).horas.map((x) => x.estado), ['normal', 'normal', 'normal', 'sin', 'sin', 'sin', 'sin', 'sin']); // un solo WIP no se califica, como el Piso
   assert.equal(metHxh('2026-12-02 00:10', 'T2', [], ps).transcurridas, 0); // la ventana aún no empieza
   assert.equal(metHxh('2026-12-01 23:30', 'T2', [], ps).transcurridas, 7.5); // el turno 2 dura 7.5 h, no 8 columnas
   const m = [{ desde: 'A', hacia: 'B', hora: '2026-12-01 08', n: 4 }, { desde: 'WC_KIT_PRESSURE', hacia: 'STOCKIN', hora: '2026-12-01 09', n: 3 }], x = metHxh('2026-12-01 10:00', 'T1', m, ps);

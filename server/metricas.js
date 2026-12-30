@@ -6,8 +6,8 @@ import { movimientosHora } from './wip.js';
 
 // Node quita los tipos al cargarlo (22.18, o --experimental-strip-types). Se carga al pedirlo: con un Node más viejo falla esto, no el servidor
 const lib = () => import('../src/lib/metricas.ts');
-/** Área que pide cada métrica (la revisa api()). */
-export const AREA_METRICA = { yield: 'yield', ndf: 'yield', wip: 'wip', hxh: 'wip', pareto: 'fallas' };
+/** Área que pide cada métrica: la revisa api() con el mismo nombre que se atiende aquí (todo lo que sigue a /metrics/). */
+export const AREA_METRICA = { __proto__: null, yield: 'yield', ndf: 'yield', wip: 'wip', hxh: 'wip', pareto: 'fallas' };
 const VENTANAS = ['T1', 'T2', '8', '12', '24'];
 
 /** Yield guardado. Varios dueños con el mismo día × modelo × estación (el mismo TCQS cargado por dos): vale la carga más reciente, no la suma.
@@ -30,7 +30,7 @@ export async function leerQc(ve, desde = '0001-01-01', hasta = '9999-12-30', arc
  * `ventana_dias` con datos). WIP y HxH: ?id= o ?archivo=&corte= (sin ellos, el último corte de la cuenta) y ?ventana= (T1, T2, 8, 12, 24). */
 export async function metricas(req, res, me, url) {
   if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido' });
-  const cual = url.pathname.split('/').at(-1), p = (k) => url.searchParams.get(k), ve = await visibles(me), par = await parametros();
+  const cual = url.pathname.slice('/api/v1/metrics/'.length), p = (k) => url.searchParams.get(k), ve = await visibles(me), par = await parametros();
   if (!Object.hasOwn(AREA_METRICA, cual)) return json(res, 404, { error: 'No encontrado' });
   let m;
   try { m = await lib(); } catch (e) { console.error(e); return json(res, 503, { error: 'Las métricas del servidor necesitan Node 22.18 o más nuevo' }); }
@@ -44,10 +44,11 @@ export async function metricas(req, res, me, url) {
     const de = { id: c.id, archivo: c.archivo, dueno: c.dueno, corte: c.corte };
     if (cual === 'wip') return json(res, 200, { ...de, ...m.metWip(c.resumen, c.terminadas) });
     const { cols } = m.horasDe(c.corte, ventana), movs = await movimientosHora(cols[0], cols.at(-1), ve, c.dueno, c.corte), ps = [...c.detalle, ...c.fin];
-    // un corte viejo pierde sus piezas (queda el resumen): sin movimientos no hay de dónde sacar el HxH, y 0 sería mentira
-    if (!movs.length && !ps.length) return json(res, 404, { error: 'Ese corte ya no tiene sus piezas ni movimientos' });
     const { rows } = await db.query('select distinct left(corte, 13) h from wip_cortes where dueno = $1 and left(corte, 13) between $2 and $3', [c.dueno, cols[0], cols.at(-1)]);
-    return json(res, 200, { ...de, ...m.metHxh(c.corte, ventana, movs, ps, new Set(rows.map((r) => r.h))) });
+    const h = m.metHxh(c.corte, ventana, movs, ps, new Set(rows.map((r) => r.h)));
+    // un corte viejo pierde sus piezas (queda el resumen): sin avance entre cortes no hay de dónde sacar el HxH, y 0 sería mentira
+    if (h.deWip && !ps.length) return json(res, 404, { error: 'Ese corte ya no tiene sus piezas ni movimientos' });
+    return json(res, 200, { ...de, ...h });
   }
 
   const archivo = p('archivo');

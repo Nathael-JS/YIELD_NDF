@@ -353,6 +353,10 @@ test('métricas: lo del servidor es idéntico a lo del navegador con el mismo ar
   assert.equal((await (await fetch(`${B}/api/v1/normalize/report`, { headers: jefa })).json()).ventana, 15);
   await q.query("update usuarios set areas = '{wip}' where usuario = 'demo'");
   assert.deepEqual([(await met('yield'))[0], (await met('pareto'))[0], (await met('wip'))[0]], [403, 403, 200]);
+  assert.deepEqual([(await met('x/pareto'))[0], (await met('wip/yield'))[0], (await met('constructor'))[0]], [404, 404, 404]); // un tramo de más no se salta el área
+  // sin piezas y solo con entradas (no son avance), el HxH no se inventa en 0
+  await q.query("update wip_cortes set detalle = '[]', fin = '[]'; update wip_hxh set desde = ''");
+  assert.deepEqual([(await met('hxh'))[0], (await met('wip'))[0]], [404, 200]);
 });
 
 test('una conexión que cierra la base no tumba el servidor', async () => {

@@ -42,7 +42,9 @@ export function metHxh(corte: string, ventana: VentanaHoras | undefined, movs: {
   const { v, ini, fin, cols } = horasDe(corte, ventana), hasta = corte.slice(0, 13), deWip = !produccion(movs, cols, hasta).horas.some((h) => h.avance);
   const p = produccion(deWip ? llegadas(ps, cols) : movs, cols, hasta, deWip ? undefined : conCorte), transcurridas = Math.max(0, Math.min(fin, ms(corte)) - ini) / 36e5;
   const avance = suma(p.horas.map((h) => h.avance)), terminadas = suma(p.horas.map((h) => h.terminadas));
-  return { ventana: v, deWip, ...p, avance, terminadas, transcurridas, hxh: transcurridas ? terminadas / transcurridas : NaN };
+  // de un solo WIP una hora vacía no es tiempo muerto (esas piezas pudieron seguir de largo): no se califica
+  const horas = deWip ? p.horas.map((h) => (h.estado === 'sin' ? h : { ...h, estado: 'normal' as const })) : p.horas;
+  return { ventana: v, deWip, ...p, horas, avance, terminadas, transcurridas, hxh: transcurridas ? terminadas / transcurridas : NaN };
 }
 
 /** `corte`: cuántas barras de cada Pareto juntan el umbral, con la que lo cruza. */
