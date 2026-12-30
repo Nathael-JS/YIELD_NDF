@@ -8,6 +8,7 @@ import { byLabel, classify, ndfStations, top80 } from './fails.ts';
 import { parseFile, type Cell } from './files.ts';
 import { reconocer } from './ml.ts';
 import { by, daily, readTcqs, totals } from './tcqs.ts';
+import { metHxh, metNdf, metPareto, metWip, metYield } from './metricas.ts';
 import { detalleWip, llegadas, ms, porHora, produccion, readWip, resumenWip, ventanaHoras } from './wip.ts';
 
 const hoja = async (nombre: string) => {
@@ -76,4 +77,23 @@ test('fallas y salidas: traen los casos límite que dice fixtures/README.md; hoy
   // minutos entre la salida de B y la llegada que dice el WIP madre
   assert.deepEqual(cuenta(b.rows.map((r) => (ms(en.get(String(r[0]))!.at) - ms(String(r[5]))) / 6e4)), { 0: 74, 3: 3, 30: 3 });
   assert.equal([...en.keys()].filter((s) => !b.rows.some((r) => r[0] === s)).length, 120);
+});
+
+test('métricas (Fase 4): las mismas cifras de los contratos, y HxH = armado terminado ÷ horas reales de la ventana', async () => {
+  const rs = await tcqs(), y = metYield(rs, 0), r = readWip(await hoja('wip_madre')), ps = [...r.piezas, ...r.terminadas];
+  assert.deepEqual([y.fpy, y.final, y.ajustado, metYield(rs, 1).ajustado, metNdf(rs).ndf], [87.5, 92.5, 87.5, 92.5, y.sp]);
+  assert.ok(Number.isNaN(metYield([], 0).ajustado));
+  assert.deepEqual(metWip(resumenWip(r), r.terminadas.length).estados, { 'Línea': 75, Reparación: 25, Hold: 25, Bonpile: 25 });
+  const h = metHxh('2026-12-01 14:00', undefined, [], ps);
+  assert.deepEqual([h.ventana, h.deWip, h.avance, h.terminadas, h.transcurridas], ['T1', true, 70, 10, 7]);
+  assert.equal(h.hxh, 10 / 7);
+  assert.deepEqual(metHxh('2026-12-01 09:00', 'T1', [], []).horas.map((x) => x.estado), ['normal', 'normal', 'normal', 'sin', 'sin', 'sin', 'sin', 'sin']); // un solo WIP no se califica, como el Piso
+  assert.equal(metHxh('2026-12-02 00:10', 'T2', [], ps).transcurridas, 0); // la ventana aún no empieza
+  assert.equal(metHxh('2026-12-01 23:30', 'T2', [], ps).transcurridas, 7.5); // el turno 2 dura 7.5 h, no 8 columnas
+  const m = [{ desde: 'A', hacia: 'B', hora: '2026-12-01 08', n: 4 }, { desde: 'WC_KIT_PRESSURE', hacia: 'STOCKIN', hora: '2026-12-01 09', n: 3 }], x = metHxh('2026-12-01 10:00', 'T1', m, ps);
+  assert.deepEqual([x.deWip, x.avance, x.terminadas, x.hxh], [false, 7, 3, 1]); // con movimientos, esos
+  const f = (serial: string, pn: string) => ({ prueba: '2026-12-01 08:00:00', serial, modelo: 'M', mo: 'O', estacion: 'FT', tester: 'T', linea: 'L', codigo: 'E', descripcion: 'd', rc: '', rcDesc: '', refdes: '', pn, reparada: '' });
+  const qc = [...'aaaaaa'].map((_, i) => f(`A${i}`, 'P1')).concat([...'bbb'].map((_, i) => f(`B${i}`, 'P2')), f('C', 'P3'));
+  assert.deepEqual([50, 80, 95].map((u) => metPareto(qc, [], u).corte.paretoPn), [1, 2, 3]);
+  assert.equal(metPareto([], [], 80).total, 0);
 });

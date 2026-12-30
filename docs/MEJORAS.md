@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.73.0 | Comprobar que el servidor calcula lo mismo antes de cambiar las pantallas | El servidor importa las fórmulas de `src/lib` en vez de copiarlas; Validación pone los dos valores lado a lado | `src/lib/metricas.ts`, `server/metricas.js`, `src/pages/Comparacion.tsx` |
 | 2.72.0 | La historia por serial no crece sin control y nada se pierde | Un comando mueve los seriales sin movimiento a un histórico, en una transacción; el simulacro hace lo mismo y lo deshace, así que cuenta lo que va a pasar | `scripts/archivar.mjs`, `docs/ARCHIVADO.md`, tablas `eventos_serial_historico` y `archivado_corridas` |
 | 2.71.0 | Ver qué no cuadra entre archivos sin que nada se sobrescriba | Cada entrada, salida o falla se guarda con su fuente; una pieza que no se movió no agrega nada. Los conflictos salen de una vista, así que no importa qué archivo llegue primero | `server/eventos.js`, vista `conflictos`, `eventosDe` en `familias.ts`, `Seriales` en `Validacion.tsx` |
 | 2.70.0 | Recargar la página no pierde un guardado en marcha | El servidor contesta 202 con un número de trabajo y corre la misma ruta de siempre; el navegador recuerda el número y sigue el avance | `server/ingesta.js`, `seguirTrabajo` con `EventSource`, tabla `ingesta_trabajos` |

@@ -216,3 +216,11 @@ export function validateFamilia(b, tipos) {
   if (nueva && (columnas.length < 3 || !papeles.has('serial'))) return { error: 'Una familia nueva necesita al menos 3 columnas y saber cuál es el serial' };
   return { clave: b.clave, nombre: b.nombre.trim(), area: b.area, es_pesada: b.es_pesada, columnas };
 }
+
+/** Parámetros de análisis (/api/v1/parametros). */
+export function validateParametros(b) {
+  const { umbral_pareto, ventana_dias, peso_ndf, ventana_min } = b, entero = (x, a, z) => Number.isInteger(x) && x >= a && x <= z;
+  if (!entero(umbral_pareto, 50, 99) || !entero(ventana_dias, 1, 365) || typeof peso_ndf !== 'number' || !(peso_ndf >= 0 && peso_ndf <= 1) || !entero(ventana_min, 0, 1440))
+    return { error: 'Umbral de 50 a 99 %, ventana de 1 a 365 días, peso del NDF de 0 a 1 y horas parecidas de 0 a 1440 minutos' };
+  return { umbral_pareto, ventana_dias, peso_ndf, ventana_min };
+}

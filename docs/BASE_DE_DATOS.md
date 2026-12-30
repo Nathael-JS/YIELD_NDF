@@ -404,6 +404,22 @@ En **Base de datos** (super administrador):
 
 En **Base de datos** (super administrador), «Limpieza por tabla» vacía solo las tablas elegidas. Antes descarga el respaldo general y deja la configuración: cuentas, estructura de flujo, rutas, ajustes y accesos. **Compactar la base** corre `VACUUM (FULL, ANALYZE)` tabla por tabla, para devolver el espacio de lo borrado: borrar solo lo marca como libre. Cada tabla queda bloqueada unos segundos mientras se reescribe.
 
+## Métricas del servidor (2.73)
+
+Solo lectura, con sesión y el área de cada una. Usan las fórmulas de `src/lib` y lo guardado en la base; un valor sin denominador llega en `null`.
+
+| Ruta | Parámetros |
+| --- | --- |
+| `GET /api/v1/metrics/yield` y `/ndf` (área Yield) | `desde`, `hasta`, `archivo` |
+| `GET /api/v1/metrics/pareto` (área Fallas) | `desde`, `hasta`, `archivo` |
+| `GET /api/v1/metrics/wip` y `/hxh` (área WIP) | `id`, o `archivo` y `corte`; `ventana`: `T1`, `T2`, `8`, `12` o `24` |
+| `GET` y `POST /api/v1/parametros` | Todos los leen; los cambia un administrador. Van en `ajustes`, clave `parametros` |
+
+- Sin fechas ni archivo, los últimos `ventana_dias` con datos. Sin corte, el último de la cuenta.
+- NDF real y pendiente salen en `null`: `FAIL_QTY` no se guarda.
+- Necesitan Node 22.18 o más nuevo, o arrancar con `npm start`. Con uno más viejo contestan 503 y lo demás sigue funcionando.
+- El Pareto de 50 mil fallas tarda cerca de 1 segundo, y mientras tanto el servidor no atiende otra cosa: pide un rango si hay más.
+
 ## Dos usuarios (0.74)
 
 La app ya no necesita permisos de dueño para trabajar: solo para crear y migrar tablas al arrancar, vaciar (`truncate`) y compactar (`vacuum`). Con dos usuarios, si alguien se llevara `DATABASE_URL` no podría borrar ni cambiar tablas.

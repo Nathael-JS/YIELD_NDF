@@ -3,10 +3,14 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { after, before, test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import pg from 'pg';
 import readXlsx from 'read-excel-file/node';
 import { archivar } from '../scripts/archivar.mjs';
+import { parseFile } from '../src/lib/files.ts';
+import { metHxh, metNdf, metPareto, metWip, metYield } from '../src/lib/metricas.ts';
+import { daily, readTcqs } from '../src/lib/tcqs.ts';
 import { eventosDe } from '../src/lib/familias.ts';
 import { detalleWip, readWip, resumenWip } from '../src/lib/wip.ts';
 
@@ -300,6 +304,59 @@ test('archivar: sin simulacro no aplica, los conteos cuadran y lo que sigue en e
   // un archivo viejo cargado otra vez vuelve a la activa y se archiva sin duplicarse
   await q.query(`insert into eventos_serial select ${'dueno, fuente, archivos, serial, modelo, orden, etapa, tipo, hora, previa, contra, veces'} from eventos_serial_historico where serial = 'OTRO'`);
   await archivar(q, 180, false); assert.deepEqual([(await archivar(q, undefined, false)).archivadas, await n('eventos_serial_historico')], [1, 3]);
+});
+
+test('métricas: lo del servidor es idéntico a lo del navegador con el mismo archivo', async () => {
+  const con = async (u, c, ip) => ({ cookie: (await entrar(u, c, ip)).headers.get('set-cookie').split(';')[0] });
+  await q.query("update usuarios set admin = false, debe_cambiar = false, mfa = null, areas = '{wip,yield,fallas}' where usuario in ('demo', 'jefa.prueba')");
+  await q.query("truncate wip_cortes, wip_hxh, wip_hxh_dias, reparaciones, yield_resumen, yield_cargas, eventos_serial, intentos; delete from ajustes where clave = 'parametros'");
+  const h = await con('demo', CLAVE, '10.11.0.1'), jefa = await con('jefa.prueba', 'temporal-de-prueba', '10.11.0.2');
+  await q.query("update usuarios set admin = true, mfa = 'secreto' where usuario = 'jefa.prueba'");
+  const met = async (r, x = h) => { const s = await fetch(`${B}/api/v1/metrics/${r}`, { headers: x }); return [s.status, await s.json()]; }, plano = (x) => { const y = JSON.parse(JSON.stringify(x)); y.estaciones?.sort((a, b) => (a.name < b.name ? -1 : 1)); return y; }; // NaN → null; el orden de las estaciones es el de las filas
+  const contiene = (todo, parte) => assert.deepEqual(Object.fromEntries(Object.keys(plano(parte)).map((k) => [k, plano(todo)[k]])), plano(parte));
+  assert.deepEqual([(await met('yield'))[1].input, (await met('pareto'))[1].total, (await met('wip'))[0], (await met('nada'))[0], (await met('wip', {}))[0]], [0, 0, 404, 404, 401]); // sin datos
+
+  // yield y NDF: lo que guarda la app del TCQS; otra carga de otros días no entra
+  const { records } = readTcqs(await parseFile(new File([readFileSync('fixtures/tcqs.csv')], 'tcqs.csv'))), filas = daily(records);
+  assert.equal((await post('/api/resumen', { archivo: 'tcqs.csv', filas }, h)).status, 200);
+  assert.equal((await post('/api/resumen', { archivo: 'viejo.csv', filas: filas.map((f) => ({ ...f, fecha: '2026-01-05' })) }, h)).status, 200);
+  const base = records.map(({ fail, ...r }) => r); // FAIL_QTY no se guarda
+  for (const r of ['yield?archivo=tcqs.csv', 'yield', 'yield?desde=2026-12-01&hasta=2026-12-31']) contiene((await met(r))[1], metYield(records, 0));
+  contiene((await met('ndf'))[1], metNdf(base));
+  assert.equal((await met('yield?desde=ayer'))[0], 400);
+
+  // WIP y HxH: con un solo WIP y con movimientos entre dos
+  const [{ data: [headers, ...rows] }] = await readXlsx('fixtures/wip_madre.xlsx'), r = readWip({ headers: headers.map(String), rows }), resumen = resumenWip(r), detalle = detalleWip(r.piezas), fin = detalleWip(r.terminadas);
+  const sube = async (corte, d) => assert.equal((await post('/api/wip/cortes', { archivo: 'wip.xlsx', corte, piezas: d.length, terminadas: fin.length, resumen, detalle: d, fin }, h)).status, 200);
+  await sube('2026-12-01 13:00', detalle);
+  contiene((await met('wip?archivo=wip.xlsx&corte=2026-12-01 13:00'))[1], metWip(resumen, fin.length));
+  contiene((await met('hxh'))[1], metHxh('2026-12-01 13:00', undefined, [], [...r.piezas, ...r.terminadas]));
+  await sube('2026-12-01 14:58', detalle.map((p, i) => (i < 20 ? { ...p, prev: p.station, station: 'NUEVA', at: '2026-12-01 14:30:00' } : p)));
+  const [, x] = await met('hxh'), { movimientos } = await (await fetch(`${B}/api/wip/hxh?desde=2026-12-01 07&hasta=2026-12-01 14`, { headers: h })).json();
+  assert.deepEqual([x.deWip, x.avance], [false, 20]);
+  contiene(x, metHxh('2026-12-01 14:58', undefined, movimientos, [], new Set(['2026-12-01 13', '2026-12-01 14'])));
+  assert.equal((await met('hxh?ventana=9'))[0], 400);
+  assert.equal((await met(`wip?id=${x.id}`, await con('jefa.prueba', 'temporal-de-prueba', '10.11.0.3').catch(() => jefa)))[0], 200); // el administrador ve cualquiera
+
+  // Pareto de fallas del QC, con la tasa contra las entradas guardadas; el umbral lo cambia un administrador
+  const qc = Array.from({ length: 30 }, (_, i) => ({ prueba: `2026-12-01 08:${10 + i}:00`, serial: `S${i}`, modelo: 'DEMO-A', mo: 'O', estacion: 'ICT', tester: 'T1', linea: 'L1', codigo: 'E', descripcion: 'd', rc: '', rcDesc: '', refdes: `R${i % 4}`, pn: `P${i % 7}`, reparada: '' }));
+  const g = await post('/api/reparaciones', { archivo: 'qc.xlsx', filas: qc }, h); assert.equal(g.status, 200, await g.text());
+  const entradas = filas.filter((f) => f.estacion === 'ICT').map(({ fecha, modelo, estacion, entradas }) => ({ fecha, modelo, estacion, entradas }));
+  contiene((await met('pareto'))[1], metPareto(qc, entradas, 80));
+  const par = { umbral_pareto: 60, ventana_dias: 365, peso_ndf: 0.5, ventana_min: 15 };
+  assert.equal((await post('/api/v1/parametros', par, h)).status, 403);
+  assert.equal((await post('/api/v1/parametros', { ...par, peso_ndf: 2 }, jefa)).status, 400);
+  assert.equal((await post('/api/v1/parametros', par, jefa)).status, 200);
+  assert.deepEqual(await (await fetch(`${B}/api/v1/parametros`, { headers: h })).json(), par);
+  contiene((await met('pareto?archivo=qc.xlsx'))[1], { corte: metPareto(qc, entradas, 60).corte });
+  assert.equal((await met('yield'))[1].input, 2 * metYield(records, 0).input); // 365 días: entran las dos cargas
+  assert.equal((await (await fetch(`${B}/api/v1/normalize/report`, { headers: jefa })).json()).ventana, 15);
+  await q.query("update usuarios set areas = '{wip}' where usuario = 'demo'");
+  assert.deepEqual([(await met('yield'))[0], (await met('pareto'))[0], (await met('wip'))[0]], [403, 403, 200]);
+  assert.deepEqual([(await met('x/pareto'))[0], (await met('wip/yield'))[0], (await met('constructor'))[0]], [404, 404, 404]); // un tramo de más no se salta el área
+  // sin piezas y solo con entradas (no son avance), el HxH no se inventa en 0
+  await q.query("update wip_cortes set detalle = '[]', fin = '[]'; update wip_hxh set desde = ''");
+  assert.deepEqual([(await met('hxh'))[0], (await met('wip'))[0]], [404, 200]);
 });
 
 test('una conexión que cierra la base no tumba el servidor', async () => {
