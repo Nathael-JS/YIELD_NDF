@@ -9,6 +9,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
 import { db, METAS, own, PRINCIPAL, purge, ready, tx } from './base.js';
 import { body, DAY, deError, json, VE, visibles } from './comun.js';
+import { conexiones } from './conexiones.js';
 import { eventos, reporte } from './eventos.js';
 import { ingesta } from './ingesta.js';
 import { AREA_METRICA, leerQc, leerResumen, metricas, parametrosApi } from './metricas.js';
@@ -839,6 +840,7 @@ async function api(req, res) {
   if (url.pathname === '/api/pantallas') return pantallas(req, res, s, url);
   if (url.pathname === '/api/ml/ejemplos') return mlEjemplos(req, res, s);
   if (url.pathname === '/api/v1/familias') return familias(req, res, s);
+  if (url.pathname === '/api/v1/ingest/similarity') return conexiones(req, res, s);
   if (url.pathname === '/api/v1/ingest' || url.pathname.startsWith('/api/v1/jobs/')) return ingesta(req, res, s, url, destino);
   if (url.pathname === '/api/v1/normalize/report') return reporte(req, res, s, url);
   if (url.pathname.startsWith('/api/v1/metrics/')) return metricas(req, res, s, url);

@@ -224,3 +224,11 @@ export function validateParametros(b) {
     return { error: 'Umbral de 50 a 99 %, ventana de 1 a 365 días, peso del NDF de 0 a 1 y horas parecidas de 0 a 1440 minutos' };
   return { umbral_pareto, ventana_dias, peso_ndf, ventana_min };
 }
+
+/** Conexiones de un archivo (2.74): sus filas distintas de [serial, modelo, orden]; al menos una de las tres. */
+export function validateConexion(b) {
+  if (!corto(b.archivo, 300) || !b.archivo.trim()) return { error: 'Nombre de archivo inválido' };
+  if (!Array.isArray(b.filas) || !b.filas.length || b.filas.length > MAX_FALLAS) return { error: `Entre 1 y ${MAX_FALLAS} filas` };
+  if (!b.filas.every((f) => Array.isArray(f) && f.length === 3 && f.every((x) => corto(x, 80) && !x.includes('\u0000')) && f.some(Boolean))) return { error: 'Filas inválidas' };
+  return { archivo: b.archivo.trim(), filas: b.filas, guardar: b.guardar === true };
+}

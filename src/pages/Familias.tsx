@@ -6,7 +6,7 @@ import { confirmar } from '../lib/confirmar.ts';
 import { borrarFamilia, loadFamilias, saveFamilia } from '../lib/db.ts';
 import { col, esNueva, familia, leerComo, PAPELES, ponerFamilias, sugerir, sugerirPapel, todasFamilias, type Familia, type Papel } from '../lib/familias.ts';
 import { leerHojas } from '../lib/files.ts';
-import { CONOCIDAS, leerEn, LISTA, OPCIONALES, reglas, RENGLONES, TIPOS, type Donde, type Hoja, type Tipo } from '../lib/ml.ts';
+import { CONOCIDAS, leerEn, LISTA, OPCIONALES, reglas, RENGLONES, TIPOS, type Donde, type Hoja, type Lectura, type Tipo } from '../lib/ml.ts';
 import { text } from '../lib/tcqs.ts';
 import { Ventana } from './Layout.tsx';
 
@@ -17,6 +17,22 @@ export const traerFamilias = () => alDia().catch(() => {});
 const areaDe = (t: Tipo) => TIPOS[t].ruta.split('/')[1] as Familia['area'];
 const AREAS = [{ value: 'yield', label: 'Yield' }, { value: 'wip', label: 'WIP' }, { value: 'fallas', label: 'Fallas' }];
 const PAPEL: Record<Papel, string> = { serial: 'Serial', modelo: 'Modelo', orden: 'Orden', etapa: 'Etapa o estación', entrada: 'Fecha y hora de entrada', salida: 'Fecha y hora de salida', falla: 'Fecha y hora de falla' };
+
+/** Encabezados con nombre, sin repetir: «Columna 3» es una sin encabezado; las de más de 80 letras no son un nombre de columna. */
+export const nombradas = (L?: Lectura) => [...new Map((L?.headers ?? []).filter((h) => h && h.length <= 80 && !/^Columna \d+$/.test(h)).map((h) => [col(h), h])).values()];
+/** Una columna y su primer dato; con « = » el traductor no toca el nombre de la columna. */
+export const muestra = (L: Lectura, h: string) => { const i = L.headers.indexOf(h), v = L.filas.slice(0, 20).map((f) => text(f[i] ?? null)).find(Boolean); return `${h} = ${v ? v.slice(0, 24) : '—'}`; };
+/** De qué hoja y renglón se lee el archivo. */
+export function HojaYRenglon({ hojas, L, leerDe }: { hojas: Hoja[]; L: Lectura; leerDe: (hoja: number, fila?: number) => void }) {
+  const nHoja = hojas.findIndex((h) => h.nombre === L.hoja);
+  return (
+    <div className="app-fam-cols">
+      {hojas.length > 1 && <Select label="Hoja" value={String(nHoja)} onChange={(v) => leerDe(+v)} options={hojas.map((h, i) => ({ value: String(i), label: h.nombre }))} />}
+      <Select label="Renglón del encabezado" value={String(L.fila)} onChange={(v) => leerDe(nHoja, +v)}
+        options={hojas[nHoja].filas.slice(0, Math.max(RENGLONES, L.fila + 1)).map((f, i) => ({ value: String(i), label: `${i + 1} = ${f.map((c) => text(c)).filter(Boolean).join(', ').slice(0, 60) || '—'}` }))} />
+    </div>
+  );
+}
 
 /** `tipo`: lo que parece el archivo (vacío: ninguno). `onListo`: ya se guardó; de un reporte conocido dice cuál y dónde están sus datos. */
 export function ConfirmarColumnas({ file, tipo, onListo, onClose }: { file: File; tipo?: Tipo; onListo: (r: { tipo?: Tipo; nombre: string; donde: Donde }) => void; onClose: () => void }) {
@@ -31,12 +47,10 @@ export function ConfirmarColumnas({ file, tipo, onListo, onClose }: { file: File
   }, [ops, cual]);
   const nHoja = aMano?.hoja ?? mejor, L = useMemo(() => (aMano?.fila === undefined ? ops?.[nHoja] : leerEn(hojas![nHoja], aMano.fila)), [ops, hojas, nHoja, aMano]);
   const leerDe = (hoja: number, fila?: number) => { setAMano({ hoja, fila }); setElegidas({}); };
-  // «Columna 3» es una sin encabezado; las de más de 80 letras no son un nombre de columna
-  const headers = [...new Map((L?.headers ?? []).filter((h) => h && h.length <= 80 && !/^Columna \d+$/.test(h)).map((h) => [col(h), h])).values()];
+  const headers = nombradas(L);
   const firma: readonly string[] = cual ? TIPOS[cual].firma : [], vienen = new Set(cual ? leerComo(cual, headers).map(col) : []);
   const pide = cual ? firma.filter((c) => !vienen.has(c)) : [...PAPELES], sueltas = headers.filter((h, i) => !cual || ![...firma, ...(OPCIONALES[cual] ?? [])].some((c) => c === col(h) || c === col(leerComo(cual, headers)[i])));
   const valor = (c: string) => elegidas[c] ?? (cual ? sugerir(c, sueltas.filter((h) => !CONOCIDAS.has(col(h)))) : sugerirPapel(c as Papel, headers));
-  const muestra = (h: string) => { const i = L!.headers.indexOf(h), v = L!.filas.slice(0, 20).map((f) => text(f[i] ?? null)).find(Boolean); return `${h} = ${v ? v.slice(0, 24) : '—'}`; }; // con « = » el traductor no toca el nombre de la columna
   const usadas = pide.map(valor).filter(Boolean), repetida = usadas.find((x, i) => usadas.indexOf(x) !== i), clave = `X_${col(nombre).normalize('NFD').replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40)}`;
   const falta = repetida ? `«${repetida}» está elegida dos veces.` : cual ? (pide.some((c) => !valor(c)) ? 'Elige una columna para cada una.' : '')
     : clave === 'X_' ? 'Ponle nombre.' : !valor('serial') ? 'Elige cuál es el serial.' : headers.length < 3 ? 'Necesita al menos 3 columnas con nombre.' : '';
@@ -66,11 +80,7 @@ export function ConfirmarColumnas({ file, tipo, onListo, onClose }: { file: File
         {!L ? !error && <p className="app-muted">{hojas ? 'El archivo no tiene filas' : 'Leyendo…'}</p> : <>
           <p className="app-muted">{`${headers.length} columnas con nombre. El archivo no sale de este equipo: solo se guardan los nombres de sus columnas.`}</p>
           <Select label="¿Qué reporte es?" value={cual} onChange={(v) => { setCual(v as Tipo | ''); setElegidas({}); }} options={[...LISTA.filter((t) => t !== 'BOM').map((t) => ({ value: t, label: TIPOS[t].nombre })), { value: '', label: 'Otro reporte (familia nueva)' }]} />
-          <div className="app-fam-cols">
-            {hojas!.length > 1 && <Select label="Hoja" value={String(nHoja)} onChange={(v) => leerDe(+v)} options={hojas!.map((h, i) => ({ value: String(i), label: h.nombre }))} />}
-            <Select label="Renglón del encabezado" value={String(L.fila)} onChange={(v) => leerDe(nHoja, +v)}
-              options={hojas![nHoja].filas.slice(0, Math.max(RENGLONES, L.fila + 1)).map((f, i) => ({ value: String(i), label: `${i + 1} = ${f.map((c) => text(c)).filter(Boolean).join(', ').slice(0, 60) || '—'}` }))} />
-          </div>
+          <HojaYRenglon hojas={hojas!} L={L} leerDe={leerDe} />
           {!cual && <div className="app-fam-cols">
             <label className="yc-field">Nombre<input className="yc-input" maxLength={40} value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Salidas de la etapa B" /></label>
             <Select label="Área" value={area} onChange={setArea} options={AREAS} />
@@ -78,7 +88,7 @@ export function ConfirmarColumnas({ file, tipo, onListo, onClose }: { file: File
           </div>}
           {pide.length ? <div className="app-fam-cols">{pide.map((c) => (
             <Select key={c} label={cual ? c : PAPEL[c as Papel]} value={valor(c)} onChange={(v) => setElegidas((x) => ({ ...x, [c]: v }))}
-              options={[{ value: '', label: cual ? 'Elige la columna' : 'No la trae' }, ...sueltas.map((h) => ({ value: h, label: muestra(h) }))]} />
+              options={[{ value: '', label: cual ? 'Elige la columna' : 'No la trae' }, ...sueltas.map((h) => ({ value: h, label: muestra(L, h) }))]} />
           ))}</div> : <p>Ya trae todas sus columnas: vuelve a cargarlo.</p>}
           {!cual && <div><p>Se guardan estos nombres y los ven todas las cuentas. Si aquí hay datos y no nombres, elige otro renglón de encabezado:</p><p className="app-ser-sn code" translate="no">{headers.join(', ')}</p></div>}
           {!cual && <p className="app-muted">Con serial y al menos una fecha con hora, sus datos entran a la historia por serial. Todavía no entran a las métricas.</p>}

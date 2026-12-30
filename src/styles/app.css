@@ -395,7 +395,7 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 @media (prefers-reduced-motion: reduce) { .app-det[open] { animation: none; } }
 .app-ser { width: min(1000px, calc(100vw - 32px)); }
 .app-ser-sn { word-break: break-all; }
-.app-fam { display: grid; gap: var(--space-4); justify-items: start; padding: var(--space-4) var(--space-6) var(--space-6); } .app-fam p { margin: 0; }
+.app-fam { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); justify-items: start; padding: var(--space-4) var(--space-6) var(--space-6); } .app-fam p { margin: 0; } .app-fam > * { max-inline-size: 100%; }
 .app-fam-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-3) var(--space-4); inline-size: 100%; align-items: end; } .app-fam-cols > * { min-inline-size: 0; }
 .app-fam-check { display: flex; align-items: center; gap: var(--space-2); min-block-size: 40px; }
 .app-ser-t { margin: var(--space-4) var(--space-6) var(--space-6); max-height: 60vh; overflow: auto; }

@@ -8,6 +8,14 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.74.0] — 2026-12-30
+
+### Agregado
+- **Ver con qué se conecta**, en Cargar archivos: cuando un archivo no se reconoce, dice con qué reportes y áreas comparte seriales, órdenes y modelos, con su porcentaje, y cuántos seriales tienen otro modelo u otra orden. El archivo no se carga.
+- El administrador decide: confirmar sus columnas y cargarlo, o guardar solo el reporte de conexión.
+- **Conexiones entre archivos**, en Validación del WIP (administradores): revisar cualquier archivo sin cargarlo y ver los reportes guardados.
+- `GET/POST /api/v1/ingest/similarity`. Del archivo solo recibe serial, modelo y orden, y no los guarda.
+
 ## [2.73.0] — 2026-12-30
 
 ### Agregado

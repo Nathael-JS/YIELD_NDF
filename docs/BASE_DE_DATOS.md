@@ -420,6 +420,15 @@ Solo lectura, con sesión y el área de cada una. Usan las fórmulas de `src/lib
 - Necesitan Node 22.18 o más nuevo, o arrancar con `npm start`. Con uno más viejo contestan 503 y lo demás sigue funcionando.
 - El Pareto de 50 mil fallas tarda cerca de 1 segundo, y mientras tanto el servidor no atiende otra cosa: pide un rango si hay más.
 
+## Conexiones de un archivo (2.74)
+
+`POST /api/v1/ingest/similarity` recibe `{ archivo, filas: [[serial, modelo, orden], …] }`, hasta 50 mil filas distintas. Contesta, por cada reporte guardado, cuántos de esos seriales, modelos y órdenes ya tiene y cuántos seriales no dicen lo mismo.
+
+- Compara con el último corte del WIP de cada cuenta, la historia por serial (también la archivada), el QC y el TCQS (que no trae seriales). Solo entran las áreas de la cuenta y los datos que puede ver.
+- Las filas no se guardan. Con `guardar: true` (administrador) queda el resultado en `ajustes`, clave `conexion:<archivo>`, sin seriales. `GET` los lista y `accion: 'borrar'` los quita.
+- Con 350 mil eventos y 50 mil filas tarda de 2 a 5 segundos.
+- No compara vínculos, WIP por orden ni el total de subensambles.
+
 ## Dos usuarios (0.74)
 
 La app ya no necesita permisos de dueño para trabajar: solo para crear y migrar tablas al arrancar, vaciar (`truncate`) y compactar (`vacuum`). Con dos usuarios, si alguien se llevara `DATABASE_URL` no podría borrar ni cambiar tablas.
