@@ -8,6 +8,12 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.80.0] — 2026-12-30
+
+### Agregado
+- Base del **grafo disyuntivo de WIP**, apagada de fábrica (`ENABLE_DISJUNCTIVE_GRAPH` en el servidor y `VITE_ENABLE_DISJUNCTIVE_GRAPH` en la pantalla). Tipos en `src/domain/graph/`, un adaptador que da la misma forma con las rutas de siempre o con el grafo, y la ruta `POST /api/v1/wip/graph` (422 si el grafo viene mal). Todavía no hay búsqueda local: aun encendida contesta `mode: "legacy"` y ninguna pantalla la usa.
+- Prueba de contrato: 36 respuestas de WIP congeladas con la 2.79.0 (`server/contrato-wip.json`), idénticas con la bandera apagada y encendida.
+
 ## [2.79.0] — 2026-12-30
 
 ### Agregado

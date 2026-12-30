@@ -245,3 +245,33 @@ export function validateConexion(b) {
   if (!b.filas.every((f) => Array.isArray(f) && f.length === 3 && f.every((x) => corto(x, 80) && !x.includes('\u0000')) && f.some(Boolean))) return { error: 'Filas inválidas' };
   return { archivo: b.archivo.trim(), filas: b.filas, guardar: b.guardar === true };
 }
+
+/** Grafo disyuntivo (/api/v1/wip/graph): ids sin repetir, flechas entre nodos que existen, las disyuntivas en la misma máquina y sin ciclos. */
+export function validateGrafo(b) {
+  const { nodes, conjunctiveArcs, disjunctiveArcs } = b, id = (x) => corto(x, 200) && x.trim(), en = new Map(), flechas = new Set();
+  if (!Array.isArray(nodes) || !nodes.length || nodes.length > 5000) return { error: 'Entre 1 y 5000 operaciones' };
+  if (![conjunctiveArcs, disjunctiveArcs].every((x) => Array.isArray(x) && x.length <= 50000)) return { error: 'Hasta 50000 flechas de cada tipo' };
+  for (const n of nodes) {
+    if (!n || ![n.id, n.jobId, n.operationId, n.machineId].every(id) || !Number.isFinite(n.duration) || n.duration < 0
+      || (n.metadata !== undefined && (!n.metadata || typeof n.metadata !== 'object' || Array.isArray(n.metadata)))) return { error: 'Operación inválida' };
+    if (en.has(n.id)) return { error: `La operación «${n.id}» está repetida` };
+    en.set(n.id, { maquina: n.machineId, sigue: [], entran: 0 });
+  }
+  const une = (a, z) => { en.get(a).sigue.push(z); en.get(z).entran++; };
+  for (const [x, a, z, kind] of [...conjunctiveArcs.map((c) => [c, c?.from, c?.to, 'conjunctive']), ...disjunctiveArcs.map((d) => [d, d?.a, d?.b, 'disjunctive'])]) {
+    if (!x || !id(x.id) || x.kind !== kind || !en.has(a) || !en.has(z) || a === z) return { error: 'Flecha inválida: une dos operaciones distintas que existen' };
+    if (flechas.has(x.id)) return { error: `La flecha «${x.id}» está repetida` };
+    flechas.add(x.id);
+    if (kind === 'conjunctive') une(a, z);
+    else {
+      if (![en.get(a), en.get(z)].every((n) => n.maquina === x.machineId)) return { error: `La flecha «${x.id}» une operaciones de otra máquina` };
+      if (![undefined, 'ab', 'ba'].includes(x.orientation)) return { error: `La flecha «${x.id}» tiene un sentido inválido` };
+      if (x.orientation) une(...(x.orientation === 'ab' ? [a, z] : [z, a]));
+    }
+  }
+  // sin ciclos: se quita lo que ya no espera a nadie; si queda algo, se espera a sí mismo
+  const libres = [...en.values()].filter((n) => !n.entran);
+  for (const n of libres) for (const s of n.sigue) { const m = en.get(s); if (!--m.entran) libres.push(m); }
+  if (libres.length < en.size) return { error: 'El grafo tiene un ciclo' };
+  return { nodes, conjunctiveArcs, disjunctiveArcs };
+}
