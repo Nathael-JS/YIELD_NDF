@@ -41,8 +41,8 @@ function Terminadas({ os }: { os: OrdenSub[] }) {
     <details className="yc-card yc-pad app-sec"><summary><b>{`Órdenes que ya no vienen en el WIP (${os.length})`}</b></summary>
       <p className="app-muted">Sus piezas ya se usaron en un ensamble, según los vínculos.</p>
       <div className="yc-table-wrap" tabIndex={0} role="region" aria-label="Órdenes que ya no vienen en el WIP"><table className="yc-table">
-        <thead><tr><th>Orden</th><th>Modelo</th><th className="num">Piezas usadas</th><th>Se usa en</th><th>Última</th></tr></thead>
-        <tbody>{os.map((o) => <tr key={`${o.model}|${o.mo}`}><td className="code">{o.mo}</td><td className="code">{o.model}</td><td className="num">{n(o.usadas)}</td><td className="code">{o.en.join(', ') || '—'}</td><td>{o.ultima.slice(0, 16) || '—'}</td></tr>)}</tbody>
+        <thead><tr><th>Orden</th><th>Modelo</th><th className="num">Piezas usadas</th><th className="num" title="Su ensamble tampoco viene en el WIP: no se sabe en qué modelo se usaron">Con ensamble fuera del WIP</th><th>Se usa en</th><th>Última</th></tr></thead>
+        <tbody>{os.map((o) => <tr key={`${o.model}|${o.mo}`}><td className="code">{o.mo}</td><td className="code">{o.model}</td><td className="num">{n(o.usadas)}</td><td className="num">{n(o.fuera)}</td><td className="code">{o.en.join(', ') || '—'}</td><td>{o.ultima.slice(0, 16) || '—'}</td></tr>)}</tbody>
       </table></div>
     </details>
   );
@@ -83,7 +83,7 @@ function SinConsumir({ dias, err, vista, f, setF }: { dias?: SubDia[]; err?: str
           <div className="yc-grid-kpi">
             <KpiTile label="En stock" value={n(d.stock)} sub="sin usar en un ensamble" onClick={abre('En stock', 'stock')} />
             {d.posibles.map((p) => <KpiTile key={p.modelos.join()} label="Ensambles posibles" value={n(p.n)} sub={`con el stock de ${p.modelos.join(' + ')}`} />)}
-            <KpiTile label="En proceso" value={n(d.proceso)} sub="en estaciones de línea" onClick={abre('En proceso', 'proceso')} />
+            <KpiTile label="En proceso" value={n(d.proceso)} sub="en línea o en bonepile" onClick={abre('En proceso', 'proceso')} />
             <KpiTile label="En reparación" value={n(d.rep)} sub="estaciones R_" onClick={abre('En reparación', 'rep')} />
             <KpiTile label="Retenidas" value={n(d.hold)} sub="estaciones HOLD- y stock con falla" onClick={abre('Retenidas', 'hold')} />
           </div>

@@ -522,7 +522,8 @@ export const VINC_COLUMNAS: readonly string[] = [...VINC_REQUIRED, 'MO_NUMBER', 
 /** Terminada con ERROR_FLAG distinto de 0: está en stock, pero no se puede usar; va en su propia columna, con las retenidas. */
 export const CON_FALLA = ' (con falla)';
 export type TipoSub = 'proceso' | 'rep' | 'hold' | 'stock';
-export const tipoSub = (e: string): TipoSub => (e.startsWith('HOLD-') || e.endsWith(CON_FALLA) ? 'hold' : /STOCKIN|SHIP/.test(e) ? 'stock' : estadoOf(e) === 'Línea' ? 'proceso' : 'rep');
+// reparación es solo R_ (y REPAIR); el bonepile (B30M) cuenta como proceso: así lo definió la planta
+export const tipoSub = (e: string): TipoSub => (e.startsWith('HOLD-') || e.endsWith(CON_FALLA) ? 'hold' : /STOCKIN|SHIP/.test(e) ? 'stock' : estadoOf(e) === 'Reparación' ? 'rep' : 'proceso');
 
 /** Las estaciones de `ps` en el orden de la ruta de `todas`, cada R_ y HOLD- junto a su estación; el stock, al final. */
 export function columnasSub(todas: Pieza[], ps: Pieza[]) {
@@ -535,7 +536,8 @@ export function columnasSub(todas: Pieza[], ps: Pieza[]) {
 export function subensambles(ps: Pieza[], vinc: { headers: string[]; rows: unknown[][] }, os: ReturnType<typeof readWipMo> = [], mos: string[] = []) {
   const col = (h: string) => vinc.headers.findIndex((x) => x.toUpperCase() === h), txt = (r: unknown[], h: string) => String(r[col(h)] ?? '').trim();
   const modelos = new Set(vinc.rows.map((r) => txt(r, 'MODEL_NAME')).filter(Boolean));
-  const es = enlaces(vinc), consumidos = new Set(es.map((e) => e.serial));
+  // una pieza ya usada que el WIP muestra fuera de stock, con fecha igual o posterior a su vínculo, regresó: cuenta donde está
+  const es = enlaces(vinc), enWip = new Map(ps.map((p) => [p.serial, p])), consumidos = new Set(es.filter((e) => { const p = enWip.get(e.serial); return !p || !e.at || p.at < e.at || OCULTAS.has(p.station) || tipoSub(p.station) === 'stock'; }).map((e) => e.serial));
   const m = new Map<string, { mo: string; model: string; qty?: number; sinIniciar: number; total: number; n: Record<string, number> }>();
   const get = (model: string, mo: string) => m.get(`${model}|${mo}`) ?? m.set(`${model}|${mo}`, { mo, model, sinIniciar: 0, total: 0, n: {} }).get(`${model}|${mo}`)!;
   const en = (mo: string) => !mos.length || mos.includes(mo);

@@ -318,6 +318,13 @@ test('subensambles: quita las consumidas y las de otros modelos; stock, reparaci
   assert.deepEqual([f.stock, f.hold, f.posibles[0].n, f.enWip], [2, 2, 0, 8]); assert.ok(f.estaciones.includes('STOCKIN (con falla)')); assert.equal(f.estaciones.at(-1), 'STOCKIN');
 });
 
+test('subensambles: una pieza ya usada que regresó cuenta donde está; solo R_ es reparación', () => {
+  const p = (serial: string, station: string, at: string) => ({ serial, model: 'SWB', mo: 'A', station, prev: '', section: '', line: '', at, hours: 1, blocked: false, estado: estadoOf(station) }), t = '2026-12-01 08:00:00';
+  const ps = [p('S1', 'R_VI', '2026-12-05 08:00:00'), p('S2', 'B30M', '2026-12-05 08:00:00'), p('S3', 'HOLD-STOCKIN', t), p('S4', 'STOCKIN', '2026-12-05 08:00:00'), p('S5', 'VI', '2026-11-30 08:00:00'), p('S6', 'FG', '2026-12-05 08:00:00')];
+  const d = subensambles(ps, { headers: ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'SN_LINK', 'IN_STATION_TIME'], rows: ps.map((x) => [x.serial, 'SWB', 'A', 'E', t]) });
+  assert.deepEqual([d.rep, d.proceso, d.hold, d.stock, d.consumidas, d.libres.map((x) => x.serial)], [1, 1, 1, 0, 3, ['S1', 'S2', 'S3']]); // S5: el WIP es anterior al vínculo
+});
+
 test('reparacion: suma por día y por semana; marca lo incompleto y no inventa días sin movimientos', () => {
   const d = (hora: string, movimientos: number, rep_in: number | null, rep_out: number | null) => ({ hora, movimientos, rep_in, rep_out });
   const ds = [d('2026-12-08 07', 5, 2, 1), d('2026-12-07 08', 9, 3, 0), d('2026-12-07 09', 4, null, null), d('2026-12-09 07', 0, null, null), d('2026-12-14 07', 3, 0, 2)];

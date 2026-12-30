@@ -948,7 +948,7 @@ export const MAS: Record<string, string> = {
   'WIP {} · vínculos {} · {#} piezas del WIP ya consumidas, fuera de la tabla': 'WIP {} · links {} · {} WIP units already consumed, not in the table',
   'El corte guardado no trae las piezas terminadas: el stock sale en cero. Carga el WIP para verlo.': 'The saved snapshot has no finished units: stock shows as zero. Upload the WIP to see it.',
   'sin usar en un ensamble': 'not used in an assembly', 'Ensambles posibles': 'Possible assemblies',
-  'en estaciones de línea': 'at line stations', 'estaciones R_': 'R_ stations', 'estaciones HOLD- y stock con falla': 'HOLD- stations and stock with a failure', '{} (con falla)': '{} (with failure)',
+  'estaciones R_': 'R_ stations', 'estaciones HOLD- y stock con falla': 'HOLD- stations and stock with a failure', '{} (con falla)': '{} (with failure)',
   'Bonepile por día': 'Bonepile by day', 'Otras': 'Others', 'Ninguna pieza en bonepile en los últimos días guardados.': 'No units in bonepile on the latest saved days.', 'Sin piezas en bonepile este día ni el anterior.': 'No units in bonepile on this day or the previous one.',
   'Cuenta las piezas que estaban ahí en el último WIP de cada día; las HOLD- van con las retenidas.': 'Counts the units that were there in the last WIP of each day; HOLD- ones are counted as held.',
   '{} · {}. Ver series': '{} · {}. View serials', 'No están ({#}): {}': 'Not found ({}): {}', 'Sin piezas libres en este WIP ({#}): {}': 'No available units in this WIP ({}): {}', 'Las órdenes elegidas no vienen en este día ni en el anterior.': 'The chosen orders are not in this day or the previous one.',
@@ -1401,6 +1401,9 @@ export const MAS: Record<string, string> = {
   // 2.77: subensambles conectados y carga sin ventanas
   'SMT, SWB y MGMT: series ya usadas en un ensamble, con su SN_LINK (.xlsx, .csv o .xls). Los archivos se suman. Se ve en Subensambles y en Stock y ensamble': 'SMT, SWB and MGMT: serials already used in an assembly, with their SN_LINK (.xlsx, .csv or .xls). Files add up. Shown in Subassemblies and in Stock and assembly',
   'Agregar archivo': 'Add file',
+  'Con ensamble fuera del WIP': 'With assembly not in the WIP',
+  'Su ensamble tampoco viene en el WIP: no se sabe en qué modelo se usaron': 'Their assembly is not in the WIP either: the model they were used in is unknown',
+  'en línea o en bonepile': 'on the line or in bonepile',
   'Sin usar en un ensamble': 'Not used in an assembly',
   'Se usa en': 'Used in',
   'Orden del ensamble': 'Assembly order',
