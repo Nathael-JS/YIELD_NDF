@@ -1,5 +1,5 @@
 // Grafo disyuntivo de WIP: cada operación es un nodo; las flechas conjuntivas son el orden fijo de su trabajo y las disyuntivas unen
-// dos operaciones que piden la misma máquina (cuál va primero es lo que se decide). El servidor lo valida en validateGrafo (server/validate.js).
+// dos operaciones que piden la misma máquina (cuál va primero es lo que se decide). Lo arma construir.ts, lo resuelve busqueda.ts y el servidor lo valida en validateGrafo (server/validate.js).
 export interface OperationNode { id: string; jobId: string; operationId: string; machineId: string; /** Minutos. */ duration: number; metadata?: Record<string, unknown> }
 export interface ConjunctiveArc { id: string; from: string; to: string; kind: 'conjunctive' }
 /** «ab»: `a` va antes que `b`. */
@@ -14,5 +14,5 @@ export interface ScheduleResult {
   orientations: Record<string, Orientation>;
   topologicalOrder: string[]; makespan: number; criticalPath: string[]; searchMetrics: Record<string, number>;
 }
-/** Lo que contesta POST /api/v1/wip/graph: con «legacy» la pantalla sigue con las rutas de siempre. */
+/** Lo que contesta POST /api/wip/graph/schedule: con «legacy» la pantalla sigue con las rutas de siempre. */
 export type GraphResponse = ScheduleResult | { schemaVersion: 1; mode: 'legacy' };

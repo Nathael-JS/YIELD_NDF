@@ -7,8 +7,6 @@ import type { Congruencia, DbRow } from './tcqs.ts';
 import type { ParsedFile } from './files.ts';
 import type { Parametros } from './metricas.ts';
 import type { FilaSub, Paso } from './wip.ts';
-import { vistaDe } from '../domain/graph/adaptador.ts';
-import type { DisjunctiveGraph, GraphResponse } from '../domain/graph/disjunctiveGraph.ts';
 
 /** Lo llama la app cuando el servidor dice que la sesión ya no vale (vencida o cerrada). */
 export let onExpired = () => {};
@@ -19,7 +17,7 @@ export const setOnExpired = (f: () => void) => { onExpired = f; };
 
 export interface Carga { id: number; sesion: string; usuario: string; archivo: string; filas: number; entradas: number; primer_pase: number; primera_falla: number; segundo_pase: number; desde: string; hasta: string; guardado_en: string; congruencia: Congruencia | null }
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
+export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   // status 0 = no hay API (sin conexión, sitio estático o página de error en HTML)
   const fail = (msg: string, status = 0) => Object.assign(new Error(msg), { status });
   const h = new Headers(init?.headers); if (enPantalla) h.set('x-yc-pantalla', '1');
@@ -34,7 +32,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 const post = <T>(path: string, data: unknown) => call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
 
 /** Comprimido (gzip), para los cuerpos grandes; sin CompressionStream (navegador viejo), tal cual. */
-const postGz = async <T>(path: string, data: unknown) => {
+export const postGz = async <T>(path: string, data: unknown) => {
   if (typeof CompressionStream === 'undefined') return post<T>(path, data);
   const body = await new Response(new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
   return call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' }, body });
@@ -153,12 +151,6 @@ export type WipRuta = import('./ruta.ts').Ruta & { usuario?: string; guardada?: 
 export const loadWipRutas = una(() => call<WipRuta[]>('/api/wip/rutas'), 10 * 60e3);
 /** Sin estaciones borra la ruta con ese nombre. */
 export const saveWipRuta = (r: import('./ruta.ts').Ruta) => post<{ guardada?: boolean; borrada?: boolean }>('/api/wip/rutas', r).finally(loadWipRutas.olvidar);
-/** El grafo de WIP para la pantalla. Con la bandera apagada (de fábrica) no pide nada nuevo; si el servidor falla o contesta legacy, las rutas de siempre. */
-export const loadGrafoWip = async (g?: DisjunctiveGraph) => {
-  const activa = ['1', 'true'].includes(import.meta.env.VITE_ENABLE_DISJUNCTIVE_GRAPH);
-  const [rutas, r] = await Promise.all([loadWipRutas(), g && activa ? post<GraphResponse>('/api/v1/wip/graph', g).catch(() => undefined) : undefined]);
-  return vistaDe(rutas, g, r);
-};
 /** HxH: movimientos entre cortes guardados (server/hxh.js), por hora («2026-11-30 08»), estación de salida y de llegada y modelo.
  * desde '' = entró al WIP; hacia '' = salió (empaque o fuera del reporte). */
 export type WipMov = { desde: string; hacia: string; modelo: string; orden?: string; hora: string; n: number }; // orden: desde 0.97 (filtro MO de Piso)

@@ -832,7 +832,7 @@ async function api(req, res) {
   if (url.pathname.startsWith('/api/seguridad/')) return req.method === 'POST' ? security(req, res, s, url.pathname) : json(res, 405, { error: 'Método no permitido' });
   if (s.limitado) return json(res, 403, { error: 'Completa la seguridad de tu cuenta', seguridad: true });
   // cada área solo para las cuentas que la tienen (el administrador, todas; la pantalla ya está limitada arriba)
-  const area = url.pathname.startsWith('/api/wip/') || url.pathname === '/api/v1/wip/graph' ? 'wip' : ['/api/cargas', '/api/resumen', '/api/respaldos'].includes(url.pathname) ? 'yield' : url.pathname === '/api/reparaciones' ? 'fallas' : url.pathname.startsWith('/api/v1/metrics/') ? AREA_METRICA[url.pathname.slice(16)] : null;
+  const area = url.pathname.startsWith('/api/wip/') ? 'wip' : ['/api/cargas', '/api/resumen', '/api/respaldos'].includes(url.pathname) ? 'yield' : url.pathname === '/api/reparaciones' ? 'fallas' : url.pathname.startsWith('/api/v1/metrics/') ? AREA_METRICA[url.pathname.slice(16)] : null;
   if (area && !s.pantalla && !s.areas?.includes(area)) return json(res, 403, { error: `Tu cuenta no tiene el área ${area.toUpperCase()}: pídela a un administrador` });
   if (url.pathname === '/api/usuarios') return accounts(req, res, s);
   if (url.pathname === '/api/base') return database(req, res, s);
@@ -851,10 +851,10 @@ async function api(req, res) {
   if (url.pathname === '/api/v1/ingest' || url.pathname.startsWith('/api/v1/jobs/')) return ingesta(req, res, s, url, destino);
   if (url.pathname === '/api/v1/normalize/report') return reporte(req, res, s, url);
   if (url.pathname.startsWith('/api/v1/metrics/')) return metricas(req, res, s, url);
-  if (url.pathname === '/api/v1/wip/graph') return grafo(req, res);
   if (url.pathname === '/api/v1/parametros') return parametrosApi(req, res, s);
   if (url.pathname === '/api/uso') return uso(req, res, s);
   if (url.pathname === '/api/feedback') return feedback(req, res, s, url);
+  if (url.pathname.startsWith('/api/wip/graph/')) return grafo(req, res, s, url);
   if (url.pathname.startsWith('/api/wip/')) return wip(req, res, s, url);
   if (url.pathname === '/api/reparaciones') return reparaciones(req, res, s, url);
   if (req.method === 'GET' && url.pathname === '/api/cargas') {
