@@ -227,7 +227,7 @@ export const MAS: Record<string, string> = {
   'Quitar filtros': 'Clear filters', 'Todo el rango': 'Whole range', 'todo el rango': 'whole range', 'Todos los modelos': 'All models', 'todos los modelos': 'all models',
   'Todas las estaciones': 'All stations', 'todas las estaciones': 'all stations', 'Todos los testers': 'All testers', 'Vista': 'View', 'Muestra': 'Shows', 'Datos de': 'Data from',
   'Mensaje': 'Message', 'Los mensajes se borran a los 30 días': 'Messages are deleted after 30 days', 'Sin mensajes todavía': 'No messages yet', 'Hoy': 'Today', 'Escribe a la línea': 'Write to the line', 'Escribe a toda la planta desde aquí.': 'Write to the whole plant from here.', 'Enviar': 'Send', 'Nuevo enlace': 'New link', 'Crear enlace': 'Create link', 'Sin abrir': 'Not opened', 'Visto': 'Seen', 'Dueño': 'Owner',
-  'pieza': 'unit', 'piezas': 'units', 'hora': 'hour', 'horas': 'hours', 'día': 'day', 'días': 'days', 'renglón': 'row', 'renglones': 'rows', 'pallet': 'pallet', 'pallets': 'pallets',
+  'pieza': 'unit', 'piezas': 'units', 'hora': 'hour', 'horas': 'hours', 'día': 'day', 'días': 'days', 'renglón': 'row', 'renglones': 'rows',
   'Sesión': 'Session', 'Esta sesión': 'This session', 'Cargar': 'Upload', 'Total': 'Total', 'total': 'total', 'promedio': 'average', 'mejor hora': 'best hour',
   'Alza': 'Up', 'Normal': 'Normal', 'Baja': 'Low', 'Sin movimiento': 'No movement', 'sin movimiento': 'no movement', 'Estimado': 'Estimated', 'Sin datos': 'No data', 'est.': 'est.',
   'Colores': 'Colors', 'Turno 1': 'Shift 1', 'Turno 2': 'Shift 2', 'Fuera de turno': 'Off shift',
@@ -264,7 +264,7 @@ export const MAS: Record<string, string> = {
   // carga, validación, historial
   'Cargar archivo': 'Upload file', 'Cambiar archivo': 'Change file', 'Cargar otro TCQS': 'Upload another TCQS', 'Borrar archivo': 'Delete file',
   'Arrastra el archivo o haz clic para cargar': 'Drag the file or click to upload', 'Arrastra uno o varios archivos o haz clic para cargar': 'Drag one or more files or click to upload',
-  'Respaldo .json descargado de esta app': 'Backup .json downloaded from this app', 'Cargar archivos · {}': 'Upload files · {}', 'Cargar archivos · PALLETS': 'Upload files · PALLETS',
+  'Respaldo .json descargado de esta app': 'Backup .json downloaded from this app', 'Cargar archivos · {}': 'Upload files · {}',
   'Carga {} para continuar.': 'Upload {} to continue.', 'WIP → Cargar archivos': 'WIP → Upload files', 'Validar datos': 'Validate data',
   'Listo para validar.': 'Ready to validate.', 'Resultado de la validación': 'Validation result', 'Comprobaciones': 'Checks', 'Faltan columnas': 'Missing columns', 'Faltan datos': 'Missing data',
   'Datos insuficientes': 'Insufficient data', 'Todo cuadra': 'Everything matches', 'WIP · faltan columnas': 'WIP · missing columns',

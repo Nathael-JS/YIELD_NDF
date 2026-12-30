@@ -17,7 +17,7 @@ export const setMetas = (m?: { fpy: number; min: number; wip?: number }) => { if
 /** `fail`: FAIL_QTY (falló también el retest → reparación); no viene en lo leído de la base. */
 export interface Rec { date: string; model: string; mo: string; group: string; tester: string; input: number; fp: number; ff: number; sp: number; fail?: number }
 
-const qty = (v: Cell) => { const n = Number(text(v)); return Number.isFinite(n) && n >= 0 ? n : NaN; };
+export const qty = (v: Cell) => { const n = Number(text(v)); return Number.isFinite(n) && n >= 0 ? n : NaN; };
 /** Una celda con fecha → texto ISO: fecha de Excel, su número de serie (de 2000 a 2099: otro número no es fecha) o texto con «-» o «/». El único lector de fechas. */
 function iso(v: Cell) {
   if (typeof v === 'number' && v >= 36526 && v < 73051) v = new Date(Date.UTC(1899, 11, 30) + Math.round(v * 86400) * 1000); // al segundo: la fracción del día no es exacta

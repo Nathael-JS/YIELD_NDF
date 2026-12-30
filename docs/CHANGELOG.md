@@ -8,6 +8,15 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.76.0] — 2026-12-30
+
+### Cambiado
+- Una sola función para leer cantidades (`qty`), en vez de dos iguales.
+
+### Quitado
+- Restos de Pallets: los tipos de archivo `DN` y `TARIMAS`, un ícono, tres traducciones y su parte en los diagramas de `docs`. Un archivo de esos que siga guardado en un equipo ya no se lee.
+- Estilos, variables y animaciones que nada usaba. No cambia nada visible.
+
 ## [2.75.0] — 2026-12-30
 
 ### Agregado

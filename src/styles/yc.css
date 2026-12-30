@@ -352,7 +352,6 @@ button.yc-est:not(:disabled) { cursor: pointer; } button.yc-est:not(:disabled):h
   .yc-plega { transition: grid-template-rows var(--dur-2) var(--ease-out); } .yc-tree-chev { transition: transform var(--dur-2) var(--ease-out); } .yc-est { transition: transform var(--dur-1), box-shadow var(--dur-1), border-color var(--dur-1); }
   .yc-tree { animation: yc-fade var(--dur-2) both; } .yc-tree-fila > .app-db-acum-bar { transform-origin: left; animation: yc-crece var(--dur-3) var(--ease-out) both; }
 }
-@keyframes yc-crece { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .yc-unit.is-urgent svg { animation: none; } button.yc-unit { transition: none; } }
 /* Mapa de ruta (RouteMap) en pasos: tarjetas por estación agrupadas por etapa · board; la raya de arriba es el tiempo; «↩» reparación, «↷» saltos. */
 .yc-route-groups { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-2); }
@@ -410,7 +409,6 @@ button.yc-est:not(:disabled) { cursor: pointer; } button.yc-est:not(:disabled):h
 .yc-multi-list label span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yc-multi-mas { padding: 4px var(--space-2); font-size: 12px; color: var(--ink-muted); }
 @media (prefers-reduced-motion: no-preference) { .yc-multi-box[open] .yc-multi-pop { animation: yc-pop var(--dur-2) var(--ease-out); } }
-@keyframes yc-pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
 
 /* Ampliable: pantalla completa de una tabla o gráfica; fondo de página y scroll propio */
 .yc-ampliable { display: grid; gap: var(--space-3); min-width: 0; }

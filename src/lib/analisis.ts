@@ -3,7 +3,7 @@
 // DfAn (DATA ANALYSIS): una fila por unidad analizada con su código de prueba y su location: se cruza con el FirstFail por serial
 // + estación y da el Pareto de 2do nivel (código → location).
 import type { ParsedFile } from './files.ts';
-import { day, text, type Rec } from './tcqs.ts';
+import { day, qty, text, type Rec } from './tcqs.ts';
 import type { Fail } from './fails.ts';
 
 export const QM_REQUIRED = ['WORK_DATE', 'LINE_NAME', 'MODEL_NAME', 'MO_NUMBER', 'GROUP_NAME', 'TARGET_QTY', 'INPUT_QTY', 'FIRST_PASS_QTY', 'FIRST_FAIL_QTY', 'SECOND_PASS_QTY'] as const;
@@ -13,7 +13,6 @@ const cols = <C extends string>(f: ParsedFile, req: readonly C[]) => {
   const at = Object.fromEntries(req.map((c) => [c, f.headers.findIndex((h) => h.trim().toUpperCase() === c)])) as Record<C, number>;
   return { at, missing: req.filter((c) => at[c] < 0) };
 };
-const qty = (v: unknown) => { const n = Number(text(v as never)); return Number.isFinite(n) && n >= 0 ? n : NaN; };
 
 export interface QmRec { date: string; line: string; model: string; mo: string; group: string; input: number; fp: number; ff: number; sp: number }
 /** `bad`: filas del archivo (con encabezado) sin fecha/orden/estación o con cantidades inválidas. */

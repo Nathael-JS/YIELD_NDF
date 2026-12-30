@@ -154,6 +154,8 @@ Hay que decidirlas antes de replicar o migrar. **D1, D2, D3 y D8 se corrigieron 
 
 ## Código muerto o duplicado
 
+> **2.76.0:** hecho todo lo de «Eliminar», `qty` y la copia repetida de `yc-crece` y `yc-pop` (se queda la que ya se veía). Fechas y corte de 80 %, desde 2.68. No se unifican la búsqueda de columnas ni las formas de Pareto: cambiarían qué archivos se aceptan o las cifras ya comprobadas.
+
 Búsqueda global en `src`, `server`, `robot`, `docs`, `index.html` y configuración, con cadenas, `import()` dinámicos y clases armadas con plantillas.
 
 ### Eliminar (evidencia sólida)

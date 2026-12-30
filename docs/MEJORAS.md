@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.76.0 | Quitar lo que ya no se usa sin mover nada visible | Se compararon las reglas del CSS construido antes y después: solo faltan las de la lista. El Pareto, los lectores de columnas y el cálculo del navegador se quedan | `src/styles`, `src/store.ts`, `src/areas.ts`, `src/lib/tcqs.ts` |
 | 2.75.0 | Que una confirmación equivocada no empeore el reconocimiento de archivos | Una versión es la lista de ejemplos con los que aprende: el modelo sale solo de ellos y no se guarda aparte. La nueva y la que está en uso se miden con los mismos ejemplos, sin contar el que se prueba | `server/ml.js`, `src/lib/ml.ts`, `src/pages/VersionesMl.tsx` |
 | 2.74.0 | Saber si un archivo sirve antes de cargarlo | El navegador manda solo serial, modelo y orden; una consulta los cruza con lo guardado de cada reporte. Lo guardado son conteos, sin seriales | `server/conexiones.js`, `src/lib/conexiones.ts`, `src/pages/Conexiones.tsx` |
 | 2.73.0 | Comprobar que el servidor calcula lo mismo antes de cambiar las pantallas | El servidor importa las fórmulas de `src/lib` en vez de copiarlas; Validación pone los dos valores lado a lado | `src/lib/metricas.ts`, `server/metricas.js`, `src/pages/Comparacion.tsx` |
