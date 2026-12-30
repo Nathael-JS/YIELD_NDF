@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.79.0] — 2026-12-30
+
+### Agregado
+- El **asistente explica cada archivo en frases** en Cargar archivos: qué trae, con qué otros archivos cargados se conecta (órdenes en común y, entre el WIP y los vínculos, ensambles) y qué atender primero, con un enlace a su página. Los nueve reportes, en español e inglés. Se calcula en el navegador con las mismas funciones que usan las pantallas; no predice ni envía nada.
+
 ## [2.78.0] — 2026-12-30
 
 ### Agregado
