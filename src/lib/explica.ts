@@ -11,7 +11,9 @@ import { cuello, readWip, readWipMo, subensambles, tipoSub } from './wip.ts';
 import type { FileType, LoadedFile } from '../store.ts';
 
 type Tono = 'ok' | 'warn' | 'bad' | 'info';
-export interface Explica { trae: string; conecta: string[]; atiende: [Tono, string][]; /** La página donde se ve. */ ir: string }
+export interface Explica { trae: string; conecta: string[]; atiende: [Tono, string][]; /** La página donde se ve. */ ir: string; /** Filas que no se usan. */ malas: number; /** Ninguna fila se pudo usar. */ vacio?: true; wip?: ResumenWip }
+/** Los números de las frases del WIP. `conectados`: ensambles de los vínculos que vienen en el WIP y cuántos hay. */
+export interface ResumenWip { corte: string; enProceso: number; terminadas: number; urgentes: number; conectados?: [number, number]; cuello?: { station: string; piezas: number; prom: number } }
 
 const n = (x: number) => x.toLocaleString('es-MX'), de = (uno: string, varios: string) => (x: number) => `${n(x)} ${x === 1 ? uno : varios}`;
 const piezas = de('pieza', 'piezas'), ordenes = de('orden', 'órdenes'), modelos = de('modelo', 'modelos'), estaciones = de('estación', 'estaciones'), fallas = de('falla', 'fallas'), ensambles = de('ensamble', 'ensambles'), filas = de('fila', 'filas');
@@ -31,6 +33,9 @@ export function explicar(files: Partial<Record<FileType, LoadedFile>>, tipos: Fi
   const conMo: Record<FileType, () => { mo: string }[] | undefined> = { WIP: () => wip()?.todas, WIPMO: wipmo, VINCULOS: () => vinc()?.filas, SUBTOTAL: () => total()?.piezas, TCQS: () => tcqs()?.xs, FALLAS: () => ff()?.xs, QM: () => qm()?.xs, DFAN: () => dfan()?.xs, QC: () => qc()?.rows };
   const mos = Object.fromEntries((Object.keys(conMo) as FileType[]).map((t) => [t, una(t, () => distintos(conMo[t]()!, (x) => x.mo))])) as Record<FileType, () => Set<string> | undefined>;
 
+  /** Ensambles de los vínculos que vienen en el WIP, y cuántos hay. */
+  const conectados = (): [number, number] => { const padres = distintos(vinc()!.es, (x) => x.padre), hay = distintos(wip()!.todas, (p) => p.serial); return [[...padres].filter((p) => hay.has(p)).length, padres.size]; };
+
   /** Con cada uno de los otros archivos cargados: cuántas de sus órdenes vienen también ahí; los vínculos y el WIP, además, por ensamble. */
   const conecta = (t: FileType) => {
     const suyas = mos[t]()!, otros = (Object.keys(NOMBRE) as FileType[]).filter((o) => o !== t && files[o]), out: string[] = [], nada: string[] = [];
@@ -40,22 +45,22 @@ export function explicar(files: Partial<Record<FileType, LoadedFile>>, tipos: Fi
       if (k) out.push(`${n(k)} de ${ordenes(suyas.size)} también en ${NOMBRE[o]}`);
       let e = 0;
       if ((t === 'VINCULOS' && o === 'WIP') || (t === 'WIP' && o === 'VINCULOS')) {
-        const padres = distintos(vinc()!.es, (x) => x.padre), hay = distintos(wip()!.todas, (p) => p.serial);
-        e = [...padres].filter((p) => hay.has(p)).length;
-        if (e) out.push(`${n(e)} de ${ensambles(padres.size)} de los vínculos en el WIP`);
+        let hay = 0; [e, hay] = conectados();
+        if (e) out.push(`${n(e)} de ${ensambles(hay)} de los vínculos en el WIP`);
       }
       if (!k && !e) nada.push(NOMBRE[o]);
     }
     return nada.length ? [...out, `Sin órdenes en común con ${nada.join(', ')}`] : out;
   };
 
-  const hacer: Record<FileType, () => Omit<Explica, 'conecta' | 'ir'> & { malas?: number }> = {
+  const hacer: Record<FileType, () => Omit<Explica, 'conecta' | 'ir' | 'malas'> & { malas?: number }> = {
     WIP: () => {
       const r = wip()!, ps = r.piezas, urg = ps.filter((p) => urgente(p.hours)), c = cuello(ps.filter((p) => p.estado === 'Línea')), bloq = ps.filter((p) => p.blocked).length, a: [Tono, string][] = [];
       if (urg.length) { const v = urg.reduce((x, p) => (p.hours > x.hours ? p : x)); a.push(['bad', `${piezas(urg.length)} con más de ${LIMITES.urgente} h en su estación; la que más, ${n(Math.round(v.hours))} h en ${v.station}`]); }
       if (c) a.push(['warn', `Cuello de botella en ${c.station}: ${piezas(c.ps.length)}, ${n(Math.round(c.prom))} h en promedio`]);
       if (bloq) a.push(['warn', `${piezas(bloq)} con falla o bloqueo`]);
-      return { trae: `${piezas(ps.length)} en proceso y ${n(r.terminadas.length)} terminadas, de ${modelos(distintos(r.todas, (p) => p.model).size)} y ${ordenes(mos.WIP()!.size)}, al ${r.corte.slice(0, 16)}`, atiende: a, malas: r.bad.length };
+      return { trae: `${piezas(ps.length)} en proceso y ${n(r.terminadas.length)} terminadas, de ${modelos(distintos(r.todas, (p) => p.model).size)} y ${ordenes(mos.WIP()!.size)}, al ${r.corte.slice(0, 16)}`, atiende: a, malas: r.bad.length,
+        wip: { corte: r.corte || r.ultimo, enProceso: ps.length, terminadas: r.terminadas.length, urgentes: urg.length, ...(vinc() && { conectados: conectados() }), ...(c && { cuello: { station: c.station, piezas: c.ps.length, prom: c.prom } }) } };
     },
     WIPMO: () => {
       const os = wipmo()!, hold = os.reduce((s, o) => s + o.hold, 0), sin = os.filter((o) => o.sinIniciar > 0), a: [Tono, string][] = [];
@@ -112,9 +117,9 @@ export function explicar(files: Partial<Record<FileType, LoadedFile>>, tipos: Fi
     },
   };
   return Object.fromEntries(tipos.filter((t) => files[t]).map((t) => {
-    const { malas, atiende, trae } = hacer[t]();
+    const { malas = 0, atiende, trae, wip: w } = hacer[t]();
     // sin nada que usar no se dice «nada urgente»
-    if (!conMo[t]()!.length) return [t, { trae, conecta: [], ir: IR[t], atiende: [['warn', 'Ninguna fila se pudo usar: revisa que sea el archivo correcto y que sus modelos sean del proyecto']] } satisfies Explica];
-    return [t, { trae, conecta: conecta(t), ir: IR[t], atiende: malas ? [...atiende, ['warn', `${filas(malas)} sin usar, con datos que faltan o no cuadran`]] : atiende } satisfies Explica];
+    if (!conMo[t]()!.length) return [t, { trae, conecta: [], ir: IR[t], malas, vacio: true, atiende: [['warn', 'Ninguna fila se pudo usar: revisa que sea el archivo correcto y que sus modelos sean del proyecto']] } satisfies Explica];
+    return [t, { trae, conecta: conecta(t), ir: IR[t], malas, ...(w && { wip: w }), atiende: malas ? [...atiende, ['warn', `${filas(malas)} sin usar, con datos que faltan o no cuadran`]] : atiende } satisfies Explica];
   }));
 }

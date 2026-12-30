@@ -79,7 +79,6 @@ sudo -u postgres psql -c "create role yield_app login password 'CAMBIAR'" -c "cr
 | `ADMIN_PASSWORD` | Contraseña **temporal** para crear la cuenta principal la primera vez. Después se borra | una clave larga |
 | `APP_ENV` | Opcional (2.71): `sandbox` en un servidor de pruebas (Render y Neon): no guarda la historia por serial. Sin ella, sí | `sandbox` |
 | `ENABLE_DISJUNCTIVE_GRAPH` | Opcional (2.80): `true` enciende el grafo disyuntivo de WIP. Sin ella, todo sigue igual |
-| `VITE_ENABLE_DISJUNCTIVE_GRAPH` | Opcional (2.80): lo mismo en la pantalla; se lee al compilar |
 | `DEMO` | Opcional (2.55): `1` activa la cuenta de prueba `demo`, con contraseña pública. Sin ella se desactiva al arrancar y se cierran sus sesiones. Nunca en producción | vacío |
 | `SESSION_SECRET` | Firma las sesiones. Sin ella, las sesiones se pierden al reiniciar. En Render se genera sola | 64 caracteres al azar |
 | `PORT` | Puerto (Render lo pone solo) | `3001` |

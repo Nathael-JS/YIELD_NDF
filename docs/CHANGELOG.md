@@ -8,6 +8,21 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.83.0] — 2026-12-30
+
+### Agregado
+- **Resumen del WIP** en Cargar archivos: en proceso, terminadas, ensambles conectados y cuello de botella, cada uno con su fórmula y su fuente. Son los números de siempre.
+- **Programa sugerido** (solo con `ENABLE_DISJUNCTIVE_GRAPH`): tiempo total, estación que manda y camino crítico del WIP guardado. Si el servidor no puede calcularlo, dice por qué y siguen las rutas de siempre.
+- «Ver el detalle» abre un cajón con las filas del archivo y sus comprobaciones; «Historial» muestra los últimos WIP guardados sin salir de la página.
+- Prueba que congela los resultados de las fórmulas de WIP (`src/lib/formulas.test.ts`) y pruebas de los componentes de la carga.
+
+### Cambiado
+- **Cargar archivos en tarjetas** (WIP, Yield y Fallas): cada reporte dice si es obligatorio y si está cargado, faltante, con error o validando; arriba, cuántos van. Se puede soltar el archivo en su tarjeta o en cualquier parte.
+- **«Validar datos»** revisa columnas y filas ahí mismo y luego ofrece la validación completa. Sin los archivos obligatorios no se puede usar.
+
+### Quitado
+- `VITE_ENABLE_DISJUNCTIVE_GRAPH`: la pantalla le pregunta al servidor si el grafo está encendido, y basta una bandera.
+
 ## [2.82.0] — 2026-12-30
 
 ### Agregado
