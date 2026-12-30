@@ -243,7 +243,7 @@ export const loadMetrica = <T>(cual: 'yield' | 'ndf' | 'wip' | 'hxh' | 'pareto',
 export const loadParametros = () => call<Parametros>('/api/v1/parametros');
 export const saveParametros = (p: Parametros) => post<Parametros>('/api/v1/parametros', p);
 /** Con qué se conecta un archivo (2.74): `filas`, su serial, modelo y orden. `guardar` (administrador): deja el resultado en la base, sin seriales. */
-export const conectar = (b: { archivo: string; filas: string[][]; guardar: boolean }) => post<ReporteConexion>('/api/v1/ingest/similarity', b);
+export const conectar = (b: { archivo: string; filas: string[][]; guardar: boolean }, signal?: AbortSignal) => call<ReporteConexion>('/api/v1/ingest/similarity', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b), signal });
 export const loadConexiones = () => call<{ guardadas: ReporteConexion[] }>('/api/v1/ingest/similarity').then((b) => b.guardadas);
 export const borrarConexion = (archivo: string) => post('/api/v1/ingest/similarity', { accion: 'borrar', archivo });
 export const borrarFamilia = (clave: string) => post('/api/v1/familias', { accion: 'borrar', clave });

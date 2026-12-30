@@ -61,18 +61,19 @@ export function Conexiones({ file, onClose, onCargar, onGuardado }: { file: File
     }).catch((e) => { if (vale) setMsg(['bad', e instanceof Error ? e.message : String(e)]); });
     return () => { vale = false; };
   }, [file]);
-  const pedir = (guardar = false) => {
+  const pedir = (guardar = false, signal?: AbortSignal) => {
     const filas = clavesDe(L!.headers, L!.filas, cols!);
     if (!filas.length) return Promise.reject(new Error('Elige al menos una columna con datos.'));
     if (filas.length > MAX_FALLAS) return Promise.reject(new Error(`Trae ${n(filas.length)} filas distintas y se comparan hasta ${n(MAX_FALLAS)}. Divide el archivo.`));
-    return conectar({ archivo: file.name.slice(0, 300), filas, guardar });
+    return conectar({ archivo: file.name.slice(0, 300), filas, guardar }, signal);
   };
   useEffect(() => {
     if (!L || !cols) return;
     let vale = true;
+    const corte = new AbortController();
     setR(undefined); setMsg(undefined);
-    pedir().then((x) => { if (vale) setR(x); }, (e) => { if (vale) setMsg(['bad', e.message]); });
-    return () => { vale = false; };
+    pedir(false, corte.signal).then((x) => { if (vale) setR(x); }, (e) => { if (vale) setMsg(['bad', e.message]); });
+    return () => { vale = false; corte.abort(); };
   }, [L, cols]); // eslint-disable-line react-hooks/exhaustive-deps
   const guardar = () => { setGuardando(true); pedir(true).then(() => { setMsg(['ok', 'Reporte guardado, sin seriales. Está en Validación del WIP.']); onGuardado?.(); }, (e) => setMsg(['bad', e.message])).finally(() => setGuardando(false)); };
   return (

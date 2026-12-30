@@ -376,6 +376,7 @@ test('conexiones: con qué reportes se cruza un archivo sin cargarlo, y qué no 
   assert.deepEqual([codigo, x.seriales, x.con.length, wip.clave, wip.area, wip.seriales, wip.dif_modelo, wip.dif_orden], [200, 50, 1, 'WIP', 'wip', 50, 1, 1]);
   assert.deepEqual(wip.ejemplos.map((e) => [+e[0].slice(4), e[1]]), [[59, 'DEMO-Z'], [60, '???']]);
   assert.deepEqual([wip.modelos, wip.ordenes], [x.modelos - 1, x.ordenes - 1]); // los que no están en el WIP
+  assert.deepEqual((await Promise.all(Array.from({ length: 5 }, () => pide()))).map((y) => y[0]), [200, 200, 200, 200, 200]); // en fila, todas contestan
   // sin la historia por serial (servidor de pruebas), el WIP sale del último corte
   await q.query('truncate eventos_serial'); assert.ok((await pide())[1].con[0].seriales > 0);
   // el TCQS se cruza por orden y modelo; MA y SA son el mismo; una cuenta no ve lo de otra ni lo de un área que no tiene

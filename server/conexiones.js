@@ -27,6 +27,10 @@ select a.fuente clave, a.nombre, a.area, case when con_serial then coalesce(s.n,
   coalesce(e.modelo, 0) dif_modelo, coalesce(e.orden, 0) dif_orden, coalesce(jsonb_path_query_array(e.ejemplos, '$[0 to 19]'), '[]') ejemplos
 from a left join s using (fuente) left join m using (fuente) left join o using (fuente) left join e using (fuente) where a.area = any($5) order by a.fuente`;
 
+// una comparación a la vez: tarda segundos con datos de planta y la base solo tiene 3 conexiones para toda la app
+let turno = Promise.resolve();
+const enFila = (f) => { const p = turno.then(f); turno = p.catch(() => {}); return p; };
+
 export async function conexiones(req, res, me) {
   if (req.method === 'GET') {
     if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
@@ -39,7 +43,9 @@ export async function conexiones(req, res, me) {
   const v = validateConexion(b);
   if (v.error) return json(res, 400, v);
   const n = (i, f = (x) => x) => new Set(v.filas.map((r) => f(r[i].trim().toUpperCase())).filter(Boolean)).size;
-  const { rows } = await db.query(SQL, [...[0, 1, 2].map((i) => v.filas.map((r) => r[i])), await visibles(me), me.areas]);
+  const ve = await visibles(me), c = await enFila(() => (res.destroyed ? undefined : db.query(SQL, [...[0, 1, 2].map((i) => v.filas.map((r) => r[i])), ve, me.areas])));
+  if (!c) return; // ya nadie la espera: cambió de columna o cerró la ventana
+  const { rows } = c;
   const r = { archivo: v.archivo, seriales: new Set(v.filas.map((f) => f[0]).filter(Boolean)).size, modelos: n(1, (m) => m.replace(/^MA(?=\d{6}$)/, 'SA')), ordenes: n(2), con: rows };
   if (v.guardar) await db.query(`insert into ajustes (clave, valor, usuario) values ($1, $2, $3) on conflict (clave) do update set valor = excluded.valor, usuario = excluded.usuario, guardado = now()`,
     [`conexion:${v.archivo}`, { ...r, con: rows.map(({ ejemplos, ...x }) => x) }, me.usuario]); // sin seriales

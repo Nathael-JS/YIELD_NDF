@@ -16,10 +16,10 @@ export function clavesDe(headers: string[], rows: Cell[][], cols: string[]) {
   return [...out.values()];
 }
 
-/** % en común: por serial si los dos lo traen; si no, por orden y al final por modelo (un modelo en común dice poco). */
+/** % en común: por serial; si no comparten ninguno, por orden y al final por modelo (un modelo en común dice poco). Con nada en común, 0. */
 export function similitud(r: ReporteConexion, c: Conexion) {
-  for (const k of ['seriales', 'ordenes', 'modelos'] as const) if (r[k] && c[k] !== null) return { por: k, pct: (c[k] / r[k]) * 100 };
-  return undefined;
+  const ks = (['seriales', 'ordenes', 'modelos'] as const).filter((k) => r[k] && c[k] !== null), por = ks.find((k) => c[k]) ?? ks[0];
+  return por && { por, pct: (c[por]! / r[por]) * 100 };
 }
 /** De la más a la menos parecida; las que no se cruzan, al final. */
 export const ordenadas = (r: ReporteConexion) => r.con.map((c) => ({ ...c, s: similitud(r, c) })).sort((a, b) => (b.s?.pct ?? -1) - (a.s?.pct ?? -1));
