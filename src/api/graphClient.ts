@@ -5,11 +5,13 @@ import type { Fuera, Tiempo } from '../domain/graph/construir.ts';
 import type { DisjunctiveGraph, GraphMode, GraphResponse } from '../domain/graph/disjunctiveGraph.ts';
 import { call, loadWipRutas, postGz } from '../lib/db.ts';
 
-/** `id`: el corte guardado; sin él, el último de la cuenta. */
-export interface PedirGrafo { id?: number; tiempos: Tiempo[] }
+/** `id`: el corte guardado; sin él, el último de la cuenta. `tiempos`: sin ellos, los de la base. */
+export interface PedirGrafo { id?: number; tiempos?: Tiempo[] }
 export interface GrafoArmado { schemaVersion: 1; mode: 'disjunctive'; corte: { id: number; archivo: string; corte: string }; graph: DisjunctiveGraph; fuera: Fuera }
 
 export const graphHealth = () => call<{ schemaVersion: 1; enabled: boolean; mode: GraphMode }>('/api/wip/graph/health');
+export const loadTiempos = () => call<{ tiempos: Tiempo[]; usuario?: string; guardado?: string }>('/api/wip/graph/tiempos');
+export const saveTiempos = (tiempos: Tiempo[]) => postGz<{ tiempos: Tiempo[] }>('/api/wip/graph/tiempos', { tiempos });
 export const buildGraph = (p: PedirGrafo) => postGz<GrafoArmado>('/api/wip/graph/disjunctive', p);
 export const scheduleGraph = (graph: DisjunctiveGraph, o: Opciones = {}) => postGz<GraphResponse>('/api/wip/graph/schedule', { graph, ...o });
 

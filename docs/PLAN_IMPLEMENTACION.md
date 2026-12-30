@@ -152,9 +152,11 @@ En Node, con ruta propia; las rutas `/api/wip/` no cambian. JSON en camelCase, e
 | --- | --- | --- |
 | 1 | Mapa de WIP, bandera, tipos, adaptador y prueba de contrato | Hecha en la 2.80.0 |
 | 2 | Construir el grafo desde el WIP y ordenarlo con búsqueda local; tres rutas detrás de la bandera | Hecha en la 2.81.0 |
+| 2b | Tiempos por estación en la base, los cambia un administrador | Hecha en la 2.82.0 |
 | 3 | Según el prompt que falta | Pendiente |
+| Extra | Rehacer las rutas completas a partir del archivo de tiempos | Al terminar la parte 3 |
 
-Duraciones: tiempo estándar por pieza del estudio (hoja Juliet, segundos), ya entre piezas por ciclo y máquinas; quien pide el grafo las manda en `tiempos`. Falta confirmar qué operación del estudio es cada estación del MES. El estudio no va en el repositorio.
+Duraciones: tiempo estándar por pieza del estudio (hoja Juliet, segundos), ya entre piezas por ciclo y máquinas; se guardan en la base (`ajustes`, clave `tiempos`). El de una línea SMT vale para sus estaciones de SPI a IPQC. `ASSY_VI` y `LINK_CARRIER_B` siguen en su ruta sin tiempo. Falta confirmar qué operación del estudio es cada estación del MES. El estudio no va en el repositorio.
 
 Límites: solo cuenta el trabajo que ya está en cada estación, no el que le falta por recorrer; dentro de una orden, el lote de adelante espera al de atrás; las piezas en reparación, hold o bonepile y las estaciones sin tiempo quedan fuera (`fuera` las cuenta); la ruta de cada orden se deduce de las guardadas.
 

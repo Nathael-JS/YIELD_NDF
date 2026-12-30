@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildInitialSolution, computeMakespanAndCriticalPath, isAcyclic, localSearch, REGLAS, topologicalSort } from './busqueda.ts';
-import { construirGrafo, toLegacySimpleGraph } from './construir.ts';
+import { construirGrafo, textoATiempos, tiemposATexto, toLegacySimpleGraph } from './construir.ts';
 import type { DisjunctiveGraph } from './disjunctiveGraph.ts';
 
 /** Cada trabajo: sus operaciones [máquina, minutos] en orden. */
@@ -58,4 +58,11 @@ test('construirGrafo: lotes, orden de la ruta, choques por estación y lo que qu
   assert.deepEqual(fuera, { noLinea: 1, sinTiempo: { OTRA: 1 }, sinOrden: 1 });
   assert.deepEqual(toLegacySimpleGraph(g).edges, [['O1|M1|FT', 'O1|M1|ICT'], ['O1|M1|ICT', 'O2|M2|ICT']]);
   assert.throws(() => construirGrafo(Array.from({ length: 400 }, (_, i) => p(`${i}`, `O${i}`, 'FT')), [{ station: 'FT', segundos: 1 }], []), /Demasiados lotes/);
+});
+
+test('textoATiempos / tiemposATexto: ida y vuelta y errores claros', () => {
+  const { tiempos, error } = textoATiempos('FT 60\n# comentario\n\n ICT  M-1\t45.5 \nICT 50');
+  assert.deepEqual([error, tiempos], ['', [{ station: 'FT', segundos: 60 }, { station: 'ICT', model: 'M-1', segundos: 45.5 }, { station: 'ICT', segundos: 50 }]]);
+  assert.equal(tiemposATexto(tiempos), 'FT 60\nICT M-1 45.5\nICT 50');
+  for (const [t, e] of [['FT', /Renglón 1/], ['FT 0', /Renglón 1/], ['FT 1,5', /Renglón 1/], ['FT 90000', /Renglón 1/], ['FT 1\nFT 2', /Renglón 2: FT está repetida/], ['', /Falta/]] as const) assert.match(textoATiempos(t).error, e);
 });
