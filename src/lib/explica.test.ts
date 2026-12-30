@@ -34,8 +34,12 @@ test('asistente: Yield usa solo los modelos del proyecto y cuenta lo que no se u
   const r = explicar({ TCQS: tcqs, QM: file(QM_REQUIRED, [y('M', 'A', 'FT', 99, 20, 0), y('M', 'A', 'ICT', 100, 10, 10)]) }, ['TCQS', 'QM'], (m) => m === 'M');
   assert.equal(r.TCQS!.trae, `200 entradas en 2 estaciones y 1 orden, del ${D}`);
   assert.deepEqual(r.TCQS!.atiende.map(([t, x]) => [t, x.slice(0, 20)]), [['bad', 'FT con FPY de 80.0 %'], ['warn', 'ICT con FPY de 90.0 '], ['warn', '1 fila sin usar, con']]);
-  assert.deepEqual(r.QM!.atiende, [['warn', '1 de 2 datos no cuadran con el TCQS']]);
+  assert.deepEqual(r.QM!.atiende, [['warn', '2 de 3 datos no cuadran con el TCQS']]);
   assert.deepEqual(r.QM!.conecta, ['1 de 1 orden también en TCQS']);
+  // QM contra TCQS con todos los modelos, como Comparar periodos: la diferencia de un modelo ajeno también cuenta
+  const ajeno = explicar({ TCQS: tcqs, QM: file(QM_REQUIRED, [y('OTRO', 'Z', 'FT', 99, 90, 0)]) }, ['QM'], (m) => m === 'M').QM!;
+  assert.deepEqual(ajeno.atiende, [['warn', '3 de 3 datos no cuadran con el TCQS']]);
+  assert.match(explicar({ TCQS: tcqs }, ['TCQS'], () => false).TCQS!.atiende[0][1], /^Ninguna fila se pudo usar/);
 });
 
 test('asistente: los nueve reportes, con filas y vacíos', () => {
@@ -52,5 +56,6 @@ test('asistente: los nueve reportes, con filas y vacíos', () => {
   const pat = Object.keys(MAS).map((k) => new RegExp(`^${k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{#\}/g, '[\\d.,]+').replace(/\{\}/g, '.*?')}$`));
   for (const e of Object.values(r)) for (const x of [e.trae, ...e.conecta, ...e.atiende.map((a) => a[1])]) assert.ok(pat.some((p) => p.test(x)), x);
   // sin una sola fila no truena
-  assert.equal(Object.keys(explicar(Object.fromEntries(tipos.map((t) => [t, { ...files[t], rows: [] }])), tipos)).length, 9);
+  const vacios = Object.values(explicar(Object.fromEntries(tipos.map((t) => [t, { ...files[t], rows: [] }])), tipos));
+  assert.deepEqual([vacios.length, vacios.every((e) => e.atiende[0][0] === 'warn')], [9, true]);
 });

@@ -25,8 +25,9 @@ export function explicar(files: Partial<Record<FileType, LoadedFile>>, tipos: Fi
   const una = <T>(t: FileType, leer: (f: LoadedFile) => T) => { let v: T | undefined; return () => (files[t] ? v ??= leer(files[t]) : undefined); };
   const wip = una('WIP', (f) => { const r = readWip(f, f.cargado); return { ...r, todas: [...r.piezas, ...r.terminadas, ...r.ocultas] }; }), wipmo = una('WIPMO', readWipMo), total = una('SUBTOTAL', readTotal);
   const vinc = una('VINCULOS', (f) => { const c = (h: string) => f.headers.findIndex((x) => x.toUpperCase() === h), [m, o] = [c('MODEL_NAME'), c('MO_NUMBER')]; return { es: enlaces(f), filas: f.rows.map((r) => ({ model: text(r[m]), mo: text(r[o] ?? null) })) }; });
-  const tcqs = una('TCQS', (f) => { const r = readTcqs(f); return { bad: r.bad, xs: r.records.filter((x) => esDe(x.model)) }; }), ff = una('FALLAS', (f) => { const r = readFails(f); return { bad: r.bad, xs: r.fails.filter((x) => esDe(x.model)) }; });
-  const qm = una('QM', (f) => { const r = readQm(f); return { bad: r.bad, xs: r.recs.filter((x) => esDe(x.model)) }; }), dfan = una('DFAN', (f) => { const r = readDfan(f); return { bad: r.bad, xs: r.rows.filter((x) => esDe(x.model)) }; }), qc = una('QC', readQc);
+  const tcqs = una('TCQS', (f) => { const r = readTcqs(f); return { bad: r.bad, todos: r.records, xs: r.records.filter((x) => esDe(x.model)) }; }), ff = una('FALLAS', (f) => { const r = readFails(f); return { bad: r.bad, todas: r.fails, xs: r.fails.filter((x) => esDe(x.model)) }; });
+  // QM y Data Analysis van completos, sin la lista de modelos: así los compara Comparar periodos
+  const qm = una('QM', (f) => { const r = readQm(f); return { bad: r.bad, xs: r.recs }; }), dfan = una('DFAN', (f) => { const r = readDfan(f); return { bad: r.bad, xs: r.rows }; }), qc = una('QC', readQc);
   const conMo: Record<FileType, () => { mo: string }[] | undefined> = { WIP: () => wip()?.todas, WIPMO: wipmo, VINCULOS: () => vinc()?.filas, SUBTOTAL: () => total()?.piezas, TCQS: () => tcqs()?.xs, FALLAS: () => ff()?.xs, QM: () => qm()?.xs, DFAN: () => dfan()?.xs, QC: () => qc()?.rows };
   const mos = Object.fromEntries((Object.keys(conMo) as FileType[]).map((t) => [t, una(t, () => distintos(conMo[t]()!, (x) => x.mo))])) as Record<FileType, () => Set<string> | undefined>;
 
@@ -93,14 +94,14 @@ export function explicar(files: Partial<Record<FileType, LoadedFile>>, tipos: Fi
       return { trae: `${fallas(xs.length)} de primera prueba en ${estaciones(distintos(xs, (x) => x.group).size)}, ${dias(xs)}`, atiende: a, malas: bad.length };
     },
     QM: () => {
-      const { xs, bad } = qm()!, t = tcqs(), v = t && validarQm(xs, t.xs);
+      const { xs, bad } = qm()!, t = tcqs(), v = t && validarQm(xs, t.todos);
       return { trae: `${n(xs.reduce((s, r) => s + r.input, 0))} entradas en ${de('línea', 'líneas')(distintos(xs, (x) => x.line).size)} y ${estaciones(distintos(xs, (x) => x.group).size)}, ${dias(xs)}`, malas: bad.length,
         atiende: !v ? [['info', 'Carga el TCQS para validarlo']] : !v.comparados ? [['warn', 'No tiene días en común con el TCQS: no se puede validar']] : v.difs.length ? [['warn', `${n(v.difs.length)} de ${n(v.comparados)} datos no cuadran con el TCQS`]] : [] };
     },
     DFAN: () => {
       const { xs, bad } = dfan()!, f = ff(), a: [Tono, string][] = [], [l] = pareto(xs.filter((x) => x.location !== '(sin location)'), (x) => x.location);
       if (l) a.push(['warn', `La posición con más fallas es ${l.name}, con ${n(l.total)}`]);
-      if (f) { const s = cruzarDfan(xs, f.xs).sinAnalizar.length; if (s) a.push(['info', `${fallas(s)} de primera prueba sin analizar`]); }
+      if (f) { const s = cruzarDfan(xs, f.todas).sinAnalizar.length; if (s) a.push(['info', `${fallas(s)} de primera prueba sin analizar`]); }
       return { trae: `${piezas(distintos(xs, (x) => x.serial).size)} analizadas en ${estaciones(distintos(xs, (x) => x.group).size)}, ${dias(xs)}`, atiende: a, malas: bad.length };
     },
     QC: () => {
@@ -112,6 +113,8 @@ export function explicar(files: Partial<Record<FileType, LoadedFile>>, tipos: Fi
   };
   return Object.fromEntries(tipos.filter((t) => files[t]).map((t) => {
     const { malas, atiende, trae } = hacer[t]();
+    // sin nada que usar no se dice «nada urgente»
+    if (!conMo[t]()!.length) return [t, { trae, conecta: [], ir: IR[t], atiende: [['warn', 'Ninguna fila se pudo usar: revisa que sea el archivo correcto y que sus modelos sean del proyecto']] } satisfies Explica];
     return [t, { trae, conecta: conecta(t), ir: IR[t], atiende: malas ? [...atiende, ['warn', `${filas(malas)} sin usar, con datos que faltan o no cuadran`]] : atiende } satisfies Explica];
   }));
 }

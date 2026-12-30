@@ -1432,6 +1432,7 @@ export const MAS: Record<string, string> = {
   'Reporte': 'Report',
   'Trae': 'Contains',
   'Atiende primero': 'Look at first',
+  'Ninguna fila se pudo usar: revisa que sea el archivo correcto y que sus modelos sean del proyecto': 'No row could be used: check that it is the right file and that its models belong to the project',
   'Nada urgente en este archivo': 'Nothing urgent in this file',
   'Ver el detalle': 'See details',
   '{#} orden': '{} order',

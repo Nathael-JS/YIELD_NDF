@@ -99,7 +99,7 @@ function Aviso({ a, tipo, cerrar }: { a: Ayuda; tipo?: Tipo; cerrar: () => void 
 const Explicacion = ({ e }: { e: Explica }) => (
   <dl className="app-carga-exp">
     <dt>Trae</dt><dd>{e.trae}</dd>
-    <dt>Se conecta</dt>{e.conecta.map((x) => <dd key={x}>{x}</dd>)}
+    {e.conecta.length > 0 && <dt>Se conecta</dt>}{e.conecta.map((x) => <dd key={x}>{x}</dd>)}
     <dt>Atiende primero</dt>{e.atiende.length ? e.atiende.map(([tono, x]) => <dd key={x} className={`is-${tono}`}>{x}</dd>) : <dd className="is-ok">Nada urgente en este archivo</dd>}
     <dd><Link to={e.ir}>Ver el detalle</Link></dd>
   </dl>
