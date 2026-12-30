@@ -8,15 +8,25 @@ const MAX = 16 * 1024 * 1024; // 5000 lotes y 50 mil flechas de cada tipo
 const lib = async () => ({ ...(await import('../src/domain/graph/construir.ts')), ...(await import('../src/domain/graph/busqueda.ts')) });
 const legacy = { schemaVersion: 1, mode: 'legacy' };
 
-/** GET /api/wip/graph/health · POST …/disjunctive { id?, tiempos } → el grafo de un corte guardado · POST …/schedule { graph, rule?, maxIterations?, maxElapsedMs? } → ScheduleResult.
- * Con la bandera apagada solo contesta health; las otras dos son 404, como antes de existir. */
+/** GET /api/wip/graph/health · GET y POST …/tiempos (los cambia un administrador; van en `ajustes`) ·
+ * POST …/disjunctive { id?, tiempos? } → el grafo de un corte guardado, con esos tiempos o los de la base · POST …/schedule { graph, rule?, maxIterations?, maxElapsedMs? } → ScheduleResult.
+ * Con la bandera apagada solo contesta health; las otras son 404, como antes de existir. */
 export async function grafo(req, res, me, url) {
   const cual = url.pathname.slice('/api/wip/graph/'.length), enabled = ['1', 'true'].includes(process.env.ENABLE_DISJUNCTIVE_GRAPH);
   if (cual === 'health') return req.method === 'GET' ? json(res, 200, { ...legacy, ...(enabled ? { mode: 'disjunctive' } : {}), enabled }) : json(res, 405, { error: 'Método no permitido' });
-  if (!enabled || !['disjunctive', 'schedule'].includes(cual)) return json(res, 404, { error: 'No encontrado' });
+  if (!enabled || !['tiempos', 'disjunctive', 'schedule'].includes(cual)) return json(res, 404, { error: 'No encontrado' });
+  const guardados = async () => (await db.query("select valor, usuario, guardado from ajustes where clave = 'tiempos'")).rows[0];
+  if (cual === 'tiempos' && req.method === 'GET') { const t = await guardados(); return json(res, 200, { tiempos: t?.valor ?? [], usuario: t?.usuario, guardado: t?.guardado }); }
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
+  if (cual === 'tiempos' && !me.admin) return json(res, 403, { error: 'Solo un administrador cambia los tiempos' });
   let b, m;
   try { b = await body(req, MAX); } catch (e) { if (!(e instanceof SyntaxError)) throw e; return json(res, 422, { error: 'Se esperaba un objeto JSON' }); }
+  if (cual === 'tiempos') {
+    const v = validateTiempos(b ?? {});
+    if (v.error) return json(res, 422, v);
+    await db.query(`insert into ajustes (clave, valor, usuario) values ('tiempos', $1, $2) on conflict (clave) do update set valor = excluded.valor, usuario = excluded.usuario, guardado = now()`, [JSON.stringify(v.tiempos), me.usuario]);
+    return json(res, 200, { tiempos: v.tiempos });
+  }
   try { m = await lib(); } catch (e) { console.error(e); return json(res, 503, { error: 'El grafo necesita Node 22.18 o más nuevo' }); }
 
   if (cual === 'schedule') {
@@ -25,7 +35,9 @@ export async function grafo(req, res, me, url) {
     if (!m.isAcyclic(g)) return json(res, 422, { error: 'El grafo tiene un ciclo' });
     try { return json(res, 200, await m.localSearch(g, o)); } catch (e) { console.error(e); return json(res, 200, legacy); }
   }
-  const v = validateTiempos(b);
+  const tiempos = b.tiempos ?? (await guardados())?.valor;
+  if (!tiempos) return json(res, 422, { error: 'Faltan los tiempos por estación: un administrador los guarda en Base de datos' });
+  const v = validateTiempos({ ...b, tiempos });
   if (v.error) return json(res, 422, v);
   const { rows: [c] } = await db.query(`select id, archivo, corte, detalle from wip_cortes where ${VE(1)} and case when $2 > 0 then id = $2 else dueno = $3 end order by corte desc, id desc limit 1`, [await visibles(me), v.id, me.usuario]);
   if (!c) return json(res, 404, { error: 'Corte no encontrado' });

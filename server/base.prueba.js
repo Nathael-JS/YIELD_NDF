@@ -504,7 +504,7 @@ test('el contrato de WIP es idéntico con ENABLE_DISJUNCTIVE_GRAPH apagado y enc
       const h = { cookie: (await entrar('demo', CLAVE, '10.14.0.3')).headers.get('set-cookie').split(';')[0] }, U = '/api/wip/graph', tiempos = [{ station: 'A', segundos: 60 }, { station: 'B', segundos: 30 }];
       const pide = async (cual, c, x = h) => { const r = await post(`${U}/${cual}`, c, x); return [r.status, await r.json()]; }, salud = await (await fetch(`${B}${U}/health`, { headers: h })).json();
       if (!valor) { // apagado: solo contesta health
-        assert.deepEqual([salud, (await pide('disjunctive', { tiempos }))[0], (await pide('schedule', {}))[0]], [{ schemaVersion: 1, mode: 'legacy', enabled: false }, 404, 404]);
+        assert.deepEqual([salud, (await pide('disjunctive', { tiempos }))[0], (await pide('schedule', {}))[0], (await fetch(`${B}${U}/tiempos`, { headers: h })).status, (await pide('tiempos', { tiempos }))[0]], [{ schemaVersion: 1, mode: 'legacy', enabled: false }, 404, 404, 404, 404]);
         continue;
       }
       assert.deepEqual(salud, { schemaVersion: 1, mode: 'disjunctive', enabled: true });
@@ -517,6 +517,14 @@ test('el contrato de WIP es idéntico con ENABLE_DISJUNCTIVE_GRAPH apagado y enc
       const ciclo = { ...graph, conjunctiveArcs: [...graph.conjunctiveArcs, { ...graph.conjunctiveArcs[0], id: 'x', from: graph.conjunctiveArcs[0].to, to: graph.conjunctiveArcs[0].from }] }, crudo = (body) => fetch(`${B}${U}/schedule`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body }).then((x) => x.status);
       assert.deepEqual([(await pide('schedule', { graph: ciclo })), (await pide('schedule', {}))[0], (await pide('schedule', { graph, rule: 'X' }))[0], await crudo('null'), await crudo('{')], [[422, { error: 'El grafo tiene un ciclo' }], 422, 422, 422, 422]);
       assert.deepEqual([(await pide('disjunctive', {}))[0], (await pide('disjunctive', { tiempos: [{ station: 'Z', segundos: 1 }] }))[0], (await pide('disjunctive', { id: 2147483647, tiempos }))[0], (await pide('otra', {}))[0], (await fetch(`${B}${U}/schedule`, { headers: h })).status, (await pide('schedule', {}, {}))[0]], [422, 422, 404, 404, 405, 401]);
+      // tiempos en la base: los lee la cuenta, los cambia un administrador y sin mandarlos el grafo usa los guardados
+      const leer = async () => (await (await fetch(`${B}${U}/tiempos`, { headers: h })).json()).tiempos;
+      assert.deepEqual([(await pide('tiempos', { tiempos }))[0], await leer(), (await pide('disjunctive', {}))[0]], [403, [], 422]);
+      await q.query("update usuarios set admin = true where usuario = 'demo'");
+      const jefe = { cookie: (await entrar('demo', CLAVE, '10.14.0.5')).headers.get('set-cookie').split(';')[0] };
+      await q.query("update usuarios set mfa = 'x' where usuario = 'demo'");
+      assert.deepEqual([(await pide('tiempos', { tiempos }, jefe))[0], (await pide('tiempos', { tiempos: [] }, jefe))[0], await leer(), (await pide('disjunctive', {}))[1].graph?.nodes.length], [200, 422, tiempos, 3]);
+      await q.query("update usuarios set admin = false, mfa = null where usuario = 'demo'");
       await q.query("update usuarios set areas = '{yield}' where usuario = 'demo'"); assert.equal((await pide('disjunctive', { tiempos }))[0], 403);
     }
   } finally { delete process.env.ENABLE_DISJUNCTIVE_GRAPH; }

@@ -2,7 +2,8 @@ import type { Ruta } from '../../lib/ruta.ts';
 import { estadoOf } from '../../lib/wip.ts';
 import type { ConjunctiveArc, DisjunctiveArc, DisjunctiveGraph, OperationNode } from './disjunctiveGraph.ts';
 
-/** Segundos por pieza en una estación, ya entre sus máquinas en paralelo. Con `model`, solo para ese modelo (le gana al general). */
+/** Segundos por pieza en una estación, ya entre sus máquinas en paralelo. En SMT, el de la línea va en cada estación de SPI a IPQC.
+ * shortcut: dos líneas SMT que comparten nombre de estación cuentan como una; separarlas si una de ellas llega a fijar el total. Con `model`, solo para ese modelo (le gana al general). */
 export interface Tiempo { station: string; model?: string; segundos: number }
 export interface PiezaWip { serial: string; model: string; mo: string; station: string; at: string }
 /** Lo que no entra al grafo, en piezas; `sinOrden`: lotes sin flecha conjuntiva porque ninguna ruta trae su estación junto con otra de su orden. */
@@ -41,6 +42,24 @@ export function construirGrafo(ps: PiezaWip[], tiempos: Tiempo[], rutas: Ruta[])
   if (maquinas.reduce((t, ns) => t + (ns.length * (ns.length - 1)) / 2, 0) > MAX_FLECHAS) throw new RangeError('Demasiados lotes esperan la misma estación');
   for (const ns of maquinas) ns.forEach((a, i) => { for (const b of ns.slice(i + 1)) disjunctiveArcs.push({ id: `d${disjunctiveArcs.length}`, a: a.id, b: b.id, machineId: a.machineId, kind: 'disjunctive' }); });
   return { graph: { nodes, conjunctiveArcs, disjunctiveArcs }, fuera };
+}
+
+/** Tiempos como texto editable: «ESTACION segundos» o «ESTACION MODELO segundos» por renglón. */
+export const tiemposATexto = (ts: Tiempo[]) => ts.map((t) => [t.station, t.model, t.segundos].filter((x) => x !== undefined).join(' ')).join('\n');
+/** Lee el texto de `tiemposATexto`. Las líneas vacías y las que empiezan con # se ignoran. */
+export function textoATiempos(texto: string): { tiempos: Tiempo[]; error: string } {
+  const tiempos: Tiempo[] = [], errores: string[] = [], ya = new Set<string>();
+  texto.split(/\r?\n/).forEach((linea, i) => {
+    const t = linea.trim();
+    if (!t || t.startsWith('#')) return;
+    const m = /^(\S{1,80})(?:\s+(\S{1,80}))?\s+(\d+(?:\.\d+)?)$/.exec(t), segundos = Number(m?.[3]);
+    if (!m || !(segundos > 0 && segundos <= 86400)) return errores.push(`Renglón ${i + 1}: «${t}» (estación, modelo si aplica y segundos por pieza)`);
+    const k = `${m[1]} ${m[2] ?? ''}`.trim();
+    if (ya.has(k)) return errores.push(`Renglón ${i + 1}: ${k} está repetida`);
+    ya.add(k); tiempos.push({ station: m[1], ...(m[2] && { model: m[2] }), segundos });
+  });
+  if (!tiempos.length && !errores.length) errores.push('Falta al menos un tiempo');
+  return { tiempos, error: errores.slice(0, 3).join(' · ') };
 }
 
 /** El grafo simple de antes: las mismas uniones, sin sentido ni repetidas. */

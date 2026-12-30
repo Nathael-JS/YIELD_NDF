@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.82.0] — 2026-12-30
+
+### Agregado
+- **Tiempos por estación en la base**: en Base de datos, un administrador escribe los segundos por pieza de cada estación (y de un modelo, si es distinto). El grafo de WIP usa esos cuando no se le mandan otros. Rutas `GET` y `POST /api/wip/graph/tiempos`. La tarjeta y las rutas solo existen con `ENABLE_DISJUNCTIVE_GRAPH` encendida en el servidor.
+
 ## [2.81.0] — 2026-12-30
 
 ### Agregado

@@ -10,6 +10,7 @@ import { shortDate, useApp } from '../store.ts';
 import { PageHead } from './Layout.tsx';
 import FlujoWip from '../areas/wip/Flujo.tsx';
 import RutasWip from '../areas/wip/Rutas.tsx';
+import TiemposWip from '../areas/wip/Tiempos.tsx';
 import Mantenimiento from './Mantenimiento.tsx';
 import CalidadMl from './CalidadMl.tsx';
 import VersionesMl from './VersionesMl.tsx';
@@ -91,6 +92,7 @@ export default function Base() {
       </section>
       <FlujoWip />
       <RutasWip />
+      <TiemposWip />
       {principal && (
         <section className="yc-card yc-pad app-sec">
           <h2 className="app-h3">Limpieza <Badge tone="warn">Super administrador</Badge></h2>
