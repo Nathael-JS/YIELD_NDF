@@ -4,15 +4,15 @@ Resultado de la Fase 0 (2026-12-29). **Aprobado el mismo día: se amplía el bac
 
 ## Decisiones
 
-Resueltas la 1, la 2 y la 3; faltan la 4, la 5 y la 6. **La 2:** el navegador lee los Excel y al servidor solo llegan filas normalizadas, sin las columnas privadas.
+Resueltas de la 1 a la 5; falta la 6. **La 2:** el navegador lee los Excel y al servidor solo llegan filas normalizadas, sin las columnas privadas.
 
 | # | Decisión | Mi recomendación |
 | --- | --- | --- |
 | **1** | **Python/FastAPI o ampliar el back de Node** | **Ampliar Node** (abajo el porqué). El plan sirve para los dos |
 | **2** | **¿Pueden salir del equipo los Excel completos?** Hoy se leen en el navegador y solo viaja un resumen | Que el navegador siga leyendo y mande filas normalizadas, sin las columnas privadas |
 | **3** | **Diferencias D1, D2 y D3:** ¿qué definición vale? | D1: tope por estación. D2: incluir la barra que cruza. D3: la madrugada cuenta con el día anterior |
-| 4 | Definiciones nuevas: HxH (D4), NDF verdadero o falso (D5) y peso del NDF (D6) | Campos nuevos, sin cambiar los actuales; peso 0. En 2.73 quedaron así D4 (`hxh`) y D6 (`ajustado`), por confirmar; falta D5 |
-| 5 | ¿Un solo WIP madre para la planta, o uno por cuenta como hoy? | Uno por cuenta hasta que lo confirmes |
+| **4** | Definiciones nuevas: HxH (D4), NDF verdadero o falso (D5) y peso del NDF (D6) | **Confirmado (30 dic):** D4, armado terminado ÷ horas transcurridas. D5, ningún archivo lo dice falla por falla: el NDF se queda por estación. D6, apagado (peso 0) |
+| **5** | **¿Un solo WIP madre para la planta, o uno por cuenta como hoy?** | **Confirmado (30 dic):** uno por cuenta |
 | 6 | La lista de las 15 a 20 familias, cuáles son pesadas y cuáles traen hora. La app reconoce 10 tipos | Tú la das; no la invento |
 
 ### Por qué recomiendo ampliar Node
@@ -84,7 +84,7 @@ Todos se agregan; ninguno actual cambia.
 | `eventos_serial` | 3 | Serial, modelo, orden, estación, hora, fuente y dueño. Las fallas del QC no se copian: se leen de `reparaciones` |
 | `conflictos` | 3 | Quedó como **vista**: tipo, serial, etapa, los dos valores y minutos. Siempre al día, llegue antes el WIP o el otro archivo |
 | `eventos_serial_historico`, `archivado_corridas` | 3.5 | Lo archivado y cada corrida |
-| `parametros_analisis` | 4 | No hizo falta: van en `ajustes` (clave `parametros`), como las metas. «Incluir NDF» espera la decisión 4: ningún archivo dice falla por falla si es NDF |
+| `parametros_analisis` | 4 | No hizo falta: van en `ajustes` (clave `parametros`), como las metas. «Incluir NDF» no se agrega: ningún archivo dice falla por falla si es NDF (decisión 4) |
 | Reportes de conexión | 5 | Sin tabla nueva: en `ajustes`, clave `conexion:<archivo>` |
 | `ml_modelos` | 6 | Versión, precisión y activo |
 
