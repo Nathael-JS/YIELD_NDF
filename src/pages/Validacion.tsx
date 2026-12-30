@@ -9,6 +9,7 @@ import { readQm } from '../lib/analisis.ts';
 import { readQc, reporteRep } from '../lib/reparaciones.ts';
 import { horasDe, metHxh, metNdf, metPareto, metWip, metYield } from '../lib/metricas.ts';
 import { resumenWip } from '../lib/wip.ts';
+import { ConexionesGuardadas } from './Conexiones.tsx';
 import { Comparacion, iguales, type FilaComparada } from './Comparacion.tsx';
 import { NeedTcqs, PageHead } from './Layout.tsx';
 import { useWip } from '../areas/wip/wipParts.tsx';
@@ -20,7 +21,7 @@ const CHECK: Partial<Record<Tone, string>> = { ok: 'OK', warn: 'Revisar', info: 
 export default function Validacion() {
   const area = useArea();
   if (area.id === 'fallas') return <ValidacionFallas />;
-  if (area.id === 'wip') return <><PageHead title="Validación" /><WipCheck empty /><CompararWip /><Seriales /></>;
+  if (area.id === 'wip') return <><PageHead title="Validación" /><WipCheck empty /><CompararWip /><Seriales /><ConexionesGuardadas /></>;
   return <ValidacionYield />;
 }
 

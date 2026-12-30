@@ -54,7 +54,7 @@ El orden pedido, con lo mínimo de cada una.
 | **3** ✔ 2.71.0 | Eventos por serial, conflictos y reporte del administrador | Cada caso límite de la 0.5 sale en el reporte |
 | **3.5** ✔ 2.72.0 | Archivo histórico con simulacro obligatorio | Los conteos de antes y después cuadran |
 | **4** ✔ 2.73.0 (falta comparar con archivos reales) | Métricas en el servidor, con el cálculo del navegador de respaldo | Diferencia 0 contra los datos de la 0.5 |
-| **5** | Qué archivos se pueden cruzar y con cuánta coincidencia | Reporte de conexiones |
+| **5** ✔ 2.74.0 | Qué archivos se pueden cruzar y con cuánta coincidencia | Reporte de conexiones |
 | **6** | Versiones del clasificador y precisión por familia | Un modelo nuevo no entra si es peor |
 | **7** | Limpieza del front | Fase 4 estable, a tu juicio |
 
@@ -70,7 +70,7 @@ Todos se agregan; ninguno actual cambia.
 | `GET /api/v1/normalize/report` | 3 | Administrador |
 | `GET /api/v1/metrics/{yield,ndf,wip,hxh,pareto}` | 4 | Cuenta con el área |
 | `GET /api/v1/parametros`, `POST /api/v1/parametros` | 4 | Leer: todos. Cambiar: administrador |
-| `POST /api/v1/ingest/similarity` | 5 | Cuenta con el área |
+| `GET /api/v1/ingest/similarity`, `POST /api/v1/ingest/similarity` | 5 | Comparar: todas, solo contra sus áreas. Guardar, ver lo guardado y borrar: administrador |
 | `POST /api/v1/ml/retrain` | 6 | Administrador |
 
 `POST /api/v1/ingest/classify` **ya no hace falta**: el archivo se clasifica en el navegador, donde se lee. `POST /api/v1/ingest/confirm` tampoco: confirmar es guardar la familia (`POST /api/v1/familias`).
@@ -85,6 +85,7 @@ Todos se agregan; ninguno actual cambia.
 | `conflictos` | 3 | Quedó como **vista**: tipo, serial, etapa, los dos valores y minutos. Siempre al día, llegue antes el WIP o el otro archivo |
 | `eventos_serial_historico`, `archivado_corridas` | 3.5 | Lo archivado y cada corrida |
 | `parametros_analisis` | 4 | No hizo falta: van en `ajustes` (clave `parametros`), como las metas. «Incluir NDF» espera la decisión 4: ningún archivo dice falla por falla si es NDF |
+| Reportes de conexión | 5 | Sin tabla nueva: en `ajustes`, clave `conexion:<archivo>` |
 | `ml_modelos` | 6 | Versión, precisión y activo |
 
 - `modelos`, `ordenes_modelo` y `seriales` **no las propongo**: salen de `eventos_serial` con una consulta. Se agregan si una consulta real sale lenta.
@@ -97,7 +98,7 @@ Todos se agregan; ninguno actual cambia.
 | 0.6 | `totals`, `top80`, `day` y `hora` en `src/lib` | Todo lo visual: solo cambian números |
 | 1 | `src/pages/Carga.tsx`: el aviso del asistente ofrece confirmar columnas; aviso con más de 5 archivos | Filas, tira de columnas, zona para soltar y `yc-flota`. Dirección unslop B |
 | 2 | `src/pages/Carga.tsx`: las etapas van donde hoy dice «Guardando…» | La estructura de cada fila. Reutiliza `yc-spin`, sin animación nueva |
-| 3 y 5 | Una sección en Validación para los reportes | Tarjetas `app-checks` actuales |
+| 3 y 5 | Una sección en Validación para los reportes; en la 5, además, un botón en el aviso del asistente (`src/pages/Carga.tsx`) | Tarjetas, tablas y la ventana de Confirmar columnas |
 | 4 | Validación muestra los dos valores (2.73). `src/store.ts` y `src/areas/wip/useHoras.ts` leerán del servidor cuando la diferencia sea 0 con archivos reales | Todas las páginas, props y animaciones: reciben los mismos campos |
 | 7 | Quitar lo de «Eliminar» y unificar lo aprobado en [AUDIT_FRONT.md](AUDIT_FRONT.md#código-muerto-o-duplicado) | `yc-pop` no se toca sin aprobación aparte |
 

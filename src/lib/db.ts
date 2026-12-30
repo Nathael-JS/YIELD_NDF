@@ -2,6 +2,7 @@
 import type { AreaId } from '../areas.ts';
 import type { EventoFila, Familia } from './familias.ts';
 // cookie que JavaScript no puede leer, y ninguna clave vive en el navegador.
+import type { ReporteConexion } from './conexiones.ts';
 import type { Congruencia, DbRow } from './tcqs.ts';
 import type { ParsedFile } from './files.ts';
 import type { Parametros } from './metricas.ts';
@@ -241,6 +242,10 @@ export const loadReporteSeriales = (ventana: string) => call<ReporteSeriales>(`/
 export const loadMetrica = <T>(cual: 'yield' | 'ndf' | 'wip' | 'hxh' | 'pareto', q: Record<string, string>) => call<T & { parametros: Parametros; corte: string }>(`/api/v1/metrics/${cual}?${new URLSearchParams(q)}`);
 export const loadParametros = () => call<Parametros>('/api/v1/parametros');
 export const saveParametros = (p: Parametros) => post<Parametros>('/api/v1/parametros', p);
+/** Con qué se conecta un archivo (2.74): `filas`, su serial, modelo y orden. `guardar` (administrador): deja el resultado en la base, sin seriales. */
+export const conectar = (b: { archivo: string; filas: string[][]; guardar: boolean }) => post<ReporteConexion>('/api/v1/ingest/similarity', b);
+export const loadConexiones = () => call<{ guardadas: ReporteConexion[] }>('/api/v1/ingest/similarity').then((b) => b.guardadas);
+export const borrarConexion = (archivo: string) => post('/api/v1/ingest/similarity', { accion: 'borrar', archivo });
 export const borrarFamilia = (clave: string) => post('/api/v1/familias', { accion: 'borrar', clave });
 export const borrarEjemploMl = (id: number) => post('/api/ml/ejemplos', { accion: 'borrar', id });
 /** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */

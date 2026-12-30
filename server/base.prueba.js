@@ -10,6 +10,7 @@ import readXlsx from 'read-excel-file/node';
 import { archivar } from '../scripts/archivar.mjs';
 import { parseFile } from '../src/lib/files.ts';
 import { metHxh, metNdf, metPareto, metWip, metYield } from '../src/lib/metricas.ts';
+import { clavesDe } from '../src/lib/conexiones.ts';
 import { daily, readTcqs } from '../src/lib/tcqs.ts';
 import { eventosDe } from '../src/lib/familias.ts';
 import { detalleWip, readWip, resumenWip } from '../src/lib/wip.ts';
@@ -357,6 +358,40 @@ test('métricas: lo del servidor es idéntico a lo del navegador con el mismo ar
   // sin piezas y solo con entradas (no son avance), el HxH no se inventa en 0
   await q.query("update wip_cortes set detalle = '[]', fin = '[]'; update wip_hxh set desde = ''");
   assert.deepEqual([(await met('hxh'))[0], (await met('wip'))[0]], [404, 200]);
+});
+
+test('conexiones: con qué reportes se cruza un archivo sin cargarlo, y qué no cuadra', async () => {
+  const con = async (u, c, ip) => ({ cookie: (await entrar(u, c, ip)).headers.get('set-cookie').split(';')[0] });
+  await q.query("update usuarios set admin = false, debe_cambiar = false, mfa = null, areas = '{wip,yield,fallas}' where usuario in ('demo', 'jefa.prueba')");
+  await q.query("truncate wip_cortes, wip_hxh, wip_hxh_dias, reparaciones, yield_resumen, yield_cargas, eventos_serial, eventos_serial_historico, intentos; delete from ajustes where clave like 'conexion:%'");
+  const h = await con('demo', CLAVE, '10.12.0.1'), jefa = await con('jefa.prueba', 'temporal-de-prueba', '10.12.0.2'), U = '/api/v1/ingest/similarity';
+  await q.query("update usuarios set admin = true, mfa = 'secreto' where usuario = 'jefa.prueba'");
+  const hoja = async (n) => { const [{ data: [headers, ...rows] }] = await readXlsx(`fixtures/${n}.xlsx`); return { headers: headers.map(String), rows }; };
+  const f = await hoja('fallas_etapa_a'), filas = clavesDe(f.headers, f.rows, [0, 1, 2].map((i) => f.headers[i])), pide = async (x = h, extra = {}) => { const r = await post(U, { archivo: 'fallas.xlsx', filas, ...extra }, x); return [r.status, await r.json()]; };
+  assert.deepEqual((await pide())[1].con, []); // sin nada guardado
+  const r = readWip(await hoja('wip_madre'));
+  assert.equal((await post('/api/wip/cortes', { archivo: 'wip.xlsx', corte: '2026-12-01 14:58', piezas: r.piezas.length, terminadas: r.terminadas.length, resumen: resumenWip(r), detalle: detalleWip(r.piezas), fin: detalleWip(r.terminadas),
+    otras: r.ocultas.map((p) => [p.serial, p.model, p.mo, p.station, p.at, p.prev]) }, h)).status, 200);
+  const [codigo, x] = await pide(), wip = x.con[0];
+  assert.deepEqual([codigo, x.seriales, x.con.length, wip.clave, wip.area, wip.seriales, wip.dif_modelo, wip.dif_orden], [200, 50, 1, 'WIP', 'wip', 50, 1, 1]);
+  assert.deepEqual(wip.ejemplos.map((e) => [+e[0].slice(4), e[1]]), [[59, 'DEMO-Z'], [60, '???']]);
+  assert.deepEqual([wip.modelos, wip.ordenes], [x.modelos - 1, x.ordenes - 1]); // los que no están en el WIP
+  // sin la historia por serial (servidor de pruebas), el WIP sale del último corte
+  await q.query('truncate eventos_serial'); assert.ok((await pide())[1].con[0].seriales > 0);
+  // el TCQS se cruza por orden y modelo; MA y SA son el mismo; una cuenta no ve lo de otra ni lo de un área que no tiene
+  const dia = { fecha: '2026-12-01', modelo: 'MA016491', estacion: 'ICT', entradas: 1, primer_pase: 1, primera_falla: 0, segundo_pase: 0, ordenes: 'O1,O2' };
+  assert.equal((await post('/api/resumen', { archivo: 't.csv', filas: [dia] }, h)).status, 200);
+  const tcqs = (await pide(h, { filas: [['', 'SA016491', 'o2'], ['', 'SA016491', 'O9']] }))[1].con.find((c) => c.clave === 'TCQS');
+  assert.deepEqual([tcqs.seriales, tcqs.modelos, tcqs.ordenes], [null, 1, 1]);
+  await q.query("update usuarios set areas = '{yield}' where usuario = 'demo'");
+  assert.deepEqual((await pide())[1].con.map((c) => c.clave), ['TCQS']);
+  // guardar y borrar es del administrador, y lo guardado no lleva seriales
+  assert.deepEqual([(await pide(h, { guardar: true }))[0], (await pide(h, { accion: 'borrar' }))[0], (await fetch(B + U, { headers: h })).status, (await pide({}))[0]], [403, 403, 403, 401]);
+  assert.deepEqual([(await pide(h, { filas: [] }))[0], (await pide(h, { filas: [['', '', '']] }))[0], (await pide(h, { filas: [['a', 'b']] }))[0]], [400, 400, 400]);
+  assert.equal((await pide(jefa, { guardar: true }))[0], 200);
+  const lista = async () => (await (await fetch(B + U, { headers: jefa })).json()).guardadas, [g] = await lista();
+  assert.deepEqual([g.archivo, g.con.length, g.usuario, JSON.stringify(g).includes('ejemplos')], ['fallas.xlsx', 2, 'jefa.prueba', false]);
+  assert.equal((await pide(jefa, { accion: 'borrar' }))[0], 200); assert.deepEqual(await lista(), []);
 });
 
 test('una conexión que cierra la base no tumba el servidor', async () => {

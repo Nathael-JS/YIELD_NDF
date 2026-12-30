@@ -10,6 +10,7 @@ import { ensambles } from '../lib/ensambles.ts';
 import { porEmpacar, relevo, SIN_FILTRO, SUBTOTAL_COLUMNAS } from '../lib/empaque.ts';
 import { cambiosWip, detalleWip, local, readWip, readWipMo, resumenSub, resumenWip, subensambles, VINC_COLUMNAS, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
 import { shortDate, useApp, type FileType, totalListo } from '../store.ts';
+import { Conexiones } from './Conexiones.tsx';
 import { ConfirmarColumnas, traerFamilias } from './Familias.tsx';
 import { recordado, recordar } from '../lib/filtro.ts';
 import { eventosDe, familia, leerComo } from '../lib/familias.ts';
@@ -74,7 +75,7 @@ const avisoHistoria = ({ archivo, nombre, n, malas }: Omit<Historia, 'id'>, p: P
 
 /** Lo que dice el asistente y, si el archivo es de otra fila o área, el botón para llevarlo. */
 function Aviso({ a, tipo, cerrar }: { a: Ayuda; tipo?: Tipo; cerrar: () => void }) {
-  const go = useNavigate(), areas = useApp((s) => s.cuenta.areas), admin = useApp((s) => s.admin), { otro, mapear } = a, [abierto, setAbierto] = useState(false), [nueva, setNueva] = useState<string>();
+  const go = useNavigate(), areas = useApp((s) => s.cuenta.areas), admin = useApp((s) => s.admin), { otro, mapear } = a, [abierto, setAbierto] = useState(false), [cruce, setCruce] = useState(false), [nueva, setNueva] = useState<string>();
   const puede = otro && areas?.some((x) => TIPOS[otro.tipo].ruta.startsWith(`/${x}/`));
   if (nueva) return <div className="app-carga-aviso" role="status"><p className="app-muted"><Badge tone="ok">Asistente</Badge> {`Familia «${nueva}» guardada: vuelve a cargar el archivo para guardar sus datos en la historia por serial. Todavía no entran a las métricas.`}</p></div>;
   return (
@@ -84,6 +85,8 @@ function Aviso({ a, tipo, cerrar }: { a: Ayuda; tipo?: Tipo; cerrar: () => void 
       {otro && (puede ? <Button onClick={() => { cerrar(); enviarACarga(otro.tipo, otro.file, otro.donde); go(TIPOS[otro.tipo].ruta); }}>Cargarlo ahí</Button>
         : <p className="app-muted">Tu cuenta no tiene esa área: pídela a un administrador.</p>)}
       {mapear && (admin ? <Button onClick={() => setAbierto(true)}>Confirmar columnas</Button> : <p className="app-muted">Un administrador puede confirmar sus columnas desde Cargar archivos.</p>)}
+      {mapear && <Button variant="quiet" onClick={() => setCruce(true)}>Ver con qué se conecta</Button>}
+      {mapear && cruce && <Conexiones file={mapear.file} onClose={() => setCruce(false)} onCargar={() => { setCruce(false); setAbierto(true); }} />}
       {mapear && abierto && <ConfirmarColumnas file={mapear.file} tipo={mapear.tipo} onClose={() => setAbierto(false)} onListo={(r) => {
         setAbierto(false);
         if (!r.tipo) return setNueva(r.nombre);
