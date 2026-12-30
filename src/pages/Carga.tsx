@@ -1,6 +1,12 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { enviarACarga, faltan, rasgos, reconocer, revisar, TIPOS, tomarParaCargar, type Donde, type Tipo } from '../lib/ml.ts';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { DetailDrawer } from '../areas/carga/DetailDrawer.tsx';
+import { FileSlotCard } from '../areas/carga/FileSlotCard.tsx';
+import { GraphSchedulePanel } from '../areas/carga/GraphSchedulePanel.tsx';
+import { HistorialArchivo } from '../areas/carga/HistorialArchivo.tsx';
+import { ValidationBar } from '../areas/carga/ValidationBar.tsx';
+import { WipSummaryPanel } from '../areas/carga/WipSummaryPanel.tsx';
 import { Badge, Button, type Tone } from '../components/ui.tsx';
 import { confirmar } from '../lib/confirmar.ts';
 import { loadMl, loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveEjemploMl, saveEventos, saveReparaciones, saveCargaVinc, saveSubDia, saveTotal, seguirTrabajo, dropTotales, dropVinculos, loadVinculos, saveVinculos, saveWipCorte, type CambioFallas, type CorteGuardado, type EventosGuardados } from '../lib/db.ts';
@@ -21,16 +27,16 @@ import { explicar, type Explica } from '../lib/explica.ts';
 import { modelKey } from '../lib/tcqs.ts';
 
 const plural = (n: number, w: string) => `${n.toLocaleString('es-MX')} ${w}${n === 1 ? '' : 's'}`;
-const SLOTS: { type: FileType & Tipo; label: string; para: string; accept: string; hint: string; multiple?: boolean }[] = [
-  { type: 'TCQS', label: 'TCQS', para: 'Necesario', accept: '.csv,.xlsx,.xls', hint: 'Yield por orden, modelo y estación (.csv, .xlsx o .xls)' },
-  { type: 'FALLAS', label: 'Primeras fallas', para: 'Para NDF', accept: '.csv,.xlsx,.xls', hint: 'FirstFail por unidad con su código de error (.csv, .xlsx o .xls): para NDF' },
-  { type: 'QM', label: 'QM', para: 'Opcional', accept: '.csv,.xlsx,.xls', hint: 'Yield por día, línea, orden y estación (.csv, .xlsx o .xls): se valida contra el TCQS' },
-  { type: 'DFAN', label: 'Data Analysis', para: 'Opcional', accept: '.csv,.xlsx,.xls', hint: 'Unidades analizadas con su código y location (.csv, .xlsx o .xls): cruce con las primeras fallas y Pareto de 2do nivel' },
-  { type: 'WIP', label: 'WIP', para: 'Necesario', accept: '.xlsx,.csv,.xls', hint: 'Reporte WIP del MES por pieza, general o de una o varias órdenes (.xlsx): dónde está cada una y desde hace cuánto', multiple: true },
-  { type: 'QC', label: 'QC', para: 'Necesario', accept: '.csv,.xlsx,.xls', hint: 'Cada falla con su prueba y reparación: P/N, RefDes, tester y código RC (.csv, .xlsx o .xls). Para el Reporte de fallas' },
-  { type: 'WIPMO', label: 'WIP por orden', para: 'Opcional', accept: '.xls,.xlsx,.csv', hint: 'Resumen del MES por orden (.xls): piezas de cada MO en cada estación. Se ve en Flujo y acumulación' },
-  { type: 'VINCULOS', label: 'Vínculos de subensambles', para: 'Opcional', accept: '.xlsx,.csv,.xls', hint: 'SMT, SWB y MGMT: series ya usadas en un ensamble, con su SN_LINK (.xlsx, .csv o .xls). Los archivos se suman y vuelven al iniciar sesión. Se ve en Subensambles y en Stock y ensamble', multiple: true },
-  { type: 'SUBTOTAL', label: 'Total de subensambles', para: 'Opcional', accept: '.xlsx,.csv,.xls', hint: 'Todas las piezas de subensamble, con su SHIP_NO si ya se empacaron (.xlsx, .csv o .xls). Con él, Subensambles muestra lo que falta por empacar' },
+const SLOTS: { type: FileType & Tipo; label: string; obligatorio?: true; accept: string; hint: string; multiple?: boolean }[] = [
+  { type: 'TCQS', label: 'TCQS', obligatorio: true, accept: '.csv,.xlsx,.xls', hint: 'Yield por orden, modelo y estación (.csv, .xlsx o .xls)' },
+  { type: 'FALLAS', label: 'Primeras fallas', accept: '.csv,.xlsx,.xls', hint: 'FirstFail por unidad con su código de error (.csv, .xlsx o .xls): para NDF' },
+  { type: 'QM', label: 'QM', accept: '.csv,.xlsx,.xls', hint: 'Yield por día, línea, orden y estación (.csv, .xlsx o .xls): se valida contra el TCQS' },
+  { type: 'DFAN', label: 'Data Analysis', accept: '.csv,.xlsx,.xls', hint: 'Unidades analizadas con su código y location (.csv, .xlsx o .xls): cruce con las primeras fallas y Pareto de 2do nivel' },
+  { type: 'WIP', label: 'WIP', obligatorio: true, accept: '.xlsx,.csv,.xls', hint: 'Reporte WIP del MES por pieza, general o de una o varias órdenes (.xlsx): dónde está cada una y desde hace cuánto', multiple: true },
+  { type: 'QC', label: 'QC', obligatorio: true, accept: '.csv,.xlsx,.xls', hint: 'Cada falla con su prueba y reparación: P/N, RefDes, tester y código RC (.csv, .xlsx o .xls). Para el Reporte de fallas' },
+  { type: 'WIPMO', label: 'WIP por orden', accept: '.xls,.xlsx,.csv', hint: 'Resumen del MES por orden (.xls): piezas de cada MO en cada estación. Se ve en Flujo y acumulación' },
+  { type: 'VINCULOS', label: 'Vínculos de subensambles', accept: '.xlsx,.csv,.xls', hint: 'SMT, SWB y MGMT: series ya usadas en un ensamble, con su SN_LINK (.xlsx, .csv o .xls). Los archivos se suman y vuelven al iniciar sesión. Se ve en Subensambles y en Stock y ensamble', multiple: true },
+  { type: 'SUBTOTAL', label: 'Total de subensambles', accept: '.xlsx,.csv,.xls', hint: 'Todas las piezas de subensamble, con su SHIP_NO si ya se empacaron (.xlsx, .csv o .xls). Con él, Subensambles muestra lo que falta por empacar' },
 ];
 
 /** «(.csv, .xlsx o .xls)» → cada extensión en <code>, para que el formato se vea de un vistazo. */
@@ -96,21 +102,30 @@ function Aviso({ a, tipo, cerrar }: { a: Ayuda; tipo?: Tipo; cerrar: () => void 
 }
 
 /** El asistente en frases: una por nodo de texto, para que la traducción las reconozca. */
-const Explicacion = ({ e }: { e: Explica }) => (
+const Explicacion = ({ e, ver }: { e: Explica; ver: () => void }) => (
   <dl className="app-carga-exp">
     <dt>Trae</dt><dd>{e.trae}</dd>
     {e.conecta.length > 0 && <dt>Se conecta</dt>}{e.conecta.map((x) => <dd key={x}>{x}</dd>)}
     <dt>Atiende primero</dt>{e.atiende.length ? e.atiende.map(([tono, x]) => <dd key={x} className={`is-${tono}`}>{x}</dd>) : <dd className="is-ok">Nada urgente en este archivo</dd>}
-    <dd><Link to={e.ir}>Ver el detalle</Link></dd>
+    <dd><button type="button" className="app-link" aria-haspopup="dialog" onClick={ver}>Ver el detalle</button></dd>
   </dl>
 );
 
+/** Lo que se comprueba de un archivo cargado: columnas, y cuántas filas se usan. */
+function comprobar(type: FileType, f: LoadedFile, e?: Explica): [Tone, string][] {
+  const label = TIPOS[type].nombre, falta = faltan(type, f.headers), n = (x: number) => x.toLocaleString('es-MX');
+  if (falta.length) return [['bad', `${label}: le faltan columnas: ${falta.join(', ')}`]];
+  if (e?.vacio) return [['bad', `${label}: ninguna fila se pudo usar`]];
+  return [['ok', `${label}: trae todas sus columnas`], e?.malas ? ['warn', `${label}: ${n(e.malas)} de ${n(f.rows.length)} filas sin usar`] : ['ok', `${label}: ${n(f.rows.length)} filas leídas, ninguna con datos que falten`]];
+}
+
 /** Una fila por reporte. `entrega`: los archivos que el asistente reconoció para ella al soltarlos en la página. */
-function Fila({ type, label, para, accept, hint, multiple, entrega, explica }: (typeof SLOTS)[number] & { entrega?: File[]; explica?: Explica }) {
+function Fila({ type, label, obligatorio, accept, hint, multiple, entrega, explica, alGuardar }: (typeof SLOTS)[number] & { entrega?: File[]; explica?: Explica; /** Terminó un guardado en la base. */ alGuardar: () => void }) {
   const f = useApp((s) => s.files[type]), t = useT();
   const usuario = useApp((s) => s.cuenta.usuario), setFile = useApp((s) => s.setFile), removeFile = useApp((s) => s.removeFile);
-  const pick = useRef<HTMLInputElement>(null), actualizar = useRef<HTMLInputElement>(null);
+  const actualizar = useRef<HTMLInputElement>(null), [detalle, setDetalle] = useState(false);
   const [busy, setBusy] = useState(false), [db, setDb] = useState<[Tone, string]>(), [sub, setSub] = useState<[Tone, string]>();
+  useEffect(() => { if (db && !enMarcha(db[1])) alGuardar(); }, [db]);
   // el asistente: qué hizo o qué falta y, si el archivo es otro reporte, a dónde llevarlo
   const [ayuda, setAyuda] = useState<Ayuda>(), { key } = useLocation(), ultima = useRef(0), puesta = useRef(0);
   useEffect(() => { const x = tomarParaCargar(type); if (x) load(x.donde, x.file); }, [key]); // viene del asistente o de ML; por `key`: puede ser otra fila de esta página
@@ -266,34 +281,34 @@ function Fila({ type, label, para, accept, hint, multiple, entrega, explica }: (
     setAyuda(undefined); setDb(undefined); setSub(undefined); removeFile(type); recordar(`trabajo-${type}`, undefined);
     if (type === 'SUBTOTAL' || type === 'VINCULOS') (type === 'SUBTOTAL' ? dropTotales() : guardando.then(dropVinculos)).catch((e) => setDb(['warn', `No se borró de la base: ${e.message} Volverá al iniciar sesión.`]));
   }
-  const elegir = (xs: FileList | null, ...mas: { antes: NonNullable<typeof f> }[]) => { const fs = [...(xs ?? [])]; if (fs.length) seguir(fs.length).then((si) => { if (si) load(...fs, ...mas); }); };
+  const elegir = (fs: File[], ...mas: { antes: NonNullable<typeof f> }[]) => { if (fs.length) seguir(fs.length).then((si) => { if (si) load(...fs, ...mas); }); };
   const mal = ayuda && ayuda.tono !== 'ok';
   return (
-    <li className={mal ? 'is-mal' : undefined}>
-      <div className="app-carga-n"><b>{label}</b><small>{para}{familia(type)?.es_wip_madre && <> · <span>WIP madre</span></>}</small></div>
-      <div className="app-carga-d">
-        {f ? <><Tira tipo={type} falta={faltan(type, f.headers)} /><small><span className="app-mono">{f.name}</span> · {plural(f.rows.length, 'fila')}</small></>
-          : !ayuda && <small>{conFormato(t(hint)) /* traducido antes de partir: la traducción de la página va por nodo de texto */}</small>}
-        {ayuda && <Aviso a={ayuda} tipo={type} cerrar={() => setAyuda(undefined)} />}
-        {db && <p className="app-muted" role="status"><Badge tone={db[0]}>Historial</Badge> {enMarcha(db[1]) && <span className="yc-spin" aria-hidden="true" />}{db[1]}</p>}
-        {sub && <p className="app-muted" role="status"><Badge tone={sub[0]}>Subensambles</Badge> {sub[1]}</p>}
-      </div>
-      <div className="app-carga-b">
-        {busy ? <Badge tone="info">{familia(type)?.es_pesada ? 'Leyendo: es pesado, puede tardar' : 'Leyendo'}</Badge> : f ? <Badge tone="ok">Cargado</Badge> : mal && <Badge tone="warn">No se cargó</Badge>}
-        <input ref={pick} type="file" hidden accept={accept} multiple={multiple} aria-label={`Cargar ${label}`} onChange={(e) => { elegir(e.target.files); e.target.value = ''; }} />
-        <Button variant={f ? 'quiet' : 'secondary'} disabled={busy} onClick={() => pick.current?.click()}>{f ? (type === 'VINCULOS' ? 'Agregar archivo' : 'Cambiar archivo') : 'Elegir archivo'}</Button>
+    <FileSlotCard label={label} obligatorio={obligatorio} estado={busy ? 'validando' : mal ? 'error' : f ? 'cargado' : 'faltante'} accept={accept} multiple={multiple} onFiles={elegir}
+      elegir={!f ? 'Elegir archivo' : type === 'VINCULOS' ? 'Agregar archivo' : 'Cambiar archivo'} nota={familia(type)?.es_wip_madre && <small>WIP madre</small>}
+      acciones={<>
         {f && <>
           {/* WIP: el nuevo WIP madre contra el anterior; al historial solo va lo que cambió */}
           {type === 'WIP' && <>
-            <input ref={actualizar} type="file" hidden accept={accept} multiple={multiple} onChange={(e) => { elegir(e.target.files, { antes: f }); e.target.value = ''; }} />
+            <input ref={actualizar} type="file" hidden accept={accept} multiple={multiple} aria-label="Actualizar WIP" onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ''; elegir(fs, { antes: f }); }} />
             <Button variant="quiet" disabled={busy} onClick={() => actualizar.current?.click()} title="Carga el WIP nuevo y envía al historial solo las piezas que cambiaron contra el anterior">Actualizar</Button>
           </>}
           {/* quita el archivo de la app; lo ya guardado en el historial se borra desde Historial */}
           <Button variant="quiet" disabled={busy} onClick={borrar}>Borrar archivo</Button>
         </>}
-      </div>
-      {f && explica && <Explicacion e={explica} />}
-    </li>
+        {type === 'WIP' && <HistorialArchivo />}
+      </>}
+      pie={f && <>
+        {explica && <Explicacion e={explica} ver={() => setDetalle(true)} />}
+        {detalle && <DetailDrawer titulo={label} file={f} notas={comprobar(type, f, explica)} ir={explica?.ir ?? TIPOS[type].ruta} onClose={() => setDetalle(false)} />}
+      </>}>
+      {busy && familia(type)?.es_pesada && <small>Es pesado: puede tardar</small>}
+      {f ? <><Tira tipo={type} falta={faltan(type, f.headers)} /><small><span className="app-mono">{f.name}</span> · {plural(f.rows.length, 'fila')}</small></>
+        : !ayuda && <small>{conFormato(t(hint)) /* traducido antes de partir: la traducción de la página va por nodo de texto */}</small>}
+      {ayuda && <Aviso a={ayuda} tipo={type} cerrar={() => setAyuda(undefined)} />}
+      {db && <p className="app-muted" role="status"><Badge tone={db[0]}>Historial</Badge> {enMarcha(db[1]) && <span className="yc-spin" aria-hidden="true" />}{db[1]}</p>}
+      {sub && <p className="app-muted" role="status"><Badge tone={sub[0]}>Subensambles</Badge> {sub[1]}</p>}
+    </FileSlotCard>
   );
 }
 
@@ -302,12 +317,18 @@ export default function Carga() { const area = useArea(); return <Lista key={are
 
 function Lista({ area }: { area: Area }) {
   const files = useApp((s) => s.files), modelos = useApp((s) => s.modelos);
-  const go = useNavigate(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => s.type !== 'WIPMO' && s.type !== 'VINCULOS' && s.type !== 'SUBTOTAL' && files[s.type]); // el WIP por orden no se valida: se ve en Piezas
+  const go = useNavigate(), slots = SLOTS.filter((s) => area.files.includes(s.type));
   const [entregas, setEntregas] = useState<Partial<Record<FileType, File[]>>>({}), [avisos, setAvisos] = useState<Ayuda[]>([]), [leyendo, setLeyendo] = useState(false), [encima, setEncima] = useState(false), pick = useRef<HTMLInputElement>(null), [, pinta] = useState(0);
   useEffect(() => { traerFamilias().then(() => pinta(1)); }, []); // cuál es el WIP madre y cuáles son pesadas
 
+  const [vez, setVez] = useState(0), [validado, setValidado] = useState<typeof files>();
   // en segundo plano: con un WIP grande la página no se detiene
   const quietos = useDeferredValue(files, {}), explica = useMemo(() => { const m = modelos && new Set(modelos.modelos.map(modelKey)); return explicar(quietos, area.files, m ? (x) => m.has(modelKey(x)) : undefined); }, [quietos, modelos, area]);
+
+  const cargados = slots.filter((s) => files[s.type]), sin = slots.filter((s) => s.obligatorio && !files[s.type]), obligatorios = slots.filter((s) => s.obligatorio), w = files.WIP, resumen = explica.WIP?.wip;
+  // vale para los archivos con que se pidió: al cambiar uno hay que volver a validar
+  const notas = useMemo(() => cargados.flatMap((s) => comprobar(s.type, files[s.type]!, explica[s.type])), [files, explica]), pedida = validado === files;
+  const estado = !pedida ? 'idle' : quietos !== files ? 'validando' : notas.some(([t]) => t === 'bad') ? 'error' : 'ok';
 
   const poner = (a: Ayuda) => setAvisos((xs) => [...xs, a]);
   useEffect(() => { // lo que se estaba guardando al recargar o cambiar de página
@@ -345,7 +366,7 @@ function Lista({ area }: { area: Area }) {
   useEffect(() => {
     const sobre = (e: DragEvent) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); setEncima(true); } };
     const sale = (e: DragEvent) => { if (!e.relatedTarget) setEncima(false); };
-    const suelta = (e: DragEvent) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); setEncima(false); repartir([...e.dataTransfer.files]); } };
+    const suelta = (e: DragEvent) => { if (e.defaultPrevented) setEncima(false); /* cayó en una tarjeta, que ya lo tomó */ else if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); setEncima(false); repartir([...e.dataTransfer.files]); } };
     window.addEventListener('dragover', sobre); window.addEventListener('dragleave', sale); window.addEventListener('drop', suelta);
     return () => { window.removeEventListener('dragover', sobre); window.removeEventListener('dragleave', sale); window.removeEventListener('drop', suelta); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -356,17 +377,20 @@ function Lista({ area }: { area: Area }) {
       <section className="app-carga" aria-label="Archivos">
         <div className={`app-carga-suelta${encima ? ' is-over' : ''}`}>
           <Icon d={I.carga} />
-          <div><b>{leyendo ? 'Reconociendo…' : 'Suelta aquí uno o varios reportes'}</b><small>El asistente reconoce cada uno y lo pone en su fila</small></div>
+          <div><b>{leyendo ? 'Reconociendo…' : 'Suelta aquí uno o varios reportes'}</b><small>El asistente reconoce cada uno y lo pone en su tarjeta</small></div>
           <input ref={pick} type="file" hidden multiple accept=".csv,.xlsx,.xls" aria-label="Cargar reportes" onChange={(e) => { repartir([...(e.target.files ?? [])]); e.target.value = ''; }} />
           <Button disabled={leyendo} onClick={() => pick.current?.click()}>Elegir archivos</Button>
         </div>
         {avisos.map((a) => <Aviso key={a.texto} a={a} cerrar={() => setAvisos((xs) => xs.filter((x) => x !== a))} />)}
-        <ul>{slots.map((s) => <Fila key={s.type} {...s} entrega={entregas[s.type]} explica={explica[s.type]} />)}</ul>
+        <div className="app-avance">
+          <progress aria-label="Archivos cargados" value={cargados.length} max={slots.length} />
+          <span>{`${cargados.length} de ${slots.length} archivos cargados`}</span><span className="app-muted">{`Obligatorios: ${obligatorios.length - sin.length} de ${obligatorios.length}`}</span>
+        </div>
+        <ul className="app-slots">{slots.map((s) => <Fila key={s.type} {...s} entrega={entregas[s.type]} explica={explica[s.type]} alGuardar={() => setVez((x) => x + 1)} />)}</ul>
       </section>
-      <div className="yc-row">
-        <Button variant="primary" disabled={!alguno} onClick={() => go(`/${area.id}/validacion`)}>Validar datos<Icon d="M5 12h14M13 6l6 6-6 6" /></Button>
-        <span className="app-muted">{alguno ? (modelos || area.id !== 'yield' ? 'Listo para validar.' : 'Sin lista de modelos se usan todos los modelos.') : `Carga ${slots.map((s) => s.label).join(' o ')} para continuar.`}</span>
-      </div>
+      {area.id === 'wip' && w && resumen && <><WipSummaryPanel r={resumen} /><GraphSchedulePanel archivo={w.name} corte={resumen.corte || w.cargado || ''} vez={vez} /></>}
+      <ValidationBar estado={estado} faltan={sin.map((s) => s.label)} notas={notas} onValidar={() => setValidado(files)} onVer={() => go(`/${area.id}/validacion`)} />
+      {area.id === 'yield' && !modelos && !sin.length && <p className="app-muted">Sin lista de modelos se usan todos los modelos.</p>}
     </>
   );
 }
