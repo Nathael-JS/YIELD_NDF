@@ -263,10 +263,8 @@
 /* valor de tabla que filtra el reporte con un clic */
 .app-pick { font-size: inherit; color: inherit; text-decoration-style: dotted; }
 .app-pick:hover { color: var(--nav-active-ink); }
-/* HTML de todas las estaciones: índice arriba y una sección por estación (en el PDF, cada una en hoja nueva) */
-.app-parte { margin-top: var(--space-8); padding-top: var(--space-6); border-top: 1px solid var(--line); }
+/* HTML de todas las estaciones: índice arriba: el título de cada sección */
 .app-parte-titulo { font-size: 24px; line-height: 32px; margin: 0 0 var(--space-4); }
-@media print { .app-parte { break-before: page; border-top: 0; } }
 /* altura fija: la página no salta al cambiar de lámina; la lámina larga (resumen, tablas) se recorre dentro */
 .app-fallas-car .yc-carousel-body { display: grid; align-content: safe center; min-width: 0; height: max(440px, calc(100dvh - 340px)); overflow-y: auto; }
 /* cada sección del reporte es una lámina: sin tarjeta dentro de la tarjeta del carrusel */
@@ -298,7 +296,6 @@
 .app-wip, .app-wip-filters { padding: var(--space-4); }
 .app-wip-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
 .app-wip-legend { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px var(--space-2); font-size: 12px; color: var(--ink-muted); }
-:root { --wip-ok: var(--sem-ok); --wip-warn: var(--sem-warn); --wip-bad: var(--sem-bad); } /* también en el Dashboard y sus ventanas */
 .app-wip-table td { vertical-align: middle; }
 .app-wip-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .app-wip-table td:nth-child(3) { width: 34%; min-width: 140px; }
@@ -320,8 +317,6 @@
 /* WIP: hora de corte y herramientas del encabezado */
 .app-wip-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
 .app-wip-clear { align-self: end; justify-self: start; }
-.app-wip { --wip-ok-bg: color-mix(in srgb, var(--sem-ok) 9%, transparent); --wip-warn-bg: color-mix(in srgb, var(--sem-warn) 10%, transparent);
-  --wip-bad-bg: color-mix(in srgb, var(--sem-bad) 9%, transparent); --wip-urgent-bg: color-mix(in srgb, var(--sem-bad) 17%, transparent); }
 
 /* Descargas: una tarjeta por reporte */
 .app-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--space-4); align-items: start; }
@@ -404,7 +399,6 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app-db-charts { display: grid; gap: var(--space-4); }
 .app-db-charts-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-3); }
 .app-db-charts-head .app-h3 { margin: 0; }
-.app-db-chart { min-width: 0; }
 .app-db-chart-t { max-height: 460px; overflow: auto; }
 .app-db-charts-head > * { min-width: 0; max-width: 100%; }
 .app-db-charts-head .yc-seg { overflow-x: auto; grid-template-columns: repeat(6, max-content) !important; }
@@ -421,7 +415,6 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app-nov-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
 .app-nov-btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .app-nov-btn i { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--radius-pill); background: var(--brand); box-shadow: 0 0 0 2px var(--surface-000); color: var(--on-brand); font: 600 12px/1 var(--font-sans); font-style: normal; }
-.app-nov { width: min(640px, calc(100vw - 32px)); }
 .app-nov-list { display: grid; gap: var(--space-3); margin: 0; padding: var(--space-4) var(--space-6) var(--space-6); list-style: none; }
 .app-nov-list > li { padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .app-nov-list > li.is-new { border-color: var(--brand); background: var(--brand-tint); }
@@ -485,7 +478,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-nov-aviso { display: grid; gap: var(--space-1); margin: 0 var(--space-6) var(--space-3); padding: var(--space-3); border: 1px solid var(--warn-fg); border-radius: var(--radius-md); background: var(--warn-bg); }
 .app-nov-aviso p { margin: 0; }
 .app-nov-todas { margin: var(--space-2) var(--space-6); } .app-nov-todas summary { cursor: pointer; color: var(--ink-muted); }
-.app-nov > .yc-btn { margin: 0 var(--space-6) var(--space-6); justify-self: start; }
 .app-crono { padding: 2px 8px; border: 1px dashed var(--line-strong); border-radius: var(--radius-pill); font: 600 12px var(--font-mono); color: var(--ink-muted); text-decoration: none; }
 .app-crono:hover { color: var(--ink); }
 .app-recordatorio { position: fixed; z-index: 60; background: var(--surface-000); right: var(--space-4); bottom: var(--space-4); display: grid; gap: var(--space-2); max-width: min(360px, calc(100vw - 32px)); padding: var(--space-4) var(--space-4) var(--space-4) 56px; border: 1px solid color-mix(in srgb, var(--brand) 40%, var(--line)); border-radius: var(--radius-lg); box-shadow: var(--shadow-panel); }
@@ -621,8 +613,8 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 @media (max-width: 640px) { .app-rp-grupo li { grid-template-columns: minmax(0, 1fr) 70px; } .app-rp-barra { grid-column: 1 / -1; grid-row: 2; } .app-rp-grupo .app-hh-mv { display: none; } }
 
 /* Dashboard · Producción por hora: barras por hora contra el promedio del turno; el color dice el estado de la hora */
-.app-pr, .app-piso { --pr-alza: var(--ok-fg); --pr-normal: var(--data-second); --pr-baja: var(--warn-fg); --pr-muerto: var(--bad-fg); --pr-sin: var(--line-strong); }
-.app-pr { display: grid; gap: var(--space-3); --pr-alza: var(--ok-fg); --pr-normal: var(--data-second); --pr-baja: var(--warn-fg); --pr-muerto: var(--bad-fg); --pr-sin: var(--line-strong); }
+.app-pr, .app-piso { --pr-alza: var(--ok-fg); --pr-normal: var(--data-second); --pr-baja: var(--warn-fg); --pr-muerto: var(--bad-fg); }
+.app-pr { display: grid; gap: var(--space-3); --pr-alza: var(--ok-fg); --pr-normal: var(--data-second); --pr-baja: var(--warn-fg); --pr-muerto: var(--bad-fg); }
 .app-pr-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: var(--space-3); }
 .app-pr-head .app-h3, .app-pr-head p { margin: 0; }
 .app-pr-leg { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--ink-muted); }
@@ -782,7 +774,6 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-side:not(.is-corto) .app-side-link .app-side-txt { animation: yc-fade var(--dur-2) 80ms both; } /* al abrir, el texto entra después del ancho */
 @media (prefers-reduced-motion: reduce) { .app-side .app-side-txt { animation: none; } }
 
-@keyframes app-draw { to { stroke-dashoffset: 0; } }
 @keyframes app-in { from { opacity: 0; transform: translateY(16px); } }
 /* 0.88: Dashboard WIP simple (docs/rediseno/paneles-wip-simple.html): la frase, tres cifras, lo que pide atención y el detalle a pedido */
 .app-db-hola { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3) var(--space-6); }

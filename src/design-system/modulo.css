@@ -12,7 +12,7 @@
   --surface-100: light-dark(#f8fafc, #0f141d);
   --surface-200: light-dark(#f1f5f9, #232b3a);
   --nav-active-ink: var(--ds-blue-fg);
-  --hover: var(--surface-200); --panel-hover: var(--surface-200);
+  --hover: var(--surface-200);
   color: var(--ink); font-family: var(--font-sans); font-variant-numeric: tabular-nums;
 }
 [data-ds="login"] { --ds-acento: var(--ds-blue); } /* sin módulo: Inicio, Cuentas, Base de datos… */

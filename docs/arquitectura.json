@@ -10,7 +10,7 @@
     { "id": "archivos", "type": "external", "label": "Archivos", "sublabel": "xlsx · csv · xls MES", "pos": [40, 120], "size": [130, 60] },
     { "id": "lib", "type": "frontend", "label": "Cálculo src/lib", "sublabel": "lectores · ML · análisis", "pos": [280, 120], "size": [150, 60], "tag": "en el equipo" },
     { "id": "app", "type": "frontend", "label": "App React 19", "sublabel": "Vite · zustand", "pos": [280, 300], "size": [150, 60] },
-    { "id": "areas", "type": "frontend", "label": "Áreas", "sublabel": "Yield · NDF · WIP · Pallets", "pos": [280, 460], "size": [150, 60] },
+    { "id": "areas", "type": "frontend", "label": "Áreas", "sublabel": "Yield · WIP · Fallas", "pos": [280, 460], "size": [150, 60] },
     { "id": "auth", "type": "security", "label": "Sesiones", "sublabel": "cookie · MFA · áreas", "pos": [540, 120], "size": [140, 60] },
     { "id": "api", "type": "backend", "label": "API Node", "sublabel": "server/index.js", "pos": [540, 300], "size": [140, 60] },
     { "id": "db", "type": "database", "label": "Neon Postgres", "sublabel": "pg · rol limitado", "pos": [790, 300], "size": [150, 60] }

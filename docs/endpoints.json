@@ -152,34 +152,6 @@
    "sublabel": "wip_cortes · wip_hxh · hxh_dias"
   },
   {
-   "id": "pallets",
-   "type": "backend",
-   "label": "Pallets",
-   "sublabel": "/pallets/cargas · items · tarimas",
-   "pos": [
-    520,
-    370
-   ],
-   "size": [
-    270,
-    60
-   ]
-  },
-  {
-   "id": "t_pallets",
-   "type": "database",
-   "label": "pallet_cargas · pallet_items",
-   "pos": [
-    880,
-    370
-   ],
-   "size": [
-    270,
-    60
-   ],
-   "sublabel": "pallet_tarimas"
-  },
-  {
    "id": "admin",
    "type": "backend",
    "label": "Administración",
@@ -272,7 +244,6 @@
     "cuenta",
     "yield",
     "wip",
-    "pallets",
     "admin",
     "pant",
     "ml"
@@ -285,7 +256,6 @@
     "t_cuenta",
     "t_yield",
     "t_wip",
-    "t_pallets",
     "t_admin",
     "t_pant",
     "t_ml"
@@ -347,17 +317,6 @@
    "label": "SQL"
   },
   {
-   "id": "r-pallets",
-   "from": "router",
-   "to": "pallets"
-  },
-  {
-   "id": "s-pallets",
-   "from": "pallets",
-   "to": "t_pallets",
-   "label": "SQL"
-  },
-  {
    "id": "r-admin",
    "from": "router",
    "to": "admin"
@@ -405,7 +364,7 @@
    "title": "Permisos",
    "items": [
     "Sin sesión 401; cuenta sin seguridad completa 403",
-    "/api/wip, /pallets y yield solo con el área; la pantalla solo GET de su WIP"
+    "/api/wip y yield solo con el área; la pantalla solo GET de su WIP"
    ]
   },
   {
