@@ -1,6 +1,8 @@
 // WIP (Work in Process): reporte del MES con una fila por pieza y la estación donde está ahora.
 // No se estima con el TCQS (no registra la entrada a almacén): se cuenta del archivo y se cruza con el TCQS
 // por orden y estación (FPY de la estación junto a las piezas que esperan en ella).
+import { facetas } from './facetas.ts';
+import { enlaces, juntos, type Enlace } from './grafo.ts';
 import type { ParsedFile } from './files.ts';
 import type { FlowStage } from '../components/flow.tsx';
 import { by, META_FPY, MIN_SAMPLE, periodOf, text, when, type Rec } from './tcqs.ts';
@@ -204,11 +206,11 @@ export function lugarDe(pasos: Paso[], model: string, station: string) {
   return u ? { stage: u.stage, board: u.board } : { stage: 'Sin etapa', board: '' };
 }
 
-/** Filtros del Dashboard y de la vista WIP, en cascada: etapa → board → modelo → orden → estación. Cada uno con varios valores (vacío = todos). */
+/** Filtros del Dashboard y de la vista WIP, conectados: etapa, board, modelo, orden y estación. Cada uno con varios valores (vacío = todos). */
 export interface Filtro { stage: string[]; board: string[]; model: string[]; mo: string[]; station: string[] }
 export const CAMPOS = ['stage', 'board', 'model', 'mo', 'station'] as const;
 export const FILTRO0: Filtro = { stage: [], board: [], model: [], mo: [], station: [] };
-/** Las piezas que pasan el filtro y las opciones de cada campo (salen de las piezas que pasan los campos anteriores),
+/** Las piezas que pasan el filtro y las opciones de cada campo (salen de las piezas que pasan los demás campos),
  * con etapas y boards en el orden de la estructura de flujo. */
 export function filtrar<P extends { model: string; mo: string; station: string }>(ps: P[], pasos: Paso[], f: Filtro) {
   const lugares = new Map<string, { stage: string; board: string }>(), lugar = (p: P) => {
@@ -216,14 +218,9 @@ export function filtrar<P extends { model: string; mo: string; station: string }
     return lugares.get(k) ?? lugares.set(k, lugarDe(pasos, p.model, p.station)).get(k)!;
   };
   const orden = (k: 'stage' | 'board') => (v: string) => { const i = pasos.findIndex((x) => x[k] === v); return i < 0 ? Infinity : i; };
-  let resto = ps.map((p) => ({ p, v: { ...lugar(p), model: p.model, mo: p.mo, station: p.station } }));
-  const opciones = {} as Record<keyof Filtro, string[]>;
-  for (const k of CAMPOS) {
-    const vs = [...new Set(resto.map((x) => x.v[k]))];
-    opciones[k] = k === 'stage' || k === 'board' ? vs.filter(Boolean).sort((a, b) => orden(k)(a) - orden(k)(b) || a.localeCompare(b)) : vs.sort();
-    if (f[k].length) resto = resto.filter((x) => f[k].includes(x.v[k]));
-  }
-  return { ps: resto.map((x) => x.p), opciones, activos: CAMPOS.filter((k) => f[k].length).length };
+  const { lista, opciones, activos } = facetas(ps, CAMPOS, f, (p, k) => (k === 'stage' || k === 'board' ? lugar(p)[k] : p[k]));
+  for (const k of ['stage', 'board'] as const) opciones[k].sort((a, b) => orden(k)(a) - orden(k)(b) || a.localeCompare(b));
+  return { ps: lista, opciones, activos };
 }
 
 /** Semana ISO del corte: [«2026-W48», «Sem 48»]. */
@@ -525,7 +522,8 @@ export const VINC_COLUMNAS: readonly string[] = [...VINC_REQUIRED, 'MO_NUMBER', 
 /** Terminada con ERROR_FLAG distinto de 0: está en stock, pero no se puede usar; va en su propia columna, con las retenidas. */
 export const CON_FALLA = ' (con falla)';
 export type TipoSub = 'proceso' | 'rep' | 'hold' | 'stock';
-export const tipoSub = (e: string): TipoSub => (e.startsWith('HOLD-') || e.endsWith(CON_FALLA) ? 'hold' : /STOCKIN|SHIP/.test(e) ? 'stock' : estadoOf(e) === 'Línea' ? 'proceso' : 'rep');
+// reparación es solo R_ (y REPAIR); el bonepile (B30M) cuenta como proceso: así lo definió la planta
+export const tipoSub = (e: string): TipoSub => (e.startsWith('HOLD-') || e.endsWith(CON_FALLA) ? 'hold' : /STOCKIN|SHIP/.test(e) ? 'stock' : estadoOf(e) === 'Reparación' ? 'rep' : 'proceso');
 
 /** Las estaciones de `ps` en el orden de la ruta de `todas`, cada R_ y HOLD- junto a su estación; el stock, al final. */
 export function columnasSub(todas: Pieza[], ps: Pieza[]) {
@@ -533,12 +531,18 @@ export function columnasSub(todas: Pieza[], ps: Pieza[]) {
   return [...new Set(ps.map((p) => p.station))].sort((a, b) => (lugar(a) === lugar(b) ? 0 : lugar(a) - lugar(b)) || base(a).localeCompare(base(b)) || a.length - b.length);
 }
 
+/** Los vínculos que siguen en pie: una pieza ya usada que el WIP muestra fuera de stock, con fecha igual o posterior a su vínculo, regresó y cuenta donde está. */
+export function sinRegresos(es: Enlace[], ps: Pieza[]) {
+  const enWip = new Map(ps.map((p) => [p.serial, p]));
+  return es.filter((e) => { const p = enWip.get(e.serial); return !p || !e.at || p.at < e.at || OCULTAS.has(p.station) || tipoSub(p.station) === 'stock'; });
+}
+
 /** Subensambles sin consumir, por modelo → orden × estación. Los modelos salen de los vínculos; del WIP se quitan las series ya vinculadas.
  * Del WIP por orden (opcional): cantidad y «Not input QTY», que trae las órdenes que aún no tienen series. `mos`: solo esas órdenes (vacío = todas). */
 export function subensambles(ps: Pieza[], vinc: { headers: string[]; rows: unknown[][] }, os: ReturnType<typeof readWipMo> = [], mos: string[] = []) {
   const col = (h: string) => vinc.headers.findIndex((x) => x.toUpperCase() === h), txt = (r: unknown[], h: string) => String(r[col(h)] ?? '').trim();
   const modelos = new Set(vinc.rows.map((r) => txt(r, 'MODEL_NAME')).filter(Boolean));
-  const consumidos = new Set(vinc.rows.filter((r) => !['', 'N/A', 'STOCKIN'].includes(txt(r, 'SN_LINK').toUpperCase())).map((r) => txt(r, 'SERIAL_NUMBER')));
+  const es = enlaces(vinc), consumidos = new Set(sinRegresos(es, ps).map((e) => e.serial));
   const m = new Map<string, { mo: string; model: string; qty?: number; sinIniciar: number; total: number; n: Record<string, number> }>();
   const get = (model: string, mo: string) => m.get(`${model}|${mo}`) ?? m.set(`${model}|${mo}`, { mo, model, sinIniciar: 0, total: 0, n: {} }).get(`${model}|${mo}`)!;
   const en = (mo: string) => !mos.length || mos.includes(mo);
@@ -554,9 +558,9 @@ export function subensambles(ps: Pieza[], vinc: { headers: string[]; rows: unkno
   return {
     grupos, estaciones, libres, enWip: todas.length, consumidas: suyas.length - libres.length, usadas: suyas.filter((p) => consumidos.has(p.serial)),
     stock: cuenta('stock'), rep: cuenta('rep'), hold: cuenta('hold'), proceso: cuenta('proceso'),
-    /** Un ensamble lleva una pieza de cada modelo: manda el que tiene menos en stock. Con más de dos modelos no se sabe cuáles van juntos;
-     * con órdenes elegidas tampoco se calcula: la pieza del otro modelo puede ser de otra orden. */
-    posibles: modelos.size === 2 && !mos.length ? Math.min(...[...modelos].map((x) => cuenta('stock', x))) : undefined,
+    /** Un ensamble lleva una pieza de cada modelo de su grupo: manda el que tiene menos en stock. Cuáles van juntos lo dicen los vínculos.
+     * Con órdenes elegidas no se calcula: la pieza del otro modelo puede ser de otra orden. */
+    posibles: mos.length ? [] : juntos(es).map((ms) => ({ modelos: ms, n: Math.min(...ms.map((x) => cuenta('stock', x))) })),
   };
 }
 

@@ -3,12 +3,12 @@
 // Lo usan el asistente de Cargar archivos (`revisar`) y la página de ML (`detectar`).
 import type { Cell } from './files.ts';
 import { FAIL_REQUIRED } from './fails.ts';
-import { modelsFrom, REQUIRED } from './tcqs.ts';
+import { modelsFrom, REQUIRED, when } from './tcqs.ts';
 import { SUBTOTAL_COLUMNAS, SUBTOTAL_REQUIRED } from './empaque.ts';
 import { VINC_COLUMNAS, VINC_REQUIRED, WIP_COLUMNAS, WIP_REQUIRED, WIPMO_REQUIRED } from './wip.ts';
 import { QC_REQUIRED } from './reparaciones.ts';
 import { DFAN_REQUIRED, QM_REQUIRED } from './analisis.ts';
-import { col, leerComo, reconocerNueva } from './familias.ts';
+import { col, leerComo, reconocerNueva, sugerir } from './familias.ts';
 
 export const TIPOS = {
   TCQS: { nombre: 'TCQS (yield por estación)', firma: REQUIRED, ruta: '/yield/carga', donde: 'Yield → Cargar archivos' },
@@ -155,13 +155,28 @@ export function detectar(hojas: Hoja[], ejemplos: Ejemplo[]): Resultado {
 /** Columnas obligatorias de `tipo` que no vienen. */
 export const faltan = (tipo: Tipo, headers: string[]) => { const hs = new Set(headers.map((h) => h.trim().toUpperCase())); return TIPOS[tipo].firma.filter((c) => !hs.has(c)); };
 
+/** Las columnas que faltan, cuando vienen con otro nombre casi igual y no hay duda de cuál es: una sola candidata por columna, que la app no use
+ * para otra cosa, y con fechas de verdad si es una fecha. Vale solo para esta carga: no se guarda, así que un error no pasa a los demás. */
+export function completar(tipo: Tipo, L: Lectura) {
+  const headers = leerComo(tipo, L.headers), libres = headers.filter((h) => !CONOCIDAS.has(col(h))), cambios: [string, string][] = [];
+  for (const c of faltan(tipo, headers)) {
+    const h = sugerir(c, libres), i = headers.indexOf(h);
+    if (!h || sugerir(c, libres.filter((x) => x !== h)) || cambios.some(([de]) => de === h) || headers.lastIndexOf(h) !== i) return;
+    const vs = L.filas.slice(0, 200).map((f) => f[i] ?? null).filter((v) => v !== null && v !== '');
+    if (/TIME|DATE/.test(c) && !(vs.length && vs.every((v) => /^\d{4}-\d{2}-\d{2}/.test(when(v))))) return;
+    cambios.push([h, c]);
+  }
+  const m = new Map(cambios);
+  return { lectura: { ...L, headers: headers.map((h) => m.get(h) ?? h) }, cambios };
+}
+
 /** Asistente de carga: un archivo al que le faltan columnas de `tipo` en su primer renglón. `propia`: sí las trae, en otra hoja o renglón;
- * `otro`: es otro reporte completo (un QM se parece 89 % a un TCQS: decide la firma completa, no el parecido); si no, a qué se parece más. */
+ * `casi`: las trae con otro nombre (completar); `otro`: es otro reporte completo (un QM se parece 89 % a un TCQS: decide la firma completa, no el parecido); si no, a qué se parece más. */
 export function revisar(tipo: Tipo, hojas: Hoja[], ejemplos: Ejemplo[]) {
   const rs = hojas.map((h) => detectar([h], ejemplos)), mio = (r: Resultado) => r.puntajes.find((p) => p.tipo === tipo)!;
   const propia = rs.find((r) => mio(r).reglas === 1)?.lectura, propio = Math.max(0, ...rs.map((r) => mio(r).total));
   const otro = rs.flatMap((r) => r.puntajes.filter((p) => p.reglas === 1 && p.tipo !== tipo && (p.tipo !== 'VINCULOS' || propio < 0.8)).map((p) => ({ tipo: p.tipo, donde: { hoja: r.lectura.hoja, fila: r.lectura.fila } })))[0];
-  return { propia, otro: propia ? undefined : otro, parecido: propio >= MIN ? tipo : detectar(hojas, ejemplos).tipo };
+  return { propia, otro: propia ? undefined : otro, casi: propia || otro || !TIPOS[tipo].firma.length ? undefined : rs.map((r) => completar(tipo, r.lectura)).find(Boolean), parecido: propio >= MIN ? tipo : detectar(hojas, ejemplos).tipo };
 }
 
 /** Qué es un archivo soltado sin decir dónde. La lista de modelos es lo último: un TCQS sin MO_NUMBER también trae modelos.

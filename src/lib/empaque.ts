@@ -2,6 +2,7 @@
 // El Excel no trae fórmulas: cada cifra es una definición propia, con su equivalente en Excel en docs/subensambles/DATA_MODEL.md.
 import type { Cell, ParsedFile } from './files.ts';
 import type { LoadedFile } from '../store.ts';
+import { facetas } from './facetas.ts';
 import { text } from './tcqs.ts';
 import { LIMITES } from './tiempos.ts';
 import { columnasSub, CON_FALLA, ranks, readWip, urgente, type Pieza } from './wip.ts';
@@ -47,6 +48,14 @@ export function readTotal(f: ParsedFile) {
 export function pasaSub(p: PiezaSub, f: FiltroSub, sin?: keyof FiltroSub) {
   const en = (k: keyof FiltroSub, v: string) => k === sin || !f[k].length || f[k].includes(v), dia = p.at.slice(0, 10);
   return en('mo', p.mo) && en('tipo', p.tipo) && en('prev', p.prev) && en('station', p.station) && en('espera', espera(p.hours)) && (!f.desde[0] || dia >= f.desde[0]) && (!f.hasta[0] || dia <= f.hasta[0]);
+}
+
+/** Lo que ofrece cada filtro con lo elegido en los demás. Las órdenes ya empacadas por completo siguen en la lista: tienen avance que ver. */
+export function opcionesSub(piezas: PiezaSub[], f: FiltroSub) {
+  const de = (p: PiezaSub, k: 'mo' | 'tipo' | 'prev' | 'station' | 'espera') => (k === 'espera' ? espera(p.hours) : p[k]);
+  const dentro = piezas.filter((p) => pasaSub(p, { ...SIN_FILTRO, desde: f.desde, hasta: f.hasta })), hay = (['tipo', 'prev', 'station', 'espera', 'desde', 'hasta'] as const).some((k) => f[k].length);
+  const pend = facetas(dentro.filter((p) => !p.ship), ['mo', 'tipo', 'prev', 'station', 'espera'] as const, f, de).opciones;
+  return { mo: hay ? pend.mo : [...new Set(piezas.map((p) => p.mo))].filter(Boolean).sort(), prev: pend.prev, tipo: ESTADOS.filter((e) => pend.tipo.includes(e)) as string[] };
 }
 
 const grupos = (ps: PiezaSub[], de: (p: PiezaSub) => string) => {

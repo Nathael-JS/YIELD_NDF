@@ -12,7 +12,7 @@ import { body, DAY, deError, json, VE, visibles } from './comun.js';
 import { conexiones } from './conexiones.js';
 import { eventos, reporte } from './eventos.js';
 import { ingesta } from './ingesta.js';
-import { modelosMl, versionMl } from './ml.js';
+import { modelosMl, reentrenarSolo, versionMl } from './ml.js';
 import { AREA_METRICA, leerQc, leerResumen, metricas, parametrosApi } from './metricas.js';
 import { wip } from './wip.js';
 import { PAGINAS_USO, validate, validateFamilia, validateFeedback, validateReparaciones } from './validate.js';
@@ -212,6 +212,7 @@ async function mlEjemplos(req, res, me) {
   const { rows: [{ n }] } = await db.query('select count(*)::int n from ml_ejemplos');
   if (n >= 5000) return json(res, 400, { error: 'Ya hay 5000 ejemplos: un administrador debe borrar algunos' });
   await db.query('insert into ml_ejemplos (tipo, rasgos, usuario) values ($1, $2, $3)', [b.tipo, rs, me.usuario]);
+  reentrenarSolo().catch((e) => console.error(e)); // sin esperar: la carga ya terminó
   return json(res, 201, {});
 }
 

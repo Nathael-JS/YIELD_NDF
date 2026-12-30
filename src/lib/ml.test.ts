@@ -1,7 +1,7 @@
 // Datos inventados: encabezados de los reportes, sin valores reales.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bayes, detectar, encabezado, evaluar, faltan, forma, porFamilia, rasgos, reconocer, revisar, TIPOS, type Ejemplo, type Tipo } from './ml.ts';
+import { bayes, completar, detectar, encabezado, evaluar, faltan, forma, leerEn, porFamilia, rasgos, reconocer, revisar, TIPOS, type Ejemplo, type Tipo } from './ml.ts';
 
 const wip = [['Reporte WIP', null], [], ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'ERROR_FLAG'], ['DEMO00001', 'DEMO-1', 'MO-A', 'FT', 'FT', '2026-12-02 08:00', 0]];
 
@@ -116,4 +116,14 @@ test('familia nueva → filas de la historia por serial', async () => {
   const f = { clave: 'X_S', nombre: 'S', area: 'wip' as const, es_wip_madre: false, es_pesada: false, columnas: ([['SN', 'serial'], ['IN', 'entrada'], ['OUT', 'salida'], ['NOTA', undefined]] as const).map(([campo, papel]) => ({ campo, nombres: [], papel })) };
   const r = eventosDe(f, ['nota', 'sn', 'in', 'out'], [['x', 'A1', '2026-12-01 07:00', '2026-12-01'], ['x', '', '2026-12-01 07:00', ''], ['x', 'A2', 'ayer', '2026-12-02 00:00:00'], ['x', 'A3', '2026-12-01 24:00:00', ''], ['x', 'A'.repeat(81), '2026-12-01 07:00', '']]);
   assert.deepEqual([r.filas.map((x) => [x.serial, x.entrada, x.salida, x.modelo]), r.malas], [[['A1', '2026-12-01 07:00:00', '', '']], 4]); // «out» solo trae días: no cuenta
+});
+
+test('completar: columnas con otro nombre casi igual, solo si no hay duda', () => {
+  const con = (hs: string[], fecha = '2026-12-02 08:00') => { const x = completar('WIP', leerEn({ nombre: 'data', filas: [hs, hs.map((h) => (/TIME/i.test(h) ? fecha : 'X1'))] }, 0)); return x && { headers: x.lectura.headers, cambios: x.cambios }; };
+  const [, , bien] = wip as string[][], cambia = (de: string, ...a: string[]) => bien.flatMap((h) => (h === de ? a : [h]));
+  assert.deepEqual(con(cambia('MODEL_NAME', 'Model Name')), { headers: bien, cambios: [['Model Name', 'MODEL_NAME']] });
+  assert.equal(con(cambia('IN_STATION_TIME', 'In Station Time'), 'pendiente'), undefined); // no son fechas
+  assert.equal(con(cambia('IN_STATION_TIME', 'OUT_STATION_TIME')), undefined); // se parece, pero es otra cosa
+  assert.equal(con(cambia('MODEL_NAME', 'Model Name', 'Model-Name')), undefined); // dos candidatas
+  assert.equal(con(cambia('MODEL_NAME')), undefined); // no viene
 });

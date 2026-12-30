@@ -3,9 +3,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TrendChart } from '../../components/charts.tsx';
-import { Badge } from '../../components/ui.tsx';
+import { Badge, Button, MultiSelect } from '../../components/ui.tsx';
 import { loadCargasVinc, type CargaVinc } from '../../lib/db.ts';
 import { CONFIG, desdeDia, ensambles, porCarga } from '../../lib/ensambles.ts';
+import { facetas } from '../../lib/facetas.ts';
+import { useFiltro } from '../../lib/filtro.ts';
+import { text } from '../../lib/tcqs.ts';
 import { useT } from '../../lib/i18n.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
@@ -13,16 +16,26 @@ import { n } from './wipParts.tsx';
 
 const d1 = (x: number) => x.toLocaleString('es-MX', { maximumFractionDigits: 1 });
 
+const CAMPOS = ['MODEL_NAME', 'MO_NUMBER', 'GROUP_NAME'] as const, SIN: Record<(typeof CAMPOS)[number], string[]> = { MODEL_NAME: [], MO_NUMBER: [], GROUP_NAME: [] };
+const ROTULO = { MODEL_NAME: ['Modelo', 'Todos'], MO_NUMBER: ['Órdenes', 'Todas'], GROUP_NAME: ['Estación', 'Todas'] } as const;
+
 export default function Ensambles() {
-  const t = useT(), file = useApp((s) => s.files.VINCULOS), r = useMemo(() => file && ensambles(file), [file]), m = r?.metricas;
+  const t = useT(), todo = useApp((s) => s.files.VINCULOS), [f, setF] = useFiltro('wip-ensambles', SIN);
+  const { lista, opciones, activos } = useMemo(() => { const i = Object.fromEntries(CAMPOS.map((c) => [c, todo ? todo.headers.findIndex((h) => h.toUpperCase() === c) : -1])); return facetas(todo?.rows ?? [], CAMPOS, f, (x, c) => text(x[i[c]] ?? null)); }, [todo, f]);
+  const r = useMemo(() => todo && ensambles({ headers: todo.headers, rows: lista }), [todo, lista]), m = r?.metricas;
   // los totales de cargas anteriores; sin base, la tendencia sale solo del archivo
   const [cargas, setCargas] = useState<CargaVinc[]>([]), ref = m?.ref;
   useEffect(() => { let vivo = true; if (ref) loadCargasVinc(desdeDia(ref)).then((x) => vivo && setCargas(x), () => {}); return () => { vivo = false; }; }, [ref]);
-  const real = useMemo(() => (m?.ref ? porCarga(cargas, m) : undefined), [cargas, m]);
+  const real = useMemo(() => (m?.ref && !activos ? porCarga(cargas, m) : undefined), [cargas, m, activos]); // lo guardado de otros días es el total: con filtros no se compara
   const head = <PageHead title="Stock y ensamble" sub="Piezas en stock y ya ensambladas, y desde cuándo"><Link className="yc-btn yc-btn-secondary" to="/wip/subensambles">Subensambles</Link></PageHead>;
   const carga = <Link to="/wip/carga">Cargar archivos</Link>;
   if (!r) return <>{head}<p className="yc-card app-empty">Falta el archivo de vínculos (qué series ya se usaron). Súbelo en {carga}.</p></>;
   if (!m) return <>{head}<p className="yc-card app-empty"><span>{`Al archivo le faltan columnas: ${r.missing.join(', ')}`}</span>. <span>Si lo cargaste antes de la 2.45, vuelve a cargarlo</span>: {carga}.</p></>;
+  const filtros = <section className="yc-card app-wip-filters" aria-label="Filtros">
+    {CAMPOS.map((k) => <MultiSelect key={k} label={ROTULO[k][0]} todos={ROTULO[k][1]} value={f[k]} options={opciones[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}
+    {activos > 0 && <Button variant="quiet" className="app-wip-clear" onClick={() => setF(SIN)}><span>Quitar filtros</span>{` (${activos})`}</Button>}
+  </section>;
+  if (!m.total && activos) return <>{head}{filtros}<p className="yc-card app-empty">Nada con estos filtros.</p></>;
   if (!m.total) return <>{head}<p className="yc-card app-empty">El archivo no trae piezas con serie. Revísalo en {carga}.</p></>;
   const pct = (x: number) => Math.round((x / m.total) * 100), mayor = Math.max(...m.porGrupo.map((g) => g.value));
   const grupo = m.grupoMayor, mo = m.moMayor;
@@ -35,6 +48,7 @@ export default function Ensambles() {
   return (
     <>
       {head}
+      {filtros}
       <section className="app-db-hola" aria-label="Resumen">
         <div>
           <p className="app-db-frase app-wip-tit">{`WIP total = ${n(m.total)} (STOCKIN: ${n(m.stockin)} / ASSY: ${n(m.assy)})`}

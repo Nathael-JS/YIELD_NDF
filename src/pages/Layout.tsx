@@ -170,6 +170,8 @@ export default function Layout() {
   }, [path, usuario, blocked]);
   const disponibles = useMemo(() => areasDe(permitidas), [permitidas]);
   const ordenes = useMemo(() => ordenesDe(records), [records]);
+  // las órdenes de subensamble salen de los vínculos: muchas ya no vienen en el WIP
+  const vinc = useApp((s) => s.files.VINCULOS), deSub = useMemo(() => { const i = vinc?.headers.findIndex((h) => h.toUpperCase() === 'MO_NUMBER') ?? -1; return i < 0 ? [] : [...new Set(vinc!.rows.map((r) => String(r[i] ?? '').trim()))].filter(Boolean).sort(); }, [vinc]);
   // Ctrl 1, 2 y 3 abren las vistas principales del área; 1, 2 y 3 solos cambian de área (fuera de campos de texto). Con Alt no: AltGr llega como Ctrl + Alt
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
@@ -200,8 +202,9 @@ export default function Layout() {
     const vistas = palabras.length || !usuario ? [] : [...new Set(leerVisitas(usuario).sort((a, b) => b[0] - a[0]).map(([, p]) => p))].filter((p) => p !== path);
     const recientes: Opcion[] = vistas.flatMap((to) => PAGINAS.filter((p) => p.to === to && disponibles.some((a) => a.id === p.area))).slice(0, 3).map((p) => ({ grupo: t('Recientes'), label: `${p.nombre} › ${t(p.label)}`, run: () => go(p.to) }));
     // órdenes solo al escribir: con miles, la lista sin filtro no sirve
-    const deOrden: Opcion[] = escrito.length < 2 ? [] : ordenes.filter((o) => o.toLowerCase().includes(escrito.toLowerCase())).slice(0, 8)
-      .map((o) => ({ grupo: t('Órdenes'), label: o, hint: 'Yield', run: () => go('/yield', { state: { mo: o } }) }));
+    const casan = (xs: string[]) => (escrito.length < 2 ? [] : xs.filter((o) => o.toLowerCase().includes(escrito.toLowerCase())).slice(0, 8));
+    const deOrden: Opcion[] = [...casan(ordenes).map((o) => ({ grupo: t('Órdenes'), label: o, hint: 'Yield', run: () => go('/yield', { state: { mo: o } }) })),
+      ...(wip ? casan(deSub) : []).map((o) => ({ grupo: t('Órdenes'), label: o, hint: t('Subensambles'), run: () => go('/wip/subensambles', { state: { mo: o } }) }))];
     // seriales (0.86): no se cargan aquí; se abre WIP · piezas ya filtrado por lo escrito
     const serial = escrito.replace(/\s+/g, '').toUpperCase();
     const deSerial: Opcion[] = serial.length >= 4 && /\d/.test(serial) && wip

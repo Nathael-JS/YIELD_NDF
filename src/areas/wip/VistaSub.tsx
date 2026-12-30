@@ -3,7 +3,7 @@
 import { Fragment, useMemo } from 'react';
 import { Button, KpiTile, MultiSelect, useCuenta } from '../../components/ui.tsx';
 import { num as n } from '../../lib/chart.ts';
-import { CAMPOS_SUB, conAntes, ESTADOS, porEmpacar, SIN_FILTRO, type EstadoSub, type FiltroSub, type PiezaSub, type Total } from '../../lib/empaque.ts';
+import { CAMPOS_SUB, conAntes, ESTADOS, opcionesSub, porEmpacar, SIN_FILTRO, type EstadoSub, type FiltroSub, type PiezaSub, type Total } from '../../lib/empaque.ts';
 import CambiosSub from './CambiosSub.tsx';
 import MatrizSub, { type VerSub } from './MatrizSub.tsx';
 
@@ -36,7 +36,7 @@ function Grafica({ id, titulo, filas, elegidas, onElegir }: { id: string; titulo
 export default function VistaSub({ file, t, antes, f, setF, onVer }: { file: { name: string; loadedAt: string }; t: Total; antes?: Total; f: FiltroSub; setF: (f: FiltroSub) => void; onVer: (v: VerSub) => void }) {
   const d = useMemo(() => porEmpacar(t, f), [t, f]), grupos = useMemo(() => (antes ? conAntes(d.grupos, porEmpacar(antes, f).grupos) : d.grupos), [d, antes, f]);
   const cuenta = useCuenta(d.faltan.length), set = (x: Partial<FiltroSub>) => setF({ ...f, ...x });
-  const ops = useMemo(() => { const u = (k: 'mo' | 'prev') => [...new Set(t.piezas.filter((p) => k === 'mo' || !p.ship).map((p) => p[k]))].filter(Boolean).sort(); return { mo: u('mo'), prev: u('prev') }; }, [t]);
+  const ops = useMemo(() => opcionesSub(t.piezas, f), [t, f]);
   const activos = CAMPOS_SUB.filter((k) => f[k].length).length, otros = activos > (f.mo.length ? 1 : 0), faltan = d.faltan.length;
   const abre = (titulo: string, ps: PiezaSub[]) => (ps.length ? () => onVer({ titulo, ps }) : undefined), de = (e: EstadoSub) => abre(e, d.faltan.filter((p) => p.tipo === e));
   const parte = (gs: { label: string; n: number; partes: Record<EstadoSub, number> }[]) => { const total = gs.reduce((s, g) => s + g.n, 0); return gs.map((g) => ({ ...g, sub: `${pct(g.n, total)} de lo que falta` })); };
@@ -45,7 +45,7 @@ export default function VistaSub({ file, t, antes, f, setF, onVer }: { file: { n
     <>
       <section className="yc-card app-wip-filters" aria-label="Filtros">
         <MultiSelect label="Órdenes" todos="Todas" value={f.mo} options={ops.mo} onChange={(mo) => set({ mo })} />
-        <MultiSelect label="Estado" value={f.tipo} options={[...ESTADOS]} onChange={(tipo) => set({ tipo })} />
+        <MultiSelect label="Estado" value={f.tipo} options={ops.tipo} onChange={(tipo) => set({ tipo })} />
         <MultiSelect label="Viene de" todos="Todas" value={f.prev} options={ops.prev} onChange={(prev) => set({ prev })} />
         <label className="yc-field">Llegó desde<input className="yc-input" type="date" value={f.desde[0] ?? ''} max={f.hasta[0]} onChange={(e) => set({ desde: e.target.value ? [e.target.value] : [] })} /></label>
         <label className="yc-field">Hasta<input className="yc-input" type="date" value={f.hasta[0] ?? ''} min={f.desde[0]} onChange={(e) => set({ hasta: e.target.value ? [e.target.value] : [] })} /></label>
