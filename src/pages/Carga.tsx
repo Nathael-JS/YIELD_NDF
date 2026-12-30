@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { enviarACarga, faltan, rasgos, reconocer, revisar, TIPOS, tomarParaCargar, type Donde, type Tipo } from '../lib/ml.ts';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, type Tone } from '../components/ui.tsx';
 import { confirmar } from '../lib/confirmar.ts';
 import { loadMl, loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveEjemploMl, saveEventos, saveReparaciones, saveCargaVinc, saveSubDia, saveTotal, seguirTrabajo, dropTotales, dropVinculos, loadVinculos, saveVinculos, saveWipCorte, type CambioFallas, type CorteGuardado, type EventosGuardados } from '../lib/db.ts';
@@ -17,6 +17,8 @@ import { eventosDe, familia, leerComo } from '../lib/familias.ts';
 import { Icon, PageHead } from './Layout.tsx';
 import { I, useArea, type Area } from '../areas.ts';
 import { useT } from '../lib/i18n.ts';
+import { explicar, type Explica } from '../lib/explica.ts';
+import { modelKey } from '../lib/tcqs.ts';
 
 const plural = (n: number, w: string) => `${n.toLocaleString('es-MX')} ${w}${n === 1 ? '' : 's'}`;
 const SLOTS: { type: FileType & Tipo; label: string; para: string; accept: string; hint: string; multiple?: boolean }[] = [
@@ -93,8 +95,18 @@ function Aviso({ a, tipo, cerrar }: { a: Ayuda; tipo?: Tipo; cerrar: () => void 
   );
 }
 
+/** El asistente en frases: una por nodo de texto, para que la traducción las reconozca. */
+const Explicacion = ({ e }: { e: Explica }) => (
+  <dl className="app-carga-exp">
+    <dt>Trae</dt><dd>{e.trae}</dd>
+    <dt>Se conecta</dt>{e.conecta.map((x) => <dd key={x}>{x}</dd>)}
+    <dt>Atiende primero</dt>{e.atiende.length ? e.atiende.map(([tono, x]) => <dd key={x} className={`is-${tono}`}>{x}</dd>) : <dd className="is-ok">Nada urgente en este archivo</dd>}
+    <dd><Link to={e.ir}>Ver el detalle</Link></dd>
+  </dl>
+);
+
 /** Una fila por reporte. `entrega`: los archivos que el asistente reconoció para ella al soltarlos en la página. */
-function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SLOTS)[number] & { entrega?: File[] }) {
+function Fila({ type, label, para, accept, hint, multiple, entrega, explica }: (typeof SLOTS)[number] & { entrega?: File[]; explica?: Explica }) {
   const f = useApp((s) => s.files[type]), t = useT();
   const usuario = useApp((s) => s.cuenta.usuario), setFile = useApp((s) => s.setFile), removeFile = useApp((s) => s.removeFile);
   const pick = useRef<HTMLInputElement>(null), actualizar = useRef<HTMLInputElement>(null);
@@ -280,6 +292,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
           <Button variant="quiet" disabled={busy} onClick={borrar}>Borrar archivo</Button>
         </>}
       </div>
+      {f && explica && <Explicacion e={explica} />}
     </li>
   );
 }
@@ -292,6 +305,9 @@ function Lista({ area }: { area: Area }) {
   const go = useNavigate(), slots = SLOTS.filter((s) => area.files.includes(s.type)), alguno = slots.some((s) => s.type !== 'WIPMO' && s.type !== 'VINCULOS' && s.type !== 'SUBTOTAL' && files[s.type]); // el WIP por orden no se valida: se ve en Piezas
   const [entregas, setEntregas] = useState<Partial<Record<FileType, File[]>>>({}), [avisos, setAvisos] = useState<Ayuda[]>([]), [leyendo, setLeyendo] = useState(false), [encima, setEncima] = useState(false), pick = useRef<HTMLInputElement>(null), [, pinta] = useState(0);
   useEffect(() => { traerFamilias().then(() => pinta(1)); }, []); // cuál es el WIP madre y cuáles son pesadas
+
+  // en segundo plano: con un WIP grande la página no se detiene
+  const quietos = useDeferredValue(files, {}), explica = useMemo(() => { const m = modelos && new Set(modelos.modelos.map(modelKey)); return explicar(quietos, area.files, m ? (x) => m.has(modelKey(x)) : undefined); }, [quietos, modelos, area]);
 
   const poner = (a: Ayuda) => setAvisos((xs) => [...xs, a]);
   useEffect(() => { // lo que se estaba guardando al recargar o cambiar de página
@@ -345,7 +361,7 @@ function Lista({ area }: { area: Area }) {
           <Button disabled={leyendo} onClick={() => pick.current?.click()}>Elegir archivos</Button>
         </div>
         {avisos.map((a) => <Aviso key={a.texto} a={a} cerrar={() => setAvisos((xs) => xs.filter((x) => x !== a))} />)}
-        <ul>{slots.map((s) => <Fila key={s.type} {...s} entrega={entregas[s.type]} />)}</ul>
+        <ul>{slots.map((s) => <Fila key={s.type} {...s} entrega={entregas[s.type]} explica={explica[s.type]} />)}</ul>
       </section>
       <div className="yc-row">
         <Button variant="primary" disabled={!alguno} onClick={() => go(`/${area.id}/validacion`)}>Validar datos<Icon d="M5 12h14M13 6l6 6-6 6" /></Button>
