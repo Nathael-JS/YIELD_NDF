@@ -26,7 +26,7 @@ export default function Subensambles() {
   }, []);
   // una orden que llega desde Ctrl K
   useEffect(() => { if (mo) { setVista('usar'); setF({ ...SIN, mo: [mo] }); nav(loc.pathname, { replace: true, state: null }); } }, [loc.key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const elegir = total && vinc && <Segmented label="Vista" value={vista} onChange={setVista} options={[{ value: 'empacar', label: 'Por empacar' }, { value: 'usar', label: 'Sin usar en un ensamble' }]} />;
+  const elegir = total && vinc && <div className="yc-row"><Segmented label="Vista" value={vista} onChange={setVista} options={[{ value: 'empacar', label: 'Por empacar' }, { value: 'usar', label: 'Sin usar en un ensamble' }]} /></div>;
   return total && !(vinc && vista === 'usar') ? <PorEmpacar file={total} dias={dias} err={err} vista={elegir} /> : <SinConsumir dias={dias} err={err} vista={elegir} f={f} setF={setF} />;
 }
 

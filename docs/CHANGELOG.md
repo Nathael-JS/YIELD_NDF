@@ -8,6 +8,24 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.77.0] — 2026-12-30
+
+### Agregado
+- **SMT en Subensambles**, junto con SWB y MGMT. Los archivos de vínculos se suman en vez de reemplazarse; por serie vale la fecha más reciente. «Borrar archivo» los quita todos.
+- Subensambles: selector «Por empacar» o «Sin usar en un ensamble» cuando están los dos archivos. Filtros por modelo, en qué se usa, orden y orden del ensamble. Lista de órdenes que ya no vienen en el WIP porque sus piezas se usaron.
+- «Ensambles posibles» por cada grupo de modelos que van juntos. Antes solo salía con dos modelos.
+- Stock y ensamble: filtros por modelo, orden y estación.
+- Ctrl K encuentra las órdenes de subensamble.
+- El asistente lee solo las columnas que vienen con otro nombre casi igual, si no hay duda, y dice cuáles fueron. De un archivo que no conoce dice qué trae y con qué coincide.
+
+### Cambiado
+- **Filtros conectados** en WIP y Yield: cada uno ofrece solo lo que existe con los demás, en cualquier orden. Cambiar uno ya no borra los otros.
+- Cargar archivos ya no pide confirmar columnas ni abre la ventana de conexiones. Los administradores tienen las dos en Validación del WIP, «Conexiones entre archivos».
+- Con una versión del clasificador en uso, se reentrena solo cada 5 ejemplos nuevos. Sigue sin entrar la que reconozca menos.
+
+### Corregido
+- Cargar los vínculos de SMT borraba los de SWB y MGMT (E86).
+
 ## [2.76.0] — 2026-12-30
 
 ### Cambiado

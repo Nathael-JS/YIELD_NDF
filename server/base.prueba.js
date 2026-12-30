@@ -421,6 +421,15 @@ test('clasificador: una versión peor no entra, se puede volver a otra y sin ver
   assert.deepEqual([(await pide(M, { usar: 99 }))[0], (await pide(M, { usar: '1' }))[0]], [400, 400]);
   await q.query('update ml_modelos set entro = false where id = 1');
   assert.equal((await pide(M, { usar: 1 }))[0], 400); // la que no entró no se usa a mano
+  // con una versión en uso, al quinto ejemplo nuevo de cualquier cuenta se reentrena solo
+  await pide(M, { usar: v3.id });
+  for (let i = 1; i <= 5; i++) {
+    assert.equal((await lee(M)).enUso, v3.id);
+    assert.equal((await post('/api/ml/ejemplos', { tipo: 'WIP', rasgos: [...w, `h:nueva${i}`], auto: true }, h)).status, 201);
+  }
+  for (let i = 0; i < 40 && (await lee(M)).enUso === v3.id; i++) await new Promise((r) => setTimeout(r, 50));
+  const v4 = await lee(M);
+  assert.deepEqual([v4.enUso > v3.id, v4.nuevos, v4.versiones[0].usuario], [true, 0, 'automático']);
   assert.equal((await pide(M, { usar: 0 }))[0], 200);
   assert.equal((await lee('/api/ml/ejemplos', h)).version, undefined);
   // respaldo: vuelve con sus versiones y la que estaba en uso; uno anterior a 2.75 no deja versiones con ejemplos que no son los suyos
@@ -429,7 +438,7 @@ test('clasificador: una versión peor no entra, se puede volver a otra y sin ver
   await q.query("truncate ml_ejemplos, ml_modelos restart identity; delete from ajustes where clave = 'ml_modelo'");
   assert.equal((await pide('/api/base', d))[0], 200);
   assert.deepEqual((await lee('/api/ml/ejemplos')).version, antes.version);
-  assert.equal((await lee(M)).versiones.length, 3);
+  assert.equal((await lee(M)).versiones.length, 4);
   d.tablas.ajustes = d.tablas.ajustes.filter((a) => a.clave !== 'ml_modelo'); delete d.tablas.ml_modelos;
   assert.equal((await pide('/api/base', d))[0], 200);
   assert.deepEqual([(await lee(M)).versiones, (await lee('/api/ml/ejemplos')).ejemplos.length], [[], antes.ejemplos.length]);

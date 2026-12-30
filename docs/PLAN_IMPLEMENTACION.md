@@ -134,6 +134,16 @@ Todos se agregan; ninguno actual cambia.
 | Dos sistemas cambiando el esquema | Uno solo por tabla |
 | Datos privados del QC | Se descartan antes de escribir, con prueba |
 
+## Grafo y asistente (aprobado el 30 dic)
+
+| Entrega | Qué | Estado |
+| --- | --- | --- |
+| 1 | WIP conectado: SMT con SWB y MGMT, filtros conectados, carga sin ventanas | Hecha en la 2.77.0 |
+| 2 | Guardar los vínculos en la base (hoy se pierden al cerrar sesión) | Pendiente |
+| 3 | Asistente que explica en frases lo que trae cada archivo | Pendiente |
+| 4 | Yield y Fallas con las mismas conexiones | Pendiente |
+| 5 | Endpoints: en cada entrega, y repaso al final | En curso |
+
 ## Fuera de alcance
 
 El ML no predice qué pieza va a fallar, no cambia métricas, no decide familias sin confirmación y no define el WIP madre.

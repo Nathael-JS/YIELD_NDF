@@ -76,6 +76,12 @@ El avance (empacadas / total) nunca dice 100 % si falta una pieza.
 | Archivo más viejo que el cargado | No se carga |
 | Faltan más del 20 % de las piezas de antes | Pregunta antes de usarlo |
 
+## Con qué se conecta (2.77)
+
+Aplica a SMT, SWB y MGMT. Es un grafo por niveles, en `src/lib/grafo.ts`: modelo → orden → serie, y de la serie, por SN_LINK, a la serie del ensamble en el WIP, con su propia orden y modelo. Una orden es de un solo modelo, pero puede alimentar varias órdenes de ensamble.
+
+Los filtros lo recorren en los dos sentidos (`src/lib/facetas.ts`): cada uno ofrece lo que existe con lo elegido en los demás.
+
 ## Qué cambió entre dos cargas
 
 Se compara por serie, solo lo que falta por empacar. Cada pieza cae en un caso: se empacó, es nueva, ya no viene, perdió su SHIP_NO, se movió o sigue igual.

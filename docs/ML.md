@@ -1,5 +1,7 @@
 # Carga inteligente · plan (retomado el 2 dic: panel «ML (experimental)»)
 
+> **Avance (2.77.0):** la carga ya no pregunta. `completar` acepta una columna con otro nombre solo si hay una candidata, la app no la usa para otra cosa y, si es fecha, trae fechas; vale para esa carga y no se guarda. Con una versión en uso, cada 5 ejemplos nuevos se reentrena solo, con la misma regla: no entra si alguna familia se reconoce menos. Confirmar columnas y ver conexiones quedan para administradores, en Validación del WIP.
+>
 > **Avance (2.75.0):** versiones con «Reentrenar» en Base de datos. Cada ejemplo se prueba sin contarlo (dejar uno fuera), en la versión nueva y en la que está en uso; la nueva entra solo si ninguna familia se reconoce menos que antes. El total no basta: varios ejemplos mal confirmados se dan la razón entre sí. Mide lo aprendido, no las reglas por columnas. Se reentrena a mano, no cada semana. Un ejemplo borrado se olvida en todas las versiones.
 >
 > **Avance (2.40.0):** el ML trabaja como asistente dentro de Cargar archivos (`revisar`) para todas las cuentas y aprende de cada carga correcta; la página `/ml` queda para administradores.

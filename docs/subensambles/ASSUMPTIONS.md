@@ -9,6 +9,8 @@
 | 5 | Un par puede juntar piezas de dos órdenes cualquiera | Así pasa en parte de los pares ya empacados |
 | 6 | «Mucho tiempo» son más de 100 h | Es el límite de toda la app (`urgente`) |
 | 7 | HOUR son horas desde la llegada hasta la exportación | Al recalcularlo coincide |
+| 8 | Dos modelos van juntos si comparten al menos 1 de cada 10 ensambles del que tiene menos | Un vínculo mal capturado no debe unirlos |
+| 9 | Una orden que no viene en el WIP y tiene piezas usadas ya terminó | Todas sus piezas registradas tienen ensamble; se muestra con su última fecha |
 
 ## Lo que el archivo no puede decir
 

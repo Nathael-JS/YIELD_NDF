@@ -6,12 +6,12 @@ import { confirmar } from '../lib/confirmar.ts';
 import { loadMl, loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveEjemploMl, saveEventos, saveReparaciones, saveCargaVinc, saveSubDia, saveTotal, seguirTrabajo, dropTotales, saveWipCorte, type CambioFallas, type CorteGuardado, type EventosGuardados } from '../lib/db.ts';
 import { readQc } from '../lib/reparaciones.ts';
 import { leerHojas, mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
-import { ensambles } from '../lib/ensambles.ts';
+import { ensambles, unirVinculos } from '../lib/ensambles.ts';
 import { porEmpacar, relevo, SIN_FILTRO, SUBTOTAL_COLUMNAS } from '../lib/empaque.ts';
 import { cambiosWip, detalleWip, local, readWip, readWipMo, resumenSub, resumenWip, subensambles, VINC_COLUMNAS, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
 import { shortDate, useApp, type FileType, totalListo } from '../store.ts';
-import { Conexiones } from './Conexiones.tsx';
-import { ConfirmarColumnas, traerFamilias } from './Familias.tsx';
+import { cruceDe } from './Conexiones.tsx';
+import { traerFamilias } from './Familias.tsx';
 import { recordado, recordar } from '../lib/filtro.ts';
 import { eventosDe, familia, leerComo } from '../lib/familias.ts';
 import { Icon, PageHead } from './Layout.tsx';
@@ -27,7 +27,7 @@ const SLOTS: { type: FileType & Tipo; label: string; para: string; accept: strin
   { type: 'WIP', label: 'WIP', para: 'Necesario', accept: '.xlsx,.csv,.xls', hint: 'Reporte WIP del MES por pieza, general o de una o varias órdenes (.xlsx): dónde está cada una y desde hace cuánto', multiple: true },
   { type: 'QC', label: 'QC', para: 'Necesario', accept: '.csv,.xlsx,.xls', hint: 'Cada falla con su prueba y reparación: P/N, RefDes, tester y código RC (.csv, .xlsx o .xls). Para el Reporte de fallas' },
   { type: 'WIPMO', label: 'WIP por orden', para: 'Opcional', accept: '.xls,.xlsx,.csv', hint: 'Resumen del MES por orden (.xls): piezas de cada MO en cada estación. Se ve en Flujo y acumulación' },
-  { type: 'VINCULOS', label: 'Vínculos de subensambles', para: 'Opcional', accept: '.xlsx,.csv,.xls', hint: 'Series ya usadas en un ensamble, con su SN_LINK (.xlsx, .csv o .xls). Se ve en Subensambles y en Stock y ensamble' },
+  { type: 'VINCULOS', label: 'Vínculos de subensambles', para: 'Opcional', accept: '.xlsx,.csv,.xls', hint: 'SMT, SWB y MGMT: series ya usadas en un ensamble, con su SN_LINK (.xlsx, .csv o .xls). Los archivos se suman. Se ve en Subensambles y en Stock y ensamble', multiple: true },
   { type: 'SUBTOTAL', label: 'Total de subensambles', para: 'Opcional', accept: '.xlsx,.csv,.xls', hint: 'Todas las piezas de subensamble, con su SHIP_NO si ya se empacaron (.xlsx, .csv o .xls). Con él, Subensambles muestra lo que falta por empacar' },
 ];
 
@@ -37,7 +37,7 @@ const conFormato = (s: string) => s.split(/(\.(?:csv|xlsx|xls)\b)/).map((x, i) =
 const fueraDe = (accept: string, f: File) => !accept.split(',').some((e) => f.name.toLowerCase().endsWith(e.trim()));
 
 interface Ayuda { tono: Tone; texto: string; /** Columnas que no trae, del reporte de la fila. */ falta?: string[]; otro?: { tipo: Tipo; file: File; donde: Donde };
-  /** Le faltan columnas o no se reconoce: el administrador puede decir cuál es cuál. `recargar`: la fila que lo pidió lo vuelve a leer (si no, va a la fila de su reporte). */ mapear?: { file: File; tipo?: Tipo; recargar?: (donde: Donde) => void } }
+  /** No se reconoce o le faltan columnas: un administrador puede enseñárselo a la app en Validación. */ ensenar?: boolean }
 /** Muchos archivos de una vez: se pregunta antes de leerlos. */
 const MUCHOS = 5;
 /** El guardado que corre en el servidor: su número y lo que hace falta para decir cómo terminó. */
@@ -75,24 +75,15 @@ const avisoHistoria = ({ archivo, nombre, n, malas }: Omit<Historia, 'id'>, p: P
 
 /** Lo que dice el asistente y, si el archivo es de otra fila o área, el botón para llevarlo. */
 function Aviso({ a, tipo, cerrar }: { a: Ayuda; tipo?: Tipo; cerrar: () => void }) {
-  const go = useNavigate(), areas = useApp((s) => s.cuenta.areas), admin = useApp((s) => s.admin), { otro, mapear } = a, [abierto, setAbierto] = useState(false), [cruce, setCruce] = useState(false), [nueva, setNueva] = useState<string>();
+  const go = useNavigate(), areas = useApp((s) => s.cuenta.areas), admin = useApp((s) => s.admin), { otro } = a;
   const puede = otro && areas?.some((x) => TIPOS[otro.tipo].ruta.startsWith(`/${x}/`));
-  if (nueva) return <div className="app-carga-aviso" role="status"><p className="app-muted"><Badge tone="ok">Asistente</Badge> {`Familia «${nueva}» guardada: vuelve a cargar el archivo para guardar sus datos en la historia por serial. Todavía no entran a las métricas.`}</p></div>;
   return (
     <div className="app-carga-aviso" role="status">
       {tipo && a.falta && <Tira tipo={tipo} falta={a.falta} />}
       <p className="app-muted"><Badge tone={a.tono}>Asistente</Badge> {a.texto}</p>
       {otro && (puede ? <Button onClick={() => { cerrar(); enviarACarga(otro.tipo, otro.file, otro.donde); go(TIPOS[otro.tipo].ruta); }}>Cargarlo ahí</Button>
         : <p className="app-muted">Tu cuenta no tiene esa área: pídela a un administrador.</p>)}
-      {mapear && (admin ? <Button onClick={() => setAbierto(true)}>Confirmar columnas</Button> : <p className="app-muted">Un administrador puede confirmar sus columnas desde Cargar archivos.</p>)}
-      {mapear && <Button variant="quiet" onClick={() => setCruce(true)}>Ver con qué se conecta</Button>}
-      {mapear && cruce && <Conexiones file={mapear.file} onClose={() => setCruce(false)} onCargar={() => { setCruce(false); setAbierto(true); }} />}
-      {mapear && abierto && <ConfirmarColumnas file={mapear.file} tipo={mapear.tipo} onClose={() => setAbierto(false)} onListo={(r) => {
-        setAbierto(false);
-        if (!r.tipo) return setNueva(r.nombre);
-        cerrar();
-        if (mapear.recargar && r.tipo === tipo) mapear.recargar(r.donde); else { enviarACarga(r.tipo, mapear.file, r.donde); go(TIPOS[r.tipo].ruta); }
-      }} />}
+      {a.ensenar && admin && <p className="app-muted">Como administrador, puedes enseñarle este archivo a la app en Validación del WIP, «Conexiones entre archivos».</p>}
     </div>
   );
 }
@@ -136,7 +127,6 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
   // `antes`: «Actualizar» (WIP): el archivo anterior, para enviar al historial solo lo que cambió
   async function load(...args: (File | Donde | { antes: NonNullable<typeof f> })[]) {
     // un solo archivo: con la hoja y el encabezado que eligió el administrador
-    const todos = args.filter((x) => x instanceof File || (x && 'antes' in x)), recargar = (d: Donde) => { load(...(fs.length === 1 ? [d] : []), ...todos); };
     const antes = (args.find((x) => x && 'antes' in x) as { antes: NonNullable<typeof f> } | undefined)?.antes;
     args = args.filter((x) => !(x && 'antes' in x));
     const donde = args[0] instanceof File ? undefined : (args[0] as Donde), fs = args.filter((x): x is File => x instanceof File);
@@ -158,10 +148,11 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
         const con = { ...p, headers: leerComo(type, p.headers) }, falta = faltan(type, con.headers);
         if (!falta.length) return con;
         // sin base se decide solo con las reglas
-        const { propia, otro, parecido } = revisar(type, await leerHojas(x), await loadMl().then((m) => m.usa, () => [])), nombre = TIPOS[type].nombre;
+        const { propia, otro, casi, parecido } = revisar(type, await leerHojas(x), await loadMl().then((m) => m.usa, () => [])), nombre = TIPOS[type].nombre;
         if (propia) { notas.push({ tono: 'ok', texto: `${x.name}: los datos se leyeron de la hoja «${propia.hoja}», renglón ${propia.fila + 1}.` }); return { headers: leerComo(type, propia.headers), rows: propia.filas }; }
+        if (casi && parecido === type) { notas.push({ tono: 'ok', texto: `${x.name}: se cargó; leí ${casi.cambios.map(([de, a]) => `«${de}» como ${a}`).join(', ')}.` }); return { headers: casi.lectura.headers, rows: casi.lectura.filas }; }
         notas.push(otro ? { tono: 'warn', texto: `${x.name} es ${TIPOS[otro.tipo].nombre} y va en ${TIPOS[otro.tipo].donde}. Aquí no se cargó.`, otro: { ...otro, file: x } }
-          : { tono: 'warn', mapear: { file: x, tipo: type, recargar }, falta: parecido === type ? falta : undefined, texto: `${x.name}: ${parecido === type ? `parece ${nombre}, pero` : `no parece ${nombre}${parecido === 'desconocido' ? '' : `, se parece más a ${TIPOS[parecido].nombre}`};`} le faltan columnas: ${falta.join(', ')}. No se cargó.` });
+          : { tono: 'warn', ensenar: true, falta: parecido === type ? falta : undefined, texto: `${x.name}: ${parecido === type ? `parece ${nombre}, pero` : `no parece ${nombre}${parecido === 'desconocido' ? '' : `, se parece más a ${TIPOS[parecido].nombre}`};`} le faltan columnas: ${falta.join(', ')}. No se cargó.` });
         return p;
       }));
       if (!vale()) return;
@@ -174,13 +165,16 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
       // del WIP solo se guardan en el equipo las columnas que se usan (10 de 19): menos memoria y menos espacio
       const leido = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : type === 'VINCULOS' ? soloColumnas(todo, VINC_COLUMNAS) : type === 'SUBTOTAL' ? soloColumnas(todo, SUBTOTAL_COLUMNAS) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };
       // otro total: contra el que ya había, que pudo venir de la base
-      const rel = type === 'SUBTOTAL' ? (await totalListo(), relevo(useApp.getState().files.SUBTOTAL, leido)) : undefined, f = rel?.file ?? leido;
+      const rel = type === 'SUBTOTAL' ? (await totalListo(), relevo(useApp.getState().files.SUBTOTAL, leido)) : undefined; let f = rel?.file ?? leido;
       if (!vale()) return;
       const usar = !rel?.faltan || await confirmar(`En ${name} no vienen ${rel.faltan.toLocaleString('es-MX')} de las ${rel.de.toLocaleString('es-MX')} piezas que ya tenías.`
         + ' Puede ser un reporte parcial. ¿Usarlo de todos modos?', 'Usarlo');
       if (!vale()) return;
       if (!usar) { setAyuda({ tono: 'warn', texto: `${name}: no se cargó; se queda el anterior.` }); return; }
       puesta.current = esta;
+      // los vínculos se suman a los que ya había: SMT no quita SWB ni MGMT
+      const previo = type === 'VINCULOS' ? useApp.getState().files.VINCULOS : undefined;
+      if (previo) f = { ...f, ...unirVinculos(previo, f), name: previo.name.includes(name) ? previo.name : `${previo.name}, ${name}` };
       setFile(type, f); recordar(`trabajo-${type}`, undefined);
       saveEjemploMl(type, rasgos(todo.headers, todo.rows), true).catch(() => {}); // aprende de la carga correcta; sin base no pasa nada
       if (type === 'WIP' || type === 'VINCULOS' || type === 'WIPMO') guardarSub();
@@ -257,7 +251,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
       <div className="app-carga-b">
         {busy ? <Badge tone="info">{familia(type)?.es_pesada ? 'Leyendo: es pesado, puede tardar' : 'Leyendo'}</Badge> : f ? <Badge tone="ok">Cargado</Badge> : mal && <Badge tone="warn">No se cargó</Badge>}
         <input ref={pick} type="file" hidden accept={accept} multiple={multiple} aria-label={`Cargar ${label}`} onChange={(e) => { elegir(e.target.files); e.target.value = ''; }} />
-        <Button variant={f ? 'quiet' : 'secondary'} disabled={busy} onClick={() => pick.current?.click()}>{f ? 'Cambiar archivo' : 'Elegir archivo'}</Button>
+        <Button variant={f ? 'quiet' : 'secondary'} disabled={busy} onClick={() => pick.current?.click()}>{f ? (type === 'VINCULOS' ? 'Agregar archivo' : 'Cambiar archivo') : 'Elegir archivo'}</Button>
         {f && <>
           {/* WIP: el nuevo WIP madre contra el anterior; al historial solo va lo que cambió */}
           {type === 'WIP' && <>
@@ -300,12 +294,12 @@ function Lista({ area }: { area: Area }) {
       const { file, tipo, familia: nueva, lectura, donde } = v, fila = slots.find((s) => s.type === tipo);
       if (nueva) {
         const { filas, malas } = eventosDe(nueva, lectura!.headers, lectura!.filas), n = (x: number) => x.toLocaleString('es-MX');
-        if (!filas.length) notas.push({ tono: 'warn', texto: `${file.name} es ${nueva.nombre}, pero ninguna fila trae serial y una fecha con hora. Confirma sus columnas de nuevo con el mismo nombre.`, mapear: { file } });
+        if (!filas.length) notas.push({ tono: 'warn', texto: `${file.name} es ${nueva.nombre}, pero ninguna fila trae serial y una fecha con hora. No se guardó.`, ensenar: true });
         else if (filas.length > MAX_FALLAS) notas.push({ tono: 'warn', texto: `${file.name}: no se guardó, trae ${n(filas.length)} filas y la base acepta hasta ${n(MAX_FALLAS)}. Divide el archivo.` });
         else { const h = { archivo: file.name, nombre: nueva.nombre, n: filas.length, malas }; historia.push(() => avisoHistoria(h, saveEventos(nueva.clave, file.name.slice(0, 300), filas, (id) => recordar(HISTORIA, [...(recordado<Historia[]>(HISTORIA) ?? []), { ...h, id }])))); }
       }
-      else if (tipo === 'desconocido') notas.push({ tono: 'warn', texto: `${file.name}: no se reconoce. Si sabes qué reporte es, elígelo desde su fila.`, mapear: { file } });
-      else if (!fila) notas.push({ tono: 'warn', texto: `${file.name} parece ${TIPOS[tipo].nombre} y va en ${TIPOS[tipo].donde}.`, ...(tipo === 'BOM' ? { mapear: { file } } : { otro: { tipo, file, donde } }) });
+      else if (tipo === 'desconocido') historia.push(() => cruceDe(file).catch(() => `${file.name}: todavía no conozco este reporte y no se cargó.`).then((texto) => ({ tono: 'warn', texto, ensenar: true })));
+      else if (!fila) notas.push({ tono: 'warn', texto: `${file.name} parece ${TIPOS[tipo].nombre} y va en ${TIPOS[tipo].donde}.`, ...(tipo === 'BOM' ? { ensenar: true } : { otro: { tipo, file, donde } }) });
       else if (van[fila.type] && !fila.multiple) notas.push({ tono: 'warn', texto: `${file.name}: no se cargó, porque ${fila.label} acepta un solo archivo.` });
       else (van[fila.type] ??= []).push(file);
     }

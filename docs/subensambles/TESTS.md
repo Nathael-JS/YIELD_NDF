@@ -13,6 +13,7 @@ El Excel no trae fórmulas, así que no hay un resultado de Excel que copiar. Ca
 | Accesibilidad | axe, WCAG 2.2 AA, a 360, 390, 768 y 1440 px, claro y oscuro | Navegador con datos DEMO |
 | Qué cambió: la cuenta cierra, en total y por estación | Todos los casos con datos DEMO | `src/lib/empaque.test.ts` |
 | Qué cambió contra otro conteo | Tres archivos DEMO y un conteo en Python. Iguales | A mano, 2026-12-28 |
+| Vínculos sumados, modelos que van juntos, órdenes y filtros conectados | Datos inventados | `src/lib/grafo.test.ts` |
 | Guardado | PostgreSQL local: salir y entrar, otro equipo y otra cuenta (no lo ve) | A mano, 2026-12-28 |
 | HTML igual a la app | Mismas cifras, antes y después de cargar otro archivo, y en la copia guardada | A mano, 2026-12-28 |
 
