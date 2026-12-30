@@ -1208,7 +1208,7 @@ export const MAS: Record<string, string> = {
   '¿Borrar de la base las fallas de {}?': 'Delete the failures of {} from the database?',
   'En {} no vienen {#} de las {#} piezas que ya tenías. Puede ser un reporte parcial. ¿Usarlo de todos modos?': '{} is missing {} of the {} units you already had. It may be a partial report. Use it anyway?',
   '¿Borrar {} de este equipo y de la base?': 'Delete {} from this computer and the database?', 'Guardado en la base: {#} piezas con sus vínculos. Vuelven al iniciar sesión.': 'Saved to the database: {} units with their links. They come back when you sign in.',
-  'No se guardó en la base: ya tiene unos vínculos más nuevos.': 'Not saved to the database: it already has newer links.',
+  'No se guardó en la base: otro equipo guardó los suyos al mismo tiempo. Vuelve a cargar el archivo para sumarlos.': 'Not saved to the database: another computer saved its own at the same time. Upload the file again to add them.',
   '¿Borrar {} de este equipo y de la base? También se borra la carga anterior.': 'Delete {} from this computer and the database? The previous upload is deleted too.',
   '¿Cambiar el QR de «{}»? Los celulares que lo escanearon se desconectan.': 'Change the QR of «{}»? Phones that scanned it are disconnected.',
   '¿Borrar el resumen del {} al {} (queda un respaldo de 7 días en Historial)?': 'Delete the summary from {} to {} (a 7-day backup stays in History)?',

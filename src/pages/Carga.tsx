@@ -9,7 +9,7 @@ import { leerHojas, mergeParsed, parseFile, soloColumnas } from '../lib/files.ts
 import { ensambles, unirVinculos } from '../lib/ensambles.ts';
 import { porEmpacar, relevo, SIN_FILTRO, SUBTOTAL_COLUMNAS } from '../lib/empaque.ts';
 import { cambiosWip, detalleWip, local, readWip, readWipMo, resumenSub, resumenWip, subensambles, VINC_COLUMNAS, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
-import { shortDate, useApp, type FileType, totalListo, deBase } from '../store.ts';
+import { shortDate, useApp, type FileType, type LoadedFile, totalListo, deBase } from '../store.ts';
 import { cruceDe } from './Conexiones.tsx';
 import { traerFamilias } from './Familias.tsx';
 import { recordado, recordar } from '../lib/filtro.ts';
@@ -45,12 +45,16 @@ interface Trabajo { id: string; corte?: string; piezas?: number }
 const GUARDANDO = 'Guardando en la base… Puedes cambiar de página o recargar: sigue en el servidor.';
 /** «Actualizar» manda solo los cambios; si el servidor pide el corte completo y la página ya se recargó, nadie lo reenvía. */
 const SIN_BASE = 'el servidor necesita el corte completo. Vuelve a cargar el archivo.';
+/** El guardado de vínculos en marcha: la carga que sigue y «Borrar archivo» lo esperan. */
+let guardando: Promise<unknown> = Promise.resolve();
+/** Ya están en la base: la próxima vez manda lo que ella tenga. */
+const enLaBase = () => { const { files: { VINCULOS: v }, setFile } = useApp.getState(); if (v?.pendiente) setFile('VINCULOS', { ...v, pendiente: undefined }); };
 const enMarcha = (s: string) => s === GUARDANDO || s === 'Enviando…' || s.startsWith('Actualizando:');
 const noGuardado = (type: FileType, error: string) => (type === 'WIP' ? `No se guardó en el historial: ${error}` : `No se guardó en la base: ${error}${type === 'SUBTOTAL' || type === 'VINCULOS' ? ' Al cerrar sesión se borra de este equipo.' : ''}`);
 /** Cómo terminó, con lo que contestó el servidor. */
 function guardado(type: FileType, r: unknown, { corte, piezas }: Omit<Trabajo, 'id'> = {}): [Tone, string] {
   if (type === 'SUBTOTAL') { const x = r as { corte: string; antiguo: string | null }; return x.antiguo ? ['warn', `No se guardó en la base: ya tiene uno más nuevo (${x.antiguo}).`] : ['ok', `Guardado en la base: datos al ${x.corte}. Vuelve al iniciar sesión.`]; }
-  if (type === 'VINCULOS') { const x = r as { piezas: number; antiguo: boolean }; return x.antiguo ? ['warn', 'No se guardó en la base: ya tiene unos vínculos más nuevos.'] : ['ok', `Guardado en la base: ${x.piezas.toLocaleString('es-MX')} piezas con sus vínculos. Vuelven al iniciar sesión.`]; }
+  if (type === 'VINCULOS') { const x = r as { piezas: number; choque: boolean }; return x.choque ? ['warn', 'No se guardó en la base: otro equipo guardó los suyos al mismo tiempo. Vuelve a cargar el archivo para sumarlos.'] : ['ok', `Guardado en la base: ${x.piezas.toLocaleString('es-MX')} piezas con sus vínculos. Vuelven al iniciar sesión.`]; }
   if (type === 'QC') {
     const x = r as { filas: number; cambio?: CambioFallas };
     return ['ok', `Guardado en la base: ${x.filas.toLocaleString('es-MX')} filas del QC.${x.cambio?.antes
@@ -105,7 +109,9 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
     if (!x) return;
     setDb(['info', GUARDANDO]);
     const poner = (d?: [Tone, string]) => { if (aqui && sigue()) setDb(d); };
-    seguirTrabajo(x.id).finally(loadWipCortes.olvidar).then((r) => poner(guardado(type, r, x)), (e) => poner(e.status === 404 ? undefined : ['warn', noGuardado(type, e.status === 409 ? SIN_BASE : e.message)]));
+    const sigo = seguirTrabajo(x.id);
+    if (type === 'VINCULOS') guardando = sigo.then(async (r) => { await totalListo(); if (sigue() && !(r as { choque: boolean }).choque) enLaBase(); }).catch(() => {});
+    sigo.finally(loadWipCortes.olvidar).then((r) => poner(guardado(type, r, x)), (e) => poner(e.status === 404 ? undefined : ['warn', noGuardado(type, e.status === 409 ? SIN_BASE : e.message)]));
     return () => { aqui = false; };
   }, []);
 
@@ -166,9 +172,9 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
       // del WIP solo se guardan en el equipo las columnas que se usan (10 de 19): menos memoria y menos espacio
       const leido = { ...(type === 'WIP' ? soloColumnas(todo, WIP_COLUMNAS) : type === 'VINCULOS' ? soloColumnas(todo, VINC_COLUMNAS) : type === 'SUBTOTAL' ? soloColumnas(todo, SUBTOTAL_COLUMNAS) : todo), name, loadedAt: shortDate(new Date()), cargado: local() };
       // otro total: contra el que ya había, que pudo venir de la base
-      const rel = type === 'SUBTOTAL' ? (await totalListo(), relevo(useApp.getState().files.SUBTOTAL, leido)) : undefined; let f = rel?.file ?? leido;
+      const rel = type === 'SUBTOTAL' ? (await totalListo(), relevo(useApp.getState().files.SUBTOTAL, leido)) : undefined; let f: LoadedFile = rel?.file ?? leido;
       // los de la base primero: otro equipo de la misma cuenta pudo sumar los suyos. Si no contesta no se guarda, para no pisarlos
-      const enBase = type === 'VINCULOS' ? await totalListo().then(() => loadVinculos()).then((x) => x ?? null, () => undefined) : null;
+      const enBase = type === 'VINCULOS' ? await Promise.all([guardando, totalListo()]).then(() => loadVinculos()).then((x) => x ?? null, () => undefined) : null;
       if (!vale()) return;
       const usar = !rel?.faltan || await confirmar(`En ${name} no vienen ${rel.faltan.toLocaleString('es-MX')} de las ${rel.de.toLocaleString('es-MX')} piezas que ya tenías.`
         + ' Puede ser un reporte parcial. ¿Usarlo de todos modos?', 'Usarlo');
@@ -180,6 +186,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
         f = { ...f, ...unirVinculos(previo, f), name: (previo.name.includes(f.name) ? previo.name : f.name.includes(previo.name) ? f.name : `${previo.name}, ${f.name}`).slice(0, 300),
           cargado: previo.cargado! > f.cargado! ? previo.cargado : f.cargado }; // el reloj de este equipo puede ir atrasado: la suma nunca es más vieja que sus partes
       }
+      if (type === 'VINCULOS') f.pendiente = true;
       setFile(type, f); recordar(`trabajo-${type}`, undefined);
       saveEjemploMl(type, rasgos(todo.headers, todo.rows), true).catch(() => {}); // aprende de la carga correcta; sin base no pasa nada
       if (type === 'WIP' || type === 'VINCULOS' || type === 'WIPMO') guardarSub();
@@ -193,7 +200,8 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
         if (enBase === undefined) avisar(['warn', noGuardado(type, 'no contesta.')]);
         else {
           avisar(['info', 'Enviando…']);
-          saveVinculos({ headers: f.headers, rows: f.rows, nombre: f.name, cargado: f.cargado! }, recibido({})).then(async (x) => { const mal = await total; avisar(mal ? ['warn', mal] : guardado(type, x)); }, (e) => avisar(['warn', noGuardado(type, e.message)]));
+          const sigo = saveVinculos({ headers: f.headers, rows: f.rows, nombre: f.name.slice(0, 300), cargado: f.cargado!, version: enBase?.version }, recibido({}));
+          guardando = sigo.then(async (x) => { const mal = await total; if (useApp.getState().files.VINCULOS !== f) { recordar(`trabajo-${type}`, undefined); return avisar(undefined); } /* se borró mientras se guardaba */ if (!x.choque) enLaBase(); avisar(mal && !x.choque ? ['warn', mal] : guardado(type, x)); }, (e) => avisar(['warn', noGuardado(type, e.message)]));
         }
       }
       // el QC (reparaciones) se guarda en la base sin quién reparó, proveedor ni lote
@@ -244,7 +252,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
       : type === 'VINCULOS' ? confirmar(`¿Borrar ${f!.name} de este equipo y de la base?`)
       : confirmar(`¿Quitar ${f!.name} de la carga? Lo guardado en el historial no se borra.`, 'Quitar')))) return;
     setAyuda(undefined); setDb(undefined); setSub(undefined); removeFile(type); recordar(`trabajo-${type}`, undefined);
-    if (type === 'SUBTOTAL' || type === 'VINCULOS') (type === 'SUBTOTAL' ? dropTotales : dropVinculos)().catch((e) => setDb(['warn', `No se borró de la base: ${e.message} Volverá al iniciar sesión.`]));
+    if (type === 'SUBTOTAL' || type === 'VINCULOS') (type === 'SUBTOTAL' ? dropTotales() : guardando.then(dropVinculos)).catch((e) => setDb(['warn', `No se borró de la base: ${e.message} Volverá al iniciar sesión.`]));
   }
   const elegir = (xs: FileList | null, ...mas: { antes: NonNullable<typeof f> }[]) => { const fs = [...(xs ?? [])]; if (fs.length) seguir(fs.length).then((si) => { if (si) load(...fs, ...mas); }); };
   const mal = ayuda && ayuda.tono !== 'ok';

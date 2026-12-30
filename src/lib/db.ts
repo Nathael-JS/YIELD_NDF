@@ -202,8 +202,9 @@ export const loadTotales = () => call<{ cargas: { corte: string; nombre: string;
 export const saveTotal = (t: ParsedFile & { corte: string; nombre: string; cargado: string }, recibido?: Recibido) => encargar<{ corte: string; antiguo: string | null }>('SUBTOTAL', t, recibido);
 export const dropTotales = () => call('/api/wip/total', { method: 'DELETE' });
 /** Los vínculos de esta cuenta, ya sumados. `desde`: la carga que ya tiene el equipo; undefined si la base no tiene una más nueva. */
-export const loadVinculos = (desde = '') => call<{ vinculos: { nombre: string; cargado: string; datos: ParsedFile } | null }>(`/api/wip/enlaces?desde=${encodeURIComponent(desde)}`).then((b) => b.vinculos ?? undefined);
-export const saveVinculos = (t: ParsedFile & { nombre: string; cargado: string }, recibido?: Recibido) => encargar<{ piezas: number; antiguo: boolean }>('VINCULOS', t, recibido);
+export const loadVinculos = (desde = '') => call<{ vinculos: { nombre: string; cargado: string; datos: ParsedFile; version: string } | null }>(`/api/wip/enlaces?desde=${encodeURIComponent(desde)}`).then((b) => b.vinculos ?? undefined);
+/** `version`: la de la base que ya va sumada en `t`. `choque`: otro equipo guardó entre tanto y no se guardó este. */
+export const saveVinculos = (t: ParsedFile & { nombre: string; cargado: string; version?: string }, recibido?: Recibido) => encargar<{ piezas: number; choque: boolean }>('VINCULOS', t, recibido);
 export const dropVinculos = () => call('/api/wip/enlaces', { method: 'DELETE' });
 export const saveCargaVinc = (c: CargaVinc) => post<{ corte: string; parcial: boolean }>('/api/wip/vinculos', c);
 

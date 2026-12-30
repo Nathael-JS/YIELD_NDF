@@ -16,7 +16,7 @@ export const FILE_TYPES = ['TCQS', 'FALLAS', 'WIP', 'QM', 'DFAN', 'WIPMO', 'QC',
 export type FileType = (typeof FILE_TYPES)[number];
 
 /** `cargado`: hora local de la carga («2026-11-23 10:15:00»); los archivos guardados antes de 0.27 no la traen. */
-export interface LoadedFile extends ParsedFile { name: string; loadedAt: string; cargado?: string; /** SUBTOTAL: la carga anterior, para ver qué cambió. */ antes?: LoadedFile }
+export interface LoadedFile extends ParsedFile { name: string; loadedAt: string; cargado?: string; /** SUBTOTAL: la carga anterior, para ver qué cambió. */ antes?: LoadedFile; /** VINCULOS: trae piezas que aún no llegan a la base. */ pendiente?: boolean }
 
 
 interface State {
@@ -71,7 +71,7 @@ async function recuperar(s: Sesion) {
   if (st.session !== s.sesion || !st.user) return;
   const files = { ...st.files };
   if (ultimo && ultimo.cargado! > (files.SUBTOTAL?.cargado ?? '')) files.SUBTOTAL = { ...ultimo, antes };
-  if (v && v.cargado > (files.VINCULOS?.cargado ?? '')) saveFile('VINCULOS', files.VINCULOS = deBase(v)).catch(() => {}); // al recargar ya no se vuelve a bajar
+  if (v && !files.VINCULOS?.pendiente && v.cargado > (files.VINCULOS?.cargado ?? '')) saveFile('VINCULOS', files.VINCULOS = deBase(v)).catch(() => {}); // al recargar ya no se vuelve a bajar
   useApp.setState({ files });
 }
 

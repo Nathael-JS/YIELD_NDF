@@ -116,15 +116,15 @@ export async function wip(req, res, me, url) {
   }
   if (url.pathname === '/api/wip/enlaces') {
     // los vínculos ya sumados, solo los propios (traen series). `desde`: la carga que ya tiene el equipo; si no hay una más nueva, null
-    if (req.method === 'GET') return json(res, 200, { vinculos: (await db.query('select nombre, cargado, datos from wip_vinculos where dueno = $1 and cargado > $2', [me.usuario, url.searchParams.get('desde') ?? ''])).rows[0] ?? null });
+    if (req.method === 'GET') return json(res, 200, { vinculos: (await db.query('select nombre, cargado, datos, xmin::text version from wip_vinculos where dueno = $1 and cargado > $2', [me.usuario, url.searchParams.get('desde') ?? ''])).rows[0] ?? null });
     if (req.method === 'DELETE') return json(res, 200, { borradas: (await db.query('delete from wip_vinculos where dueno = $1', [me.usuario])).rowCount });
     if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
-    const v = validateVinculos(await body(req, 32 * 1024 * 1024));
+    const b = await body(req, 32 * 1024 * 1024), v = validateVinculos(b);
     if (v.error) return json(res, 400, v);
-    // dos cargas seguidas pueden llegar en otro orden: se queda la más nueva, que ya trae la otra sumada
+    // `version`: la que leyó el equipo para sumar los suyos (xmin cambia con cada escritura). Si otro guardó entre tanto, no se pisa
     const { rowCount } = await db.query(`insert into wip_vinculos as t (dueno, nombre, cargado, datos) values ($1, $2, $3, $4)
-      on conflict (dueno) do update set nombre = excluded.nombre, cargado = excluded.cargado, datos = excluded.datos where excluded.cargado >= t.cargado`, [me.usuario, v.nombre, v.cargado, JSON.stringify(v.datos)]);
-    return json(res, 200, { piezas: v.datos.rows.length, antiguo: !rowCount });
+      on conflict (dueno) do update set nombre = excluded.nombre, cargado = excluded.cargado, datos = excluded.datos where t.xmin::text = $5`, [me.usuario, v.nombre, v.cargado, JSON.stringify(v.datos), String(b.version ?? '')]);
+    return json(res, 200, { piezas: v.datos.rows.length, choque: !rowCount });
   }
   if (url.pathname === '/api/wip/total') {
     // el último total de subensambles y el anterior, solo los propios (traen series): vuelven al iniciar sesión en cualquier equipo
