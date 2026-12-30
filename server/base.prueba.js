@@ -423,6 +423,16 @@ test('clasificador: una versión peor no entra, se puede volver a otra y sin ver
   assert.equal((await pide(M, { usar: 1 }))[0], 400); // la que no entró no se usa a mano
   assert.equal((await pide(M, { usar: 0 }))[0], 200);
   assert.equal((await lee('/api/ml/ejemplos', h)).version, undefined);
+  // respaldo: vuelve con sus versiones y la que estaba en uso; uno anterior a 2.75 no deja versiones con ejemplos que no son los suyos
+  await pide(M, { usar: v3.id });
+  const d = await (await fetch(`${B}/api/base?respaldo=1`, { headers: jefa })).arrayBuffer().then((b) => JSON.parse(gunzipSync(Buffer.from(b)))), antes = await lee('/api/ml/ejemplos');
+  await q.query("truncate ml_ejemplos, ml_modelos restart identity; delete from ajustes where clave = 'ml_modelo'");
+  assert.equal((await pide('/api/base', d))[0], 200);
+  assert.deepEqual((await lee('/api/ml/ejemplos')).version, antes.version);
+  assert.equal((await lee(M)).versiones.length, 3);
+  d.tablas.ajustes = d.tablas.ajustes.filter((a) => a.clave !== 'ml_modelo'); delete d.tablas.ml_modelos;
+  assert.equal((await pide('/api/base', d))[0], 200);
+  assert.deepEqual([(await lee(M)).versiones, (await lee('/api/ml/ejemplos')).ejemplos.length], [[], antes.ejemplos.length]);
   await q.query('truncate ml_ejemplos, ml_modelos restart identity');
 });
 

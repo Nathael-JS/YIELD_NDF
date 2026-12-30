@@ -312,7 +312,9 @@ async function database(req, res, me) {
       // borrar deja la configuración (estructura de flujo, rutas, ajustes y accesos); cargar reemplaza todo lo del respaldo
       // un respaldo viejo sin alguna tabla (p. ej. ml_ejemplos antes de 0.71) la deja como está
       const ts = d ? RESPALDO.filter((t) => Array.isArray(d.tablas[t])) : RESPALDO.filter((t) => !CONFIG.includes(t));
-      await c.query(`truncate ${ts.join(', ')}, ingesta_trabajos restart identity`);
+      // con otros ejemplos, las versiones del clasificador de ahora apuntarían a los que no son (respaldo anterior a 2.75): se van también
+      const sobran = ts.includes('ml_ejemplos') && !ts.includes('ml_modelos') ? ', ml_modelos' : '';
+      await c.query(`truncate ${ts.join(', ')}, ingesta_trabajos${sobran} restart identity`);
       if (d) for (const t of ts) {
         const xs = Array.isArray(d.tablas[t]) ? d.tablas[t] : [];
         if (xs.length) filas[t] = (await c.query(`insert into ${t} select * from json_populate_recordset(null::${t}, $1)`, [JSON.stringify(xs)])).rowCount;
