@@ -15,6 +15,8 @@ const ESPERADO = {
   familias_archivo: ['clave', 'nombre', 'area', 'es_wip_madre', 'es_pesada', 'columnas', 'usuario', 'guardada'],
   ingesta_trabajos: ['id', 'dueno', 'tipo', 'codigo', 'resultado', 'creado', 'terminado'],
   eventos_serial: ['dueno', 'fuente', 'archivos', 'serial', 'modelo', 'orden', 'etapa', 'tipo', 'hora', 'previa', 'contra', 'veces'],
+  eventos_serial_historico: ['dueno', 'fuente', 'archivos', 'serial', 'modelo', 'orden', 'etapa', 'tipo', 'hora', 'previa', 'contra', 'veces', 'archivado'],
+  archivado_corridas: ['id', 'simulacro', 'dias', 'hasta', 'antes', 'archivadas', 'despues', 'historico', 'creada'],
   conflictos: ['dueno', 'tipo', 'serial', 'etapa', 'fuente', 'valor', 'wip', 'minutos'], // vista
   wip_cortes: ['id', 'archivo', 'usuario', 'corte', 'piezas', 'terminadas', 'resumen', 'subida', 'detalle', 'fin'],
 };

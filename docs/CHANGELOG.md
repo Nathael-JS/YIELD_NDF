@@ -8,6 +8,15 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.72.0] — 2026-12-29
+
+### Agregado
+- **Archivar la historia por serial** (`npm run archivar`, en el servidor): pasa a un histórico los seriales sin movimiento en los días que elijas. Primero hace un simulacro obligatorio, que dice cuántos eventos se moverían; aplicarlo pide que nada haya cambiado y que los conteos cuadren, o no mueve nada. Cómo se usa: [ARCHIVADO.md](ARCHIVADO.md).
+- Tablas `eventos_serial_historico` y `archivado_corridas`. Con `APP_ENV=sandbox` solo se simula.
+
+### Cambiado
+- Borrar una familia borra también sus datos archivados.
+
 ## [2.71.0] — 2026-12-29
 
 ### Agregado

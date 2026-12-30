@@ -226,7 +226,7 @@ async function familias(req, res, me) {
   if (b.accion === 'borrar') {
     // de un reporte que la app ya lee solo se olvidan sus nombres (la fila dice cuál es el WIP madre)
     const clave = String(b.clave);
-    if (clave.startsWith('X_')) await tx(async (c) => { for (const q of ['familias_archivo where clave', 'eventos_serial where fuente']) await c.query(`delete from ${q} = $1`, [clave]); });
+    if (clave.startsWith('X_')) await tx(async (c) => { for (const q of ['familias_archivo where clave', 'eventos_serial where fuente', 'eventos_serial_historico where fuente']) await c.query(`delete from ${q} = $1`, [clave]); });
     else await db.query(`update familias_archivo set columnas = '[]' where clave = $1`, [clave]);
     return json(res, 200, {});
   }

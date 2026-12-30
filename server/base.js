@@ -167,6 +167,10 @@ update ingesta_trabajos set terminado = now(), codigo = 503, resultado = '{"erro
 create table if not exists eventos_serial (dueno text not null, fuente text not null, archivos text[] not null default '{}', serial text not null, modelo text not null, orden text not null, etapa text not null,
   tipo text not null, hora timestamp not null, previa text not null default '', contra timestamp, veces int not null default 1, primary key (dueno, fuente, serial, etapa, tipo, hora));
 create index if not exists eventos_serial_serial on eventos_serial (dueno, serial);
+-- 2.72: lo que ya no se mueve pasa aquí con npm run archivar (scripts/archivar.mjs), y cada corrida con sus conteos. Una columna nueva en eventos_serial va también aquí
+create table if not exists eventos_serial_historico (like eventos_serial including all, archivado timestamptz not null default now());
+create table if not exists archivado_corridas (id serial primary key, simulacro boolean not null, dias int not null, hasta timestamp not null, antes int not null, archivadas int not null,
+  despues int not null, historico int not null, creada timestamptz not null default now());
 -- lo que no cuadra (por minuto: hay archivos sin segundos), siempre al día (es una vista: llegue antes el WIP o el otro archivo). Se compara contra el WIP madre de la misma cuenta.
 -- MA016491 y SA016491 son el mismo modelo (modelKey en src/lib/tcqs.ts)
 create or replace view conflictos as

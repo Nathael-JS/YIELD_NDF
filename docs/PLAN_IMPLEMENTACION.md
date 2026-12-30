@@ -52,7 +52,7 @@ El orden pedido, con lo mínimo de cada una.
 | **1** ✔ 2.69.0 | Catálogo de familias (WIP madre y archivos pesados por metadato), sinónimos, confirmación solo del administrador, aviso con más de 5 archivos | Un usuario carga pero no mapea; un archivo desconocido no se guarda solo |
 | **2** ✔ 2.70.0 | Trabajo en segundo plano con etapas y reconexión | Recargar la página no pierde el avance |
 | **3** ✔ 2.71.0 | Eventos por serial, conflictos y reporte del administrador | Cada caso límite de la 0.5 sale en el reporte |
-| **3.5** | Archivo histórico con simulacro obligatorio | Los conteos de antes y después cuadran |
+| **3.5** ✔ 2.72.0 | Archivo histórico con simulacro obligatorio | Los conteos de antes y después cuadran |
 | **4** | Métricas en el servidor, con el cálculo del navegador de respaldo | Diferencia 0 contra los datos de la 0.5 |
 | **5** | Qué archivos se pueden cruzar y con cuánta coincidencia | Reporte de conexiones |
 | **6** | Versiones del clasificador y precisión por familia | Un modelo nuevo no entra si es peor |
