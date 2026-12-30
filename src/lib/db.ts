@@ -29,7 +29,7 @@ export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body;
 }
 
-const post = <T>(path: string, data: unknown) => call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+export const post = <T>(path: string, data: unknown) => call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
 
 /** Comprimido (gzip), para los cuerpos grandes; sin CompressionStream (navegador viejo), tal cual. */
 export const postGz = async <T>(path: string, data: unknown) => {

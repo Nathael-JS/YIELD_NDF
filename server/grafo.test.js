@@ -21,5 +21,6 @@ test('validateTiempos y validateProgramar: lo bueno pasa y lo malo no', () => {
   assert.deepEqual(validateTiempos({ tiempos: [t, { ...t, model: 'M' }] }), { id: 0, tiempos: [t, { ...t, model: 'M' }] });
   for (const x of [{}, { tiempos: [] }, { tiempos: [t, t] }, { tiempos: [null] }, ...[0, -1, '60', 90000].map((segundos) => ({ tiempos: [{ ...t, segundos }] })), { tiempos: [{ ...t, model: '' }] }, { id: 1.5, tiempos: [t] }]) assert.ok(validateTiempos(x).error, JSON.stringify(x));
   assert.deepEqual(validateProgramar({ rule: 'SPT', maxElapsedMs: 5000 }, ['SPT']), { rule: 'SPT', maxIterations: undefined, maxElapsedMs: 5000 });
-  for (const x of [{ rule: 'X' }, { maxIterations: 0 }, { maxElapsedMs: 5001 }, { maxElapsedMs: null }]) assert.ok(validateProgramar(x, ['SPT']).error, JSON.stringify(x));
+  assert.equal(validateProgramar({ priority: 'MO-1' }, ['SPT']).priority, 'MO-1');
+  for (const x of [{ rule: 'X' }, { maxIterations: 0 }, { maxElapsedMs: 5001 }, { maxElapsedMs: null }, { priority: ' ' }, { priority: 5 }, { priority: null }]) assert.ok(validateProgramar(x, ['SPT']).error, JSON.stringify(x));
 });

@@ -8,6 +8,15 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.84.0] — 2026-12-30
+
+### Agregado
+- **Asistente de WIP**: un panel a la derecha, en las páginas de WIP. Explica el cuello de botella, el camino crítico, las piezas viejas, las fallas y el resumen, con la fuente de cada respuesta. Trabaja con reglas propias en el servidor (`POST /api/ml/chat`): no usa ningún servicio externo, recibe un resumen sin seriales y no cambia ningún cálculo.
+- **Priorizar una orden**: el asistente calcula el programa con esa orden primero en cada estación y dice cuándo terminaría y cómo queda el total. Es una simulación. `POST /api/wip/graph/schedule` acepta `priority` (opcional); sin él contesta igual que antes.
+
+### Cambiado
+- En celular la barra superior junta sus botones para que quepa el del asistente.
+
 ## [2.83.0] — 2026-12-30
 
 ### Agregado

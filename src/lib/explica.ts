@@ -13,7 +13,8 @@ import type { FileType, LoadedFile } from '../store.ts';
 type Tono = 'ok' | 'warn' | 'bad' | 'info';
 export interface Explica { trae: string; conecta: string[]; atiende: [Tono, string][]; /** La página donde se ve. */ ir: string; /** Filas que no se usan. */ malas: number; /** Ninguna fila se pudo usar. */ vacio?: true; wip?: ResumenWip }
 /** Los números de las frases del WIP. `conectados`: ensambles de los vínculos que vienen en el WIP y cuántos hay. */
-export interface ResumenWip { corte: string; enProceso: number; terminadas: number; urgentes: number; conectados?: [number, number]; cuello?: { station: string; piezas: number; prom: number } }
+export interface ResumenWip { corte: string; enProceso: number; terminadas: number; urgentes: number; conectados?: [number, number]; bloqueadas: number; cuello?: { station: string; piezas: number; pct: number; prom: number; resto: number };
+  /** Todas las piezas en proceso, por estación. */ estaciones: { station: string; piezas: number; prom: number; max: number; urgentes: number; bloqueadas: number }[] }
 
 const n = (x: number) => x.toLocaleString('es-MX'), de = (uno: string, varios: string) => (x: number) => `${n(x)} ${x === 1 ? uno : varios}`;
 const piezas = de('pieza', 'piezas'), ordenes = de('orden', 'órdenes'), modelos = de('modelo', 'modelos'), estaciones = de('estación', 'estaciones'), fallas = de('falla', 'fallas'), ensambles = de('ensamble', 'ensambles'), filas = de('fila', 'filas');
@@ -21,6 +22,15 @@ const distintos = <T>(xs: T[], k: (x: T) => string) => new Set(xs.map(k).filter(
 const dias = (xs: { date: string }[]) => { const d = [...distintos(xs, (x) => x.date)].sort(); return !d.length ? 'sin fecha' : d.length === 1 ? `del ${d[0]}` : `del ${d[0]} al ${d.at(-1)}`; };
 const NOMBRE: Record<FileType, string> = { TCQS: 'TCQS', FALLAS: 'Primeras fallas', QM: 'QM', DFAN: 'Data Analysis', WIP: 'WIP', QC: 'QC', WIPMO: 'WIP por orden', VINCULOS: 'Vínculos de subensambles', SUBTOTAL: 'Total de subensambles' };
 const IR: Record<FileType, string> = { TCQS: '/yield', FALLAS: '/yield/ndf', QM: '/yield/comparativas', DFAN: '/yield/comparativas', WIP: '/wip', QC: '/fallas', WIPMO: '/wip/piezas', VINCULOS: '/wip/subensambles', SUBTOTAL: '/wip/subensambles' };
+
+function porEstacion(ps: ReturnType<typeof readWip>['piezas']): ResumenWip['estaciones'] {
+  const m = new Map<string, ResumenWip['estaciones'][number]>();
+  for (const p of ps) {
+    const e = m.get(p.station) ?? m.set(p.station, { station: p.station, piezas: 0, prom: 0, max: 0, urgentes: 0, bloqueadas: 0 }).get(p.station)!;
+    e.piezas++; e.prom += p.hours; e.max = Math.max(e.max, p.hours); e.urgentes += Number(urgente(p.hours)); e.bloqueadas += Number(p.blocked);
+  }
+  return [...m.values()].map((e) => ({ ...e, prom: e.prom / e.piezas })).sort((a, b) => b.piezas - a.piezas);
+}
 
 /** `esDe`: los modelos del proyecto (los mismos que filtran Yield). Solo se leen los archivos que hacen falta, una vez cada uno. */
 export function explicar(files: Partial<Record<FileType, LoadedFile>>, tipos: FileType[], esDe: (modelo: string) => boolean = () => true): Partial<Record<FileType, Explica>> {
@@ -60,7 +70,7 @@ export function explicar(files: Partial<Record<FileType, LoadedFile>>, tipos: Fi
       if (c) a.push(['warn', `Cuello de botella en ${c.station}: ${piezas(c.ps.length)}, ${n(Math.round(c.prom))} h en promedio`]);
       if (bloq) a.push(['warn', `${piezas(bloq)} con falla o bloqueo`]);
       return { trae: `${piezas(ps.length)} en proceso y ${n(r.terminadas.length)} terminadas, de ${modelos(distintos(r.todas, (p) => p.model).size)} y ${ordenes(mos.WIP()!.size)}, al ${r.corte.slice(0, 16)}`, atiende: a, malas: r.bad.length,
-        wip: { corte: r.corte || r.ultimo, enProceso: ps.length, terminadas: r.terminadas.length, urgentes: urg.length, ...(vinc() && { conectados: conectados() }), ...(c && { cuello: { station: c.station, piezas: c.ps.length, prom: c.prom } }) } };
+        wip: { corte: r.corte || r.ultimo, enProceso: ps.length, terminadas: r.terminadas.length, urgentes: urg.length, bloqueadas: bloq, estaciones: porEstacion(ps), ...(vinc() && { conectados: conectados() }), ...(c && { cuello: { station: c.station, piezas: c.ps.length, pct: c.pct, prom: c.prom, resto: c.resto } }) } };
     },
     WIPMO: () => {
       const os = wipmo()!, hold = os.reduce((s, o) => s + o.hold, 0), sin = os.filter((o) => o.sinIniciar > 0), a: [Tono, string][] = [];

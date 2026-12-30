@@ -3,7 +3,7 @@ import { vistaDe, type GrafoVista } from '../domain/graph/adaptador.ts';
 import type { Opciones } from '../domain/graph/busqueda.ts';
 import type { Fuera, Tiempo } from '../domain/graph/construir.ts';
 import type { DisjunctiveGraph, GraphMode, GraphResponse } from '../domain/graph/disjunctiveGraph.ts';
-import { call, loadWipRutas, postGz } from '../lib/db.ts';
+import { call, loadWipCortes, loadWipRutas, postGz } from '../lib/db.ts';
 
 /** `id`: el corte guardado; sin él, el último de la cuenta. `tiempos`: sin ellos, los de la base. */
 export interface PedirGrafo { id?: number; tiempos?: Tiempo[] }
@@ -26,3 +26,16 @@ export async function loadGrafoWip(p: PedirGrafo | (() => Promise<PedirGrafo>) =
     return { ...v, enabled, corte, fuera, ...(v.mode === 'disjunctive' && r.mode === 'disjunctive' ? { metricas: r.searchMetrics } : { motivo: 'el servidor no pudo ordenar los lotes.' }) };
   } catch (e) { return { ...vistaDe(rutas), enabled, motivo: (e as Error).message }; }
 }
+/** El programa del WIP cargado: el corte que guardó la cuenta con ese archivo. */
+export const loadProgramaWip = (w: { archivo: string; corte: string; usuario?: string }, o?: Opciones) => loadGrafoWip(async () => {
+  const c = (await loadWipCortes()).find((x) => x.dueno === w.usuario && x.archivo === w.archivo.slice(0, 300) && x.corte.slice(0, 16) === w.corte.slice(0, 16));
+  if (!c) throw new Error('Este WIP todavía no está guardado en el historial.');
+  return { id: c.id };
+}, o);
+/** La estación con más trabajo en espera, en minutos. */
+export function mandaDe(g: Pick<GrafoWip, 'nodes'>) {
+  const m = new Map<string, number>();
+  for (const x of g.nodes) m.set(x.machineId, (m.get(x.machineId) ?? 0) + (x.duration ?? 0));
+  return [...m].sort((a, b) => b[1] - a[1])[0];
+}
+export const sinTiempoDe = (g: Pick<GrafoWip, 'fuera'>) => Object.values(g.fuera?.sinTiempo ?? {}).reduce((a, b) => a + b, 0);

@@ -9,7 +9,7 @@ const lib = async () => ({ ...(await import('../src/domain/graph/construir.ts'))
 const legacy = { schemaVersion: 1, mode: 'legacy' };
 
 /** GET /api/wip/graph/health · GET y POST …/tiempos (los cambia un administrador; van en `ajustes`) ·
- * POST …/disjunctive { id?, tiempos? } → el grafo de un corte guardado, con esos tiempos o los de la base · POST …/schedule { graph, rule?, maxIterations?, maxElapsedMs? } → ScheduleResult.
+ * POST …/disjunctive { id?, tiempos? } → el grafo de un corte guardado, con esos tiempos o los de la base · POST …/schedule { graph, rule?, maxIterations?, maxElapsedMs?, priority? } → ScheduleResult.
  * Con la bandera apagada solo contesta health; las otras son 404, como antes de existir. */
 export async function grafo(req, res, me, url) {
   const cual = url.pathname.slice('/api/wip/graph/'.length), enabled = ['1', 'true'].includes(process.env.ENABLE_DISJUNCTIVE_GRAPH);
@@ -33,6 +33,7 @@ export async function grafo(req, res, me, url) {
     const o = validateProgramar(b, m.REGLAS), g = o.error ? o : validateGrafo(b.graph);
     if (g.error) return json(res, 422, g);
     if (!m.isAcyclic(g)) return json(res, 422, { error: 'El grafo tiene un ciclo' });
+    if (o.priority && !g.nodes.some((x) => m.ordenDe(x) === o.priority)) return json(res, 422, { error: `La orden ${o.priority} no tiene lotes en este grafo` });
     try { return json(res, 200, await m.localSearch(g, o)); } catch (e) { console.error(e); return json(res, 200, legacy); }
   }
   const tiempos = b.tiempos ?? (await guardados())?.valor;

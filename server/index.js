@@ -11,6 +11,7 @@ import { db, METAS, own, PRINCIPAL, purge, ready, tx } from './base.js';
 import { body, DAY, deError, json, VE, visibles } from './comun.js';
 import { conexiones } from './conexiones.js';
 import { eventos, reporte } from './eventos.js';
+import { chatWip } from './chat.js';
 import { grafo } from './grafo.js';
 import { ingesta } from './ingesta.js';
 import { modelosMl, reentrenarSolo, versionMl } from './ml.js';
@@ -832,7 +833,7 @@ async function api(req, res) {
   if (url.pathname.startsWith('/api/seguridad/')) return req.method === 'POST' ? security(req, res, s, url.pathname) : json(res, 405, { error: 'Método no permitido' });
   if (s.limitado) return json(res, 403, { error: 'Completa la seguridad de tu cuenta', seguridad: true });
   // cada área solo para las cuentas que la tienen (el administrador, todas; la pantalla ya está limitada arriba)
-  const area = url.pathname.startsWith('/api/wip/') ? 'wip' : ['/api/cargas', '/api/resumen', '/api/respaldos'].includes(url.pathname) ? 'yield' : url.pathname === '/api/reparaciones' ? 'fallas' : url.pathname.startsWith('/api/v1/metrics/') ? AREA_METRICA[url.pathname.slice(16)] : null;
+  const area = url.pathname.startsWith('/api/wip/') || url.pathname === '/api/ml/chat' ? 'wip' : ['/api/cargas', '/api/resumen', '/api/respaldos'].includes(url.pathname) ? 'yield' : url.pathname === '/api/reparaciones' ? 'fallas' : url.pathname.startsWith('/api/v1/metrics/') ? AREA_METRICA[url.pathname.slice(16)] : null;
   if (area && !s.pantalla && !s.areas?.includes(area)) return json(res, 403, { error: `Tu cuenta no tiene el área ${area.toUpperCase()}: pídela a un administrador` });
   if (url.pathname === '/api/usuarios') return accounts(req, res, s);
   if (url.pathname === '/api/base') return database(req, res, s);
@@ -844,6 +845,7 @@ async function api(req, res) {
   if (url.pathname === '/api/chat') return chat(req, res, s, url);
   if (url.pathname === '/api/sesiones') return sesionesApi(req, res, s);
   if (url.pathname === '/api/pantallas') return pantallas(req, res, s, url);
+  if (url.pathname === '/api/ml/chat') return chatWip(req, res);
   if (url.pathname === '/api/ml/ejemplos') return mlEjemplos(req, res, s);
   if (url.pathname === '/api/v1/ml/retrain' || url.pathname === '/api/v1/ml/modelos') return modelosMl(req, res, s, url);
   if (url.pathname === '/api/v1/familias') return familias(req, res, s);

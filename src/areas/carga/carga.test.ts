@@ -27,7 +27,7 @@ test('ValidationBar: sin obligatorios no deja validar; al terminar muestra las n
 });
 
 test('WipSummaryPanel: muestra los números que recibe, con y sin vínculos o cuello', async () => {
-  const { WipSummaryPanel: C } = await lee<typeof import('./WipSummaryPanel.tsx')>('./src/areas/carga/WipSummaryPanel.tsx'), r = { corte: '', enProceso: 50, terminadas: 7, urgentes: 3 };
-  const con = html(C, { r: { ...r, conectados: [2, 5], cuello: { station: 'FT', piezas: 20, prom: 9.2 } } }); for (const x of [/>50</, /3 con más de 100 h/, /de 5 en los vínculos/, />FT</, /20 piezas, 9 h en promedio/, /Cómo se calcula: Terminadas/]) assert.match(con, x);
+  const { WipSummaryPanel: C } = await lee<typeof import('./WipSummaryPanel.tsx')>('./src/areas/carga/WipSummaryPanel.tsx'), r = { corte: '', enProceso: 50, terminadas: 7, urgentes: 3, bloqueadas: 0, estaciones: [] };
+  const con = html(C, { r: { ...r, conectados: [2, 5], cuello: { station: 'FT', piezas: 20, pct: 0.4, prom: 9.2, resto: 1 } } }); for (const x of [/>50</, /3 con más de 100 h/, /de 5 en los vínculos/, />FT</, /20 piezas, 9 h en promedio/, /Cómo se calcula: Terminadas/]) assert.match(con, x);
   const sin = html(C, { r }); assert.match(sin, /Carga los vínculos/); assert.match(sin, />Ninguno</);
 });

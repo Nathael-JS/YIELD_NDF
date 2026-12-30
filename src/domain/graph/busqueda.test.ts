@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildInitialSolution, computeMakespanAndCriticalPath, isAcyclic, localSearch, REGLAS, topologicalSort } from './busqueda.ts';
+import { terminaOrden, vistaDe } from './adaptador.ts';
 import { construirGrafo, textoATiempos, tiemposATexto, toLegacySimpleGraph } from './construir.ts';
 import type { DisjunctiveGraph } from './disjunctiveGraph.ts';
 
@@ -65,4 +66,16 @@ test('textoATiempos / tiemposATexto: ida y vuelta y errores claros', () => {
   assert.deepEqual([error, tiempos], ['', [{ station: 'FT', segundos: 60 }, { station: 'ICT', model: 'M-1', segundos: 45.5 }, { station: 'ICT', segundos: 50 }]]);
   assert.equal(tiemposATexto(tiempos), 'FT 60\nICT M-1 45.5\nICT 50');
   for (const [t, e] of [['FT', /Renglón 1/], ['FT 0', /Renglón 1/], ['FT 1,5', /Renglón 1/], ['FT 90000', /Renglón 1/], ['FT 1\nFT 2', /Renglón 2: FT está repetida/], ['', /Falta/]] as const) assert.match(textoATiempos(t).error, e);
+});
+
+test('prioridad: los lotes de la orden van primero en cada estación, sin ciclos, y termina antes o igual', async () => {
+  let x = 7; const az = (n: number) => (x = (x * 48271) % 2147483647) % n;
+  for (let k = 0; k < 40; k++) {
+    const g = taller([0, 1, 2, 3].map(() => ['A', 'B', 'C'].map((m) => [m, 1 + az(9)] as [string, number]).sort(() => az(3) - 1))), base = await localSearch(g), r = await localSearch(g, { priority: '2' });
+    assert.ok(isAcyclic(con(g, r.orientations)));
+    for (const d of g.disjunctiveArcs) if (d.a[0] === '2' || d.b[0] === '2') assert.equal(r.orientations[d.id], d.a[0] === '2' ? 'ab' : 'ba');
+    const v = vistaDe([], g, r), suya = g.nodes.filter((n) => n.jobId === '2').reduce((s, n) => s + n.duration, 0);
+    assert.equal(terminaOrden(v, '2'), suya); assert.ok(suya <= terminaOrden(vistaDe([], g, base), '2'));
+  }
+  const g = taller([[['A', 3]], [['A', 1]]]); assert.deepEqual((await localSearch(g, { priority: 'nadie' })).orientations, (await localSearch(g)).orientations);
 });
