@@ -19,6 +19,7 @@ const ESPERADO = {
   eventos_serial_historico: ['dueno', 'fuente', 'archivos', 'serial', 'modelo', 'orden', 'etapa', 'tipo', 'hora', 'previa', 'contra', 'veces', 'archivado'],
   archivado_corridas: ['id', 'simulacro', 'dias', 'hasta', 'antes', 'archivadas', 'despues', 'historico', 'creada'],
   conflictos: ['dueno', 'tipo', 'serial', 'etapa', 'fuente', 'valor', 'wip', 'minutos'], // vista
+  wip_vinculos: ['dueno', 'nombre', 'cargado', 'datos'],
   wip_cortes: ['id', 'archivo', 'usuario', 'corte', 'piezas', 'terminadas', 'resumen', 'subida', 'detalle', 'fin'],
 };
 const INDICES = ['yield_comentarios_grafica'];

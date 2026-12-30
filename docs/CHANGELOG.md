@@ -8,6 +8,14 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.78.0] — 2026-12-30
+
+### Agregado
+- Los **vínculos de subensambles se guardan en la base**: vuelven al iniciar sesión, en este equipo o en otro. Cada carga se suma a lo que ya tenía la cuenta, aunque la haya subido otro equipo. Tabla `wip_vinculos` y ruta `/api/wip/enlaces`; solo los ve su cuenta.
+
+### Cambiado
+- «Borrar archivo» en Vínculos los quita también de la base. Borrar una cuenta borra sus vínculos.
+
 ## [2.77.0] — 2026-12-30
 
 ### Agregado

@@ -139,7 +139,7 @@ Todos se agregan; ninguno actual cambia.
 | Entrega | Qué | Estado |
 | --- | --- | --- |
 | 1 | WIP conectado: SMT con SWB y MGMT, filtros conectados, carga sin ventanas | Hecha en la 2.77.0 |
-| 2 | Guardar los vínculos en la base (hoy se pierden al cerrar sesión) | Pendiente |
+| 2 | Guardar los vínculos en la base (se perdían al cerrar sesión) | Hecha en la 2.78.0 |
 | 3 | Asistente que explica en frases lo que trae cada archivo | Pendiente |
 | 4 | Yield y Fallas con las mismas conexiones | Pendiente |
 | 5 | Endpoints: en cada entrega, y repaso al final | En curso |

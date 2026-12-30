@@ -151,6 +151,15 @@ test('cada escritura en varias tablas guarda todo o nada', async () => {
   assert.equal((await ok('/api/wip/total', total('2026-12-01 10:00'))).antiguo, '2026-12-03 10:00');
   assert.equal(await n('wip_totales'), 2);
 
+  // los vínculos: una fila por cuenta, la carga más nueva; `desde` evita bajarlos si el equipo ya los tiene
+  const vinc = (cargado, sn) => ({ nombre: 'v.xlsx', cargado, headers: ['SERIAL_NUMBER', 'MODEL_NAME', 'SN_LINK'], rows: [[sn, 'M1', 'T1']] }), leeV = async (x = '') => (await (await fetch(`${B}/api/wip/enlaces${x}`, { headers: h })).json()).vinculos;
+  assert.deepEqual(await ok('/api/wip/enlaces', vinc('2026-12-02 10:00:00', 'S2')), { piezas: 1, antiguo: false });
+  assert.equal((await ok('/api/wip/enlaces', vinc('2026-12-01 10:00:00', 'S1'))).antiguo, true);
+  assert.deepEqual([(await leeV()).datos.rows[0][0], await leeV('?desde=2026-12-02%2010:00:00'), await n('wip_vinculos')], ['S2', null, 1]);
+  assert.equal((await fetch(`${B}/api/wip/enlaces`)).status, 401);
+  await fetch(`${B}/api/wip/enlaces`, { method: 'DELETE', headers: h });
+  assert.equal(await leeV(), null);
+
   const csv = { nombre: 'a.csv', datos: Buffer.from('a,b\n1,2\n').toString('base64') };
   await falla('comentario_archivos', '/api/feedback', { tipo: 'fallo', texto: 'hola', archivos: [csv] });
   assert.equal(await n('comentarios'), 0);

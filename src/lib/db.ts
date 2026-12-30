@@ -201,6 +201,10 @@ export const loadTotales = () => call<{ cargas: { corte: string; nombre: string;
 /** `antiguo`: el corte más nuevo que ya estaba guardado; entonces no se guardó este. */
 export const saveTotal = (t: ParsedFile & { corte: string; nombre: string; cargado: string }, recibido?: Recibido) => encargar<{ corte: string; antiguo: string | null }>('SUBTOTAL', t, recibido);
 export const dropTotales = () => call('/api/wip/total', { method: 'DELETE' });
+/** Los vínculos de esta cuenta, ya sumados. `desde`: la carga que ya tiene el equipo; undefined si la base no tiene una más nueva. */
+export const loadVinculos = (desde = '') => call<{ vinculos: { nombre: string; cargado: string; datos: ParsedFile } | null }>(`/api/wip/enlaces?desde=${encodeURIComponent(desde)}`).then((b) => b.vinculos ?? undefined);
+export const saveVinculos = (t: ParsedFile & { nombre: string; cargado: string }, recibido?: Recibido) => encargar<{ piezas: number; antiguo: boolean }>('VINCULOS', t, recibido);
+export const dropVinculos = () => call('/api/wip/enlaces', { method: 'DELETE' });
 export const saveCargaVinc = (c: CargaVinc) => post<{ corte: string; parcial: boolean }>('/api/wip/vinculos', c);
 
 // ── Respaldo general del sistema (0.66, super administrador) ──
@@ -258,7 +262,7 @@ export const borrarConexion = (archivo: string) => post('/api/v1/ingest/similari
 export const borrarFamilia = (clave: string) => post('/api/v1/familias', { accion: 'borrar', clave });
 export const borrarEjemploMl = (id: number) => post('/api/ml/ejemplos', { accion: 'borrar', id });
 /** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */
-export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['wip_sub_dias', 'Subensambles por día'], ['wip_vinc_cargas', 'Totales de vínculos por carga'], ['wip_totales', 'Último total de subensambles'], ['eventos_serial', 'Historia por serial (no va en el respaldo)'], ['yield_resumen', 'Resumen de Yield'],
+export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['wip_sub_dias', 'Subensambles por día'], ['wip_vinc_cargas', 'Totales de vínculos por carga'], ['wip_totales', 'Último total de subensambles'], ['wip_vinculos', 'Vínculos de subensambles'], ['eventos_serial', 'Historia por serial (no va en el respaldo)'], ['yield_resumen', 'Resumen de Yield'],
   ['yield_cargas', 'Historial de cargas de Yield'], ['yield_modelos', 'Modelos del proyecto'], ['yield_comentarios', 'Comentarios de gráficas'],
   ['comentarios', 'Caja de comentarios (con adjuntos)'], ['comentario_archivos', 'Adjuntos de comentarios'], ['avisos', 'Avisos']];
 

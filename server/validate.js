@@ -88,14 +88,27 @@ export const TOTAL_COLUMNAS = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'WIP_
 export function validateTotal(b, ahora = Date.now()) {
   const mal = corteMalo(b?.corte, ahora);
   if (mal) return { error: mal };
+  const v = tabla(b, TOTAL_COLUMNAS, 8, 50000);
+  return v.error ? v : { corte: b.corte, ...v };
+}
+/** Las de los vínculos: las mismas de VINC_COLUMNAS (src/lib/wip.ts); las 3 primeras son obligatorias. */
+const VINC_COLUMNAS = ['SERIAL_NUMBER', 'MODEL_NAME', 'SN_LINK', 'MO_NUMBER', 'GROUP_NAME', 'IN_STATION_TIME'];
+export function validateVinculos(b) {
+  const v = tabla(b ?? {}, VINC_COLUMNAS, 3, 200000);
+  if (v.error) return v;
+  const hs = v.datos.headers.map((h) => h.toUpperCase());
+  return VINC_COLUMNAS.slice(0, 3).every((h) => hs.includes(h)) ? v : { error: 'Columnas inválidas' };
+}
+/** Un archivo ya leído: nombre, hora de carga y solo las `columnas` permitidas (al menos `min`), con celdas chicas y hasta `max` filas. */
+function tabla(b, columnas, min, max) {
   if (!corto(b.nombre, 300) || !b.nombre.trim()) return { error: 'Nombre de archivo inválido' };
   if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(b.cargado ?? '')) return { error: 'Hora de carga inválida' };
   const { headers: h, rows } = b, n = Array.isArray(h) ? h.length : 0;
-  if (n < 8 || n > 9 || !h.every((x) => typeof x === 'string' && TOTAL_COLUMNAS.includes(x.toUpperCase())) || new Set(h.map((x) => x.toUpperCase())).size !== n) return { error: 'Columnas inválidas' };
-  if (!Array.isArray(rows) || !rows.length || rows.length > 50000) return { error: 'Entre 1 y 50,000 filas' };
+  if (n < min || n > columnas.length || !h.every((x) => typeof x === 'string' && columnas.includes(x.toUpperCase())) || new Set(h.map((x) => x.toUpperCase())).size !== n) return { error: 'Columnas inválidas' };
+  if (!Array.isArray(rows) || !rows.length || rows.length > max) return { error: `Entre 1 y ${max.toLocaleString('en-US')} filas` };
   const celda = (v) => v === null || typeof v === 'boolean' || Number.isFinite(v) || corto(v, 80);
   const i = rows.findIndex((r) => !Array.isArray(r) || r.length !== n || !r.every(celda));
-  return i < 0 ? { corte: b.corte, nombre: b.nombre, cargado: b.cargado, datos: { headers: h, rows } } : { error: `Fila ${i + 1} inválida` };
+  return i < 0 ? { nombre: b.nombre, cargado: b.cargado, datos: { headers: h, rows } } : { error: `Fila ${i + 1} inválida` };
 }
 
 // WIP: ruta de un modelo (src/lib/ruta.ts): estaciones en orden, retornos de reparación y saltos; solo nombres de estación.
