@@ -7,6 +7,8 @@ import type { Congruencia, DbRow } from './tcqs.ts';
 import type { ParsedFile } from './files.ts';
 import type { Parametros } from './metricas.ts';
 import type { FilaSub, Paso } from './wip.ts';
+import { vistaDe } from '../domain/graph/adaptador.ts';
+import type { DisjunctiveGraph, GraphResponse } from '../domain/graph/disjunctiveGraph.ts';
 
 /** Lo llama la app cuando el servidor dice que la sesión ya no vale (vencida o cerrada). */
 export let onExpired = () => {};
@@ -151,6 +153,12 @@ export type WipRuta = import('./ruta.ts').Ruta & { usuario?: string; guardada?: 
 export const loadWipRutas = una(() => call<WipRuta[]>('/api/wip/rutas'), 10 * 60e3);
 /** Sin estaciones borra la ruta con ese nombre. */
 export const saveWipRuta = (r: import('./ruta.ts').Ruta) => post<{ guardada?: boolean; borrada?: boolean }>('/api/wip/rutas', r).finally(loadWipRutas.olvidar);
+/** El grafo de WIP para la pantalla. Con la bandera apagada (de fábrica) no pide nada nuevo; si el servidor falla o contesta legacy, las rutas de siempre. */
+export const loadGrafoWip = async (g?: DisjunctiveGraph) => {
+  const activa = ['1', 'true'].includes(import.meta.env.VITE_ENABLE_DISJUNCTIVE_GRAPH);
+  const [rutas, r] = await Promise.all([loadWipRutas(), g && activa ? post<GraphResponse>('/api/v1/wip/graph', g).catch(() => undefined) : undefined]);
+  return vistaDe(rutas, g, r);
+};
 /** HxH: movimientos entre cortes guardados (server/hxh.js), por hora («2026-11-30 08»), estación de salida y de llegada y modelo.
  * desde '' = entró al WIP; hacia '' = salió (empaque o fuera del reporte). */
 export type WipMov = { desde: string; hacia: string; modelo: string; orden?: string; hora: string; n: number }; // orden: desde 0.97 (filtro MO de Piso)

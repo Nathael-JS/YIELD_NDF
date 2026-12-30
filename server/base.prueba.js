@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { after, before, test } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import pg from 'pg';
 import readXlsx from 'read-excel-file/node';
@@ -460,6 +460,54 @@ test('una conexión que cierra la base no tumba el servidor', async () => {
   await q.query('select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()');
   await new Promise((r) => setTimeout(r, 300));
   assert.equal((await fetch(`${B}/api/salud`)).status, 200);
+});
+
+// El texto exacto de cada respuesta de WIP, congelado con la 2.79.0 (server/contrato-wip.json). Lo que cambia en cada corrida (id, horas, versión) va como «*».
+// Solo si se cambia el contrato a propósito: ACTUALIZAR_CONTRATO=1 npm run test:db
+async function contratoWip() {
+  await q.query("update usuarios set admin = false, debe_cambiar = false, mfa = null, areas = '{wip,yield,fallas}' where usuario in ('demo', 'jefa.prueba'); delete from intentos");
+  const h = { cookie: (await entrar('demo', CLAVE, '10.14.0.1')).headers.get('set-cookie').split(';')[0] }, jefa = { cookie: (await entrar('jefa.prueba', 'temporal-de-prueba', '10.14.0.2')).headers.get('set-cookie').split(';')[0] }, out = {};
+  await q.query("update usuarios set admin = true, mfa = 'secreto' where usuario = 'jefa.prueba'");
+  await q.query('truncate wip_cortes, wip_hxh, wip_hxh_dias, wip_sub_dias, wip_vinc_cargas, wip_totales, wip_vinculos, wip_rutas, wip_flujo');
+  await q.query(`insert into wip_flujo (archivo, usuario, pasos) values ('f.xlsx', 'sistema', '[{"stage":"E1","board":"B1","model":"M1","station":"A"}]')`);
+  const anota = async (nombre, r) => { out[nombre] = `${r.status} ${(await r.text()).replace(/"(id|subida|guardada|guardado_en|version|job_id)":("[^"]*"|\d+)/g, '"$1":"*"')}`; };
+  const ve = (ruta) => fetch(B + ruta, { headers: h }).then((r) => anota(`GET ${ruta}`, r)), manda = (nombre, ruta, c, x = h) => post(ruta, c, x).then((r) => anota(`POST ${ruta} · ${nombre}`, r));
+  const pieza = (i, station, at) => ({ serial: `S${i}`, model: 'M1', mo: 'O1', station, prev: '', at, hours: 1, blocked: i === 0 }), corte = (hora, est) => ({ archivo: `${hora}.xlsx`, corte: `2026-12-01 ${hora}`, piezas: 6, terminadas: 1,
+    resumen: [{ estacion: 'A', modelo: 'M1', piezas: 5, bloqueadas: 1, horas: 1, max: 1 }, { estacion: 'B28M', modelo: 'M1', piezas: 1, bloqueadas: 0, horas: 1, max: 1 }],
+    detalle: Array.from({ length: 6 }, (_, i) => (i < 2 ? pieza(i, est, `2026-12-01 ${hora}:00`) : pieza(i, 'A', '2026-12-01 07:30:00'))), fin: [pieza(9, 'STOCKIN', '2026-12-01 07:00:00')] });
+  await manda('primero', '/api/wip/cortes', corte('08:00', 'A')); await manda('siguiente', '/api/wip/cortes', corte('09:00', 'R_A')); await manda('repetido', '/api/wip/cortes', corte('09:00', 'R_A')); await manda('antiguo', '/api/wip/cortes', corte('07:00', 'A'));
+  await manda('mal', '/api/wip/cortes', {}); await manda('sin base', '/api/wip/cortes', { ...corte('10:00', 'B'), base: { archivo: 'no', corte: '2026-12-01 01:00' }, quitar: [], total: [6, 1] });
+  await ve('/api/wip/cortes'); const { rows: [{ id }] } = await q.query("select id from wip_cortes where corte like '%09:00%'");
+  for (const x of ['', '&detalle=1']) await fetch(`${B}/api/wip/cortes?id=${id}${x}`, { headers: h }).then((r) => anota(`GET /api/wip/cortes?id=*${x}`, r));
+  await ve('/api/wip/hxh?desde=2026-12-01%2007&hasta=2026-12-01%2010'); await ve('/api/wip/hxh'); await ve('/api/wip/dias?desde=2026-12-01&hasta=2026-12-01'); await ve('/api/wip/dias');
+  const ruta = { model: 'RUTA', estaciones: [{ station: 'A', rep: true }, { station: 'B', rep: false }, { station: 'C', rep: false }], retornos: [['R_A', 'B']], saltos: [['A', 'C']] };
+  await manda('sin permiso', '/api/wip/rutas', ruta); await manda('guardar', '/api/wip/rutas', ruta, jefa); await manda('mal', '/api/wip/rutas', { ...ruta, saltos: [['X', 'Y']] }, jefa); await ve('/api/wip/rutas'); await ve('/api/wip/flujo');
+  const sub = { corte: '2026-12-01 10:00', vinculos: '2026-12-01 10:00', filas: [{ modelo: 'M1', orden: 'O1', stock: 3, proceso: 2, rep: 1, hold: 0, consumidas: 4, sin_iniciar: null }] };
+  await manda('día', '/api/wip/sub', sub); await ve('/api/wip/sub?desde=2026-12-01'); await manda('carga', '/api/wip/vinculos', { corte: '2026-12-01 10:00', stockin: 5, assy: 7 }); await ve('/api/wip/vinculos?desde=2026-12-01');
+  await manda('guardar', '/api/wip/enlaces', { nombre: 'v.xlsx', cargado: '2026-12-02 10:00:00', headers: ['SERIAL_NUMBER', 'MODEL_NAME', 'SN_LINK'], rows: [['S1', 'M1', 'T1']] }); await ve('/api/wip/enlaces'); await ve('/api/wip/enlaces?desde=2026-12-03');
+  const cols = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'WIP_GROUP', 'IN_STATION_TIME', 'HOUR', 'ERROR_FLAG', 'SHIP_NO'];
+  await manda('guardar', '/api/wip/total', { corte: '2026-12-01 10:00', nombre: 't.xlsx', cargado: '2026-12-03 10:00:00', headers: cols, rows: [cols.map(() => 'x')] }); await ve('/api/wip/total');
+  for (const r of ['enlaces', 'total', 'sub']) await fetch(`${B}/api/wip/${r}`, { method: 'DELETE', headers: h }).then((x) => anota(`DELETE /api/wip/${r}`, x));
+  await manda('encargo', '/api/v1/ingest?tipo=WIP', corte('11:00', 'B')); await manda('tipo', '/api/v1/ingest?tipo=NO', {});
+  for (const m of ['wip', 'hxh']) await ve(`/api/v1/metrics/${m}?archivo=09:00.xlsx&corte=2026-12-01%2009:00`);
+  await ve('/api/wip/otra'); await fetch(`${B}/api/wip/cortes`).then((r) => anota('GET /api/wip/cortes · sin sesión', r));
+  return out;
+}
+test('el contrato de WIP es idéntico con ENABLE_DISJUNCTIVE_GRAPH apagado y encendido', async () => {
+  const ref = new URL('./contrato-wip.json', import.meta.url);
+  try {
+    for (const valor of ['', 'true']) {
+      await parar(); process.env.ENABLE_DISJUNCTIVE_GRAPH = valor; await arrancar('1');
+      const hoy = await contratoWip();
+      if (!valor && process.env.ACTUALIZAR_CONTRATO) writeFileSync(ref, `${JSON.stringify(hoy, null, 1)}\n`);
+      assert.deepEqual(hoy, JSON.parse(readFileSync(ref, 'utf8')));
+      const U = '/api/v1/wip/graph', h = { cookie: (await entrar('demo', CLAVE, '10.14.0.3')).headers.get('set-cookie').split(';')[0] }, g = { nodes: [{ id: 'a', jobId: 'O1', operationId: 'FT', machineId: 'FT', duration: 5 }], conjunctiveArcs: [], disjunctiveArcs: [] };
+      const r = await post(U, g, h); assert.deepEqual([r.status, await r.json()], [200, { schemaVersion: 1, mode: 'legacy' }]);
+      const crudo = (body) => fetch(B + U, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body }).then((x) => x.status);
+      assert.deepEqual([(await post(U, { ...g, nodes: [] }, h)).status, await crudo('null'), await crudo('{'), (await fetch(B + U, { headers: h })).status, (await post(U, g)).status], [422, 422, 422, 405, 401]);
+      await q.query("update usuarios set areas = '{yield}' where usuario = 'demo'"); assert.equal((await post(U, g, h)).status, 403);
+    }
+  } finally { delete process.env.ENABLE_DISJUNCTIVE_GRAPH; }
 });
 
 test('sin DEMO=1 la cuenta de prueba no entra y sus sesiones se cierran', async () => {

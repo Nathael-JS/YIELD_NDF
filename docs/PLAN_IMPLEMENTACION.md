@@ -144,6 +144,17 @@ Todos se agregan; ninguno actual cambia.
 | 4 | Yield y Fallas con las mismas conexiones | Pendiente |
 | 5 | Endpoints: en cada entrega, y repaso al final | En curso |
 
+## Grafo disyuntivo de WIP (en pausa la entrega 4)
+
+En Node, con ruta propia; las rutas `/api/wip/` no cambian. JSON en camelCase, el mismo tipo en los dos lados.
+
+| Parte | Qué | Estado |
+| --- | --- | --- |
+| 1 | Mapa de WIP, bandera, tipos, adaptador y prueba de contrato | Hecha en la 2.80.0 |
+| 2 y 3 | Según los prompts que faltan | Pendiente |
+
+Duraciones: del estudio de tiempos (hoja Juliet, segundos). Falta confirmar qué operación del estudio es cada estación del MES. El estudio no va en el repositorio.
+
 ## Fuera de alcance
 
 El ML no predice qué pieza va a fallar, no cambia métricas, no decide familias sin confirmación y no define el WIP madre.

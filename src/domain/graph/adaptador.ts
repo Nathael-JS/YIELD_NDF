@@ -1,0 +1,31 @@
+import type { Ruta } from '../../lib/ruta.ts';
+import type { DisjunctiveGraph, GraphMode, GraphResponse, OperationNode } from './disjunctiveGraph.ts';
+
+/** Lo único que lee la pantalla, venga de las rutas de siempre o del grafo disyuntivo. En legacy no hay duraciones ni programa: null y vacío. */
+export interface GrafoVista {
+  mode: GraphMode; nodes: (Omit<OperationNode, 'duration'> & { duration: number | null })[]; arcs: [from: string, to: string][];
+  order: string[]; makespan: number | null; criticalPath: string[];
+}
+
+/** Las rutas guardadas: línea principal y saltos. Los retornos de reparación no entran: harían ciclos (siguen en el mapa de rutas). */
+function deRutas(rutas: Ruta[]): GrafoVista {
+  const id = (r: Ruta, s: string) => `${r.model}|${s}`;
+  return {
+    mode: 'legacy', order: [], makespan: null, criticalPath: [],
+    nodes: rutas.flatMap((r) => r.estaciones.map(({ station }) => ({ id: id(r, station), jobId: r.model, operationId: station, machineId: station, duration: null }))),
+    arcs: rutas.flatMap((r) => [...r.estaciones.slice(1).map((e, i) => [r.estaciones[i].station, e.station]), ...r.saltos].map(([a, b]): [string, string] => [id(r, a), id(r, b)])),
+  };
+}
+
+/** Un ViewModel único. Sin grafo, sin respuesta o con una que no cuadra con lo que se envió: las rutas de siempre, sin avisar. */
+export function vistaDe(rutas: Ruta[], g?: DisjunctiveGraph, r?: GraphResponse): GrafoVista {
+  if (!g || r?.mode !== 'disjunctive' || r.schemaVersion !== 1) return deRutas(rutas);
+  const { orientations, topologicalOrder: order, criticalPath, makespan } = r, ids = new Set(g.nodes.map((n) => n.id));
+  const cuadra = Array.isArray(order) && order.length === ids.size && new Set(order).size === ids.size && order.every((x) => ids.has(x))
+    && Array.isArray(criticalPath) && criticalPath.every((x) => ids.has(x)) && Number.isFinite(makespan) && g.disjunctiveArcs.every((d) => ['ab', 'ba'].includes(orientations?.[d.id]));
+  if (!cuadra) return deRutas(rutas);
+  return {
+    mode: 'disjunctive', nodes: g.nodes, order, makespan, criticalPath,
+    arcs: [...g.conjunctiveArcs.map((c): [string, string] => [c.from, c.to]), ...g.disjunctiveArcs.map((d): [string, string] => (orientations[d.id] === 'ab' ? [d.a, d.b] : [d.b, d.a]))],
+  };
+}
