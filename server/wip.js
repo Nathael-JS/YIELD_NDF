@@ -3,7 +3,7 @@ import { db, tx } from './base.js';
 import { body, DAY, json, VE, visibles } from './comun.js';
 import { aplicarCambios, cruceRep, movimientos, termina } from './hxh.js';
 import { eventosWip } from './eventos.js';
-import { validateCorte, validateRuta, validateSub, validateTotal, validateVinc } from './validate.js';
+import { validateCorte, validateRuta, validateSub, validateTotal, validateVinc, validateVinculos } from './validate.js';
 
 /** Turno de un corte en SQL («2026-11-30T1»): T1 07:00–15:00, T2 15:00–22:30, T3 el resto (pendiente);
  * de 00:00 a 06:59 cuenta con la noche del día anterior, igual que claveTurno en src/lib/wip.ts. Se guardan las piezas del último de cada uno. */
@@ -113,6 +113,18 @@ export async function wip(req, res, me, url) {
     const { rowCount } = await db.query(`insert into wip_vinc_cargas as t (dueno, corte, stockin, assy) values ($1, $2, $3, $4)
       on conflict (dueno, corte) do update set stockin = excluded.stockin, assy = excluded.assy where (excluded.stockin + excluded.assy) * 2 >= t.stockin + t.assy`, [me.usuario, v.corte, v.stockin, v.assy]);
     return json(res, 200, { corte: v.corte, parcial: !rowCount });
+  }
+  if (url.pathname === '/api/wip/enlaces') {
+    // los vínculos ya sumados, solo los propios (traen series). `desde`: la carga que ya tiene el equipo; si no hay una más nueva, null
+    if (req.method === 'GET') return json(res, 200, { vinculos: (await db.query('select nombre, cargado, datos, xmin::text version from wip_vinculos where dueno = $1 and cargado > $2', [me.usuario, url.searchParams.get('desde') ?? ''])).rows[0] ?? null });
+    if (req.method === 'DELETE') return json(res, 200, { borradas: (await db.query('delete from wip_vinculos where dueno = $1', [me.usuario])).rowCount });
+    if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
+    const b = await body(req, 32 * 1024 * 1024), v = validateVinculos(b);
+    if (v.error) return json(res, 400, v);
+    // `version`: la que leyó el equipo para sumar los suyos (xmin cambia con cada escritura). Si otro guardó entre tanto, no se pisa
+    const { rowCount } = await db.query(`insert into wip_vinculos as t (dueno, nombre, cargado, datos) values ($1, $2, $3, $4)
+      on conflict (dueno) do update set nombre = excluded.nombre, cargado = excluded.cargado, datos = excluded.datos where t.xmin::text = $5`, [me.usuario, v.nombre, v.cargado, JSON.stringify(v.datos), String(b.version ?? '')]);
+    return json(res, 200, { piezas: v.datos.rows.length, choque: !rowCount });
   }
   if (url.pathname === '/api/wip/total') {
     // el último total de subensambles y el anterior, solo los propios (traen series): vuelven al iniciar sesión en cualquier equipo

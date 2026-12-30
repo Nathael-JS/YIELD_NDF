@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { horaReal, validate, validateCorte, validateEventos, validateFamilia, validateReparaciones, validateSub, validateTotal, validateVinc } from './validate.js';
+import { horaReal, validate, validateCorte, validateEventos, validateFamilia, validateReparaciones, validateSub, validateTotal, validateVinc, validateVinculos } from './validate.js';
 
 const fila = { fecha: '2026-11-05', modelo: 'SA029400', estacion: 'FT', entradas: 5, primer_pase: 4, primera_falla: 1, segundo_pase: 1 };
 
@@ -93,6 +93,12 @@ test('validateTotal: solo las columnas que se usan, celdas chicas y fecha no fut
   assert.deepEqual(validateTotal({ ...b, otro: 1 }, ya), { corte: b.corte, nombre: b.nombre, cargado: b.cargado, datos: { headers: h, rows: [fila] } });
   for (const mal of [null, { ...b, corte: '2062-01-01 00:00' }, { ...b, nombre: '' }, { ...b, cargado: 'ayer' }, { ...b, headers: [...h, 'CUSTOMER'] }, { ...b, headers: h.slice(1) }, { ...b, headers: [...h, 'ship_no'] },
     { ...b, rows: [] }, { ...b, rows: [fila.slice(1)] }, { ...b, rows: [[...fila.slice(1), { x: 1 }]] }, { ...b, rows: [[...fila.slice(1), 'x'.repeat(81)]] }]) assert.ok(validateTotal(mal, ya).error);
+});
+
+test('validateVinculos: las 3 columnas obligatorias, ninguna ajena y celdas chicas', () => {
+  const h = ['SERIAL_NUMBER', 'MODEL_NAME', 'SN_LINK', 'IN_STATION_TIME'], fila = ['S1', 'SWB', 'T1', '2026-12-01 08:00:00'], b = { nombre: 'v.xlsx', cargado: '2026-12-26 17:00:00', headers: h, rows: [fila] };
+  assert.deepEqual(validateVinculos({ ...b, otro: 1 }), { nombre: b.nombre, cargado: b.cargado, datos: { headers: h, rows: [fila] } });
+  for (const mal of [null, { ...b, cargado: '' }, { ...b, headers: ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'IN_STATION_TIME'] }, { ...b, headers: [...h.slice(0, 3), 'IMEI'] }, { ...b, rows: [] }, { ...b, rows: [[...fila.slice(1), 'x'.repeat(81)]] }]) assert.ok(validateVinculos(mal).error);
 });
 
 test('familia: solo reportes conocidos o nuevas con serial, y ningún nombre en dos columnas', () => {

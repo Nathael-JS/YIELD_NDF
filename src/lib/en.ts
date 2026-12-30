@@ -198,7 +198,7 @@ export const MAS: Record<string, string> = {
   'La antigüedad promedio pasa de {#} días: revisa las más viejas': 'Average age is over {} days: check the oldest ones', 'La antigüedad promedio está dentro de {#} días': 'Average age is within {} days', 'La más vieja lleva {#} días': 'The oldest one has {} days',
   'STOCKIN {#} · ASSY {#}': 'STOCKIN {} · ASSY {}', '{#} días': '{} days', '{#} filas repetidas': '{} repeated rows', '{#} sin serie (no se cuentan)': '{} without serial (not counted)', '{#} sin fecha válida (sin antigüedad)': '{} without a valid date (no age)', '{#} sin SN_LINK (cuentan como ASSY)': '{} without SN_LINK (counted as ASSY)',
   'Al archivo le faltan columnas: {}': 'The file is missing columns: {}', 'Si lo cargaste antes de la 2.45, vuelve a cargarlo': 'If you uploaded it before 2.45, upload it again',
-  'WIP por día de carga': 'WIP by upload day', 'Total del archivo en la última carga de cada día': 'File total in the last upload of each day', 'Total guardado: {#} piezas al {}.': 'Total saved: {} units as of {}.', 'No se cambió el total del {}: ya tiene un archivo con más piezas.': 'The total for {} was not changed: it already has a file with more units.', 'No se guardó el total: {}': 'The total was not saved: {}',
+  'WIP por día de carga': 'WIP by upload day', 'Total del archivo en la última carga de cada día': 'File total in the last upload of each day', 'No se cambió el total del {}: ya tiene un archivo con más piezas.': 'The total for {} was not changed: it already has a file with more units.', 'No se guardó el total: {}': 'The total was not saved: {}',
   'Son entradas, no el WIP de cada día: lo reciente pesa más. Con una carga de otro día se verá el total real.': 'These are arrivals, not the WIP of each day: recent days weigh more. With an upload from another day, the real total will show.',
   // Resumen de WIP (2.44)
   'La mayoría en {}': 'Mostly at {}', 'Este WIP trae {#} piezas; uno anterior, {#}': 'This WIP has {} units; an earlier one, {}', 'Otras ({#})': 'Others ({})', '{#} piezas': '{} units',
@@ -1207,6 +1207,8 @@ export const MAS: Record<string, string> = {
   'Cambiar QR': 'Change QR',
   '¿Borrar de la base las fallas de {}?': 'Delete the failures of {} from the database?',
   'En {} no vienen {#} de las {#} piezas que ya tenías. Puede ser un reporte parcial. ¿Usarlo de todos modos?': '{} is missing {} of the {} units you already had. It may be a partial report. Use it anyway?',
+  '¿Borrar {} de este equipo y de la base?': 'Delete {} from this computer and the database?', 'Guardado en la base: {#} piezas con sus vínculos. Vuelven al iniciar sesión.': 'Saved to the database: {} units with their links. They come back when you sign in.',
+  'No se guardó en la base: otro equipo guardó los suyos al mismo tiempo. Vuelve a cargar el archivo para sumarlos.': 'Not saved to the database: another computer saved its own at the same time. Upload the file again to add them.',
   '¿Borrar {} de este equipo y de la base? También se borra la carga anterior.': 'Delete {} from this computer and the database? The previous upload is deleted too.',
   '¿Cambiar el QR de «{}»? Los celulares que lo escanearon se desconectan.': 'Change the QR of «{}»? Phones that scanned it are disconnected.',
   '¿Borrar el resumen del {} al {} (queda un respaldo de 7 días en Historial)?': 'Delete the summary from {} to {} (a 7-day backup stays in History)?',
@@ -1399,7 +1401,7 @@ export const MAS: Record<string, string> = {
   'Hasta 20 por reporte.': 'Up to 20 per report.',
   'Reporte guardado, sin seriales. Está en Validación del WIP.': 'Report saved, without serials. It is in WIP Validation.',
   // 2.77: subensambles conectados y carga sin ventanas
-  'SMT, SWB y MGMT: series ya usadas en un ensamble, con su SN_LINK (.xlsx, .csv o .xls). Los archivos se suman. Se ve en Subensambles y en Stock y ensamble': 'SMT, SWB and MGMT: serials already used in an assembly, with their SN_LINK (.xlsx, .csv or .xls). Files add up. Shown in Subassemblies and in Stock and assembly',
+  'SMT, SWB y MGMT: series ya usadas en un ensamble, con su SN_LINK (.xlsx, .csv o .xls). Los archivos se suman y vuelven al iniciar sesión. Se ve en Subensambles y en Stock y ensamble': 'SMT, SWB and MGMT: serials already used in an assembly, with their SN_LINK (.xlsx, .csv or .xls). Files add up and come back when you sign in. Shown in Subassemblies and in Stock and assembly',
   'Agregar archivo': 'Add file', 'Embarcadas': 'Shipped',
   'Órdenes usadas o embarcadas ({#})': 'Used or shipped orders ({})', 'Órdenes usadas o embarcadas': 'Used or shipped orders',
   'su ensamble ya no viene en el WIP': 'their assembly is no longer in the WIP', 'Su ensamble ya no viene en el WIP': 'Their assembly is no longer in the WIP',

@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware';
 import type { Period, Tone } from './components/ui.tsx';
 import { useMemo } from 'react';
 import type { ParsedFile } from './lib/files.ts';
-import { apiLogout, apiMe, loadModelos, loadTotales, setOnExpired, type Modelos, type Sesion, olvidarTodo } from './lib/db.ts';
+import { apiLogout, apiMe, loadModelos, loadTotales, loadVinculos, setOnExpired, type Modelos, type Sesion, olvidarTodo } from './lib/db.ts';
 import { dropAll, dropFile, loadFiles, saveFile } from './lib/saved.ts';
 import { cerrarPreguntas } from './lib/confirmar.ts';
 import { borrarFiltros } from './lib/filtro.ts';
@@ -16,7 +16,7 @@ export const FILE_TYPES = ['TCQS', 'FALLAS', 'WIP', 'QM', 'DFAN', 'WIPMO', 'QC',
 export type FileType = (typeof FILE_TYPES)[number];
 
 /** `cargado`: hora local de la carga («2026-11-23 10:15:00»); los archivos guardados antes de 0.27 no la traen. */
-export interface LoadedFile extends ParsedFile { name: string; loadedAt: string; cargado?: string; /** SUBTOTAL: la carga anterior, para ver qué cambió. */ antes?: LoadedFile }
+export interface LoadedFile extends ParsedFile { name: string; loadedAt: string; cargado?: string; /** SUBTOTAL: la carga anterior, para ver qué cambió. */ antes?: LoadedFile; /** VINCULOS: trae piezas que aún no llegan a la base. */ pendiente?: boolean }
 
 
 interface State {
@@ -57,16 +57,22 @@ export const marcarActividad = () => { try { localStorage.setItem('yc-actividad'
 
 const NADA = { principal: false, mfa: false, debeCambiar: false, mfaPendiente: false };
 
-/** Del total de subensambles se guardan en la base las dos últimas cargas: al entrar vuelven, en este equipo o en otro. */
+/** Del total de subensambles se guardan en la base las dos últimas cargas, y de los vínculos la suma: al entrar vuelven, en este equipo o en otro. */
 let recuperado: Promise<void> = Promise.resolve();
-/** Antes de cargar otro total: que ya esté el que había, para compararlos. */
+/** Antes de cargar otro total u otros vínculos: que ya estén los que había. */
 export const totalListo = () => recuperado;
+export const deBase = (x: { nombre: string; cargado: string; datos: ParsedFile }): LoadedFile => ({ ...x.datos, name: x.nombre, cargado: x.cargado, loadedAt: shortDate(new Date(x.cargado.replace(' ', 'T'))) });
 async function recuperar(s: Sesion) {
   if (!s.areas?.includes('wip')) return;
-  const [xs] = await Promise.all([loadTotales().catch(() => []), locales]), st = useApp.getState();
-  const [ultimo, antes] = xs.map((x): LoadedFile => ({ ...x.datos, name: x.nombre, cargado: x.cargado, loadedAt: shortDate(new Date(x.cargado.replace(' ', 'T'))) }));
+  await locales;
+  // los vínculos solo bajan si la base tiene unos más nuevos: pesan varios MB y esto corre en cada recarga
+  const [xs, v] = await Promise.all([loadTotales().catch(() => []), loadVinculos(useApp.getState().files.VINCULOS?.cargado).catch(() => undefined)]), st = useApp.getState(), [ultimo, antes] = xs.map(deBase);
   // gana la carga más reciente: la de este equipo pudo no llegar a la base; y si ya salió o entró otra cuenta, no se pone nada
-  if (ultimo && st.session === s.sesion && st.user && ultimo.cargado! > (st.files.SUBTOTAL?.cargado ?? '')) useApp.setState({ files: { ...st.files, SUBTOTAL: { ...ultimo, antes } } });
+  if (st.session !== s.sesion || !st.user) return;
+  const files = { ...st.files };
+  if (ultimo && ultimo.cargado! > (files.SUBTOTAL?.cargado ?? '')) files.SUBTOTAL = { ...ultimo, antes };
+  if (v && !files.VINCULOS?.pendiente && v.cargado > (files.VINCULOS?.cargado ?? '')) saveFile('VINCULOS', files.VINCULOS = deBase(v)).catch(() => {}); // al recargar ya no se vuelve a bajar
+  useApp.setState({ files });
 }
 
 export const useApp = create<State>()(

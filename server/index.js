@@ -179,6 +179,7 @@ async function accounts(req, res, me) {
     await db.query('delete from sesiones where uid = $1', [id]);
   } else if (b.accion === 'borrar') {
     await db.query('delete from usuarios where id = $1', [id]);
+    await db.query('delete from wip_vinculos where dueno = $1', [t.usuario]); // con series: otra cuenta con el mismo nombre no las hereda
   } else return json(res, 400, { error: 'Acción desconocida' });
   return json(res, 200, {});
 }
@@ -257,7 +258,7 @@ async function uso(req, res, me) {
 /** Respaldo general: las tablas de datos completas (no las cuentas, sesiones, intentos ni respaldos de 7 días), para guardarlo fuera
  * y cargarlo después de un borrado completo. En orden de carga (las que dependen de otra van después). */
 const RESPALDO = ['yield_cargas', 'yield_resumen', 'yield_modelos', 'yield_comentarios',
-  'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_totales', 'fallas', 'reparaciones', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos', 'ml_ejemplos', 'ml_modelos', 'familias_archivo'];
+  'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_totales', 'wip_vinculos', 'fallas', 'reparaciones', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos', 'ml_ejemplos', 'ml_modelos', 'familias_archivo'];
 // la historia por serial (2.71) crece con cada carga y no cabría al restaurar: no va en el respaldo, y borrar todo no la toca. Se vacía por tabla
 const APARTE = ['eventos_serial'];
 const CONFIG = ['wip_flujo', 'wip_rutas', 'ajustes', 'accesos', 'ml_ejemplos', 'ml_modelos', 'familias_archivo']; // lo aprendido y lo confirmado no se borran con los datos
@@ -279,7 +280,7 @@ async function database(req, res, me) {
       db.query('select pg_database_size(current_database())::bigint as bytes'),
       // conteo exacto (n_live_tup de pg_stat se actualiza con retraso); son tablas chicas
       db.query(`select t as tabla, (xpath('/row/c/text()', query_to_xml('select count(*) as c from ' || t, false, true, '')))[1]::text::int as filas,
-        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_totales', 'eventos_serial', 'wip_flujo', 'wip_rutas', 'fallas', 'reparaciones', 'comentarios', 'comentario_archivos', 'avisos', 'accesos', 'ajustes', 'sesiones', 'intentos']) as t`),
+        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_totales', 'wip_vinculos', 'eventos_serial', 'wip_flujo', 'wip_rutas', 'fallas', 'reparaciones', 'comentarios', 'comentario_archivos', 'avisos', 'accesos', 'ajustes', 'sesiones', 'intentos']) as t`),
       db.query(`select to_char(min(fecha), 'YYYY-MM-DD') desde, to_char(max(fecha), 'YYYY-MM-DD') hasta, count(*)::int filas from yield_resumen`),
     ]);
     return json(res, 200, { bytes: Number(g.bytes), tablas: tablas.map((t) => ({ ...t, bytes: Number(t.bytes) })), resumen: r });
@@ -802,7 +803,7 @@ async function feedback(req, res, me, url) {
 }
 
 /** Lo que se guarda en segundo plano (2.70): el área que pide y la ruta de siempre que lo valida y lo guarda. */
-const INGESTA = { WIP: ['wip', '/api/wip/cortes', wip], SUBTOTAL: ['wip', '/api/wip/total', wip], QC: ['fallas', '/api/reparaciones', reparaciones] };
+const INGESTA = { WIP: ['wip', '/api/wip/cortes', wip], SUBTOTAL: ['wip', '/api/wip/total', wip], VINCULOS: ['wip', '/api/wip/enlaces', wip], QC: ['fallas', '/api/reparaciones', reparaciones] };
 /** Una familia nueva del catálogo (X_…) va a la historia por serial. */
 async function destino(tipo) {
   if (Object.hasOwn(INGESTA, tipo)) return INGESTA[tipo];

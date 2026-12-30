@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.78.0 | Los vínculos se quedan | Al cerrar sesión se perdían y había que volver a subir SMT, SWB y MGMT | Tabla `wip_vinculos`, una fila por cuenta con la suma; `recuperar()` en `store.ts` los baja solo si la base tiene unos más nuevos |
 | 2.77.0 | Que la app conecte sola modelos, órdenes y series | Un grafo en `Map` (pieza → SN_LINK → ensamble) y un solo motor de filtros para todas las listas: la fila que solo falla en un campo sigue siendo opción de ese campo. Un árbol AVL no hace falta: una orden alimenta varios ensambles y eso no es un árbol | `src/lib/grafo.ts`, `src/lib/facetas.ts`, `src/areas/wip/Subensambles.tsx`, `src/pages/Carga.tsx`, `server/ml.js` |
 | 2.76.0 | Quitar lo que ya no se usa sin mover nada visible | Se compararon las reglas del CSS construido antes y después: solo faltan las de la lista. El Pareto, los lectores de columnas y el cálculo del navegador se quedan | `src/styles`, `src/store.ts`, `src/areas.ts`, `src/lib/tcqs.ts` |
 | 2.75.0 | Que una confirmación equivocada no empeore el reconocimiento de archivos | Una versión es la lista de ejemplos con los que aprende: el modelo sale solo de ellos y no se guarda aparte. La nueva y la que está en uso se miden con los mismos ejemplos, sin contar el que se prueba | `server/ml.js`, `src/lib/ml.ts`, `src/pages/VersionesMl.tsx` |
