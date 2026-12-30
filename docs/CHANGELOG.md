@@ -12,7 +12,7 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 
 ### Agregado
 - **SMT en Subensambles**, junto con SWB y MGMT. Los archivos de vínculos se suman en vez de reemplazarse; por serie vale la fecha más reciente. «Borrar archivo» los quita todos.
-- Subensambles: selector «Por empacar» o «Sin usar en un ensamble» cuando están los dos archivos. Filtros por modelo, en qué se usa, orden y orden del ensamble. Lista de órdenes que ya no vienen en el WIP porque sus piezas se usaron, con cuántas tienen su ensamble también fuera del WIP.
+- Subensambles: selector «Por empacar» o «Sin usar en un ensamble» cuando están los dos archivos. Filtros por modelo, en qué se usa, orden y orden del ensamble. Piezas **embarcadas**: las usadas en un ensamble que ya no viene en el WIP. Lista de órdenes usadas o embarcadas.
 - «Ensambles posibles» por cada grupo de modelos que van juntos. Antes solo salía con dos modelos.
 - Stock y ensamble: filtros por modelo, orden y estación.
 - Ctrl K encuentra las órdenes de subensamble.

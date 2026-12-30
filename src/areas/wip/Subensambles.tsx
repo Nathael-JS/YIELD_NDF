@@ -34,15 +34,15 @@ export default function Subensambles() {
 const CAMPOS = ['model', 'en', 'mo', 'enMo'] as const, SIN: Record<(typeof CAMPOS)[number], string[]> = { model: [], en: [], mo: [], enMo: [] };
 const ROTULO = { model: ['Modelo', 'Todos'], en: ['Se usa en', 'Todos'], mo: ['Órdenes', 'Todas'], enMo: ['Orden del ensamble', 'Todas'] } as const;
 
-/** Órdenes que ya no tienen piezas en el WIP: todas las registradas se usaron. Sin esto parecían perdidas. */
+/** Órdenes que ya no tienen piezas en el WIP (sin esto parecían perdidas) o con piezas embarcadas. */
 function Terminadas({ os }: { os: OrdenSub[] }) {
   if (!os.length) return null;
   return (
-    <details className="yc-card yc-pad app-sec"><summary><b>{`Órdenes que ya no vienen en el WIP (${os.length})`}</b></summary>
-      <p className="app-muted">Sus piezas ya se usaron en un ensamble, según los vínculos.</p>
-      <div className="yc-table-wrap" tabIndex={0} role="region" aria-label="Órdenes que ya no vienen en el WIP"><table className="yc-table">
-        <thead><tr><th>Orden</th><th>Modelo</th><th className="num">Piezas usadas</th><th className="num" title="Su ensamble tampoco viene en el WIP: no se sabe en qué modelo se usaron">Con ensamble fuera del WIP</th><th>Se usa en</th><th>Última</th></tr></thead>
-        <tbody>{os.map((o) => <tr key={`${o.model}|${o.mo}`}><td className="code">{o.mo}</td><td className="code">{o.model}</td><td className="num">{n(o.usadas)}</td><td className="num">{n(o.fuera)}</td><td className="code">{o.en.join(', ') || '—'}</td><td>{o.ultima.slice(0, 16) || '—'}</td></tr>)}</tbody>
+    <details className="yc-card yc-pad app-sec"><summary><b>{`Órdenes usadas o embarcadas (${os.length})`}</b></summary>
+      <p className="app-muted">Las que ya no vienen en el WIP o tienen piezas embarcadas: su ensamble ya no viene en el WIP. Con un WIP parcial salen de más.</p>
+      <div className="yc-table-wrap" tabIndex={0} role="region" aria-label="Órdenes usadas o embarcadas"><table className="yc-table">
+        <thead><tr><th>Orden</th><th>Modelo</th><th className="num">Piezas usadas</th><th className="num" title="Su ensamble ya no viene en el WIP">Embarcadas</th><th>Se usa en</th><th>Última</th></tr></thead>
+        <tbody>{os.map((o) => <tr key={`${o.model}|${o.mo}`}><td className="code">{o.mo}</td><td className="code">{o.model}</td><td className="num">{n(o.usadas)}</td><td className="num">{n(o.embarcadas)}</td><td className="code">{o.en.join(', ') || '—'}</td><td>{o.ultima.slice(0, 16) || '—'}</td></tr>)}</tbody>
       </table></div>
     </details>
   );
@@ -55,11 +55,12 @@ function SinConsumir({ dias, err, vista, f, setF }: { dias?: SubDia[]; err?: str
   const todas = useMemo(() => {
     if (!vinc) return [];
     const os = ordenesSub(enlaces(vinc), read ? [...read.piezas, ...read.terminadas, ...read.ocultas] : [], new Set(vinc.rows.map((r) => String(r[vinc.headers.findIndex((h) => h.toUpperCase() === 'MODEL_NAME')] ?? '').trim()).filter(Boolean)));
-    const hay = new Set(os.map((o) => o.mo)), mas = [...new Map((dias ?? []).filter((d) => d.orden && !hay.has(d.orden)).map((d) => [d.orden, { mo: d.orden, model: d.modelo, usadas: 0, enWip: 0, en: [], enMo: [], fuera: 0, ultima: '' }])).values()];
+    const hay = new Set(os.map((o) => o.mo)), mas = [...new Map((dias ?? []).filter((d) => d.orden && !hay.has(d.orden)).map((d) => [d.orden, { mo: d.orden, model: d.modelo, usadas: 0, enWip: 0, en: [], enMo: [], embarcadas: 0, ultima: '' }])).values()];
     return [...os, ...mas];
   }, [read, vinc, dias]);
   const { lista, opciones, activos } = useMemo(() => facetas(todas, CAMPOS, f, (o, k) => o[k]), [todas, f]), mos = useMemo(() => (activos ? [...lista.map((o) => o.mo), ''] : []), [lista, activos]); // el «»: con filtros y sin órdenes no son todas
   const usaEn = useMemo(() => { const m = new Map<string, string[]>(); for (const o of todas) m.set(o.model, [...new Set([...(m.get(o.model) ?? []), ...o.en])]); return m; }, [todas]);
+  const completo = !!read && !(read.base && !read.terminadas.length); // sin las terminadas, todo ensamble en stock parecería embarcado
   const calcula = useMemo(() => { if (!read || !vinc) return undefined; const ps = [...read.piezas, ...read.terminadas, ...read.ocultas], os = wipMo ? readWipMo(wipMo) : []; return (de: string[]) => subensambles(ps, vinc, os, de); }, [read, vinc, wipMo]);
   const total = useMemo(() => calcula?.([]), [calcula]), d = useMemo(() => (mos.length ? calcula?.(mos) : total), [calcula, total, mos]);
   const sinPiezas = d ? f.mo.filter((mo) => !d.grupos.some((g) => g.ordenes.some((o) => o.mo === mo))) : [];
@@ -79,10 +80,11 @@ function SinConsumir({ dias, err, vista, f, setF }: { dias?: SubDia[]; err?: str
         : !read || read.missing.length ? <p className="yc-card app-empty">Falta el WIP por pieza. Súbelo en {carga}.</p>
         : !d?.enWip ? <p className="yc-card app-empty">El WIP no trae piezas de los modelos del archivo de vínculos. Revisa los dos archivos en {carga}.</p> : <>
           <p className="app-muted">{`WIP ${read.corte.slice(0, 16)} · vínculos ${vinc.loadedAt} · ${n(d.consumidas)} piezas del WIP ya consumidas, fuera de la tabla`}</p>
-          {read.base && !read.terminadas.length && <p className="app-muted" role="status">El corte guardado no trae las piezas terminadas: el stock sale en cero. Carga el WIP para verlo.</p>}
+          {!completo && <p className="app-muted" role="status">El corte guardado no trae las piezas terminadas: el stock sale en cero. Carga el WIP para verlo.</p>}
           <div className="yc-grid-kpi">
             <KpiTile label="En stock" value={n(d.stock)} sub="sin usar en un ensamble" onClick={abre('En stock', 'stock')} />
             {d.posibles.map((p) => <KpiTile key={p.modelos.join()} label="Ensambles posibles" value={n(p.n)} sub={`con el stock de ${p.modelos.join(' + ')}`} />)}
+            {completo && <KpiTile label="Embarcadas" value={n(lista.reduce((s, o) => s + o.embarcadas, 0))} sub="su ensamble ya no viene en el WIP" />}
             <KpiTile label="En proceso" value={n(d.proceso)} sub="en línea o en bonepile" onClick={abre('En proceso', 'proceso')} />
             <KpiTile label="En reparación" value={n(d.rep)} sub="estaciones R_" onClick={abre('En reparación', 'rep')} />
             <KpiTile label="Retenidas" value={n(d.hold)} sub="estaciones HOLD- y stock con falla" onClick={abre('Retenidas', 'hold')} />
@@ -91,7 +93,7 @@ function SinConsumir({ dias, err, vista, f, setF }: { dias?: SubDia[]; err?: str
           {d.grupos.length > 0 && <MatrizSub d={d} extra={wipMo ? 'mo' : undefined} usaEn={usaEn} onVer={setVer} />}
           {!wipMo && <p className="app-muted">Con el WIP por orden cargado se agregan la cantidad de cada orden y lo que falta por iniciar.</p>}
         </>}
-      {read && <Terminadas os={lista.filter((o) => o.usadas && !o.enWip)} />}
+      {completo && <Terminadas os={lista.filter((o) => (o.usadas && !o.enWip) || o.embarcadas)} />}
       <SubHistorial todas={dias} err={err} mos={mos} />
       {ver && <Seriales titulo={ver.titulo} ps={ver.ps} onClose={() => setVer(undefined)} />}
     </>

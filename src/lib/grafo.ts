@@ -29,17 +29,19 @@ export function juntos(es: Enlace[]): string[][] {
   return grupos.sort((a, b) => a[0].localeCompare(b[0]));
 }
 
-/** Una orden de subensamble. `en` y `enMo`: modelos y órdenes de los ensambles que la usan; `fuera`: piezas cuyo ensamble no viene en el WIP. */
-export interface OrdenSub { mo: string; model: string; usadas: number; enWip: number; en: string[]; enMo: string[]; fuera: number; ultima: string }
+/** Una orden de subensamble. `en` y `enMo`: modelos y órdenes de los ensambles que la usan; `embarcadas`: piezas cuyo ensamble ya no viene en el WIP
+ * (regla de planta, 30 dic). Un vínculo más nuevo que el WIP no cuenta: ese WIP todavía no podía traerlo.
+ * shortcut: un WIP parcial las cuenta de más; distinguirlo cuando el reporte diga qué órdenes trae. */
+export interface OrdenSub { mo: string; model: string; usadas: number; enWip: number; en: string[]; enMo: string[]; embarcadas: number; ultima: string }
 /** Todas las órdenes de los modelos que traen los vínculos: las del WIP y las que ya no vienen porque sus piezas se usaron. */
-export function ordenesSub(es: Enlace[], ps: { serial: string; model: string; mo: string }[], modelos: Set<string>): OrdenSub[] {
-  const wip = new Map(ps.map((p) => [p.serial, p])), m = new Map<string, OrdenSub>();
-  const get = (model: string, mo: string) => m.get(`${model}|${mo}`) ?? m.set(`${model}|${mo}`, { mo, model, usadas: 0, enWip: 0, en: [], enMo: [], fuera: 0, ultima: '' }).get(`${model}|${mo}`)!;
+export function ordenesSub(es: Enlace[], ps: { serial: string; model: string; mo: string; at?: string }[], modelos: Set<string>): OrdenSub[] {
+  const hasta = ps.reduce((a, p) => (p.at && p.at > a ? p.at : a), ''), wip = new Map(ps.map((p) => [p.serial, p])), m = new Map<string, OrdenSub>();
+  const get = (model: string, mo: string) => m.get(`${model}|${mo}`) ?? m.set(`${model}|${mo}`, { mo, model, usadas: 0, enWip: 0, en: [], enMo: [], embarcadas: 0, ultima: '' }).get(`${model}|${mo}`)!;
   for (const p of wip.values()) if (modelos.has(p.model)) get(p.model, p.mo).enWip++;
   for (const e of es) {
     const o = get(e.model, e.mo), padre = wip.get(e.padre);
     o.usadas++; if (e.at > o.ultima) o.ultima = e.at;
-    if (!padre) o.fuera++;
+    if (!padre) { if (!hasta || e.at <= hasta) o.embarcadas++; }
     else { if (!o.en.includes(padre.model)) o.en.push(padre.model); if (!o.enMo.includes(padre.mo)) o.enMo.push(padre.mo); }
   }
   return [...m.values()].sort((a, b) => a.model.localeCompare(b.model) || a.mo.localeCompare(b.mo));

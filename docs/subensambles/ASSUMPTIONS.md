@@ -12,7 +12,7 @@
 | 8 | Dos modelos van juntos si comparten al menos 1 de cada 10 ensambles del que tiene menos | Un vínculo mal capturado no debe unirlos |
 | 9 | Una orden que no viene en el WIP y tiene piezas usadas ya terminó | Todas sus piezas registradas tienen ensamble; se muestra con su última fecha |
 | 10 | Una pieza usada que el WIP muestra fuera de stock, con fecha igual o posterior al vínculo, regresó a la línea | Confirmado por la planta (30 dic): con R_ es reparación; sin R_, proceso. Las HOLD- siguen como retenidas |
-| 11 | Un ensamble que no viene en el WIP pertenece a una orden que ya salió del reporte | En un WIP anterior parte de ellos estaba en STOCKIN; no hay prueba de que se embarcaran |
+| 11 | Una pieza cuyo ensamble ya no viene en el WIP está embarcada | Definido por la planta (30 dic). Ningún archivo lo prueba. Un vínculo más nuevo que el WIP no cuenta; con un WIP parcial salen de más |
 
 ## Lo que el archivo no puede decir
 

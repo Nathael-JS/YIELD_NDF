@@ -24,11 +24,12 @@ test('unirVinculos: SMT se suma a SWB; por serie vale la fecha más reciente, si
 test('grafo: qué modelos van juntos y a qué ensamble llega cada orden', () => {
   const es = enlaces({ headers, rows: [...Array.from({ length: 20 }, (_, i) => [[`S${i}`, 'SWB', 'A', `E${i}`, '2026-12-01 08:00:00'], [`G${i}`, 'MGMT', 'B', `E${i}`, '2026-12-02 08:00:00']]).flat(),
     ...Array.from({ length: 20 }, (_, i) => [`T${i}`, 'TARJETA', 'C', i ? `P${i}` : 'E1', '']), ['Z', 'SWB', 'A', 'N/A', '']] });
+  assert.deepEqual(ordenesSub(es.slice(2, 4), [{ serial: 'X', model: 'OTRO', mo: 'X', at: '2026-12-01 12:00:00' }], new Set()).map((o) => [o.mo, o.embarcadas]), [['B', 0], ['A', 1]]); // el vínculo de B es posterior al WIP
   // otro nivel: con los vínculos del ensamble (mismo reporte, pedido para TRAY), la cadena sigue sola
   const dos = enlaces({ headers, rows: [['S0', 'SWB', 'A', 'E0', ''], ['E0', 'TRAY', 'T1', 'F0', '']] });
   assert.deepEqual(ordenesSub(dos, [{ serial: 'E0', model: 'TRAY', mo: 'T1' }, { serial: 'F0', model: 'PRODUCTO', mo: 'P1' }], new Set(['SWB', 'TRAY'])).map((o) => [o.model, o.en, o.enMo]), [['SWB', ['TRAY'], ['T1']], ['TRAY', ['PRODUCTO'], ['P1']]]);
   assert.equal(es.length, 60);
   assert.deepEqual(juntos(es), [['MGMT', 'SWB']]); // la tarjeta con un solo vínculo cruzado no se une
   const os = ordenesSub(es, [{ serial: 'E0', model: 'TRAY', mo: 'T1' }, { serial: 'S0', model: 'SWB', mo: 'A' }, { serial: 'N1', model: 'SWB', mo: 'D' }, { serial: 'X', model: 'OTRO', mo: 'X' }], new Set(['SWB', 'MGMT', 'TARJETA']));
-  assert.deepEqual(os.map((o) => [o.mo, o.usadas, o.enWip, o.en, o.enMo, o.fuera, o.ultima.slice(0, 10)]), [['B', 20, 0, ['TRAY'], ['T1'], 19, '2026-12-02'], ['A', 20, 1, ['TRAY'], ['T1'], 19, '2026-12-01'], ['D', 0, 1, [], [], 0, ''], ['C', 20, 0, [], [], 20, '']]);
+  assert.deepEqual(os.map((o) => [o.mo, o.usadas, o.enWip, o.en, o.enMo, o.embarcadas, o.ultima.slice(0, 10)]), [['B', 20, 0, ['TRAY'], ['T1'], 19, '2026-12-02'], ['A', 20, 1, ['TRAY'], ['T1'], 19, '2026-12-01'], ['D', 0, 1, [], [], 0, ''], ['C', 20, 0, [], [], 20, '']]);
 });
