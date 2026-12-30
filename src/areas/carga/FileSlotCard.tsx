@@ -17,7 +17,7 @@ export function FileSlotCard({ label, obligatorio, estado, nota, accept, multipl
       onDrop={(e) => {
         setEncima(false);
         const fs = [...e.dataTransfer.files];
-        if (ocupada || !fs.length || (fs.length > 1 && !multiple)) return; // varios en una fila de uno: los reparte la página
+        if (ocupada || fs.length !== 1) return; // varios pueden ser reportes distintos: los reparte la página
         e.preventDefault(); onFiles(fs);
       }}>
       <header className="app-slot-h">

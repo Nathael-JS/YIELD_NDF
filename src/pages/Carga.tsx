@@ -116,7 +116,7 @@ function comprobar(type: FileType, f: LoadedFile, e?: Explica): [Tone, string][]
   const label = TIPOS[type].nombre, falta = faltan(type, f.headers), n = (x: number) => x.toLocaleString('es-MX');
   if (falta.length) return [['bad', `${label}: le faltan columnas: ${falta.join(', ')}`]];
   if (e?.vacio) return [['bad', `${label}: ninguna fila se pudo usar`]];
-  return [['ok', `${label}: trae todas sus columnas`], e?.malas ? ['warn', `${label}: ${n(e.malas)} de ${n(f.rows.length)} filas sin usar`] : ['ok', `${label}: ${n(f.rows.length)} filas leídas, todas se usan`]];
+  return [['ok', `${label}: trae todas sus columnas`], e?.malas ? ['warn', `${label}: ${n(e.malas)} de ${n(f.rows.length)} filas sin usar`] : ['ok', `${label}: ${n(f.rows.length)} filas leídas, ninguna con datos que falten`]];
 }
 
 /** Una fila por reporte. `entrega`: los archivos que el asistente reconoció para ella al soltarlos en la página. */
