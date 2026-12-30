@@ -4,6 +4,7 @@ import type { EventoFila, Familia } from './familias.ts';
 // cookie que JavaScript no puede leer, y ninguna clave vive en el navegador.
 import type { Congruencia, DbRow } from './tcqs.ts';
 import type { ParsedFile } from './files.ts';
+import type { Parametros } from './metricas.ts';
 import type { FilaSub, Paso } from './wip.ts';
 
 /** Lo llama la app cuando el servidor dice que la sesión ya no vale (vencida o cerrada). */
@@ -234,7 +235,12 @@ export interface EventosGuardados { filas: number; simulado?: boolean }
 export interface Conflicto { serial: string; etapa: string; fuente: string; valor: string; wip: string; minutos: number }
 /** Qué no cuadra entre los archivos (administrador). `n`: cuántos hay; `filas`: hasta 200. `escribe`: falso en un servidor de pruebas. */
 export interface ReporteSeriales { ventana: number; escribe: boolean; tipos: Partial<Record<'fechas' | 'tiempo' | 'similar' | 'modelo' | 'orden' | 'repetida', { n: number; filas: Conflicto[] }>>; fuentes: { clave: string; nombre: string; seriales: number; en_wip: number; faltan: number }[] }
-export const loadReporteSeriales = (ventana: number) => call<ReporteSeriales>(`/api/v1/normalize/report?ventana=${ventana}`);
+/** Sin `ventana`, la de los parámetros de análisis. */
+export const loadReporteSeriales = (ventana: string) => call<ReporteSeriales>(`/api/v1/normalize/report${ventana && `?ventana=${ventana}`}`);
+/** Una métrica calculada en el servidor (docs/BASE_DE_DATOS.md). `T`: lo que devuelve la misma función de metricas.ts; los NaN llegan en null. */
+export const loadMetrica = <T>(cual: 'yield' | 'ndf' | 'wip' | 'hxh' | 'pareto', q: Record<string, string>) => call<T & { parametros: Parametros; corte: string }>(`/api/v1/metrics/${cual}?${new URLSearchParams(q)}`);
+export const loadParametros = () => call<Parametros>('/api/v1/parametros');
+export const saveParametros = (p: Parametros) => post<Parametros>('/api/v1/parametros', p);
 export const borrarFamilia = (clave: string) => post('/api/v1/familias', { accion: 'borrar', clave });
 export const borrarEjemploMl = (id: number) => post('/api/ml/ejemplos', { accion: 'borrar', id });
 /** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */

@@ -11,6 +11,7 @@ import { db, METAS, own, PRINCIPAL, purge, ready, tx } from './base.js';
 import { body, DAY, deError, json, VE, visibles } from './comun.js';
 import { eventos, reporte } from './eventos.js';
 import { ingesta } from './ingesta.js';
+import { AREA_METRICA, leerQc, leerResumen, metricas, parametrosApi } from './metricas.js';
 import { wip } from './wip.js';
 import { PAGINAS_USO, validate, validateFamilia, validateFeedback, validateReparaciones } from './validate.js';
 import { cambioFallas } from './cambioFallas.js';
@@ -55,12 +56,7 @@ async function reparaciones(req, res, s, url) {
         to_char(max(prueba), 'YYYY-MM-DD') hasta from reparaciones where ${VE(1)} group by archivo, dueno order by max(prueba) desc`, [ve]);
       return json(res, 200, { archivos: rows });
     }
-    const { rows: filas } = await db.query(`select * from (select distinct on (serial, prueba, codigo, refdes, pn, rc) to_char(prueba, 'YYYY-MM-DD HH24:MI:SS') prueba, serial, modelo, mo,
-      estacion, tester, linea, codigo, descripcion, rc, rc_desc "rcDesc", refdes, pn, coalesce(to_char(reparada, 'YYYY-MM-DD HH24:MI:SS'), '') reparada, archivo, dueno
-      from reparaciones where ${VE(1)} order by serial, prueba, codigo, refdes, pn, rc, subida desc) x order by prueba`, [ve]);
-    // el mismo TCQS cargado por dos: vale la carga más reciente (como /api/resumen)
-    const { rows: entradas } = await db.query(`select distinct on (fecha, modelo, estacion) to_char(fecha, 'YYYY-MM-DD') fecha, modelo, estacion, entradas from yield_resumen
-      where ${VE(1)} and estacion in (select distinct estacion from reparaciones where ${VE(1)}) order by fecha, modelo, estacion, guardado_en desc`, [ve]);
+    const { filas, entradas } = await leerQc(ve);
     // el cambio de la última carga de las cuentas visibles (se guarda al subir; clave fallas_cambio:<dueño>)
     const { rows: [ult] } = await db.query(`select valor from ajustes where clave like 'fallas_cambio:%' and ($1::text[] is null or substr(clave, 15) = any($1))
       order by guardado desc limit 1`, [ve]);
@@ -829,7 +825,7 @@ async function api(req, res) {
   if (url.pathname.startsWith('/api/seguridad/')) return req.method === 'POST' ? security(req, res, s, url.pathname) : json(res, 405, { error: 'Método no permitido' });
   if (s.limitado) return json(res, 403, { error: 'Completa la seguridad de tu cuenta', seguridad: true });
   // cada área solo para las cuentas que la tienen (el administrador, todas; la pantalla ya está limitada arriba)
-  const area = url.pathname.startsWith('/api/wip/') ? 'wip' : ['/api/cargas', '/api/resumen', '/api/respaldos'].includes(url.pathname) ? 'yield' : url.pathname === '/api/reparaciones' ? 'fallas' : null;
+  const area = url.pathname.startsWith('/api/wip/') ? 'wip' : ['/api/cargas', '/api/resumen', '/api/respaldos'].includes(url.pathname) ? 'yield' : url.pathname === '/api/reparaciones' ? 'fallas' : url.pathname.startsWith('/api/v1/metrics/') ? AREA_METRICA[url.pathname.slice(16)] : null;
   if (area && !s.pantalla && !s.areas?.includes(area)) return json(res, 403, { error: `Tu cuenta no tiene el área ${area.toUpperCase()}: pídela a un administrador` });
   if (url.pathname === '/api/usuarios') return accounts(req, res, s);
   if (url.pathname === '/api/base') return database(req, res, s);
@@ -845,6 +841,8 @@ async function api(req, res) {
   if (url.pathname === '/api/v1/familias') return familias(req, res, s);
   if (url.pathname === '/api/v1/ingest' || url.pathname.startsWith('/api/v1/jobs/')) return ingesta(req, res, s, url, destino);
   if (url.pathname === '/api/v1/normalize/report') return reporte(req, res, s, url);
+  if (url.pathname.startsWith('/api/v1/metrics/')) return metricas(req, res, s, url);
+  if (url.pathname === '/api/v1/parametros') return parametrosApi(req, res, s);
   if (url.pathname === '/api/uso') return uso(req, res, s);
   if (url.pathname === '/api/feedback') return feedback(req, res, s, url);
   if (url.pathname.startsWith('/api/wip/')) return wip(req, res, s, url);
@@ -859,10 +857,7 @@ async function api(req, res) {
     // ?desde=&hasta= opcionales (las de una carga del historial)
     const desde = url.searchParams.get('desde') ?? '0001-01-01', hasta = url.searchParams.get('hasta') ?? '9999-12-31';
     if (!DAY.test(desde) || !DAY.test(hasta)) return json(res, 400, { error: 'Fechas inválidas' });
-    // varios dueños con el mismo día × modelo × estación (el mismo TCQS cargado por dos): vale la carga más reciente, no la suma
-    const { rows } = await db.query(`select distinct on (fecha, modelo, estacion) to_char(fecha, 'YYYY-MM-DD') fecha, modelo, estacion, entradas, primer_pase, primera_falla, segundo_pase, coalesce(ordenes, '') ordenes
-      from yield_resumen where fecha between $1 and $2 and ${VE(3)} order by fecha, modelo, estacion, guardado_en desc`, [desde, hasta, await visibles(s)]);
-    return json(res, 200, { filas: rows });
+    return json(res, 200, { filas: await leerResumen(desde, hasta, await visibles(s)) });
   }
   if (req.method === 'POST') {
     const v = validate({ ...(await body(req)), sesion: s.sid, usuario: s.nombre }); // quién y en qué sesión lo pone el servidor

@@ -73,9 +73,9 @@ export function byLabel(ms: Marked[], label: (m: Marked) => string) {
   return [...m.values()].sort((a, b) => b.total - a.total);
 }
 
-/** Etiquetas que juntan el 80 %, con la que lo cruza: las mismas barras fuertes de ParetoChart. */
-export function top80<T extends { total: number }>(rows: T[]) {
+/** Etiquetas que juntan el 80 % (o `parte`), con la que lo cruza: las mismas barras fuertes de ParetoChart. */
+export function top80<T extends { total: number }>(rows: T[], parte = 0.8) {
   const all = rows.reduce((s, r) => s + r.total, 0);
   let cum = 0;
-  return rows.filter((r) => { const antes = cum / all; cum += r.total; return antes < 0.8 - 1e-9; });
+  return rows.filter((r) => { const antes = cum / all; cum += r.total; return antes < parte - 1e-9; });
 }

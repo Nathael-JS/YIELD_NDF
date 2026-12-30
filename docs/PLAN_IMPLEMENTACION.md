@@ -11,7 +11,7 @@ Resueltas la 1, la 2 y la 3; faltan la 4, la 5 y la 6. **La 2:** el navegador le
 | **1** | **Python/FastAPI o ampliar el back de Node** | **Ampliar Node** (abajo el porqué). El plan sirve para los dos |
 | **2** | **¿Pueden salir del equipo los Excel completos?** Hoy se leen en el navegador y solo viaja un resumen | Que el navegador siga leyendo y mande filas normalizadas, sin las columnas privadas |
 | **3** | **Diferencias D1, D2 y D3:** ¿qué definición vale? | D1: tope por estación. D2: incluir la barra que cruza. D3: la madrugada cuenta con el día anterior |
-| 4 | Definiciones nuevas: HxH (D4), NDF verdadero o falso (D5) y peso del NDF (D6) | Campos nuevos, sin cambiar los actuales; peso 0 |
+| 4 | Definiciones nuevas: HxH (D4), NDF verdadero o falso (D5) y peso del NDF (D6) | Campos nuevos, sin cambiar los actuales; peso 0. En 2.73 quedaron así D4 (`hxh`) y D6 (`ajustado`), por confirmar; falta D5 |
 | 5 | ¿Un solo WIP madre para la planta, o uno por cuenta como hoy? | Uno por cuenta hasta que lo confirmes |
 | 6 | La lista de las 15 a 20 familias, cuáles son pesadas y cuáles traen hora. La app reconoce 10 tipos | Tú la das; no la invento |
 
@@ -53,7 +53,7 @@ El orden pedido, con lo mínimo de cada una.
 | **2** ✔ 2.70.0 | Trabajo en segundo plano con etapas y reconexión | Recargar la página no pierde el avance |
 | **3** ✔ 2.71.0 | Eventos por serial, conflictos y reporte del administrador | Cada caso límite de la 0.5 sale en el reporte |
 | **3.5** ✔ 2.72.0 | Archivo histórico con simulacro obligatorio | Los conteos de antes y después cuadran |
-| **4** | Métricas en el servidor, con el cálculo del navegador de respaldo | Diferencia 0 contra los datos de la 0.5 |
+| **4** ✔ 2.73.0 (falta comparar con archivos reales) | Métricas en el servidor, con el cálculo del navegador de respaldo | Diferencia 0 contra los datos de la 0.5 |
 | **5** | Qué archivos se pueden cruzar y con cuánta coincidencia | Reporte de conexiones |
 | **6** | Versiones del clasificador y precisión por familia | Un modelo nuevo no entra si es peor |
 | **7** | Limpieza del front | Fase 4 estable, a tu juicio |
@@ -84,7 +84,7 @@ Todos se agregan; ninguno actual cambia.
 | `eventos_serial` | 3 | Serial, modelo, orden, estación, hora, fuente y dueño. Las fallas del QC no se copian: se leen de `reparaciones` |
 | `conflictos` | 3 | Quedó como **vista**: tipo, serial, etapa, los dos valores y minutos. Siempre al día, llegue antes el WIP o el otro archivo |
 | `eventos_serial_historico`, `archivado_corridas` | 3.5 | Lo archivado y cada corrida |
-| `parametros_analisis` | 4 | Umbral 80, incluir NDF, ventana de días, peso NDF 0, ventana de 5 min |
+| `parametros_analisis` | 4 | No hizo falta: van en `ajustes` (clave `parametros`), como las metas. «Incluir NDF» espera la decisión 4: ningún archivo dice falla por falla si es NDF |
 | `ml_modelos` | 6 | Versión, precisión y activo |
 
 - `modelos`, `ordenes_modelo` y `seriales` **no las propongo**: salen de `eventos_serial` con una consulta. Se agregan si una consulta real sale lenta.
@@ -98,7 +98,7 @@ Todos se agregan; ninguno actual cambia.
 | 1 | `src/pages/Carga.tsx`: el aviso del asistente ofrece confirmar columnas; aviso con más de 5 archivos | Filas, tira de columnas, zona para soltar y `yc-flota`. Dirección unslop B |
 | 2 | `src/pages/Carga.tsx`: las etapas van donde hoy dice «Guardando…» | La estructura de cada fila. Reutiliza `yc-spin`, sin animación nueva |
 | 3 y 5 | Una sección en Validación para los reportes | Tarjetas `app-checks` actuales |
-| 4 | `src/store.ts` y `src/areas/wip/useHoras.ts` pueden leer del servidor; una marca muestra los dos valores | Todas las páginas, props y animaciones: reciben los mismos campos |
+| 4 | Validación muestra los dos valores (2.73). `src/store.ts` y `src/areas/wip/useHoras.ts` leerán del servidor cuando la diferencia sea 0 con archivos reales | Todas las páginas, props y animaciones: reciben los mismos campos |
 | 7 | Quitar lo de «Eliminar» y unificar lo aprobado en [AUDIT_FRONT.md](AUDIT_FRONT.md#código-muerto-o-duplicado) | `yc-pop` no se toca sin aprobación aparte |
 
 **Antes de tocar un componente:** leerlo completo, anotar sus animaciones y estructura, y comparar capturas en claro, oscuro, celular y PDF.

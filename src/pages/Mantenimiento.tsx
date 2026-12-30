@@ -2,9 +2,10 @@
 import { useEffect, useState } from 'react';
 import { Badge, Button } from '../components/ui.tsx';
 import { confirmar } from '../lib/confirmar.ts';
-import { avisoAccion, borrarTodo, cargarRespaldoGeneral, compactar, loadAvisos, loadBase, respaldoGeneral, TABLAS_DATOS, vaciar, vaciarTablas, type Aviso, type EstadoBase, type Recordatorio } from '../lib/db.ts';
+import { avisoAccion, borrarTodo, cargarRespaldoGeneral, compactar, loadAvisos, loadBase, loadParametros, respaldoGeneral, saveParametros, TABLAS_DATOS, vaciar, vaciarTablas, type Aviso, type EstadoBase, type Recordatorio } from '../lib/db.ts';
 import { download } from '../lib/download.ts';
 import { useApp } from '../store.ts';
+import type { Parametros } from '../lib/metricas.ts';
 import { META_FPY, META_WIP, MIN_SAMPLE, setMetas } from '../lib/tcqs.ts';
 
 export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
@@ -52,6 +53,7 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
         )}
       </section>
       <Metas />
+      <ParametrosAnalisis />
       <section className="yc-card yc-pad app-sec is-peligro" aria-labelledby="vac-t">
         <h2 id="vac-t" className="app-h3">Vaciado de archivos</h2>
         <p className="app-muted">Libera espacio para que el sistema no se vuelva lento, sin tocar lo vigente: deja el último corte WIP de cada usuario (con su HxH) y todo el resumen de Yield. Primero avisa: la campana de todos brilla con la fecha y les pide respaldar.</p>
@@ -98,6 +100,24 @@ export default function Mantenimiento({ onCambio }: { onCambio: () => void }) {
       )}
       {msg && <p className="app-muted" role={msg[0] === 'bad' ? 'alert' : 'status'}><Badge tone={msg[0]}>{msg[0] === 'ok' ? 'Listo' : 'Error'}</Badge> {msg[1]}</p>}
     </>
+  );
+}
+
+/** Parámetros de análisis (2.73): los usan las métricas del servidor y el reporte de seriales. */
+function ParametrosAnalisis() {
+  const [p, setP] = useState<Parametros>(), [msg, setMsg] = useState<['ok' | 'bad', string]>();
+  useEffect(() => { loadParametros().then(setP, (e) => setMsg(['bad', e.message])); }, []);
+  const campo = (label: string, k: keyof Parametros, min: number, max: number, step = 1) => <label className="yc-field">{label}<input className="yc-input" type="number" min={min} max={max} step={step} value={p![k]} onChange={(e) => setP({ ...p!, [k]: Number(e.target.value) })} /></label>;
+  return (
+    <section className="yc-card yc-pad app-sec" aria-labelledby="par-t">
+      <h2 id="par-t" className="app-h3">Parámetros de análisis</h2>
+      <p className="app-muted">Los usan las métricas del servidor y el reporte de Historia por serial. Las pantallas y sus gráficas siguen con el corte de 80 %. Con peso 0, el NDF no cambia nada; con otro, sale un «Yield ajustado» aparte.</p>
+      {p && <div className="yc-row app-acc-form">
+        {campo('Corte del Pareto (%)', 'umbral_pareto', 50, 99)}{campo('Días si no se piden fechas', 'ventana_dias', 1, 365)}{campo('Peso del NDF (0 a 1)', 'peso_ndf', 0, 1, 0.05)}{campo('Horas parecidas (minutos)', 'ventana_min', 0, 1440)}
+        <Button onClick={() => saveParametros(p).then(() => setMsg(['ok', 'Parámetros guardados.']), (e) => setMsg(['bad', e.message]))}>Guardar</Button>
+      </div>}
+      {msg && <p className="app-muted" role={msg[0] === 'bad' ? 'alert' : 'status'}><Badge tone={msg[0]}>{msg[0] === 'ok' ? 'Listo' : 'Error'}</Badge> {msg[1]}</p>}
+    </section>
   );
 }
 

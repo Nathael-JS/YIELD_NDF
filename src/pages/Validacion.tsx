@@ -3,10 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useArea } from '../areas.ts';
 import { Badge, Button, KpiTile, Select, type Tone } from '../components/ui.tsx';
 import { by, congruence, modelKey, pctText, totals } from '../lib/tcqs.ts';
-import { loadReporteSeriales, type ReporteSeriales } from '../lib/db.ts';
+import { loadMetrica, loadReporteSeriales, loadWipHxh, type ReporteSeriales } from '../lib/db.ts';
 import { useApp, useData } from '../store.ts';
 import { readQm } from '../lib/analisis.ts';
 import { readQc, reporteRep } from '../lib/reparaciones.ts';
+import { horasDe, metHxh, metNdf, metPareto, metWip, metYield } from '../lib/metricas.ts';
+import { resumenWip } from '../lib/wip.ts';
+import { Comparacion, iguales, type FilaComparada } from './Comparacion.tsx';
 import { NeedTcqs, PageHead } from './Layout.tsx';
 import { useWip } from '../areas/wip/wipParts.tsx';
 
@@ -17,7 +20,7 @@ const CHECK: Partial<Record<Tone, string>> = { ok: 'OK', warn: 'Revisar', info: 
 export default function Validacion() {
   const area = useArea();
   if (area.id === 'fallas') return <ValidacionFallas />;
-  if (area.id === 'wip') return <><PageHead title="Validación" /><WipCheck empty /><Seriales /></>;
+  if (area.id === 'wip') return <><PageHead title="Validación" /><WipCheck empty /><CompararWip /><Seriales /></>;
   return <ValidacionYield />;
 }
 
@@ -52,12 +55,18 @@ function ValidacionFallas() {
         [sinRef ? 'info' : 'ok', `${n(sinRef)} sin RefDes`, 'LOCATION_CODE vacío o N/A: no entran al Pareto por RefDes.'],
         ['ok', 'Sin datos personales ni de proveedor', 'No se guardan REPAIRER, SUPPLIER, DATE_CODE ni LOT_CODE.'],
       ])}
+      {rs.length > 0 && <Comparacion clave={`${qc!.name}|${qc!.loadedAt}`} pedir={async () => {
+        const s = await loadMetrica<ReturnType<typeof metPareto>>('pareto', { archivo: qc!.name.slice(0, 300) }), m = metPareto(rs, [], s.parametros.umbral_pareto);
+        if (!s.total) throw Object.assign(new Error(), { status: 404 });
+        return [['Fallas', m.total, s.total], ['Seriales', m.seriales, s.seriales], [`P/N que juntan el ${s.parametros.umbral_pareto} %`, m.corte.paretoPn, s.corte.paretoPn],
+          ['P/N idénticos', m.paretoPn.length, iguales(m.paretoPn, s.paretoPn)], ['RefDes idénticos', m.paretoRefdes.length, iguales(m.paretoRefdes, s.paretoRefdes)]];
+      }} />}
     </>
   );
 }
 
 function ValidacionYield() {
-  const { read, bom, models, all, records } = useData();
+  const { read, bom, models, all, records, from, to } = useData();
   const go = useNavigate();
   const db = useApp((s) => s.db), file = useApp((s) => s.files.TCQS);
   // estimado «real»: nuestras fórmulas sobre las filas de Juliet, contra lo que dicen las columnas de % del archivo.
@@ -123,6 +132,14 @@ function ValidacionYield() {
           {!models && <li><Badge tone="info">Sin filtro</Badge><div><strong>Sin Excel de modelos</strong><p className="app-muted">Un administrador sube el Excel del BOM en Base de datos para quedarte solo con Juliet. Mientras tanto se usan todos los modelos.</p></div></li>}
         </ul>
       </section>
+      {file && records.length > 0 && <Comparacion clave={db?.[0] === 'info' ? '' : `${file.name}|${file.loadedAt}|${records.length}|${db?.[1]}`} pedir={async () => {
+        // lo abierto del historial no es un archivo guardado: se compara el rango completo
+        const q = { desde: from!, hasta: to!, ...(file.name.startsWith('Base ·') ? {} : { archivo: file.name }) };
+        const [s, sn] = await Promise.all([loadMetrica<ReturnType<typeof metYield>>('yield', q), loadMetrica<ReturnType<typeof metNdf>>('ndf', q)]), y = metYield(records, s.parametros.peso_ndf);
+        if (!s.estaciones.length) throw Object.assign(new Error(), { status: 404 });
+        return [['Entradas', y.input, s.input], ['FPY', y.fpy, s.fpy, '%'], ['Final Yield', y.final, s.final, '%'], ['RTY', y.rty, s.rty, '%'], ['NDF', metNdf(records).ndf, sn.ndf],
+          ...(s.parametros.peso_ndf ? [['Yield ajustado', y.ajustado, s.ajustado, '%'] as FilaComparada] : []), ['Estaciones idénticas', y.estaciones.length, iguales(y.estaciones, s.estaciones)]];
+      }} />}
       <QmCheck />
       <div className="yc-table-wrap">
         <table className="yc-table">
@@ -150,6 +167,20 @@ function ValidacionYield() {
 }
 
 /** Validación del WIP, independiente del TCQS: qué filas se usan, qué formato es y hasta qué hora se cuenta el tiempo. */
+/** El WIP cargado: su resumen y su HxH, contra los del mismo corte en la base. */
+function CompararWip() {
+  const { file, read } = useWip(), usuario = useApp((s) => s.cuenta.usuario);
+  if (!file || !read || read.missing.length || !read.piezas.length) return null;
+  return <Comparacion clave={`${file.name}|${file.loadedAt}`} pedir={async () => {
+    const q = { archivo: file.name.slice(0, 300), corte: read.corte.slice(0, 16) };
+    const [s, sh] = await Promise.all([loadMetrica<ReturnType<typeof metWip<ReturnType<typeof resumenWip>[number]>>>('wip', q), loadMetrica<ReturnType<typeof metHxh>>('hxh', q)]);
+    const { cols } = horasDe(sh.corte), w = metWip(resumenWip(read), read.terminadas.length), h = metHxh(sh.corte, undefined, await loadWipHxh(cols[0], cols.at(-1)!, usuario, sh.corte), [...read.piezas, ...read.terminadas]);
+    const sin = (xs: typeof h.horas) => xs.map(({ hora, avance, terminadas }) => ({ hora, avance, terminadas }));
+    return [['En proceso', w.piezas, s.piezas], ['Terminadas', w.terminadas, s.terminadas], ['Bloqueadas', w.bloqueadas, s.bloqueadas], ['Reparación', w.estados.Reparación, s.estados.Reparación], ['Hold', w.estados.Hold, s.estados.Hold], ['Bonepile', w.estados.Bonpile, s.estados.Bonpile],
+      ['Estación × modelo idénticos', w.resumen.length, iguales(w.resumen, s.resumen)], ['Avance del turno', h.avance, sh.avance], ['Armado terminado', h.terminadas, sh.terminadas], ['HxH: terminadas por hora', h.hxh, sh.hxh], ['Horas idénticas', h.horas.length, iguales(sin(h.horas), sin(sh.horas))]];
+  }} />;
+}
+
 function WipCheck({ empty }: { empty?: boolean }) {
   const { file, read, mine } = useWip();
   const go = useNavigate();
@@ -206,11 +237,11 @@ const TIPOS_CONFLICTO = Object.keys(CONFLICTO) as (keyof typeof CONFLICTO)[];
 
 /** Historia por serial (2.71, administrador): qué no cuadra entre el WIP y los demás archivos. */
 function Seriales() {
-  const admin = useApp((s) => s.admin), [ventana, setVentana] = useState('5'), [r, setR] = useState<ReporteSeriales>(), [error, setError] = useState<string>();
+  const admin = useApp((s) => s.admin), [ventana, setVentana] = useState(''), [r, setR] = useState<ReporteSeriales>(), [error, setError] = useState<string>();
   useEffect(() => {
     if (!admin) return;
     let vale = true;
-    loadReporteSeriales(+ventana).then((x) => { if (vale) { setR(x); setError(undefined); } }, (e) => { if (vale) setError(e.message); });
+    loadReporteSeriales(ventana).then((x) => { if (vale) { setR(x); setError(undefined); } }, (e) => { if (vale) setError(e.message); });
     return () => { vale = false; };
   }, [admin, ventana]);
   if (!admin) return null;
@@ -222,7 +253,7 @@ function Seriales() {
       {error ? <p role="alert"><Badge tone="bad">Base</Badge> {error}</p> : !r ? <p className="app-muted">Leyendo…</p> : <>
         {!r.escribe && <p><Badge tone="info">Aviso</Badge> Este servidor es de pruebas: no guarda la historia por serial.</p>}
         {!wip ? <p>Todavía no hay seriales del WIP: se guardan al cargar el siguiente.</p> : <>
-          <Select label="Horas parecidas: hasta" value={ventana} onChange={setVentana} options={['5', '10', '15', '30', '60'].map((m) => ({ value: m, label: `${m} min` }))} />
+          <Select label="Horas parecidas: hasta" value={ventana || String(r.ventana)} onChange={setVentana} options={[...new Set([5, 10, 15, 30, 60, r.ventana])].sort((a, b) => a - b).map(String).map((m) => ({ value: m, label: `${m} min` }))} />
           <ul>
             {!hay.length && <li><Badge tone="ok">OK</Badge><div><strong>Nada que revisar</strong><p className="app-muted">Los archivos coinciden con el WIP.</p></div></li>}
             {hay.map((t) => { const [tono, titulo, texto] = CONFLICTO[t], { n: total, filas } = r.tipos[t]!, tiempo = t === 'tiempo' || t === 'similar'; return (

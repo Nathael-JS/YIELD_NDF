@@ -44,3 +44,6 @@ export async function visibles(s) {
   return ['', s.usuario, ...rows.map((r) => r.dueno)];
 }
 export const VE = (i) => `($${i}::text[] is null or dueno = any($${i}))`;
+
+/** Parámetros de análisis (2.73): los de fábrica y encima los que guardó un administrador. */
+export const parametros = async () => ({ umbral_pareto: 80, ventana_dias: 30, peso_ndf: 0, ventana_min: 5, ...(await db.query("select valor from ajustes where clave = 'parametros'")).rows[0]?.valor });

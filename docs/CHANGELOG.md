@@ -8,6 +8,18 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.73.0] — 2026-12-30
+
+### Agregado
+- **Métricas calculadas en el servidor:** yield, NDF, WIP, HxH y Pareto de fallas (`/api/v1/metrics/…`), con las mismas fórmulas del navegador y lo guardado en la base.
+- **Navegador y servidor**, en Validación de cada área (administradores): los dos valores y su diferencia para el archivo cargado. Las pantallas siguen con el cálculo del navegador.
+- **HxH como piezas de armado terminado por hora**, con las horas reales del turno (el 2 dura 7.5). Es un dato aparte: el avance por hora no cambia.
+- **Parámetros de análisis**, en Base de datos: corte del Pareto, días por omisión, peso del NDF y minutos de horas parecidas. El corte del Pareto solo vale en el servidor; las gráficas siguen en 80 %.
+
+### Cambiado
+- El reporte de Historia por serial empieza con los minutos de horas parecidas que dicen los parámetros.
+- Las métricas del servidor necesitan Node 22.18 o más nuevo; `npm start` funciona desde 22.9.
+
 ## [2.72.0] — 2026-12-29
 
 ### Agregado

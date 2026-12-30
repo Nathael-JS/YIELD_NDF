@@ -1,7 +1,7 @@
 // Historia por serial (2.71): cada entrada, salida o falla con su fuente. Nada se sobrescribe: cuando dos horas no coinciden vale la más
 // reciente y la otra se queda para el reporte. Los conflictos los saca la vista `conflictos` (server/base.js); las fallas del QC, de `reparaciones`.
 import { db, tx } from './base.js';
-import { body, json } from './comun.js';
+import { body, json, parametros } from './comun.js';
 import { horaReal, validateEventos } from './validate.js';
 
 // APP_ENV=sandbox (Render y Neon, de pruebas): no se escribe la historia
@@ -57,7 +57,7 @@ export async function eventos(req, res, me, url) {
 export async function reporte(req, res, me, url) {
   if (req.method !== 'GET') return json(res, 405, { error: 'Método no permitido' });
   if (!me.admin) return json(res, 403, { error: 'Solo para administradores' });
-  const ventana = Number(url.searchParams.get('ventana') ?? 5);
+  const ventana = Number(url.searchParams.get('ventana') ?? (await parametros()).ventana_min);
   if (!Number.isInteger(ventana) || ventana < 0 || ventana > 1440) return json(res, 400, { error: 'Ventana inválida (0 a 1440 minutos)' });
   const [{ rows }, { rows: fuentes }] = await Promise.all([
     // el mismo conflicto en dos cuentas cuenta una vez; 200 ejemplos de cada tipo, primero los de más diferencia
