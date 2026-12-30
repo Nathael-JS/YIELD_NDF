@@ -47,6 +47,8 @@ export async function eventos(req, res, me, url) {
     await c.query('update eventos_serial set archivos = array_remove(archivos, $3) where dueno = $1 and fuente = $2 and $3 = any(archivos)', [me.usuario, fuente, v.archivo]);
     await guardar(c, me.usuario, fuente, [v.archivo], [...evs.values()]);
     await c.query(`delete from eventos_serial where dueno = $1 and fuente = $2 and archivos = '{}'`, [me.usuario, fuente]);
+    // lo ya archivado de estos seriales que solo trajo este archivo también se reemplaza: vuelve a archivarse corregido
+    await c.query('delete from eventos_serial_historico where dueno = $1 and fuente = $2 and archivos = array[$3] and serial = any($4)', [me.usuario, fuente, v.archivo, [...new Set(v.filas.map((f) => f.serial))]]);
   });
   return json(res, 200, { filas: v.filas.length });
 }

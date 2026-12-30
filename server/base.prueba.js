@@ -271,6 +271,10 @@ test('historia por serial: cada caso límite de fixtures/ sale en el reporte, ca
   assert.deepEqual(await hay(), [['tiempo', 'A2', 30]]);
   await sal('1.xlsx', [e('A3', 'FT', '08:00')]); // lo que también trajo 2.xlsx se queda
   assert.deepEqual((await q.query("select serial, tipo from eventos_serial where fuente = 'X_SALIDAS' order by 1, 2")).rows.map((x) => x.serial + x.tipo), ['A2entrada', 'A2salida', 'A3entrada']);
+  // un archivo corregido reemplaza lo suyo aunque ya esté archivado; lo de otro archivo se queda
+  await q.query(`insert into eventos_serial_historico (dueno, fuente, archivos, serial, modelo, orden, etapa, tipo, hora) values ('demo', 'X_SALIDAS', '{a.xlsx}', 'C1', 'M', 'O', 'FT', 'salida', '2026-01-01 08:00'), ('demo', 'X_SALIDAS', '{a.xlsx,b.xlsx}', 'C1', 'M', 'O', 'FT', 'entrada', '2026-01-01 07:00'), ('demo', 'X_SALIDAS', '{a.xlsx}', 'C2', 'M', 'O', 'FT', 'salida', '2026-01-01 08:00')`);
+  await sal('a.xlsx', [e('C1', 'FT', '', '09:00')]);
+  assert.deepEqual((await q.query("select serial || tipo x from eventos_serial_historico where fuente = 'X_SALIDAS' order by 1")).rows.map((r) => r.x), ['C1entrada', 'C2salida']);
   assert.equal((await post('/api/v1/familias', { accion: 'borrar', clave: 'X_SALIDAS' }, jefa)).status, 200);
   assert.equal((await q.query("select count(*)::int n from eventos_serial where fuente = 'X_SALIDAS'")).rows[0].n, 0);
 });
@@ -279,7 +283,7 @@ test('archivar: sin simulacro no aplica, los conteos cuadran y lo que sigue en e
   await q.query('truncate eventos_serial, eventos_serial_historico, archivado_corridas, wip_cortes');
   const n = async (t) => (await q.query(`select count(*)::int n from ${t}`)).rows[0].n, pon = (s, dias, tipo = 'entrada') => q.query(`insert into eventos_serial (dueno, fuente, serial, modelo, orden, etapa, tipo, hora) values ('demo', 'WIP', $1, 'M', 'O', 'FT', $3, now() - make_interval(days => $2))`, [s, dias, tipo]);
   await pon('VIEJO', 300); await pon('VIEJO', 200, 'salida'); await pon('ACTIVO', 300); await pon('ACTIVO', 5, 'salida'); await pon('PARADO', 300);
-  await q.query(`insert into wip_cortes (archivo, usuario, corte, piezas, terminadas, resumen, detalle, fin, dueno) values ('a', 'Ana Prueba', '2026-12-01 08:00', 1, 0, '[]', '[{"serial": "PARADO"}]', '[]', 'demo')`);
+  await q.query(`insert into wip_cortes (archivo, usuario, corte, piezas, terminadas, resumen, detalle, fin, dueno) values ('a', 'Ana Prueba', '2026-12-01 08:00', 1, 0, '[]', '[{"serial": "PARADO"}]', '[]', 'demo'), ('orden', 'Ana Prueba', '2026-12-01 09:00', 1, 0, '[]', '[{"serial": "ACTIVO"}]', '[]', 'demo')`); // el último es de una sola orden
   await assert.rejects(archivar(q, undefined, false), /simulacro/);
   await assert.rejects(archivar(q, 5, false), /30/);
   const s = await archivar(q, 180, true); // en pruebas se simula, no se aplica

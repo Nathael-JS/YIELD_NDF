@@ -29,13 +29,14 @@ El espacio liberado se reutiliza solo. Para devolverlo al disco, usa **Compactar
 | Datos | Qué pasa | Retención |
 | --- | --- | --- |
 | Seriales sin eventos en los días elegidos | Pasan completos al histórico | Recomiendo 180 días en la tabla activa |
-| Seriales viejos que siguen en el último WIP de su cuenta | Se quedan: llevan mucho tiempo parados, pero están en proceso | Hasta que salgan del WIP |
+| Seriales viejos que siguen en el WIP de su cuenta (cortes de los 7 días anteriores al último) | Se quedan: llevan mucho tiempo parados, pero están en proceso | Hasta que salgan del WIP |
 | Histórico | No caduca ni se borra solo | Sin límite; tú decides |
 | Fallas del QC (`reparaciones`) | No se archivan: su tabla ya las conserva | La de siempre |
 | Movimientos HxH (`wip_hxh`) | El vaciado y la retención los siguen **borrando**, como antes. Desde 2.71 cada llegada queda también en la historia; las de antes no | La de siempre |
 
 - **Validación → Historia por serial** solo compara la tabla activa. Un serial archivado sale de ese reporte.
 - Si vuelves a cargar un archivo viejo, sus seriales regresan a la tabla activa y se archivan otra vez sin duplicarse.
+- Si cargas corregido un archivo de una familia nueva, reemplaza también lo que ya estaba archivado de sus seriales.
 - El vaciado y «Borrar todos los datos» no tocan ninguna de las dos tablas. Borrar una familia nueva sí borra sus datos en las dos.
 - En un servidor de pruebas (`APP_ENV=sandbox`) solo se simula.
 

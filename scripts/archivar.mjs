@@ -2,9 +2,10 @@
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 
-// seriales completos cuyo último evento es de antes de `hasta`, salvo los que siguen en el último corte del WIP de su cuenta (llevan mucho parados)
-const VIEJOS = `with vigentes as (select distinct c.dueno, p->>'serial' serial from (select distinct on (dueno) dueno, detalle || fin piezas from wip_cortes
-    where jsonb_array_length(detalle) > 0 order by dueno, corte desc, id desc) c, jsonb_array_elements(c.piezas) p),
+// seriales completos cuyo último evento es de antes de `hasta`, salvo los que siguen en el WIP de su cuenta (llevan mucho parados):
+// en cualquier corte con piezas de los 7 días anteriores al último, porque el último puede ser de una sola orden
+const VIEJOS = `with vigentes as (select distinct c.dueno, p->>'serial' serial from (select w.dueno, w.detalle || w.fin piezas from wip_cortes w
+    join (select dueno, max(corte)::timestamp ultimo from wip_cortes group by 1) u on u.dueno = w.dueno and w.corte::timestamp >= u.ultimo - interval '7 days') c, jsonb_array_elements(c.piezas) p),
   viejos as (select dueno, serial from eventos_serial group by 1, 2 having max(hora) < $1::timestamp except select dueno, serial from vigentes)`;
 const COLUMNAS = 'dueno, fuente, archivos, serial, modelo, orden, etapa, tipo, hora, previa, contra, veces';
 
