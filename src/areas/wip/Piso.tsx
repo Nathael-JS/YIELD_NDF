@@ -78,8 +78,7 @@ function Cuerpo({ dueno, etapa, filtros, meta, rango, pausa, setPausa, tv, modoT
     return () => { clearTimeout(t); ev.forEach((e) => window.removeEventListener(e, ver)); };
   }, []);
   const ir = (p: number) => { setPaso(p); setCiclo((c) => c + 1); };
-  // como en los filtros del Dashboard: cambiar uno limpia los que dependen de él
-  const filtro = (k: Campo, v: string[]) => { const i = CAMPOS.findIndex((c) => c[0] === k); setF({ ...f, [k]: v, ...Object.fromEntries(CAMPOS.slice(i + 1).map((c) => [c[0], []])) }); ir(0); };
+  const filtro = (k: Campo, v: string[]) => { setF({ ...f, [k]: v }); ir(0); };
 
   // shortcut: la etapa de una pantalla no filtra las barras (el movimiento no trae etapa)
   // con HxH (dos o más WIP del turno), los movimientos; si no hay, las piezas que llegaron a su estación en el turno (un solo WIP):

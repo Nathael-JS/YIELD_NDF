@@ -301,21 +301,21 @@ test('subensambles: quita las consumidas y las de otros modelos; stock, reparaci
   const vinc = { headers: ['SERIAL_NUMBER', 'MODEL_NAME', 'SN_LINK'], rows: [['S9', 'SWB', 'ENS1'], ['G9', 'MGMT', 'ENS1'], ['S1', 'SWB', 'N/A']] };
   const o = { buenas: 0, hold: 0, estaciones: [] };
   const d = subensambles(ps, vinc, [{ ...o, mo: 'B', model: 'MGMT', qty: 10, sinIniciar: 6 }, { ...o, mo: 'D', model: 'SWB', qty: 5, sinIniciar: 5 }, { ...o, mo: 'E', model: 'SWB', qty: 5, sinIniciar: 0 }, { ...o, mo: 'C', model: 'OTRO', qty: 9, sinIniciar: 9 }]);
-  assert.deepEqual([d.enWip, d.consumidas, d.stock, d.rep, d.hold, d.proceso, d.posibles], [8, 1, 3, 1, 1, 2, 1]);
+  assert.deepEqual([d.enWip, d.consumidas, d.stock, d.rep, d.hold, d.proceso, d.posibles], [8, 1, 3, 1, 1, 2, [{ modelos: ['MGMT', 'SWB'], n: 1 }]]);
   assert.ok(d.estaciones.indexOf('AVI') < d.estaciones.indexOf('VI')); assert.equal(d.estaciones.indexOf('R_VI'), d.estaciones.indexOf('VI') + 1); assert.equal(d.estaciones.at(-1), 'STOCKIN');
   assert.deepEqual(d.grupos.map((g) => [g.model, g.ordenes.map((x) => [x.mo, x.qty, x.sinIniciar, x.total])]), [['MGMT', [['B', 10, 6, 10]]], ['SWB', [['A', undefined, 0, 3], ['D', 5, 5, 5]]]]);
   // las series que abre cada número son tantas como el número
   for (const g of d.grupos) for (const x of g.ordenes) for (const [e, k] of Object.entries(x.n)) assert.equal(d.libres.filter((q) => q.model === g.model && q.mo === x.mo && q.station === e).length, k);
-  // orden repetida en el WIP por orden: no infla el total; con tres modelos no se calculan ensambles posibles
+  // orden repetida en el WIP por orden: no infla el total; un tercer modelo que va solo en su ensamble no cambia el par
   const b = { ...o, mo: 'B', model: 'MGMT', qty: 10, sinIniciar: 6 };
   assert.equal(subensambles(ps, vinc, [b, b]).grupos[0].ordenes[0].total, 10);
-  assert.equal(subensambles(ps, { ...vinc, rows: [...vinc.rows, ['X9', 'OTRO', 'ENS2']] }).posibles, undefined);
+  assert.deepEqual(subensambles(ps, { ...vinc, rows: [...vinc.rows, ['X9', 'OTRO', 'ENS2']] }).posibles, d.posibles);
   // solo unas órdenes: cuentan esas, sin ensambles posibles; enWip sigue siendo el total (para saber si el WIP trae los modelos)
   const u = subensambles(ps, vinc, [b], ['A']);
-  assert.deepEqual([u.grupos.map((g) => g.ordenes.map((x) => x.mo)), u.stock, u.rep, u.hold, u.posibles, u.enWip], [[['A']], d.grupos[1].ordenes[0].n.STOCKIN, 1, 0, undefined, 8]);
+  assert.deepEqual([u.grupos.map((g) => g.ordenes.map((x) => x.mo)), u.stock, u.rep, u.hold, u.posibles, u.enWip], [[['A']], d.grupos[1].ordenes[0].n.STOCKIN, 1, 0, [], 8]);
   // en stock con ERROR_FLAG: no está disponible, va con las retenidas en su propia columna
   const f = subensambles(ps.map((x) => (x.serial === 'G1' ? { ...x, blocked: true } : x)), vinc);
-  assert.deepEqual([f.stock, f.hold, f.posibles, f.enWip], [2, 2, 0, 8]); assert.ok(f.estaciones.includes('STOCKIN (con falla)')); assert.equal(f.estaciones.at(-1), 'STOCKIN');
+  assert.deepEqual([f.stock, f.hold, f.posibles[0].n, f.enWip], [2, 2, 0, 8]); assert.ok(f.estaciones.includes('STOCKIN (con falla)')); assert.equal(f.estaciones.at(-1), 'STOCKIN');
 });
 
 test('reparacion: suma por día y por semana; marca lo incompleto y no inventa días sin movimientos', () => {

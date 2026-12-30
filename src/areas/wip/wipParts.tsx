@@ -181,7 +181,7 @@ export function Seriales({ titulo, ps, onClose }: { titulo: string; ps: Serial[]
 
 
 export const ETIQUETA: Record<keyof Filtro, [string, string]> = { stage: ['Etapa', 'Todas'], board: ['Board', 'Todos'], model: ['Modelo', 'Todos'], mo: ['Orden', 'Todas'], station: ['Estación', 'Todas'] };
-/** Etapa (Process Stage), board, modelo, orden y estación, cada uno con varios valores y su buscador. Al cambiar uno, los que siguen vuelven a «Todos».
+/** Etapa (Process Stage), board, modelo, orden y estación, cada uno con varios valores y su buscador. Cada uno ofrece lo que existe con los demás (facetas.ts).
  * Sin estructura de flujo no se muestran etapa ni board. */
 export function Filtros({ f, set, opciones, conFlujo }: { f: Filtro; set: (f: Filtro) => void; opciones: Record<keyof Filtro, string[]>; conFlujo: boolean }) {
   const t = useT();
@@ -189,7 +189,7 @@ export function Filtros({ f, set, opciones, conFlujo }: { f: Filtro; set: (f: Fi
     <>
       {CAMPOS.filter((k) => conFlujo || (k !== 'stage' && k !== 'board')).map((k) => (
         <MultiSelect key={k} label={t(ETIQUETA[k][0])} todos={t(ETIQUETA[k][1])} value={f[k]} options={opciones[k]}
-          onChange={(v) => set({ ...f, [k]: v, ...Object.fromEntries(CAMPOS.slice(CAMPOS.indexOf(k) + 1).map((c) => [c, []])) })} />
+          onChange={(v) => set({ ...f, [k]: v })} />
       ))}
     </>
   );
@@ -198,9 +198,9 @@ export function Filtros({ f, set, opciones, conFlujo }: { f: Filtro; set: (f: Fi
 const ETIQUETA_Y: Record<keyof FiltroY, [string, string]> = { model: ['Modelo', 'Todos'], mo: ['Orden', 'Todas'], group: ['Estación', 'Todas'] };
 export function FiltrosY({ f, set, opciones }: { f: FiltroY; set: (f: FiltroY) => void; opciones: Record<keyof FiltroY, string[]> }) {
   const t = useT(), ks = Object.keys(ETIQUETA_Y) as (keyof FiltroY)[];
-  return <>{ks.map((k, i) => (
+  return <>{ks.map((k) => (
     <MultiSelect key={k} label={t(ETIQUETA_Y[k][0])} todos={t(ETIQUETA_Y[k][1])} value={f[k]} options={opciones[k]}
-      onChange={(v) => set({ ...f, [k]: v, ...Object.fromEntries(ks.slice(i + 1).map((c) => [c, []])) })} />
+      onChange={(v) => set({ ...f, [k]: v })} />
   ))}</>;
 }
 /** Los filtros de Yield en su tarjeta, con «Quitar filtros» (Yield y Comparativas). */

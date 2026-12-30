@@ -2,6 +2,7 @@
 // QM: yield por día × línea × orden × estación (como el TCQS, sin tester): se valida contra el TCQS por día × orden × estación.
 // DfAn (DATA ANALYSIS): una fila por unidad analizada con su código de prueba y su location: se cruza con el FirstFail por serial
 // + estación y da el Pareto de 2do nivel (código → location).
+import { facetas } from './facetas.ts';
 import type { ParsedFile } from './files.ts';
 import { day, qty, text, type Rec } from './tcqs.ts';
 import type { Fail } from './fails.ts';
@@ -85,13 +86,7 @@ export interface FiltroY { model: string[]; mo: string[]; group: string[] }
 export const FILTROY0: FiltroY = { model: [], mo: [], group: [] };
 const CAMPOSY = ['model', 'mo', 'group'] as const;
 export function filtrarY<T extends { model: string; mo: string; group: string }>(xs: T[], f: FiltroY) {
-  const opciones = {} as Record<keyof FiltroY, string[]>;
-  let lista = xs;
-  for (const c of CAMPOSY) {
-    opciones[c] = [...new Set(lista.map((x) => x[c]))].filter(Boolean).sort();
-    if (f[c].length) lista = lista.filter((x) => f[c].includes(x[c]));
-  }
-  return { lista, opciones, activos: CAMPOSY.filter((c) => f[c].length).length };
+  return facetas(xs, CAMPOSY, f, (x, c) => x[c]);
 }
 /** ¿La fila pasa el filtro? (todos los campos con algo elegido) */
 export const cumple = (f: FiltroY) => (x: { model: string; mo: string; group: string }) => CAMPOSY.every((c) => !f[c].length || f[c].includes(x[c]));

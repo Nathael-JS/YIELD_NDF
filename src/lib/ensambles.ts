@@ -1,6 +1,6 @@
 // Stock y ensamble: del Excel de vínculos (hoja «data», una fila por serie) saca cuánto hay, dónde y desde cuándo.
 // SHIPPING_SN, SPECIAL_ROUTE, CARTON_NO e IMEI no se leen, y ESTATUS se recalcula con SN_LINK (la columna M no se usa).
-import type { Cell } from './files.ts';
+import { mergeParsed, type Cell, type ParsedFile } from './files.ts';
 import { text, when } from './tcqs.ts';
 import { ms, rumbo, rumboWip, sinHuecos } from './wip.ts';
 
@@ -24,6 +24,15 @@ function porCategoria(filas: FilaEns[], de: (f: FilaEns) => string, max = MAX_CA
   const quedan = xs.filter((c, i) => i < max && c.value >= filas.length * pct), resto = xs.filter((c) => !quedan.includes(c));
   if (!resto.length) return quedan;
   return [...quedan, resto.reduce((o, c) => ({ label: OTROS, stockin: o.stockin + c.stockin, assy: o.assy + c.assy, value: o.value + c.value }), { label: OTROS, stockin: 0, assy: 0, value: 0 })];
+}
+
+/** Un archivo de vínculos más sobre los que ya había (SMT sobre SWB y MGMT, o el de hoy sobre el de ayer): una fila por serie, la de fecha más
+ * reciente; con la misma fecha, la del archivo nuevo. */
+export function unirVinculos(antes: ParsedFile | undefined, nuevo: ParsedFile): ParsedFile {
+  const t = mergeParsed([antes, nuevo].flatMap((f) => (f ? [{ ...f, headers: f.headers.map((h) => h.toUpperCase()) }] : []))), sn = t.headers.indexOf('SERIAL_NUMBER'), at = t.headers.indexOf('IN_STATION_TIME');
+  const m = new Map<string, { r: Cell[]; at: string }>();
+  for (const r of t.rows) { const k = text(r[sn]), a = at < 0 ? '' : when(r[at]), ya = m.get(k); if (k && (!ya || ya.at <= a)) m.set(k, { r, at: a }); }
+  return { headers: t.headers, rows: [...m.values()].map((x) => x.r) };
 }
 
 /** Lee el Excel y aplica las reglas: `filas` (limpias, una por SERIAL_NUMBER) y `metricas`. La referencia de tiempo es la fecha máxima del archivo. */

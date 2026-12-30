@@ -10,7 +10,7 @@ const suma = (os: Orden[], f: (o: Orden) => number | undefined) => os.reduce((s,
 
 /** Reparación y falla en rojo, retenidas en ámbar y stock en su color; el color fuerte solo donde hay piezas. Cada número abre sus series
  * (el total no: suma lo no iniciado, que aún no tiene serie). `extra`: las columnas del WIP por orden, o las de lo que falta por empacar. */
-export default function MatrizSub({ d, extra, onVer }: { d: Datos; extra?: 'mo' | 'empaque'; onVer: (v: VerSub) => void }) {
+export default function MatrizSub({ d, extra, usaEn, onVer }: { d: Datos; extra?: 'mo' | 'empaque'; /** En qué modelos se usa cada subensamble. */ usaEn?: Map<string, string[]>; onVer: (v: VerSub) => void }) {
   const clase = (e: string) => `is-${extra === 'empaque' && e.endsWith(CON_FALLA) ? 'rep' : tipoSub(e)}`;
   const celdas = (model: string, os: Orden[], mo?: string) => d.estaciones.map((e) => {
     const v = suma(os, (o) => o.n[e]), titulo = [model, mo, e].filter(Boolean).join(' · ');
@@ -32,7 +32,7 @@ export default function MatrizSub({ d, extra, onVer }: { d: Datos; extra?: 'mo' 
         </tr></thead>
         <tbody>{d.grupos.map((g) => (
           <Fragment key={g.model}>
-            <tr className="app-mx-grupo"><th scope="rowgroup" colSpan={d.estaciones.length + (extra ? 4 : 2) + (conAntes ? 1 : 0)}>{g.model}</th></tr>
+            <tr className="app-mx-grupo"><th scope="rowgroup" colSpan={d.estaciones.length + (extra ? 4 : 2) + (conAntes ? 1 : 0)}>{g.model}{!!usaEn?.get(g.model)?.length && <small className="app-muted">{' · '}<span>{`se usa en ${usaEn.get(g.model)!.join(', ')}`}</span></small>}</th></tr>
             {g.ordenes.map((o) => <tr key={o.mo}><td className="code">{o.mo}</td>{antes([o])}{celdas(g.model, [o], o.mo)}{final([o])}</tr>)}
             <tr className="app-mx-total"><td>Total</td>{antes(g.ordenes)}{celdas(g.model, g.ordenes)}{final(g.ordenes)}</tr>
           </Fragment>
