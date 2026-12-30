@@ -8,6 +8,16 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.75.0] — 2026-12-30
+
+### Agregado
+- **Versiones del clasificador**, en Base de datos (administradores). «Reentrenar» hace una versión con todos los ejemplos confirmados y la mide contra la que está en uso, con los mismos ejemplos. Si alguna familia se reconoce menos que antes, no entra.
+- Cada versión muestra su precisión y su cobertura por familia. Se puede volver a una anterior o a aprender al instante.
+- Tabla `ml_modelos`, `POST /api/v1/ml/retrain` y `GET/POST /api/v1/ml/modelos`. Entra en el respaldo general.
+
+### Cambiado
+- Con una versión en uso, los ejemplos nuevos se guardan pero cuentan hasta reentrenar. Mientras nadie reentrene, todo sigue como antes.
+
 ## [2.74.0] — 2026-12-30
 
 ### Agregado

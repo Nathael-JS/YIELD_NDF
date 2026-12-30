@@ -395,6 +395,37 @@ test('conexiones: con qué reportes se cruza un archivo sin cargarlo, y qué no 
   assert.equal((await pide(jefa, { accion: 'borrar' }))[0], 200); assert.deepEqual(await lista(), []);
 });
 
+test('clasificador: una versión peor no entra, se puede volver a otra y sin versión todo sigue igual', async () => {
+  await q.query("truncate ml_ejemplos, ml_modelos, intentos restart identity; delete from ajustes where clave = 'ml_modelo'; update usuarios set admin = false, debe_cambiar = false, mfa = null where usuario in ('demo', 'jefa.prueba')");
+  const con = async (u, c, ip) => ({ cookie: (await entrar(u, c, ip)).headers.get('set-cookie').split(';')[0] }), h = await con('demo', CLAVE, '10.13.0.1'), jefa = await con('jefa.prueba', 'temporal-de-prueba', '10.13.0.2');
+  await q.query("update usuarios set admin = true, mfa = 'secreto' where usuario = 'jefa.prueba'");
+  const R = '/api/v1/ml/retrain', M = '/api/v1/ml/modelos', pide = async (ruta, c, x = jefa) => { const r = await post(ruta, c, x); return [r.status, await r.json()]; }, lee = async (ruta, x = jefa) => (await fetch(B + ruta, { headers: x })).json();
+  const mete = (tipo, rasgos, n) => q.query('insert into ml_ejemplos (tipo, rasgos, usuario) select $1, $2, $3 from generate_series(1, $4)', [tipo, rasgos, 'x', n]), w = ['h:serial', 'h:model', 'h:wip', 'f:A9'], f = ['h:error', 'h:code', 'f:A9'];
+  assert.deepEqual([(await pide(R, {}, h))[0], (await pide(M, { usar: 0 }, h))[0], (await fetch(B + M, { headers: h })).status, (await fetch(B + R, { headers: jefa })).status], [403, 403, 403, 405]);
+  assert.equal((await pide(R, {}))[0], 409); // sin ejemplos que comparar
+  await mete('WIP', w, 3); await mete('FALLAS', f, 2);
+  assert.equal((await lee('/api/ml/ejemplos', h)).version, undefined);
+  const [c1, v1] = await pide(R, {});
+  assert.deepEqual([c1, v1.id, v1.entro, v1.metricas.aciertos, v1.metricas.probados, v1.metricas.antes], [200, 1, true, 5, 5, null]);
+  assert.deepEqual((await lee('/api/ml/ejemplos', h)).version, { id: 1, ids: [1, 2, 3, 4, 5] }); // todas las cuentas reconocen con ella
+  assert.equal((await pide(R, {}))[0], 409); // nada nuevo
+  await mete('QC', w, 8); // ocho WIP confirmados como QC: se dan la razón entre sí y el total sube, pero los WIP de verdad dejan de reconocerse
+  await mete('FALLAS', f, 1);
+  const [, v2] = await pide(R, {});
+  assert.deepEqual([v2.id, v2.entro, v2.metricas.aciertos > v2.metricas.antes, v2.metricas.bajan, (await lee(M)).enUso], [2, false, true, ['WIP'], 1]);
+  await q.query("delete from ml_ejemplos where tipo = 'QC'");
+  const [, v3] = await pide(R, {});
+  assert.deepEqual([v3.entro, v3.metricas.aciertos, v3.metricas.probados], [true, 6, 6]);
+  assert.deepEqual([(await pide(M, { usar: 1 }))[0], (await lee(M)).enUso, (await lee(M)).nuevos], [200, 1, 1]);
+  assert.equal((await pide(R, {}))[1].id, v3.id); // los mismos ejemplos: la misma versión, medida otra vez
+  assert.deepEqual([(await pide(M, { usar: 99 }))[0], (await pide(M, { usar: '1' }))[0]], [400, 400]);
+  await q.query('update ml_modelos set entro = false where id = 1');
+  assert.equal((await pide(M, { usar: 1 }))[0], 400); // la que no entró no se usa a mano
+  assert.equal((await pide(M, { usar: 0 }))[0], 200);
+  assert.equal((await lee('/api/ml/ejemplos', h)).version, undefined);
+  await q.query('truncate ml_ejemplos, ml_modelos restart identity');
+});
+
 test('una conexión que cierra la base no tumba el servidor', async () => {
   await fetch(`${B}/api/salud`);
   await q.query('select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()');

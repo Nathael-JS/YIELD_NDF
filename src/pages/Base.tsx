@@ -12,6 +12,7 @@ import FlujoWip from '../areas/wip/Flujo.tsx';
 import RutasWip from '../areas/wip/Rutas.tsx';
 import Mantenimiento from './Mantenimiento.tsx';
 import CalidadMl from './CalidadMl.tsx';
+import VersionesMl from './VersionesMl.tsx';
 import Uso from './Uso.tsx';
 
 const size = (b: number) => (b < 1024 ** 2 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1024 ** 2).toFixed(1)} MB`);
@@ -118,6 +119,7 @@ export default function Base() {
       <Mantenimiento onCambio={reload} />
       {admin && <Uso />}
       {admin && <CalidadMl />}
+      {admin && <VersionesMl />}
       <section className="yc-card yc-pad app-sec">
         <h2 className="app-h3">En este equipo</h2>
         <p className="app-muted">{local.length ? local.map((f) => `${f!.name} (${f!.rows.length.toLocaleString('es-MX')} filas)`).join(' · ') : 'No hay archivos guardados.'} Se borran solos al salir.</p>

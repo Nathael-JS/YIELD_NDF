@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Badge, Button, FileChip, Select } from '../components/ui.tsx';
-import { loadEjemplosMl, loadWipCorte, loadWipCortes, loadWipFlujo, saveEjemploMl, type EjemploMl } from '../lib/db.ts';
+import { loadMl, loadWipCorte, loadWipCortes, loadWipFlujo, saveEjemploMl, type EjemploMl } from '../lib/db.ts';
 import { leerHojas } from '../lib/files.ts';
 import { detectar, enviarACarga, LISTA, TIPOS, type Resultado, type Tipo } from '../lib/ml.ts';
 import { modelKey, text } from '../lib/tcqs.ts';
@@ -32,10 +32,11 @@ async function evidencia(r: Resultado, modelos: Set<string> | null) {
 
 export default function Ml() {
   const permitido = useApp((s) => s.admin), modelos = useApp((s) => s.modelos), navigate = useNavigate();
-  const [ejemplos, setEjemplos] = useState<EjemploMl[]>([]);
+  const [ejemplos, setEjemplos] = useState<EjemploMl[]>([]), [fija, setFija] = useState(false);
   const [file, setFile] = useState<File>(), [res, setRes] = useState<Resultado>(), [ev, setEv] = useState<string[]>();
   const [msg, setMsg] = useState<string>(), [otro, setOtro] = useState<Tipo>('TCQS'), [listo, setListo] = useState<Tipo>(), [corregir, setCorregir] = useState(false), [guardando, setGuardando] = useState(false), cargados = useRef<Promise<EjemploMl[]>>(undefined); // leer espera a los ejemplos
-  useEffect(() => { if (permitido) { cargados.current = loadEjemplosMl().catch((e) => { setMsg(e.message); return []; }); cargados.current.then(setEjemplos); } }, [permitido]);
+  const traer = () => loadMl().then((m) => { setEjemplos(m.ejemplos); setFija(m.fija); return m.usa; });
+  useEffect(() => { if (permitido) { cargados.current = traer().catch((e) => { setMsg(e.message); return []; }); } }, [permitido]);
   if (!permitido) return <Navigate to="/" replace />;
 
   async function leer(f: File) {
@@ -52,8 +53,8 @@ export default function Ml() {
     setGuardando(true);
     try {
       const r = await saveEjemploMl(tipo, res!.lectura.rasgos);
-      cargados.current = loadEjemplosMl(); setEjemplos(await cargados.current); setListo(tipo);
-      setMsg(r?.repetido ? `Ya lo sabía: este archivo ya estaba aprendido como ${TIPOS[tipo].nombre}.` : `Gracias: aprendido como ${TIPOS[tipo].nombre}.`);
+      cargados.current = traer(); await cargados.current; setListo(tipo);
+      setMsg(r?.repetido ? `Ya lo sabía: este archivo ya estaba aprendido como ${TIPOS[tipo].nombre}.` : fija ? `Guardado como ${TIPOS[tipo].nombre}. Contará al reentrenar el clasificador, en Base de datos.` : `Gracias: aprendido como ${TIPOS[tipo].nombre}.`);
     } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); } finally { setGuardando(false); }
   }
   const t = res && res.tipo !== 'desconocido' ? TIPOS[res.tipo] : undefined, L = res?.lectura, paso = !res ? 1 : !listo ? 2 : 4; // 4: los tres pasos hechos

@@ -3,7 +3,7 @@ import { enviarACarga, faltan, rasgos, reconocer, revisar, TIPOS, tomarParaCarga
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, type Tone } from '../components/ui.tsx';
 import { confirmar } from '../lib/confirmar.ts';
-import { loadEjemplosMl, loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveEjemploMl, saveEventos, saveReparaciones, saveCargaVinc, saveSubDia, saveTotal, seguirTrabajo, dropTotales, saveWipCorte, type CambioFallas, type CorteGuardado, type EventosGuardados } from '../lib/db.ts';
+import { loadMl, loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveEjemploMl, saveEventos, saveReparaciones, saveCargaVinc, saveSubDia, saveTotal, seguirTrabajo, dropTotales, saveWipCorte, type CambioFallas, type CorteGuardado, type EventosGuardados } from '../lib/db.ts';
 import { readQc } from '../lib/reparaciones.ts';
 import { leerHojas, mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
 import { ensambles } from '../lib/ensambles.ts';
@@ -158,7 +158,7 @@ function Fila({ type, label, para, accept, hint, multiple, entrega }: (typeof SL
         const con = { ...p, headers: leerComo(type, p.headers) }, falta = faltan(type, con.headers);
         if (!falta.length) return con;
         // sin base se decide solo con las reglas
-        const { propia, otro, parecido } = revisar(type, await leerHojas(x), await loadEjemplosMl().catch(() => [])), nombre = TIPOS[type].nombre;
+        const { propia, otro, parecido } = revisar(type, await leerHojas(x), await loadMl().then((m) => m.usa, () => [])), nombre = TIPOS[type].nombre;
         if (propia) { notas.push({ tono: 'ok', texto: `${x.name}: los datos se leyeron de la hoja «${propia.hoja}», renglón ${propia.fila + 1}.` }); return { headers: leerComo(type, propia.headers), rows: propia.filas }; }
         notas.push(otro ? { tono: 'warn', texto: `${x.name} es ${TIPOS[otro.tipo].nombre} y va en ${TIPOS[otro.tipo].donde}. Aquí no se cargó.`, otro: { ...otro, file: x } }
           : { tono: 'warn', mapear: { file: x, tipo: type, recargar }, falta: parecido === type ? falta : undefined, texto: `${x.name}: ${parecido === type ? `parece ${nombre}, pero` : `no parece ${nombre}${parecido === 'desconocido' ? '' : `, se parece más a ${TIPOS[parecido].nombre}`};`} le faltan columnas: ${falta.join(', ')}. No se cargó.` });
@@ -293,7 +293,7 @@ function Lista({ area }: { area: Area }) {
   async function repartir(fs: File[]) {
     if (!fs.length || !(await seguir(fs.length))) return;
     setLeyendo(true); setAvisos([]); recordar(HISTORIA, undefined);
-    const [ejemplos] = await Promise.all([loadEjemplosMl().catch(() => []), traerFamilias()]), van: typeof entregas = {}, notas: Ayuda[] = [], historia: (() => Promise<Ayuda>)[] = [];
+    const [ejemplos] = await Promise.all([loadMl().then((m) => m.usa, () => []), traerFamilias()]), van: typeof entregas = {}, notas: Ayuda[] = [], historia: (() => Promise<Ayuda>)[] = [];
     const vistos = await Promise.all(fs.map((file) => leerHojas(file).then((h) => ({ file, ...reconocer(h, ejemplos) }), (e) => ({ file, error: e instanceof Error ? e.message : 'no se pudo leer' }))));
     for (const v of vistos) {
       if ('error' in v) { notas.push({ tono: 'bad', texto: `${v.file.name}: ${v.error}` }); continue; }
