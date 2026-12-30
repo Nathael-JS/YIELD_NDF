@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Badge, Button, KpiTile, Select } from '../components/ui.tsx';
 import { confirmar } from '../lib/confirmar.ts';
-import { borrarEjemploMl, loadEjemplosMl, type EjemploMl } from '../lib/db.ts';
+import { borrarEjemploMl, loadMl, type EjemploMl } from '../lib/db.ts';
 import { evaluar, LISTA, TIPOS } from '../lib/ml.ts';
 import { shortDate } from '../store.ts';
 
 export default function CalidadMl() {
   const [ejemplos, setEjemplos] = useState<EjemploMl[]>([]), [ver, setVer] = useState('dudosos'), [msg, setMsg] = useState<string>();
-  const recargar = () => loadEjemplosMl().then(setEjemplos, (e) => setMsg(e.message));
+  const recargar = () => loadMl().then((m) => setEjemplos(m.ejemplos), (e) => setMsg(e.message));
   useEffect(() => { recargar(); }, []);
   const ev = useMemo(() => evaluar(ejemplos), [ejemplos]), cols = [...LISTA, 'desconocido'] as const;
   const todas = ver === 'todos' ? [...ev.filas, ...ev.sinComparar.map((e) => ({ ...e, pred: e.tipo, pct: 1 }))] : ev.filas.filter((f) => f.pred !== f.tipo), lista = todas.slice(0, 200);

@@ -152,6 +152,8 @@ alter table pantallas add column if not exists rango_min integer;
 alter table pantallas add column if not exists rango_max integer;
 -- 0.71: ML (experimental): ejemplos confirmados (tipo y rasgos: palabras de encabezados y formas, nunca valores) y quién puede usarlo
 create table if not exists ml_ejemplos (id serial primary key, tipo text not null, rasgos text[] not null, usuario text not null, creado timestamptz not null default now());
+-- 2.75: versiones del clasificador: con qué ejemplos aprende cada una y qué tan bien los reconoce. La que está en uso, en ajustes (ml_modelo)
+create table if not exists ml_modelos (id serial primary key, ids integer[] not null, metricas jsonb not null, entro boolean not null, usuario text not null, creado timestamptz not null default now());
 -- 2.69: catálogo de familias de archivo: otros nombres de las columnas y familias nuevas (clave X_…), confirmados por un administrador.
 -- El WIP madre se dice aquí, no se adivina: solo puede haber uno
 create table if not exists familias_archivo (clave text primary key, nombre text not null, area text not null, es_wip_madre boolean not null default false,

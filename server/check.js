@@ -12,6 +12,7 @@ const ESPERADO = {
   yield_comentarios: ['id', 'grafica', 'usuario', 'texto', 'creado'],
   wip_flujo: ['id', 'archivo', 'usuario', 'pasos', 'guardado_en'],
   wip_rutas: ['modelo', 'ruta', 'usuario', 'guardada'],
+  ml_modelos: ['id', 'ids', 'metricas', 'entro', 'usuario', 'creado'],
   familias_archivo: ['clave', 'nombre', 'area', 'es_wip_madre', 'es_pesada', 'columnas', 'usuario', 'guardada'],
   ingesta_trabajos: ['id', 'dueno', 'tipo', 'codigo', 'resultado', 'creado', 'terminado'],
   eventos_serial: ['dueno', 'fuente', 'archivos', 'serial', 'modelo', 'orden', 'etapa', 'tipo', 'hora', 'previa', 'contra', 'veces'],

@@ -1,7 +1,7 @@
 // Datos inventados: encabezados de los reportes, sin valores reales.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bayes, detectar, encabezado, evaluar, faltan, forma, rasgos, reconocer, revisar, TIPOS, type Ejemplo, type Tipo } from './ml.ts';
+import { bayes, detectar, encabezado, evaluar, faltan, forma, porFamilia, rasgos, reconocer, revisar, TIPOS, type Ejemplo, type Tipo } from './ml.ts';
 
 const wip = [['Reporte WIP', null], [], ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'ERROR_FLAG'], ['DEMO00001', 'DEMO-1', 'MO-A', 'FT', 'FT', '2026-12-02 08:00', 0]];
 
@@ -40,6 +40,17 @@ test('calidad: cada ejemplo contra los demás; el mal confirmado sale dudoso', (
   assert.equal(r.aciertos, 5);
   assert.equal(r.filas[5].pred, 'WIP'); // confirmado como FALLAS, pero se parece a los WIP
   assert.equal(evaluar([...ej, { tipo: 'BOM', rasgos: ['h:part'] }]).sinComparar.length, 1); // el único BOM no sale dudoso
+});
+
+test('versiones: dos modelos se miden con los mismos ejemplos, y precisión y cobertura por familia', () => {
+  const w = ['h:serial', 'h:model', 'h:wip', 'f:A9'], f = ['h:error', 'h:code', 'f:A9'], ej: Ejemplo[] = [...[0, 1, 2].map(() => ({ tipo: 'WIP' as const, rasgos: w })), ...[0, 1].map(() => ({ tipo: 'FALLAS' as const, rasgos: f }))];
+  assert.equal(evaluar(ej).aciertos, 5);
+  const viejo = evaluar(ej, ej.slice(0, 3)); // el de antes solo conoce los WIP: las fallas también cuentan en su contra
+  assert.deepEqual([viejo.filas.length, viejo.aciertos], [5, 3]);
+  const mal: Ejemplo[] = [...ej, ...[0, 1, 2, 3].map(() => ({ tipo: 'FALLAS' as const, rasgos: w }))]; // cuatro WIP confirmados como fallas
+  assert.ok(evaluar(mal, ej).filas.slice(0, 3).every((x) => x.pred === 'WIP') && evaluar(mal).filas.slice(0, 3).every((x) => x.pred !== 'WIP'));
+  assert.deepEqual(porFamilia([{ tipo: 'WIP', pred: 'WIP' }, { tipo: 'WIP', pred: 'FALLAS' }, { tipo: 'FALLAS', pred: 'FALLAS' }, { tipo: 'QC', pred: 'desconocido' }]),
+    [{ tipo: 'FALLAS', ejemplos: 1, precision: 0.5, cobertura: 1 }, { tipo: 'WIP', ejemplos: 2, precision: 1, cobertura: 0.5 }, { tipo: 'QC', ejemplos: 1, precision: null, cobertura: 0 }]);
 });
 
 test('BOM: una lista de modelos sí; un reporte con órdenes (MO) que también trae modelos, es WIP por orden', () => {

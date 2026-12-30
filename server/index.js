@@ -12,6 +12,7 @@ import { body, DAY, deError, json, VE, visibles } from './comun.js';
 import { conexiones } from './conexiones.js';
 import { eventos, reporte } from './eventos.js';
 import { ingesta } from './ingesta.js';
+import { modelosMl, versionMl } from './ml.js';
 import { AREA_METRICA, leerQc, leerResumen, metricas, parametrosApi } from './metricas.js';
 import { wip } from './wip.js';
 import { PAGINAS_USO, validate, validateFamilia, validateFeedback, validateReparaciones } from './validate.js';
@@ -188,7 +189,7 @@ const ML_TIPOS = ['TCQS', 'FALLAS', 'WIP', 'QM', 'DFAN', 'WIPMO', 'BOM', 'QC', '
 async function mlEjemplos(req, res, me) {
   if (req.method === 'GET') {
     const { rows } = await db.query(`select id, tipo, rasgos, creado${me.admin ? ', usuario' : ''} from ml_ejemplos order by id desc limit 5000`); // quién lo enseñó: solo el administrador
-    return json(res, 200, { ejemplos: rows });
+    return json(res, 200, { ejemplos: rows, version: await versionMl() });
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
   const b = await body(req);
@@ -255,10 +256,10 @@ async function uso(req, res, me) {
 /** Respaldo general: las tablas de datos completas (no las cuentas, sesiones, intentos ni respaldos de 7 días), para guardarlo fuera
  * y cargarlo después de un borrado completo. En orden de carga (las que dependen de otra van después). */
 const RESPALDO = ['yield_cargas', 'yield_resumen', 'yield_modelos', 'yield_comentarios',
-  'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_totales', 'fallas', 'reparaciones', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos', 'ml_ejemplos', 'familias_archivo'];
+  'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_totales', 'fallas', 'reparaciones', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos', 'ml_ejemplos', 'ml_modelos', 'familias_archivo'];
 // la historia por serial (2.71) crece con cada carga y no cabría al restaurar: no va en el respaldo, y borrar todo no la toca. Se vacía por tabla
 const APARTE = ['eventos_serial'];
-const CONFIG = ['wip_flujo', 'wip_rutas', 'ajustes', 'accesos', 'ml_ejemplos', 'familias_archivo']; // lo aprendido y lo confirmado no se borran con los datos
+const CONFIG = ['wip_flujo', 'wip_rutas', 'ajustes', 'accesos', 'ml_ejemplos', 'ml_modelos', 'familias_archivo']; // lo aprendido y lo confirmado no se borran con los datos
 
 /** Estado y limpieza de la base (solo administradores; borrar, respaldo general y cargarlo: solo el super administrador). */
 async function database(req, res, me) {
@@ -311,7 +312,9 @@ async function database(req, res, me) {
       // borrar deja la configuración (estructura de flujo, rutas, ajustes y accesos); cargar reemplaza todo lo del respaldo
       // un respaldo viejo sin alguna tabla (p. ej. ml_ejemplos antes de 0.71) la deja como está
       const ts = d ? RESPALDO.filter((t) => Array.isArray(d.tablas[t])) : RESPALDO.filter((t) => !CONFIG.includes(t));
-      await c.query(`truncate ${ts.join(', ')}, ingesta_trabajos restart identity`);
+      // con otros ejemplos, las versiones del clasificador de ahora apuntarían a los que no son (respaldo anterior a 2.75): se van también
+      const sobran = ts.includes('ml_ejemplos') && !ts.includes('ml_modelos') ? ', ml_modelos' : '';
+      await c.query(`truncate ${ts.join(', ')}, ingesta_trabajos${sobran} restart identity`);
       if (d) for (const t of ts) {
         const xs = Array.isArray(d.tablas[t]) ? d.tablas[t] : [];
         if (xs.length) filas[t] = (await c.query(`insert into ${t} select * from json_populate_recordset(null::${t}, $1)`, [JSON.stringify(xs)])).rowCount;
@@ -839,6 +842,7 @@ async function api(req, res) {
   if (url.pathname === '/api/sesiones') return sesionesApi(req, res, s);
   if (url.pathname === '/api/pantallas') return pantallas(req, res, s, url);
   if (url.pathname === '/api/ml/ejemplos') return mlEjemplos(req, res, s);
+  if (url.pathname === '/api/v1/ml/retrain' || url.pathname === '/api/v1/ml/modelos') return modelosMl(req, res, s, url);
   if (url.pathname === '/api/v1/familias') return familias(req, res, s);
   if (url.pathname === '/api/v1/ingest/similarity') return conexiones(req, res, s);
   if (url.pathname === '/api/v1/ingest' || url.pathname.startsWith('/api/v1/jobs/')) return ingesta(req, res, s, url, destino);

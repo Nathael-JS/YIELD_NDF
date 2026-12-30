@@ -111,16 +111,22 @@ function puntua(m: Modelo, total: number, rs: string[], fuera?: Ejemplo): Partia
 }
 
 /** Calidad (ML5): cada ejemplo se prueba contra los demás (dejar uno fuera), solo con lo aprendido (sin reglas: el ejemplo no guarda
- * las columnas completas). Un ejemplo que el resto no reconoce como su tipo es «dudoso»: o es raro o lo confirmaron mal. */
-export function evaluar<E extends Ejemplo>(ejemplos: E[]) {
-  const m = entrenar(ejemplos);
+ * las columnas completas). Un ejemplo que el resto no reconoce como su tipo es «dudoso»: o es raro o lo confirmaron mal.
+ * `con`: los que usa el modelo, para medir una versión con los mismos ejemplos que otra (2.75); el que ella no vio no se descuenta. */
+export function evaluar<E extends Ejemplo>(ejemplos: E[], con: E[] = ejemplos) {
+  const m = entrenar(con), vistos = new Set(con), de = entrenar(ejemplos);
   // el único ejemplo de su tipo no se puede probar (sin él, el tipo no existe): no cuenta ni como acierto ni como dudoso
-  const filas = ejemplos.filter((e) => m.get(e.tipo)!.n > 1).map((e) => {
-    const [t, p] = Object.entries(puntua(m, ejemplos.length, e.rasgos, e)).sort((a, b) => b[1]! - a[1]!)[0] ?? ['desconocido', 0];
+  const filas = ejemplos.filter((e) => de.get(e.tipo)!.n > 1).map((e) => {
+    const [t, p] = Object.entries(puntua(m, con.length, e.rasgos, vistos.has(e) ? e : undefined)).sort((a, b) => b[1]! - a[1]!)[0] ?? ['desconocido', 0];
     return { ...e, pred: (p! >= MIN ? t : 'desconocido') as Tipo | 'desconocido', pct: p! };
   });
-  return { filas, aciertos: filas.filter((f) => f.pred === f.tipo).length, sinComparar: ejemplos.filter((e) => m.get(e.tipo)!.n < 2) };
+  return { filas, aciertos: filas.filter((f) => f.pred === f.tipo).length, sinComparar: ejemplos.filter((e) => de.get(e.tipo)!.n < 2) };
 }
+/** Por familia: precisión (de los que llamó así, cuántos lo eran; null si no llamó así a ninguno) y cobertura (de los que lo son, cuántos reconoció). */
+export const porFamilia = (filas: { tipo: Tipo; pred: string }[]) => LISTA.filter((t) => filas.some((f) => f.tipo === t)).map((tipo) => {
+  const son = filas.filter((f) => f.tipo === tipo), dijo = filas.filter((f) => f.pred === tipo).length, bien = son.filter((f) => f.pred === tipo).length;
+  return { tipo, ejemplos: son.length, precision: dijo ? bien / dijo : null, cobertura: bien / son.length };
+});
 
 export interface Lectura { hoja: string; fila: number; headers: string[]; filas: Cell[][]; rasgos: string[] }
 export interface Resultado { tipo: Tipo | 'desconocido'; pct: number; lectura: Lectura; puntajes: { tipo: Tipo; reglas: number; bayes?: number; total: number }[] }

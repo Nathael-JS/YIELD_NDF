@@ -221,7 +221,16 @@ export const vaciarTablas = (tablas: string[]) => post<{ tablas: string[]; antes
 export const compactar = () => post<{ antes: number; despues: number }>('/api/base', { accion: 'compactar' });
 /** ML (experimental): ejemplos confirmados (solo rasgos). */
 export interface EjemploMl { id: number; tipo: 'TCQS' | 'FALLAS' | 'WIP' | 'QM' | 'DFAN' | 'WIPMO' | 'BOM' | 'QC' | 'VINCULOS' | 'SUBTOTAL'; rasgos: string[]; usuario?: string; creado: string }
-export const loadEjemplosMl = () => call<{ ejemplos: EjemploMl[] }>('/api/ml/ejemplos').then((b) => b.ejemplos);
+/** `usa`: los que cuentan para reconocer archivos (2.75): los de la versión en uso, o todos si no hay o si ya no queda ninguno de los suyos. */
+export const loadMl = () => call<{ ejemplos: EjemploMl[]; version?: { id: number; ids: number[] } }>('/api/ml/ejemplos').then(({ ejemplos, version }) => {
+  const ids = new Set(version?.ids), suyos = ejemplos.filter((e) => ids.has(e.id));
+  return { ejemplos, fija: suyos.length > 0, usa: suyos.length ? suyos : ejemplos };
+});
+export interface ModelosMl { versiones: { id: number; ejemplos: number; metricas: MetricasMl; entro: boolean; usuario: string; creado: string }[]; enUso: number; nuevos: number }
+interface MetricasMl { probados: number; aciertos: number; antes: number | null; contra: number | null; bajan: string[]; familias: { tipo: string; ejemplos: number; precision: number | null; cobertura: number }[] }
+export const loadModelosMl = () => call<ModelosMl>('/api/v1/ml/modelos');
+export const usarModeloMl = (id: number) => post('/api/v1/ml/modelos', { usar: id });
+export const reentrenarMl = () => post<{ id: number; entro: boolean; metricas: MetricasMl }>('/api/v1/ml/retrain', {});
 export const saveEjemploMl = (tipo: EjemploMl['tipo'], rasgos: string[], auto?: boolean) => post<{ repetido?: boolean }>('/api/ml/ejemplos', { tipo, rasgos, auto }); // repetido: ya estaba aprendido; auto: de una carga correcta
 export interface UsoPagina { pagina: string; visitas: number }
 export const loadUso = () => call<{ paginas: UsoPagina[]; desde: string | null; dias: number }>('/api/uso');

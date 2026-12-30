@@ -55,7 +55,7 @@ El orden pedido, con lo mínimo de cada una.
 | **3.5** ✔ 2.72.0 | Archivo histórico con simulacro obligatorio | Los conteos de antes y después cuadran |
 | **4** ✔ 2.73.0 (falta comparar con archivos reales) | Métricas en el servidor, con el cálculo del navegador de respaldo | Diferencia 0 contra los datos de la 0.5 |
 | **5** ✔ 2.74.0 | Qué archivos se pueden cruzar y con cuánta coincidencia | Reporte de conexiones |
-| **6** | Versiones del clasificador y precisión por familia | Un modelo nuevo no entra si es peor |
+| **6** ✔ 2.75.0 | Versiones del clasificador y precisión por familia | Un modelo nuevo no entra si es peor |
 | **7** | Limpieza del front | Fase 4 estable, a tu juicio |
 
 ## Endpoints nuevos
