@@ -37,12 +37,14 @@ export interface OrdenSub { mo: string; model: string; usadas: number; enWip: nu
 export function ordenesSub(es: Enlace[], ps: { serial: string; model: string; mo: string; at?: string }[], modelos: Set<string>): OrdenSub[] {
   const hasta = ps.reduce((a, p) => (p.at && p.at > a ? p.at : a), ''), wip = new Map(ps.map((p) => [p.serial, p])), m = new Map<string, OrdenSub>();
   const get = (model: string, mo: string) => m.get(`${model}|${mo}`) ?? m.set(`${model}|${mo}`, { mo, model, usadas: 0, enWip: 0, en: [], enMo: [], embarcadas: 0, ultima: '' }).get(`${model}|${mo}`)!;
+  // el ensamble pudo usarse en otro que sí viene en el WIP; `vistos` corta un vínculo en círculo
+  const arriba = new Map(es.map((e) => [e.serial, e.padre])), enPlanta = (s: string | undefined) => { for (const vistos = new Set<string>(); s && !vistos.has(s); s = arriba.get(s)) { if (wip.has(s)) return true; vistos.add(s); } return false; };
   for (const p of wip.values()) if (modelos.has(p.model)) get(p.model, p.mo).enWip++;
   for (const e of es) {
     const o = get(e.model, e.mo), padre = wip.get(e.padre);
     o.usadas++; if (e.at > o.ultima) o.ultima = e.at;
-    if (!padre) { if (!hasta || e.at <= hasta) o.embarcadas++; }
-    else { if (!o.en.includes(padre.model)) o.en.push(padre.model); if (!o.enMo.includes(padre.mo)) o.enMo.push(padre.mo); }
+    if (!enPlanta(e.padre) && (!hasta || e.at <= hasta)) o.embarcadas++;
+    if (padre) { if (!o.en.includes(padre.model)) o.en.push(padre.model); if (!o.enMo.includes(padre.mo)) o.enMo.push(padre.mo); }
   }
   return [...m.values()].sort((a, b) => a.model.localeCompare(b.model) || a.mo.localeCompare(b.mo));
 }

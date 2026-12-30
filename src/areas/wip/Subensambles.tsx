@@ -7,7 +7,7 @@ import { loadSubDias, type SubDia } from '../../lib/db.ts';
 import { facetas } from '../../lib/facetas.ts';
 import { useFiltro } from '../../lib/filtro.ts';
 import { enlaces, ordenesSub, type OrdenSub } from '../../lib/grafo.ts';
-import { local, readWipMo, subensambles, tipoSub, type TipoSub } from '../../lib/wip.ts';
+import { local, readWipMo, sinRegresos, subensambles, tipoSub, type TipoSub } from '../../lib/wip.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
 import MatrizSub, { type VerSub } from './MatrizSub.tsx';
@@ -54,7 +54,7 @@ function SinConsumir({ dias, err, vista, f, setF }: { dias?: SubDia[]; err?: str
   // todas las órdenes de subensamble: las del WIP, las que ya no vienen y las de los días guardados
   const todas = useMemo(() => {
     if (!vinc) return [];
-    const os = ordenesSub(enlaces(vinc), read ? [...read.piezas, ...read.terminadas, ...read.ocultas] : [], new Set(vinc.rows.map((r) => String(r[vinc.headers.findIndex((h) => h.toUpperCase() === 'MODEL_NAME')] ?? '').trim()).filter(Boolean)));
+    const ps = read ? [...read.piezas, ...read.terminadas, ...read.ocultas] : [], os = ordenesSub(sinRegresos(enlaces(vinc), ps), ps, new Set(vinc.rows.map((r) => String(r[vinc.headers.findIndex((h) => h.toUpperCase() === 'MODEL_NAME')] ?? '').trim()).filter(Boolean)));
     const hay = new Set(os.map((o) => o.mo)), mas = [...new Map((dias ?? []).filter((d) => d.orden && !hay.has(d.orden)).map((d) => [d.orden, { mo: d.orden, model: d.modelo, usadas: 0, enWip: 0, en: [], enMo: [], embarcadas: 0, ultima: '' }])).values()];
     return [...os, ...mas];
   }, [read, vinc, dias]);

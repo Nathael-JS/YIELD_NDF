@@ -25,6 +25,9 @@ test('grafo: qué modelos van juntos y a qué ensamble llega cada orden', () => 
   const es = enlaces({ headers, rows: [...Array.from({ length: 20 }, (_, i) => [[`S${i}`, 'SWB', 'A', `E${i}`, '2026-12-01 08:00:00'], [`G${i}`, 'MGMT', 'B', `E${i}`, '2026-12-02 08:00:00']]).flat(),
     ...Array.from({ length: 20 }, (_, i) => [`T${i}`, 'TARJETA', 'C', i ? `P${i}` : 'E1', '']), ['Z', 'SWB', 'A', 'N/A', '']] });
   assert.deepEqual(ordenesSub(es.slice(2, 4), [{ serial: 'X', model: 'OTRO', mo: 'X', at: '2026-12-01 12:00:00' }], new Set()).map((o) => [o.mo, o.embarcadas]), [['B', 0], ['A', 1]]); // el vínculo de B es posterior al WIP
+  // S→A→P con P en el WIP: S sigue en planta; sin P, o con el vínculo en círculo, embarcada
+  const k = (serial: string, padre: string) => ({ serial, model: 'M', mo: serial, padre, at: '' }), emb = (xs: ReturnType<typeof k>[], enWip: string) => ordenesSub(xs, [{ serial: enWip, model: 'PROD', mo: 'P1' }], new Set()).find((o) => o.mo === 'S')!.embarcadas;
+  assert.deepEqual([emb([k('S', 'A'), k('A', 'P')], 'P'), emb([k('S', 'A'), k('A', 'P')], 'Z'), emb([k('S', 'A'), k('A', 'S')], 'Z')], [0, 1, 1]);
   // otro nivel: con los vínculos del ensamble (mismo reporte, pedido para TRAY), la cadena sigue sola
   const dos = enlaces({ headers, rows: [['S0', 'SWB', 'A', 'E0', ''], ['E0', 'TRAY', 'T1', 'F0', '']] });
   assert.deepEqual(ordenesSub(dos, [{ serial: 'E0', model: 'TRAY', mo: 'T1' }, { serial: 'F0', model: 'PRODUCTO', mo: 'P1' }], new Set(['SWB', 'TRAY'])).map((o) => [o.model, o.en, o.enMo]), [['SWB', ['TRAY'], ['T1']], ['TRAY', ['PRODUCTO'], ['P1']]]);
