@@ -151,9 +151,12 @@ En Node, con ruta propia; las rutas `/api/wip/` no cambian. JSON en camelCase, e
 | Parte | Qué | Estado |
 | --- | --- | --- |
 | 1 | Mapa de WIP, bandera, tipos, adaptador y prueba de contrato | Hecha en la 2.80.0 |
-| 2 y 3 | Según los prompts que faltan | Pendiente |
+| 2 | Construir el grafo desde el WIP y ordenarlo con búsqueda local; tres rutas detrás de la bandera | Hecha en la 2.81.0 |
+| 3 | Según el prompt que falta | Pendiente |
 
-Duraciones: del estudio de tiempos (hoja Juliet, segundos). Falta confirmar qué operación del estudio es cada estación del MES. El estudio no va en el repositorio.
+Duraciones: tiempo estándar por pieza del estudio (hoja Juliet, segundos), ya entre piezas por ciclo y máquinas; quien pide el grafo las manda en `tiempos`. Falta confirmar qué operación del estudio es cada estación del MES. El estudio no va en el repositorio.
+
+Límites: solo cuenta el trabajo que ya está en cada estación, no el que le falta por recorrer; dentro de una orden, el lote de adelante espera al de atrás; las piezas en reparación, hold o bonepile y las estaciones sin tiempo quedan fuera (`fuera` las cuenta); la ruta de cada orden se deduce de las guardadas.
 
 ## Fuera de alcance
 

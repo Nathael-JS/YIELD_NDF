@@ -8,6 +8,15 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.81.0] — 2026-12-30
+
+### Agregado
+- **Grafo disyuntivo de WIP y búsqueda local**, detrás de `ENABLE_DISJUNCTIVE_GRAPH` (apagada de fábrica). Cada operación es un lote: las piezas de una orden y modelo en una estación; dura piezas × segundos por pieza. Las flechas conjuntivas son el orden de la ruta y las disyuntivas, los lotes que esperan la misma estación. Primera solución con SPT, FIFO o cuello de botella; después se voltean flechas de la ruta crítica mientras baje el total.
+- Rutas `GET /api/wip/graph/health`, `POST /api/wip/graph/disjunctive` y `POST /api/wip/graph/schedule`. Apagada, solo contesta `health`. Cliente en `src/api/graphClient.ts`. Ninguna pantalla lo usa todavía.
+
+### Quitado
+- `POST /api/v1/wip/graph` (2.80), que ninguna pantalla usaba: la reemplazan las tres de arriba.
+
 ## [2.80.0] — 2026-12-30
 
 ### Agregado

@@ -1,7 +1,7 @@
 {
   "name": "yield-control",
   "private": true,
-  "version": "2.80.0",
+  "version": "2.81.0",
   "type": "module",
   "engines": {
     "node": ">=22.9"
@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --no-warnings --test src/domain/graph/*.test.ts src/lib/*.test.ts src/pages/*.test.ts server/*.test.js",
+    "test": "node --experimental-strip-types --no-warnings --test src/api/*.test.ts src/domain/graph/*.test.ts src/lib/*.test.ts src/pages/*.test.ts server/*.test.js",
     "test:db": "node --test server/base.prueba.js",
     "start": "node --experimental-strip-types --env-file-if-exists=.env server/index.js",
     "check": "node --env-file-if-exists=.env server/check.js",

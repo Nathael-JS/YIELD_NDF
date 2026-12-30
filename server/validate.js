@@ -246,32 +246,45 @@ export function validateConexion(b) {
   return { archivo: b.archivo.trim(), filas: b.filas, guardar: b.guardar === true };
 }
 
-/** Grafo disyuntivo (/api/v1/wip/graph): ids sin repetir, flechas entre nodos que existen, las disyuntivas en la misma máquina y sin ciclos. */
+/** Lo que se pide para armar el grafo: el corte (0 = el último) y los segundos por pieza de cada estación. */
+export function validateTiempos({ id = 0, tiempos }) {
+  if (!Number.isInteger(id) || id < 0 || id > 2147483647) return { error: 'Corte inválido' };
+  if (!Array.isArray(tiempos) || !tiempos.length || tiempos.length > 2000) return { error: 'Entre 1 y 2000 tiempos' };
+  const ya = new Set();
+  for (const t of tiempos) {
+    if (!t || !texto(t.station) || !(t.model === undefined || texto(t.model)) || !Number.isFinite(t.segundos) || t.segundos <= 0 || t.segundos > 86400) return { error: 'Tiempo inválido: estación y de 0 a 86400 segundos por pieza' };
+    const k = JSON.stringify([t.station, t.model]);
+    if (ya.has(k)) return { error: `${t.station} tiene dos tiempos` };
+    ya.add(k);
+  }
+  return { id, tiempos };
+}
+
+/** Opciones de la búsqueda local. */
+export function validateProgramar({ rule, maxIterations, maxElapsedMs }, reglas) {
+  const hasta = (x, n) => x === undefined || (Number.isInteger(x) && x >= 1 && x <= n);
+  if (!(rule === undefined || reglas.includes(rule)) || !hasta(maxIterations, 100000) || !hasta(maxElapsedMs, 5000)) return { error: `Regla ${reglas.join(', ')}; hasta 100000 vueltas y 5000 ms` };
+  return { rule, maxIterations, maxElapsedMs };
+}
+
+/** Grafo disyuntivo: ids sin repetir, flechas entre nodos que existen y las disyuntivas en la misma máquina. Los ciclos los revisa isAcyclic (src/domain/graph/busqueda.ts). */
 export function validateGrafo(b) {
-  const { nodes, conjunctiveArcs, disjunctiveArcs } = b, id = (x) => corto(x, 200) && x.trim(), en = new Map(), flechas = new Set();
+  const { nodes, conjunctiveArcs, disjunctiveArcs } = b ?? {}, id = (x) => corto(x, 200) && x.trim(), en = new Map(), flechas = new Set();
   if (!Array.isArray(nodes) || !nodes.length || nodes.length > 5000) return { error: 'Entre 1 y 5000 operaciones' };
   if (![conjunctiveArcs, disjunctiveArcs].every((x) => Array.isArray(x) && x.length <= 50000)) return { error: 'Hasta 50000 flechas de cada tipo' };
   for (const n of nodes) {
     if (!n || ![n.id, n.jobId, n.operationId, n.machineId].every(id) || !Number.isFinite(n.duration) || n.duration < 0
       || (n.metadata !== undefined && (!n.metadata || typeof n.metadata !== 'object' || Array.isArray(n.metadata)))) return { error: 'Operación inválida' };
     if (en.has(n.id)) return { error: `La operación «${n.id}» está repetida` };
-    en.set(n.id, { maquina: n.machineId, sigue: [], entran: 0 });
+    en.set(n.id, n.machineId);
   }
-  const une = (a, z) => { en.get(a).sigue.push(z); en.get(z).entran++; };
   for (const [x, a, z, kind] of [...conjunctiveArcs.map((c) => [c, c?.from, c?.to, 'conjunctive']), ...disjunctiveArcs.map((d) => [d, d?.a, d?.b, 'disjunctive'])]) {
     if (!x || !id(x.id) || x.kind !== kind || !en.has(a) || !en.has(z) || a === z) return { error: 'Flecha inválida: une dos operaciones distintas que existen' };
     if (flechas.has(x.id)) return { error: `La flecha «${x.id}» está repetida` };
     flechas.add(x.id);
-    if (kind === 'conjunctive') une(a, z);
-    else {
-      if (![en.get(a), en.get(z)].every((n) => n.maquina === x.machineId)) return { error: `La flecha «${x.id}» une operaciones de otra máquina` };
-      if (![undefined, 'ab', 'ba'].includes(x.orientation)) return { error: `La flecha «${x.id}» tiene un sentido inválido` };
-      if (x.orientation) une(...(x.orientation === 'ab' ? [a, z] : [z, a]));
-    }
+    if (kind === 'conjunctive') continue;
+    if (en.get(a) !== x.machineId || en.get(z) !== x.machineId) return { error: `La flecha «${x.id}» une operaciones de otra máquina` };
+    if (![undefined, 'ab', 'ba'].includes(x.orientation)) return { error: `La flecha «${x.id}» tiene un sentido inválido` };
   }
-  // sin ciclos: se quita lo que ya no espera a nadie; si queda algo, se espera a sí mismo
-  const libres = [...en.values()].filter((n) => !n.entran);
-  for (const n of libres) for (const s of n.sigue) { const m = en.get(s); if (!--m.entran) libres.push(m); }
-  if (libres.length < en.size) return { error: 'El grafo tiene un ciclo' };
   return { nodes, conjunctiveArcs, disjunctiveArcs };
 }

@@ -501,11 +501,23 @@ test('el contrato de WIP es idéntico con ENABLE_DISJUNCTIVE_GRAPH apagado y enc
       const hoy = await contratoWip();
       if (!valor && process.env.ACTUALIZAR_CONTRATO) writeFileSync(ref, `${JSON.stringify(hoy, null, 1)}\n`);
       assert.deepEqual(hoy, JSON.parse(readFileSync(ref, 'utf8')));
-      const U = '/api/v1/wip/graph', h = { cookie: (await entrar('demo', CLAVE, '10.14.0.3')).headers.get('set-cookie').split(';')[0] }, g = { nodes: [{ id: 'a', jobId: 'O1', operationId: 'FT', machineId: 'FT', duration: 5 }], conjunctiveArcs: [], disjunctiveArcs: [] };
-      const r = await post(U, g, h); assert.deepEqual([r.status, await r.json()], [200, { schemaVersion: 1, mode: 'legacy' }]);
-      const crudo = (body) => fetch(B + U, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body }).then((x) => x.status);
-      assert.deepEqual([(await post(U, { ...g, nodes: [] }, h)).status, await crudo('null'), await crudo('{'), (await fetch(B + U, { headers: h })).status, (await post(U, g)).status], [422, 422, 422, 405, 401]);
-      await q.query("update usuarios set areas = '{yield}' where usuario = 'demo'"); assert.equal((await post(U, g, h)).status, 403);
+      const h = { cookie: (await entrar('demo', CLAVE, '10.14.0.3')).headers.get('set-cookie').split(';')[0] }, U = '/api/wip/graph', tiempos = [{ station: 'A', segundos: 60 }, { station: 'B', segundos: 30 }];
+      const pide = async (cual, c, x = h) => { const r = await post(`${U}/${cual}`, c, x); return [r.status, await r.json()]; }, salud = await (await fetch(`${B}${U}/health`, { headers: h })).json();
+      if (!valor) { // apagado: solo contesta health
+        assert.deepEqual([salud, (await pide('disjunctive', { tiempos }))[0], (await pide('schedule', {}))[0]], [{ schemaVersion: 1, mode: 'legacy', enabled: false }, 404, 404]);
+        continue;
+      }
+      assert.deepEqual(salud, { schemaVersion: 1, mode: 'disjunctive', enabled: true });
+      await q.query('truncate wip_cortes, wip_hxh, wip_hxh_dias');
+      const pz = (serial, mo, station) => ({ serial, model: 'M1', mo, station, prev: '', at: '2026-12-01 07:30:00', hours: 1, blocked: false }), detalle = [pz('S1', 'O1', 'A'), pz('S2', 'O1', 'B'), pz('S3', 'O2', 'A'), pz('S4', 'O2', 'R_A'), pz('S5', 'O2', 'C')];
+      assert.equal((await post('/api/wip/cortes', { archivo: 'g.xlsx', corte: '2026-12-01 12:00', piezas: 5, terminadas: 0, fin: [], detalle, resumen: [{ estacion: 'A', modelo: 'M1', piezas: 5, bloqueadas: 0, horas: 1, max: 1 }] }, h)).status, 200);
+      const [ok, { graph, fuera, corte }] = await pide('disjunctive', { tiempos }), [ok2, r] = await pide('schedule', { graph, rule: 'FIFO' });
+      assert.deepEqual([ok, corte.archivo, graph.nodes.length, graph.conjunctiveArcs.length, graph.disjunctiveArcs.length, fuera], [200, 'g.xlsx', 3, 1, 1, { noLinea: 1, sinTiempo: { C: 1 }, sinOrden: 0 }]);
+      assert.deepEqual([ok2, r.schemaVersion, r.mode, r.makespan, r.topologicalOrder.length, Object.keys(r.orientations)], [200, 1, 'disjunctive', 2, 3, ['d0']]);
+      const ciclo = { ...graph, conjunctiveArcs: [...graph.conjunctiveArcs, { ...graph.conjunctiveArcs[0], id: 'x', from: graph.conjunctiveArcs[0].to, to: graph.conjunctiveArcs[0].from }] }, crudo = (body) => fetch(`${B}${U}/schedule`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body }).then((x) => x.status);
+      assert.deepEqual([(await pide('schedule', { graph: ciclo })), (await pide('schedule', {}))[0], (await pide('schedule', { graph, rule: 'X' }))[0], await crudo('null'), await crudo('{')], [[422, { error: 'El grafo tiene un ciclo' }], 422, 422, 422, 422]);
+      assert.deepEqual([(await pide('disjunctive', {}))[0], (await pide('disjunctive', { tiempos: [{ station: 'Z', segundos: 1 }] }))[0], (await pide('disjunctive', { id: 2147483647, tiempos }))[0], (await pide('otra', {}))[0], (await fetch(`${B}${U}/schedule`, { headers: h })).status, (await pide('schedule', {}, {}))[0]], [422, 422, 404, 404, 405, 401]);
+      await q.query("update usuarios set areas = '{yield}' where usuario = 'demo'"); assert.equal((await pide('disjunctive', { tiempos }))[0], 403);
     }
   } finally { delete process.env.ENABLE_DISJUNCTIVE_GRAPH; }
 });

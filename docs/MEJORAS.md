@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.81.0 | En qué orden atender los lotes que esperan la misma estación | El WIP guardado se arma como grafo disyuntivo por lotes (por pieza serían millones de flechas) y una búsqueda local baja el tiempo total; se detiene al llegar a la cota inferior y cede el paso para no frenar al servidor | `construirGrafo`, `localSearch`, `graphClient.ts`; sin dependencias |
 | 2.80.0 | Base segura para el grafo disyuntivo de WIP | Bandera apagada, ruta nueva y adaptador con regreso a las rutas de siempre; las respuestas de WIP se congelaron antes de tocar código | `decidir`, `validateGrafo`, `vistaDe`; sin dependencias |
 | 2.79.0 | El asistente explica cada archivo cargado: qué trae, con qué se conecta y qué atender primero | `explicar()` lee cada archivo una vez y reutiliza `cuello`, `subensambles`, `porEmpacar`, `toWatch`, `validarQm` y `reporteRep`; las conexiones son órdenes en común. Se dibuja después de la página, para no detenerla | `src/lib/explica.ts`, `Carga.tsx` |
 | 2.78.0 | Los vínculos se quedan | Al cerrar sesión se perdían y había que volver a subir SMT, SWB y MGMT | Tabla `wip_vinculos`, una fila por cuenta con la suma; `recuperar()` en `store.ts` los baja solo si la base tiene unos más nuevos |
