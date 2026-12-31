@@ -154,8 +154,8 @@ En Node, con ruta propia; las rutas `/api/wip/` no cambian. JSON en camelCase, e
 | 2 | Construir el grafo desde el WIP y ordenarlo con búsqueda local; tres rutas detrás de la bandera | Hecha en la 2.81.0 |
 | 2b | Tiempos por estación en la base, los cambia un administrador | Hecha en la 2.82.0 |
 | 3a | Cargar archivos en tarjetas, resumen del WIP y programa sugerido | Hecha en la 2.83.0 |
-| 3b | Asistente de WIP con reglas propias (`POST /api/ml/chat`) y prioridad de una orden en el programa | Pendiente |
-| Extra | Rehacer las rutas completas a partir del archivo de tiempos | Al terminar la parte 3 |
+| 3b | Asistente de WIP con reglas propias (`POST /api/ml/chat`) y prioridad de una orden en el programa | Hecha en la 2.84.0 |
+| Extra | Rehacer las rutas completas a partir del archivo de tiempos | Sigue |
 
 Duraciones: tiempo estándar por pieza del estudio (hoja Juliet, segundos), ya entre piezas por ciclo y máquinas; se guardan en la base (`ajustes`, clave `tiempos`). El de una línea SMT vale para sus estaciones de SPI a IPQC. `ASSY_VI` y `LINK_CARRIER_B` siguen en su ruta sin tiempo. Falta confirmar qué operación del estudio es cada estación del MES. El estudio no va en el repositorio.
 

@@ -514,6 +514,8 @@ test('el contrato de WIP es idéntico con ENABLE_DISJUNCTIVE_GRAPH apagado y enc
       const [ok, { graph, fuera, corte }] = await pide('disjunctive', { tiempos }), [ok2, r] = await pide('schedule', { graph, rule: 'FIFO' });
       assert.deepEqual([ok, corte.archivo, graph.nodes.length, graph.conjunctiveArcs.length, graph.disjunctiveArcs.length, fuera], [200, 'g.xlsx', 3, 1, 1, { noLinea: 1, sinTiempo: { C: 1 }, sinOrden: 0 }]);
       assert.deepEqual([ok2, r.schemaVersion, r.mode, r.makespan, r.topologicalOrder.length, Object.keys(r.orientations)], [200, 1, 'disjunctive', 2, 3, ['d0']]);
+      const mo = graph.nodes[0].jobId.split('|')[0];
+      assert.deepEqual([(await pide('schedule', { graph, priority: mo }))[1].mode, await pide('schedule', { graph, priority: 'NO-ESTA' })], ['disjunctive', [422, { error: 'La orden NO-ESTA no tiene lotes en este grafo' }]]);
       const ciclo = { ...graph, conjunctiveArcs: [...graph.conjunctiveArcs, { ...graph.conjunctiveArcs[0], id: 'x', from: graph.conjunctiveArcs[0].to, to: graph.conjunctiveArcs[0].from }] }, crudo = (body) => fetch(`${B}${U}/schedule`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body }).then((x) => x.status);
       assert.deepEqual([(await pide('schedule', { graph: ciclo })), (await pide('schedule', {}))[0], (await pide('schedule', { graph, rule: 'X' }))[0], await crudo('null'), await crudo('{')], [[422, { error: 'El grafo tiene un ciclo' }], 422, 422, 422, 422]);
       assert.deepEqual([(await pide('disjunctive', {}))[0], (await pide('disjunctive', { tiempos: [{ station: 'Z', segundos: 1 }] }))[0], (await pide('disjunctive', { id: 2147483647, tiempos }))[0], (await pide('otra', {}))[0], (await fetch(`${B}${U}/schedule`, { headers: h })).status, (await pide('schedule', {}, {}))[0]], [422, 422, 404, 404, 405, 401]);
@@ -525,7 +527,10 @@ test('el contrato de WIP es idéntico con ENABLE_DISJUNCTIVE_GRAPH apagado y enc
       await q.query("update usuarios set mfa = 'x' where usuario = 'demo'");
       assert.deepEqual([(await pide('tiempos', { tiempos }, jefe))[0], (await pide('tiempos', { tiempos: [] }, jefe))[0], await leer(), (await pide('disjunctive', {}))[1].graph?.nodes.length], [200, 422, tiempos, 3]);
       await q.query("update usuarios set admin = false, mfa = null where usuario = 'demo'");
-      await q.query("update usuarios set areas = '{yield}' where usuario = 'demo'"); assert.equal((await pide('disjunctive', { tiempos }))[0], 403);
+      const chat = async (body, hh = h) => (await fetch(`${B}/api/ml/chat`, { method: 'POST', headers: { ...hh, 'content-type': 'application/json' }, body })).status;
+      const una = await (await fetch(`${B}/api/ml/chat`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: '{"pregunta":"hola"}' })).json();
+      assert.deepEqual([una.tema, await chat('{}'), await chat('null'), await chat('{'), await chat('{"pregunta":"hola"}', {}), (await fetch(`${B}/api/ml/chat`, { headers: h })).status], ['sin-wip', 422, 422, 422, 401, 405]);
+      await q.query("update usuarios set areas = '{yield}' where usuario = 'demo'"); assert.deepEqual([(await pide('disjunctive', { tiempos }))[0], await chat('{"pregunta":"hola"}')], [403, 403]);
     }
   } finally { delete process.env.ENABLE_DISJUNCTIVE_GRAPH; }
 });

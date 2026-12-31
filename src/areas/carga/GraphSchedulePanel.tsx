@@ -1,19 +1,11 @@
 import { useEffect, useState } from 'react';
-import { loadGrafoWip, type GrafoWip } from '../../api/graphClient.ts';
+import { loadProgramaWip, mandaDe, sinTiempoDe, type GrafoWip } from '../../api/graphClient.ts';
 import { Badge, Button } from '../../components/ui.tsx';
-import { loadWipCortes } from '../../lib/db.ts';
 import { useApp } from '../../store.ts';
 import { Dato } from './MetricTooltip.tsx';
 
 const n = (x: number) => x.toLocaleString('es-MX'), h = (min: number) => `${(min / 60).toLocaleString('es-MX', { maximumFractionDigits: 1 })} h`;
 const VISTOS = 12;
-
-/** La estación con más trabajo en espera, en minutos. */
-export function mandaDe(g: Pick<GrafoWip, 'nodes'>) {
-  const m = new Map<string, number>();
-  for (const x of g.nodes) m.set(x.machineId, (m.get(x.machineId) ?? 0) + (x.duration ?? 0));
-  return [...m].sort((a, b) => b[1] - a[1])[0];
-}
 
 /** El orden sugerido de los lotes, del corte ya guardado en la base. Con la bandera apagada no se dibuja; si falla, dice por qué y siguen las rutas de siempre.
  * `vez`: cambia cuando un guardado termina, para volver a pedirlo. */
@@ -22,12 +14,11 @@ export function GraphSchedulePanel({ archivo, corte, vez }: { archivo: string; c
   useEffect(() => {
     let vale = true;
     setBusy(true);
-    const id = () => loadWipCortes().then((cs) => { const c = cs.find((x) => x.dueno === usuario && x.archivo === archivo.slice(0, 300) && x.corte.slice(0, 16) === corte.slice(0, 16)); if (!c) throw new Error('Este WIP todavía no está guardado en el historial.'); return { id: c.id }; });
-    loadGrafoWip(id).catch(() => undefined).then((x) => { if (vale) { setG(x); setBusy(false); } });
+    loadProgramaWip({ archivo, corte, usuario }).catch(() => undefined).then((x) => { if (vale) { setG(x); setBusy(false); } });
     return () => { vale = false; };
   }, [archivo, corte, usuario, vez, otra]);
   if (!g?.enabled) return null;
-  const manda = mandaDe(g), sinTiempo = Object.values(g.fuera?.sinTiempo ?? {}).reduce((a, b) => a + b, 0), por = new Map(g.nodes.map((x) => [x.id, x])), activo = g.mode === 'disjunctive';
+  const manda = mandaDe(g), sinTiempo = sinTiempoDe(g), por = new Map(g.nodes.map((x) => [x.id, x])), activo = g.mode === 'disjunctive';
   return (
     <section className="yc-card yc-pad app-panel" aria-labelledby="prog-wip" aria-busy={busy || undefined}>
       <div className="app-panel-h"><h2 id="prog-wip" className="app-h3">Programa sugerido</h2><Badge tone={activo ? 'ok' : 'neutral'}>{activo ? 'Grafo disyuntivo' : 'Rutas de siempre'}</Badge>

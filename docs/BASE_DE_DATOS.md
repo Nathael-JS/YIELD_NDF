@@ -417,6 +417,7 @@ Solo lectura, con sesión y el área de cada una. Usan las fórmulas de `src/lib
 | `GET /api/v1/metrics/pareto` (área Fallas) | `desde`, `hasta`, `archivo` |
 | `GET /api/v1/metrics/wip` y `/hxh` (área WIP) | `id`, o `archivo` y `corte`; `ventana`: `T1`, `T2`, `8`, `12` o `24` |
 | `GET` y `POST /api/wip/graph/tiempos` | Segundos por pieza de cada estación (2.82). Los lee quien tiene WIP; los cambia un administrador. Van en `ajustes`, clave `tiempos`. Solo con `ENABLE_DISJUNCTIVE_GRAPH` |
+| `POST /api/ml/chat` | Asistente de WIP (2.84): `{ pregunta, contexto? }` → `{ tema, textos, tabla?, fuente?, acciones }`. `contexto` es el resumen del WIP, sin seriales. Pide el área WIP; 422 si no cuadra. No lee ni guarda nada en la base |
 | `GET` y `POST /api/v1/parametros` | Todos los leen; los cambia un administrador. Van en `ajustes`, clave `parametros` |
 
 - Sin fechas ni archivo, los últimos `ventana_dias` con datos. Sin corte, el último de la cuenta.

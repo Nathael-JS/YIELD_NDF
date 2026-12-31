@@ -261,10 +261,26 @@ export function validateTiempos({ id = 0, tiempos }) {
 }
 
 /** Opciones de la búsqueda local. */
-export function validateProgramar({ rule, maxIterations, maxElapsedMs }, reglas) {
+export function validateProgramar({ rule, maxIterations, maxElapsedMs, priority }, reglas) {
   const hasta = (x, n) => x === undefined || (Number.isInteger(x) && x >= 1 && x <= n);
   if (!(rule === undefined || reglas.includes(rule)) || !hasta(maxIterations, 100000) || !hasta(maxElapsedMs, 5000)) return { error: `Regla ${reglas.join(', ')}; hasta 100000 vueltas y 5000 ms` };
-  return { rule, maxIterations, maxElapsedMs };
+  if (priority !== undefined && !(corto(priority, 80) && priority.trim())) return { error: 'Prioridad inválida: el texto de una orden' };
+  return { rule, maxIterations, maxElapsedMs, ...(priority !== undefined && { priority }) };
+}
+
+/** Pregunta del asistente y el resumen del WIP que la acompaña (sin él, no hay WIP cargado). Solo pasa lo que se conoce: si alguien manda seriales, se quedan aquí. */
+export function validateChat({ pregunta, contexto: c }) {
+  if (!corto(pregunta, 300) || !pregunta.trim()) return { error: 'Escribe una pregunta de hasta 300 letras' };
+  if (c === undefined || c === null) return { pregunta };
+  const txt = (x) => corto(x, 200) && x.trim().length > 0, par = (x) => Array.isArray(x) && x.length === 2 && x.every((v) => num(v, 1e9)), lista = (x, max, ok) => Array.isArray(x) && x.length <= max && x.every((v) => v && ok(v)), mal = { error: 'Resumen del WIP inválido' };
+  const p = c.programa, k = c.cuello, r = c.prioridad;
+  if (!corto(c.corte, 30) || !['enProceso', 'terminadas', 'urgentes', 'bloqueadas'].every((x) => entero(c[x])) || !(c.motivo === undefined || corto(c.motivo, 300)) || !(c.conectados === undefined || par(c.conectados))
+    || !lista(c.estaciones, 500, (e) => txt(e.station) && ['piezas', 'prom', 'max', 'urgentes', 'bloqueadas'].every((x) => num(e[x])))
+    || !(k === undefined || (k && txt(k.station) && ['piezas', 'pct', 'prom', 'resto'].every((x) => num(k[x]))))) return mal;
+  if (p !== undefined && !(p && ['makespan', 'cota', 'sinTiempo', 'criticoTotal'].every((x) => num(p[x], 1e9)) && p.manda && txt(p.manda.station) && num(p.manda.minutos, 1e9)
+    && lista(p.critico, 20, (x) => txt(x.station) && corto(x.orden) && corto(x.modelo) && num(x.minutos, 1e9)) && lista(p.ordenes, 5000, txt))) return mal;
+  if (r !== undefined && !(r && txt(r.orden) && par(r.total) && par(r.termina))) return mal;
+  return { pregunta, contexto: { corte: c.corte, enProceso: c.enProceso, terminadas: c.terminadas, urgentes: c.urgentes, bloqueadas: c.bloqueadas, conectados: c.conectados, cuello: k, estaciones: c.estaciones, motivo: c.motivo, programa: p, prioridad: r } };
 }
 
 /** Grafo disyuntivo: ids sin repetir, flechas entre nodos que existen y las disyuntivas en la misma máquina. Los ciclos los revisa isAcyclic (src/domain/graph/busqueda.ts). */

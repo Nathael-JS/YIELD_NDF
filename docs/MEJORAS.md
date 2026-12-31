@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.84.0 | Preguntar por el WIP y simular qué pasa si se adelanta una orden, sin sacar datos de la planta | Reglas propias: el servidor reconoce el tema y contesta con el resumen que manda la pantalla; las acciones solo corren si el usuario las pulsa. La prioridad fija las flechas de esa orden y la búsqueda no las voltea | `server/chat.js`, `src/areas/asistente/`, `localSearch` (`priority`), `terminaOrden`; sin dependencias |
 | 2.83.0 | Ver de un vistazo qué falta por cargar y qué dice el WIP | Tarjetas con estado, validación en la misma página y resumen con la fórmula de cada número; las fórmulas se congelaron con una prueba antes de mover la pantalla | `src/areas/carga/`, `explica.ts` (`ResumenWip`), `formulas.test.ts`; sin dependencias |
 | 2.82.0 | Corregir un tiempo sin publicar otra versión | Los segundos por pieza se guardan como un ajuste y se editan como texto, un renglón por estación, igual que las rutas | `ajustes` (clave `tiempos`), `textoATiempos`, `Tiempos.tsx`; sin tablas ni dependencias |
 | 2.81.0 | En qué orden atender los lotes que esperan la misma estación | El WIP guardado se arma como grafo disyuntivo por lotes (por pieza serían millones de flechas) y una búsqueda local baja el tiempo total; se detiene al llegar a la cota inferior y cede el paso para no frenar al servidor | `construirGrafo`, `localSearch`, `graphClient.ts`; sin dependencias |

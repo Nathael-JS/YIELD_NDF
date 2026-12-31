@@ -13,6 +13,7 @@ import Inactividad from './Inactividad.tsx';
 
 const Campana = lazy(() => import('./Campana.tsx'));
 const Linea = lazy(() => import('./Linea.tsx'));
+const Asistente = lazy(() => import('../areas/asistente/Asistente.tsx'));
 
 const ADMIN: Item[] = [{ label: 'Cuentas', to: '/cuentas', icon: I.cuentas }, { label: 'Base de datos', to: '/base', icon: I.base },
   { label: 'Robot (en desarrollo)', to: '/robot', icon: 'M6 8h12v11H6zM12 4v4M9 13h.01M15 13h.01M9 16h6M3 12v3M21 12v3' }];
@@ -239,7 +240,7 @@ export default function Layout() {
         <button type="button" className="app-nov-btn" onClick={cambiarTema} aria-label={t('Cambiar a modo claro u oscuro')} title={t('Modo claro / oscuro')}>
           <Icon d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" />
         </button>
-        <Suspense fallback={null}><Linea /><Campana /></Suspense>
+        <Suspense fallback={null}>{disponibles.some((a) => a.id === 'wip') && <Asistente visible={area?.id === 'wip'} />}<Linea /><Campana /></Suspense>
         <details ref={menuUser.ref} onKeyDown={menuUser.onKeyDown} onClick={menuUser.onClick} className="app-menu app-cuenta">
           <summary className="app-user" aria-label={`${t('Cuenta')}: ${user}`}><span className="app-avatar" aria-hidden>{iniciales}</span><span className="app-user-name">{user}</span><Icon d="M7 10l5 5 5-5" /></summary>
           <div className="app-menu-pop is-right">

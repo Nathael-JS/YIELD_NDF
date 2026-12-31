@@ -88,7 +88,7 @@ dialog.app-cajon { width: min(960px, 100vw); height: 100dvh; max-height: none; m
 /* Login a pantalla completa; usuario en el menú */
 .app-user { border: 0; background: none; cursor: pointer; font: inherit; display: inline-flex; align-items: center; gap: var(--space-2); height: 36px; padding: 0 var(--space-2) 0 4px; border-radius: var(--radius-pill); font-size: 12px; color: var(--ink-muted); white-space: nowrap; }
 .app-avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-pill); background: var(--brand-tint); color: var(--nav-active-ink); font: 600 12px/1 var(--font-mono); }
-@media (max-width: 640px) { .app-user-name { display: none; } }
+@media (max-width: 700px) { .app-user-name { display: none; } }
 .app-user:hover { background: var(--surface-200); }
 
 @media (max-width: 640px) { .app-main { padding: var(--space-6) var(--space-4) var(--space-8); } }
@@ -380,8 +380,8 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app-area-btn:not(.is-home) { border-color: var(--brand); color: var(--brand); }
 .app-top .yc-nav-mark { margin-right: 0; }
 .app-body.is-home { padding: 0; }
-@media (max-width: 640px) { .app-area-btn span { display: none; } }
-@media (max-width: 480px) { .app-top .yc-nav-mark { font-size: 0; gap: 0; } .app-top { gap: var(--space-2); } } /* celular: solo el logo, para que quepa el botón de área */
+@media (max-width: 700px) { .app-area-btn span { display: none; } }
+@media (max-width: 560px) { .app-top .yc-nav-mark { font-size: 0; gap: 0; } .app-top { gap: var(--space-2); } } /* celular: solo el logo, para que quepa el botón de área */
 .app-mfa-qr { display: block; width: 200px; background: #fff; } /* el QR del MFA: negro sobre blanco en cualquier tema */
 .app-mfa-qr .yc-label-qr { width: 100%; fill: #000; }
 
@@ -535,7 +535,8 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 @keyframes app-toast { from { opacity: 0; transform: translateY(24px) scale(.96); } }
 @media (max-width: 760px) { .app-crono { display: none; } .app-top { gap: var(--space-2); padding: 0 var(--space-3); } }
 @media (max-width: 480px) { .app-top { gap: var(--space-1); padding: 0 var(--space-2); } } /* 390 px: caben todos los botones */
-@media (max-width: 380px) { .app-area-btn svg:last-child, .app-user > svg { display: none; } .app-top .app-nov-btn { margin-left: 0; } }
+@media (max-width: 480px) { .app-area-btn svg:last-child, .app-user > svg { display: none; } .app-top .app-nov-btn { margin-left: 0; } }
+@media (max-width: 350px) { .app-top { gap: 0; padding: 0 var(--space-1); } }
 .app-fb-form { display: grid; gap: var(--space-3); }
 .app-fb-txt { height: auto; min-height: 120px; padding: var(--space-2) var(--space-3); resize: vertical; }
 .app-fb-files { display: grid; gap: var(--space-2); justify-items: start; }
@@ -970,6 +971,18 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 .app-linea form { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); }
 .app-linea form .yc-input { flex: 1; }
 .app-linea form [role="alert"] { flex-basis: 100%; margin: 0; }
+
+/* Asistente de WIP: el panel de «Línea», un poco más ancho por las tablas */
+.app-ml { width: min(440px, 100vw); }
+.app-ml .app-ml-msg { grid-template-columns: minmax(0, 1fr); } .app-ml .app-ml-msg .app-linea-burbuja { gap: var(--space-2); min-width: 0; max-width: 100%; } .app-ml p { margin: 0; }
+.app-ml-tabla { overflow-x: auto; }
+.app-ml-tabla table { width: 100%; border-collapse: collapse; font: 12px/16px var(--font-mono); }
+.app-ml-tabla caption { padding-bottom: var(--space-1); text-align: left; font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
+.app-ml-tabla :is(th, td) { padding: 4px var(--space-2) 4px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; } .app-ml-tabla th { color: var(--ink-muted); }
+.app-ml-acciones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.app-ml-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) var(--space-4) 0; }
+.app-ml-chip { min-height: 32px; padding: 4px var(--space-3); border: 1px solid var(--line-strong); border-radius: 16px; background: none; color: var(--ink); font: 14px/20px var(--font-sans); text-align: left; cursor: pointer; }
+.app-ml-chip:hover { background: var(--surface-100); } .app-ml-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; } .app-ml-chip:disabled { opacity: .5; cursor: default; }
 
 /* Fase 8 · buzón de la campana: mismo panel que «Línea» */
 .app-buzon .app-nov-aviso, .app-buzon .app-nov-todas { margin: 0; }

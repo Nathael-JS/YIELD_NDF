@@ -1,4 +1,5 @@
 import type { Ruta } from '../../lib/ruta.ts';
+import { ordenDe } from './busqueda.ts';
 import type { DisjunctiveGraph, GraphMode, GraphResponse, OperationNode } from './disjunctiveGraph.ts';
 
 /** Lo único que lee la pantalla, venga de las rutas de siempre o del grafo disyuntivo. En legacy no hay duraciones ni programa: null y vacío. */
@@ -28,4 +29,16 @@ export function vistaDe(rutas: Ruta[], g?: DisjunctiveGraph, r?: GraphResponse):
     mode: 'disjunctive', nodes: g.nodes, order, makespan, criticalPath,
     arcs: [...g.conjunctiveArcs.map((c): [string, string] => [c.from, c.to]), ...g.disjunctiveArcs.map((d): [string, string] => (orientations[d.id] === 'ab' ? [d.a, d.b] : [d.b, d.a]))],
   };
+}
+
+/** En cuántos minutos termina el último lote de una orden, siguiendo el programa. */
+export function terminaOrden(v: Pick<GrafoVista, 'nodes' | 'arcs' | 'order'>, orden: string) {
+  const nodo = new Map(v.nodes.map((n) => [n.id, n])), fin = new Map<string, number>(), antes = new Map<string, string[]>();
+  for (const [a, b] of v.arcs) (antes.get(b) ?? antes.set(b, []).get(b)!).push(a);
+  let ultimo = 0;
+  for (const id of v.order) {
+    const n = nodo.get(id)!, t = (antes.get(id) ?? []).reduce((m, a) => Math.max(m, fin.get(a)!), 0) + (n.duration ?? 0);
+    fin.set(id, t); if (ordenDe(n) === orden) ultimo = Math.max(ultimo, t);
+  }
+  return ultimo;
 }
