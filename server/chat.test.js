@@ -16,6 +16,7 @@ test('asistente: cada pregunta se contesta con los números del resumen y su fue
   assert.deepEqual(di('¿Dónde hay piezas con falla?')[2].tabla.filas, [['ICT', '2', '120 h']]);
   assert.match(di('¿Cómo va el WIP?')[1], /50 piezas en proceso y 7 terminadas.*2 de 5 ensambles/);
   assert.match(di('¿Qué hay en R_FT?')[1], /^R_FT tiene 1 pieza/); // no se confunde con FT
+  for (const q of ['¿Cuántas piezas hay en FT?', '¿Qué piezas viejas hay en FT?', '¿Hay fallas en FT.']) assert.match(di(q)[1], /^FT tiene 20 piezas/, q); // de la estación, no del total
   assert.equal(di('¿Qué clima hace?')[0], 'otro'); assert.equal(di('hola', null)[0], 'sin-wip');
 });
 
@@ -28,12 +29,15 @@ test('asistente: el programa y la prioridad; una acción se propone, no se ejecu
   assert.match(di('prioriza MO-9', con)[1], /Escribe la orden/); // no existe en el programa
   const ya = { ...con, prioridad: { orden: 'MO-3', total: [1620, 1620], termina: [600, 120] } };
   assert.match(di('¿Qué pasa si priorizo la orden MO-3?', ya)[1], /MO-3 termina en 2 h; antes, en 10 h\. El total sigue en 27 h/);
+  const raro = { ...con, programa: { ...programa, ordenes: ['MO 1', 'MO 1 (B)'] }, prioridad: { ...ya.prioridad, orden: 'MO 1 (B)' } };
+  assert.match(di('¿Qué pasa si priorizo la orden MO 1 (B)?', raro)[1], /MO 1 \(B\) termina en 2 h/);
   assert.match(di('¿Qué pasa si priorizo la orden MO-1?', ya)[1], /Puedo volver a calcular/); // el resultado de otra orden no se usa
 });
 
 test('validateChat: deja pasar solo lo conocido y rechaza lo que no cuadra', () => {
   assert.deepEqual(validateChat({ pregunta: 'x' }), { pregunta: 'x' });
   const ok = validateChat({ pregunta: 'x', contexto: { ...c, programa, seriales: ['S1'] } }); assert.equal(ok.error, undefined); assert.equal('seriales' in ok.contexto, false);
+  assert.equal(validateChat({ pregunta: 'x', contexto: { ...c, programa: { ...programa, critico: [{ ...programa.critico[0], orden: '' }] } } }).error, undefined); // pieza sin orden
   for (const b of [{}, { pregunta: ' ' }, { pregunta: 'x'.repeat(301) }, ...[{}, [], 'x', { ...c, enProceso: '5' }, { ...c, corte: 1 }, { ...c, estaciones: [null] }, { ...c, estaciones: [{ station: 'FT' }] }, { ...c, cuello: null }, { ...c, conectados: [1] },
     { ...c, programa: null }, { ...c, programa: { ...programa, ordenes: [1] } }, { ...c, programa: { ...programa, manda: null } }, { ...c, prioridad: { orden: 'A' } }].map((contexto) => ({ pregunta: 'x', contexto }))]) assert.ok(validateChat(b).error, JSON.stringify(b).slice(0, 90));
 });

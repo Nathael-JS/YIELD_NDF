@@ -88,7 +88,7 @@ dialog.app-cajon { width: min(960px, 100vw); height: 100dvh; max-height: none; m
 /* Login a pantalla completa; usuario en el menú */
 .app-user { border: 0; background: none; cursor: pointer; font: inherit; display: inline-flex; align-items: center; gap: var(--space-2); height: 36px; padding: 0 var(--space-2) 0 4px; border-radius: var(--radius-pill); font-size: 12px; color: var(--ink-muted); white-space: nowrap; }
 .app-avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-pill); background: var(--brand-tint); color: var(--nav-active-ink); font: 600 12px/1 var(--font-mono); }
-@media (max-width: 640px) { .app-user-name { display: none; } }
+@media (max-width: 700px) { .app-user-name { display: none; } }
 .app-user:hover { background: var(--surface-200); }
 
 @media (max-width: 640px) { .app-main { padding: var(--space-6) var(--space-4) var(--space-8); } }
@@ -380,8 +380,8 @@ a.yc-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app-area-btn:not(.is-home) { border-color: var(--brand); color: var(--brand); }
 .app-top .yc-nav-mark { margin-right: 0; }
 .app-body.is-home { padding: 0; }
-@media (max-width: 640px) { .app-area-btn span { display: none; } }
-@media (max-width: 480px) { .app-top .yc-nav-mark { font-size: 0; gap: 0; } .app-top { gap: var(--space-2); } } /* celular: solo el logo, para que quepa el botón de área */
+@media (max-width: 700px) { .app-area-btn span { display: none; } }
+@media (max-width: 560px) { .app-top .yc-nav-mark { font-size: 0; gap: 0; } .app-top { gap: var(--space-2); } } /* celular: solo el logo, para que quepa el botón de área */
 .app-mfa-qr { display: block; width: 200px; background: #fff; } /* el QR del MFA: negro sobre blanco en cualquier tema */
 .app-mfa-qr .yc-label-qr { width: 100%; fill: #000; }
 
@@ -536,6 +536,7 @@ strong.app-hh-d { display: inline; font-size: 18px; }
 @media (max-width: 760px) { .app-crono { display: none; } .app-top { gap: var(--space-2); padding: 0 var(--space-3); } }
 @media (max-width: 480px) { .app-top { gap: var(--space-1); padding: 0 var(--space-2); } } /* 390 px: caben todos los botones */
 @media (max-width: 480px) { .app-area-btn svg:last-child, .app-user > svg { display: none; } .app-top .app-nov-btn { margin-left: 0; } }
+@media (max-width: 350px) { .app-top { gap: 0; padding: 0 var(--space-1); } }
 .app-fb-form { display: grid; gap: var(--space-3); }
 .app-fb-txt { height: auto; min-height: 120px; padding: var(--space-2) var(--space-3); resize: vertical; }
 .app-fb-files { display: grid; gap: var(--space-2); justify-items: start; }

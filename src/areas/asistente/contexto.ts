@@ -19,7 +19,7 @@ export function contextoDe(r: ResumenWip, g?: GrafoWip, prioridad?: Prioridad): 
   if (!g?.enabled) return { ...r };
   if (g.mode !== 'disjunctive') return { ...r, motivo: g.motivo ?? 'no se pudo calcular.' };
   const por = new Map(g.nodes.map((x) => [x.id, x])), [station, minutos] = mandaDe(g);
-  return { ...r, prioridad, programa: { makespan: g.makespan!, cota: Math.max(0, g.metricas?.lowerBound ?? 0), manda: { station, minutos }, sinTiempo: sinTiempoDe(g), criticoTotal: g.criticalPath.length, ordenes: [...new Set(g.nodes.map(ordenDe))],
+  return { ...r, prioridad, programa: { makespan: g.makespan!, cota: Math.max(0, g.metricas?.lowerBound ?? 0), manda: { station, minutos }, sinTiempo: sinTiempoDe(g), criticoTotal: g.criticalPath.length, ordenes: [...new Set(g.nodes.map(ordenDe))].filter(Boolean),
     critico: g.criticalPath.slice(0, VISTOS).map((id) => { const x = por.get(id)!; return { station: x.machineId, orden: ordenDe(x), modelo: x.jobId.slice(ordenDe(x).length + 1), minutos: x.duration ?? 0 }; }) } };
 }
 export const compararPrioridad = (orden: string, antes: GrafoWip, despues: GrafoWip): Prioridad => ({ orden, total: [antes.makespan!, despues.makespan!], termina: [terminaOrden(antes, orden), terminaOrden(despues, orden)] });
@@ -27,7 +27,7 @@ export const compararPrioridad = (orden: string, antes: GrafoWip, despues: Grafo
 /** Preguntas a la mano, según lo que trae el WIP. */
 export function sugerencias(c?: Contexto): string[] {
   if (!c) return ['¿Qué puedes contestar?'];
-  const ultima = c.programa?.critico.at(-1)?.orden;
+  const ultima = c.programa?.critico.filter((x) => x.orden).at(-1)?.orden;
   return [...(c.cuello ? [`¿Por qué ${c.cuello.station} es cuello de botella?`] : []), ...(c.programa ? ['Muéstrame el camino crítico'] : []), ...(ultima ? [`¿Qué pasa si priorizo la orden ${ultima}?`] : []),
     ...(c.urgentes ? ['¿Qué piezas llevan más de 100 h?'] : []), ...(c.bloqueadas ? ['¿Dónde hay piezas con falla?'] : []), '¿Cómo va el WIP?'];
 }

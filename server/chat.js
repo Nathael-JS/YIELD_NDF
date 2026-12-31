@@ -5,7 +5,8 @@ import { validateChat } from './validate.js';
 
 const n = (x) => x.toLocaleString('es-MX'), h = (min) => `${(min / 60).toLocaleString('es-MX', { maximumFractionDigits: 1 })} h`, hs = (x) => `${n(Math.round(x))} h`, de = (x) => `${n(x)} ${x === 1 ? 'pieza' : 'piezas'}`;
 const llano = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const palabras = (s) => new Set(s.toUpperCase().split(/[^A-Z0-9_./-]+/).map((x) => x.replace(/^[./-]+|[./-]+$/g, '')).filter(Boolean));
+// el nombre completo dentro de la pregunta, aunque traiga espacios; si caben varios, el más largo (FT no es R_FT)
+const nombrado = (pregunta, xs, de) => xs.filter((x) => de(x) && new RegExp(`(?<![\\w./-])${de(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w|[./-]\\w)`, 'i').test(pregunta)).sort((a, b) => de(b).length - de(a).length)[0];
 const TEMAS = [
   ['prioridad', /prioriz|prioridad|adelant|priorit/], ['programa', /critic|programa|makespan|tarda|tiempo total|manda|reorden|schedule|total time|governing/], ['cuello', /cuello|botella|frena|bottleneck/],
   ['viejas', /100 ?h|viej|urgente|atorad|atascad|\bold|stuck|waiting/], ['falla', /falla|bloque|retenid|\bhold|fail|block/], ['resumen', /resum|como va|cuant|terminad|en proceso|ensamble|summary|status|how many|how is|finished/],
@@ -16,9 +17,10 @@ const priorizar = (orden) => ({ tipo: 'priorizar', label: `Calcular con ${orden}
 /** La respuesta a una pregunta: frases, a veces una tabla, de dónde sale y qué se puede hacer. `c`: el resumen ya revisado; sin él, no hay WIP cargado. */
 export function contestar(pregunta, c) {
   if (!c) return { tema: 'sin-wip', textos: ['No hay un WIP cargado en este equipo. Con él puedo explicar el cuello de botella, las piezas viejas y el programa.'], acciones: [ACCION.cargar] };
-  const wip = `Reporte WIP, corte ${c.corte.slice(0, 16)}`, prog = `WIP guardado y tiempos por estación, corte ${c.corte.slice(0, 16)}`, dichas = palabras(pregunta), p = c.programa;
-  const orden = p?.ordenes.find((o) => dichas.has(o.toUpperCase())), est = c.estaciones.find((e) => dichas.has(e.station.toUpperCase())), llana = llano(pregunta);
-  const tema = TEMAS.find(([, re]) => re.test(llana))?.[0] ?? (orden ? 'prioridad' : est ? 'estacion' : 'otro');
+  const wip = `Reporte WIP, corte ${c.corte.slice(0, 16)}`, prog = `WIP guardado y tiempos por estación, corte ${c.corte.slice(0, 16)}`, p = c.programa;
+  const orden = nombrado(pregunta, p?.ordenes ?? [], (o) => o), est = nombrado(pregunta, c.estaciones, (e) => e.station), llana = llano(pregunta);
+  const dicho = TEMAS.find(([, re]) => re.test(llana))?.[0] ?? (orden ? 'prioridad' : est ? 'estacion' : 'otro');
+  const tema = est && ['viejas', 'falla', 'resumen'].includes(dicho) ? 'estacion' : dicho; // «¿cuántas hay en FT?» es de FT, no del total
   const tabla = (campo, titulo) => { const xs = c.estaciones.filter((e) => e[campo]).sort((a, b) => b[campo] - a[campo]).slice(0, 5); return xs.length ? { tabla: { columnas: ['Estación', titulo, 'La que más lleva'], filas: xs.map((e) => [e.station, n(e[campo]), hs(e.max)]) } } : {}; };
   const deEstacion = (e) => `${e.station} tiene ${de(e.piezas)}, con ${hs(e.prom)} en promedio.`;
 
@@ -35,11 +37,12 @@ export function contestar(pregunta, c) {
     ...(c.conectados ? [`${n(c.conectados[0])} de ${n(c.conectados[1])} ensambles de los vínculos vienen en el WIP.`] : []), c.cuello ? `El cuello de botella es ${c.cuello.station}.` : 'No hay cuello de botella.'], fuente: wip, acciones: [ACCION.piezas] };
   if (tema === 'programa' || tema === 'prioridad') {
     if (!p) return { tema, textos: [c.motivo ? `No hay programa: ${c.motivo}` : 'El programa está apagado en el servidor. Un administrador lo enciende.', 'Lo demás del WIP sí lo puedo explicar.'], fuente: wip, acciones: c.motivo ? [ACCION.programar] : [] };
+    const conOrden = p.critico.map((x) => x.orden).filter(Boolean);
     if (tema === 'programa') return { tema, textos: [`El trabajo que ya espera tarda ${h(p.makespan)} en salir.`, `${p.manda.station} fija el total: tiene ${h(p.manda.minutos)} de trabajo en espera.`,
       p.makespan <= p.cota + 0.01 ? 'Cambiar el orden no lo baja; ayuda sumarle capacidad a esa estación.' : `Con otro orden no podría bajar de ${h(p.cota)}.`, ...(p.sinTiempo ? [`${de(p.sinTiempo)} sin tiempo quedaron fuera.`] : [])],
       tabla: { titulo: p.criticoTotal > p.critico.length ? `Camino crítico: ${p.critico.length} de ${n(p.criticoTotal)} lotes` : 'Camino crítico', columnas: ['Estación', 'Orden', 'Modelo', 'Tiempo'], filas: p.critico.map((x) => [x.station, x.orden, x.modelo, h(x.minutos)]) },
-      fuente: prog, acciones: [ACCION.programar, ...(p.critico.length > 1 ? [priorizar(p.critico.at(-1).orden)] : [])] };
-    if (!orden) return { tema, textos: ['Escribe la orden que quieres adelantar, tal como viene en el WIP.', 'Solo cuentan las órdenes con piezas en una estación con tiempo.'], fuente: prog, acciones: [...new Set(p.critico.map((x) => x.orden))].slice(-3).map(priorizar) };
+      fuente: prog, acciones: [ACCION.programar, ...(p.critico.length > 1 ? conOrden.slice(-1).map(priorizar) : [])] };
+    if (!orden) return { tema, textos: ['Escribe la orden que quieres adelantar, tal como viene en el WIP.', 'Solo cuentan las órdenes con piezas en una estación con tiempo.'], fuente: prog, acciones: [...new Set(conOrden)].slice(-3).map(priorizar) };
     const r = c.prioridad;
     if (r?.orden !== orden) return { tema, textos: [`Puedo volver a calcular el programa con los lotes de ${orden} primero en cada estación.`, 'Es una simulación: no cambia el WIP ni las rutas.'], fuente: prog, acciones: [priorizar(orden)] };
     const [a, z] = r.termina, [ta, tz] = r.total, igual = (x, y) => Math.abs(x - y) < 0.5;

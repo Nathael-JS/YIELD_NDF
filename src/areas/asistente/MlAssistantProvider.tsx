@@ -38,7 +38,7 @@ export function MlAssistantProvider({ children }: { children: ReactNode }) {
     if (a.tipo === 'ir') { go(a.ir!); return; }
     turno(async () => {
       if (a.tipo === 'programar') return ['Muéstrame el camino crítico', await calcular(true)];
-      const antes = await calcular(), q = `¿Qué pasa si priorizo la orden ${a.orden}?`;
+      const antes = await calcular(true), q = `¿Qué pasa si priorizo la orden ${a.orden}?`;
       if (antes?.mode !== 'disjunctive') return [q, antes];
       const despues = await loadProgramaWip({ archivo: w!.name, corte: resumen!.corte || w!.cargado || '', usuario }, { priority: a.orden });
       if (despues.mode !== 'disjunctive') throw new Error(despues.motivo ?? 'no se pudo calcular.');

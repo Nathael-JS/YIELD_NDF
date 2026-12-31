@@ -14,6 +14,7 @@ test('contexto: el resumen con el programa, y las sugerencias salen de lo que ha
   const c = contextoDe({ ...r, urgentes: 1, cuello: { station: 'FT', piezas: 20, pct: 0.5, prom: 9, resto: 1 } }, g);
   assert.deepEqual(c.programa, { makespan: 150, cota: 150, manda: { station: 'FT', minutos: 150 }, sinTiempo: 4, criticoTotal: 2, ordenes: ['MO-1', 'MO-2'], critico: [{ station: 'FT', orden: 'MO-1', modelo: 'M', minutos: 60 }, { station: 'FT', orden: 'MO-2', modelo: 'N', minutos: 90 }] });
   assert.deepEqual(sugerencias(c), ['¿Por qué FT es cuello de botella?', 'Muéstrame el camino crítico', '¿Qué pasa si priorizo la orden MO-2?', '¿Qué piezas llevan más de 100 h?', '¿Cómo va el WIP?']);
+  assert.deepEqual(contextoDe(r, { ...g, nodes: [{ ...g.nodes[0], jobId: '|M' }, g.nodes[1]] }).programa!.ordenes, ['MO-2']);
   assert.equal(contextoDe(r, { ...g, enabled: false }).programa, undefined); assert.equal(contextoDe(r, { ...g, mode: 'legacy', motivo: 'sin tiempos' }).motivo, 'sin tiempos');
   assert.deepEqual(compararPrioridad('MO-2', g, { ...g, arcs: [['b', 'a']], order: ['b', 'a'] }), { orden: 'MO-2', total: [150, 150], termina: [150, 90] });
 });

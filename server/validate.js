@@ -278,7 +278,7 @@ export function validateChat({ pregunta, contexto: c }) {
     || !lista(c.estaciones, 500, (e) => txt(e.station) && ['piezas', 'prom', 'max', 'urgentes', 'bloqueadas'].every((x) => num(e[x])))
     || !(k === undefined || (k && txt(k.station) && ['piezas', 'pct', 'prom', 'resto'].every((x) => num(k[x]))))) return mal;
   if (p !== undefined && !(p && ['makespan', 'cota', 'sinTiempo', 'criticoTotal'].every((x) => num(p[x], 1e9)) && p.manda && txt(p.manda.station) && num(p.manda.minutos, 1e9)
-    && lista(p.critico, 20, (x) => txt(x.station) && txt(x.orden) && corto(x.modelo) && num(x.minutos, 1e9)) && lista(p.ordenes, 5000, txt))) return mal;
+    && lista(p.critico, 20, (x) => txt(x.station) && corto(x.orden) && corto(x.modelo) && num(x.minutos, 1e9)) && lista(p.ordenes, 5000, txt))) return mal;
   if (r !== undefined && !(r && txt(r.orden) && par(r.total) && par(r.termina))) return mal;
   return { pregunta, contexto: { corte: c.corte, enProceso: c.enProceso, terminadas: c.terminadas, urgentes: c.urgentes, bloqueadas: c.bloqueadas, conectados: c.conectados, cuello: k, estaciones: c.estaciones, motivo: c.motivo, programa: p, prioridad: r } };
 }
