@@ -12,7 +12,7 @@ import { useApp, type LoadedFile } from '../../store.ts';
 import type { VerSub } from './MatrizSub.tsx';
 import SubHistorial from './SubHistorial.tsx';
 import VistaSub from './VistaSub.tsx';
-import { Seriales } from './wipParts.tsx';
+import { OtrasAreas, Seriales } from './wipParts.tsx';
 
 /** El HTML con sus datos dentro (`src/informe/subensambles.tsx`): se compila con la app y solo se baja al pedirlo. */
 async function bajarHtml(file: LoadedFile, corte: string) {
@@ -34,7 +34,7 @@ export default function PorEmpacar({ file, dias, err, vista }: { file: LoadedFil
       {head}
       {vista}
       {html === 'mal' && <p className="app-muted" role="alert">No se pudo generar el HTML. Revisa la conexión y vuelve a intentarlo.</p>}
-      <VistaSub file={file} t={t} antes={antes} f={f} setF={setF} onVer={setVer} />
+      <VistaSub file={file} t={t} antes={antes} f={f} setF={setF} onVer={setVer} extra={<OtrasAreas mos={f.mo} />} />
       <SubHistorial todas={dias} err={err} mos={f.mo} />
       {ver && <Seriales titulo={ver.titulo} ps={ver.ps} onClose={() => setVer(undefined)} />}
     </div>

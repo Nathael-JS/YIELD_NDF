@@ -8,6 +8,11 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.88.0] — 2027-01-02
+
+### Agregado
+- **Enlaces de orden en Hora por hora y Subensambles**: con una orden en los filtros salen «Ver su yield» y «Ver sus fallas», como en las demás páginas. En «Sin usar en un ensamble» también cuentan las órdenes del ensamble. El HTML descargado no los lleva.
+
 ## [2.87.0] — 2027-01-02
 
 ### Agregado

@@ -1,6 +1,6 @@
 // Lo que falta por empacar: filtros, resumen, cambios contra la carga anterior, gráficas y tabla por orden y estación. La dibujan la página
 // (PorEmpacar.tsx) y el HTML descargable (src/informe/subensambles.tsx), para que digan lo mismo: por eso no toca el store ni la ruta.
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, type ReactNode } from 'react';
 import { Button, KpiTile, MultiSelect, useCuenta } from '../../components/ui.tsx';
 import { num as n } from '../../lib/chart.ts';
 import { CAMPOS_SUB, conAntes, ESTADOS, opcionesSub, porEmpacar, SIN_FILTRO, type EstadoSub, type FiltroSub, type PiezaSub, type Total } from '../../lib/empaque.ts';
@@ -33,7 +33,7 @@ function Grafica({ id, titulo, filas, elegidas, onElegir }: { id: string; titulo
   );
 }
 
-export default function VistaSub({ file, t, antes, f, setF, onVer }: { file: { name: string; loadedAt: string }; t: Total; antes?: Total; f: FiltroSub; setF: (f: FiltroSub) => void; onVer: (v: VerSub) => void }) {
+export default function VistaSub({ file, t, antes, f, setF, onVer, extra }: { /** Va con los filtros; solo en la app: el HTML descargado no tiene a dónde ir. */ extra?: ReactNode; file: { name: string; loadedAt: string }; t: Total; antes?: Total; f: FiltroSub; setF: (f: FiltroSub) => void; onVer: (v: VerSub) => void }) {
   const d = useMemo(() => porEmpacar(t, f), [t, f]), grupos = useMemo(() => (antes ? conAntes(d.grupos, porEmpacar(antes, f).grupos) : d.grupos), [d, antes, f]);
   const cuenta = useCuenta(d.faltan.length), set = (x: Partial<FiltroSub>) => setF({ ...f, ...x });
   const ops = useMemo(() => opcionesSub(t.piezas, f), [t, f]);
@@ -50,6 +50,7 @@ export default function VistaSub({ file, t, antes, f, setF, onVer }: { file: { n
         <label className="yc-field">Llegó desde<input className="yc-input" type="date" value={f.desde[0] ?? ''} max={f.hasta[0]} onChange={(e) => set({ desde: e.target.value ? [e.target.value] : [] })} /></label>
         <label className="yc-field">Hasta<input className="yc-input" type="date" value={f.hasta[0] ?? ''} min={f.desde[0]} onChange={(e) => set({ hasta: e.target.value ? [e.target.value] : [] })} /></label>
         {activos > 0 && <Button variant="quiet" className="app-wip-clear" onClick={() => setF(SIN_FILTRO)}><span>Quitar filtros</span>{` (${activos})`}</Button>}
+        {extra}
       </section>
       {/* en papel no salen los filtros: se dice con cuáles se imprimió */}
       {activos > 0 && <p className="app-pe-f">{ROTULOS.filter(([k]) => f[k].length).map(([k, l]) => <span key={k}><b>{l}</b>{': '}{f[k].map((v, i) => <Fragment key={v}>{i > 0 && ', '}<span>{v}</span></Fragment>)}</span>)}</p>}

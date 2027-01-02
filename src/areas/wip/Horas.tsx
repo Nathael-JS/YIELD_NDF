@@ -15,7 +15,7 @@ import { porTurno, useDatos, type P } from './Dashboard.tsx';
 import Produccion from './Produccion.tsx';
 import { useT } from '../../lib/i18n.ts';
 import { descargarHoras, useHoras, VENTANAS_HORAS } from './useHoras.ts';
-import { Cambio, FILTRO0, Filtros, n, QuitarFiltros, Seriales, VistasHoras } from './wipParts.tsx';
+import { Cambio, FILTRO0, Filtros, n, OtrasAreas, QuitarFiltros, Seriales, VistasHoras } from './wipParts.tsx';
 
 const VER = [{ value: 'avance' as const, label: 'Avance entre cortes' }, { value: 'reproducir' as const, label: 'Reproducir' }, { value: 'llegadas' as const, label: 'Llegadas' }];
 const Reproducir = lazy(() => import('./Reproducir.tsx')), HxHTable = lazy(() => import('./HxHTable.tsx'));
@@ -100,6 +100,7 @@ export default function Horas({ dueno, pantalla, etapa, tabla, filtros, hasta }:
       <section className="yc-card app-hh-bar" aria-label="Horas y vista">
         <Segmented label={t('Horas')} value={v} onChange={setWin} options={VENTANAS_HORAS} />
         <Segmented label={t('Ver')} value={ver} onChange={setVer} options={VER.map((o) => ({ ...o, label: t(o.label) }))} />
+        <OtrasAreas mos={f.mo} />
         <QuitarFiltros n={activos} onClick={limpiar} />
       </section>
       {panel === 'filtros' && (
