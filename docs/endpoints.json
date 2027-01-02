@@ -2,11 +2,11 @@
  "schema_version": 1,
  "diagram_type": "architecture",
  "meta": {
-  "title": "Yield Control · endpoints y tablas",
+  "title": "Line Control · endpoints y tablas",
   "quality_profile": "standard",
   "viewBox": [
-   1200,
-   830
+   1220,
+   960
   ]
  },
  "components": [
@@ -41,7 +41,7 @@
   {
    "id": "router",
    "type": "backend",
-   "label": "api() router",
+   "label": "api() · index.js",
    "sublabel": "JSON · 415 anti-CSRF",
    "pos": [
     260,
@@ -70,14 +70,14 @@
   {
    "id": "cuenta",
    "type": "backend",
-   "label": "Cuenta",
-   "sublabel": "/login · /me · /seguridad/*",
+   "label": "Sesión · sesion.js",
+   "sublabel": "/login · /me · /sesiones · /seguridad/*",
    "pos": [
     520,
     40
    ],
    "size": [
-    270,
+    290,
     60
    ]
   },
@@ -85,120 +85,122 @@
    "id": "t_cuenta",
    "type": "database",
    "label": "usuarios · sesiones",
+   "sublabel": "intentos",
    "pos": [
-    880,
+    900,
     40
    ],
    "size": [
     270,
     60
-   ],
-   "sublabel": "intentos"
+   ]
   },
   {
    "id": "yield",
    "type": "backend",
-   "label": "Yield",
-   "sublabel": "/cargas · /resumen · /respaldos",
+   "label": "Yield · yield.js",
+   "sublabel": "/resumen · /cargas · /respaldos · /modelos",
    "pos": [
     520,
-    150
+    140
    ],
    "size": [
-    270,
+    290,
     60
    ]
   },
   {
    "id": "t_yield",
    "type": "database",
-   "label": "yield_cargas · yield_resumen",
+   "label": "yield_resumen · yield_cargas",
+   "sublabel": "respaldos · modelos · comentarios",
    "pos": [
-    880,
-    150
+    900,
+    140
    ],
    "size": [
     270,
     60
+   ]
+  },
+  {
+   "id": "fallas",
+   "type": "backend",
+   "label": "Fallas · fallas.js",
+   "sublabel": "/reparaciones",
+   "pos": [
+    520,
+    240
    ],
-   "sublabel": "respaldos · modelos · comentarios"
+   "size": [
+    290,
+    60
+   ]
+  },
+  {
+   "id": "t_fallas",
+   "type": "database",
+   "label": "reparaciones",
+   "sublabel": "ajustes: qué cambió",
+   "pos": [
+    900,
+    240
+   ],
+   "size": [
+    270,
+    60
+   ]
   },
   {
    "id": "wip",
    "type": "backend",
-   "label": "WIP",
-   "sublabel": "/wip/rutas · flujo · dias · hxh · cortes",
+   "label": "WIP · wip.js y grafo.js",
+   "sublabel": "/wip/cortes · hxh · total · graph/*",
    "pos": [
     520,
-    260
+    340
    ],
    "size": [
-    270,
+    290,
     60
    ]
   },
   {
    "id": "t_wip",
    "type": "database",
-   "label": "wip_rutas · wip_flujo",
+   "label": "wip_cortes · wip_hxh · wip_rutas",
+   "sublabel": "wip_totales · wip_vinculos · dias",
    "pos": [
-    880,
-    260
+    900,
+    340
    ],
    "size": [
     270,
     60
-   ],
-   "sublabel": "wip_cortes · wip_hxh · hxh_dias"
+   ]
   },
   {
-   "id": "admin",
+   "id": "arch",
    "type": "backend",
-   "label": "Administración",
-   "sublabel": "/usuarios · /base · /accesos · /avisos",
+   "label": "Archivos · archivos.js e ingesta.js",
+   "sublabel": "/archivos · /v1/ingest · /v1/jobs/*",
    "pos": [
     520,
-    480
+    440
    ],
    "size": [
-    270,
+    290,
     60
    ]
   },
   {
-   "id": "t_admin",
+   "id": "t_arch",
    "type": "database",
-   "label": "accesos · ajustes · avisos",
+   "label": "archivos_cuenta · ingesta_trabajos",
+   "sublabel": "eventos_serial",
    "pos": [
-    880,
-    480
-   ],
-   "size": [
-    270,
-    60
-   ]
-  },
-  {
-   "id": "pant",
-   "type": "backend",
-   "label": "Pantallas",
-   "sublabel": "/pantallas · /pantallas/entrar",
-   "pos": [
-    520,
-    590
-   ],
-   "size": [
-    270,
-    60
-   ]
-  },
-  {
-   "id": "t_pant",
-   "type": "database",
-   "label": "pantallas",
-   "pos": [
-    880,
-    590
+    900,
+    440
    ],
    "size": [
     270,
@@ -208,57 +210,147 @@
   {
    "id": "ml",
    "type": "backend",
-   "label": "ML y comentarios",
-   "sublabel": "/ml/ejemplos · /feedback",
+   "label": "Métricas y ML · metricas.js y ml.js",
+   "sublabel": "/v1/metrics/* · /v1/familias · /ml/*",
    "pos": [
     520,
-    700
+    540
    ],
    "size": [
-    270,
+    290,
     60
    ]
   },
   {
    "id": "t_ml",
    "type": "database",
-   "label": "ml_ejemplos · comentarios",
+   "label": "ml_ejemplos · ml_modelos",
+   "sublabel": "familias_archivo · ajustes",
    "pos": [
-    880,
-    700
+    900,
+    540
    ],
    "size": [
     270,
     60
+   ]
+  },
+  {
+   "id": "admin",
+   "type": "backend",
+   "label": "Administración · cuentas.js y datos.js",
+   "sublabel": "/usuarios · /accesos · /base",
+   "pos": [
+    520,
+    640
    ],
-   "sublabel": "comentario_archivos"
+   "size": [
+    290,
+    60
+   ]
+  },
+  {
+   "id": "t_admin",
+   "type": "database",
+   "label": "accesos · ajustes",
+   "sublabel": "/base respalda y vacía las de datos",
+   "pos": [
+    900,
+    640
+   ],
+   "size": [
+    270,
+    60
+   ]
+  },
+  {
+   "id": "pant",
+   "type": "backend",
+   "label": "Pantallas · pantallas.js",
+   "sublabel": "/pantallas · /pantallas/entrar",
+   "pos": [
+    520,
+    740
+   ],
+   "size": [
+    290,
+    60
+   ]
+  },
+  {
+   "id": "t_pant",
+   "type": "database",
+   "label": "pantallas",
+   "sublabel": "sesiones de la TV",
+   "pos": [
+    900,
+    740
+   ],
+   "size": [
+    270,
+    60
+   ]
+  },
+  {
+   "id": "avisos",
+   "type": "backend",
+   "label": "Avisos · avisos.js",
+   "sublabel": "/avisos · /chat · /feedback · /uso",
+   "pos": [
+    520,
+    840
+   ],
+   "size": [
+    290,
+    60
+   ]
+  },
+  {
+   "id": "t_avisos",
+   "type": "database",
+   "label": "avisos · chat · comentarios",
+   "sublabel": "comentario_archivos · uso",
+   "pos": [
+    900,
+    840
+   ],
+   "size": [
+    270,
+    60
+   ]
   }
  ],
  "boundaries": [
   {
    "kind": "region",
-   "label": "Render · server/index.js",
+   "label": "Node · server/",
    "wraps": [
     "router",
     "guard",
     "cuenta",
     "yield",
+    "fallas",
     "wip",
+    "arch",
+    "ml",
     "admin",
     "pant",
-    "ml"
+    "avisos"
    ]
   },
   {
    "kind": "region",
-   "label": "Neon Postgres",
+   "label": "PostgreSQL",
    "wraps": [
     "t_cuenta",
     "t_yield",
+    "t_fallas",
     "t_wip",
+    "t_arch",
+    "t_ml",
     "t_admin",
     "t_pant",
-    "t_ml"
+    "t_avisos"
    ]
   }
  ],
@@ -306,6 +398,17 @@
    "label": "SQL"
   },
   {
+   "id": "r-fallas",
+   "from": "router",
+   "to": "fallas"
+  },
+  {
+   "id": "s-fallas",
+   "from": "fallas",
+   "to": "t_fallas",
+   "label": "SQL"
+  },
+  {
    "id": "r-wip",
    "from": "router",
    "to": "wip"
@@ -314,6 +417,28 @@
    "id": "s-wip",
    "from": "wip",
    "to": "t_wip",
+   "label": "SQL"
+  },
+  {
+   "id": "r-arch",
+   "from": "router",
+   "to": "arch"
+  },
+  {
+   "id": "s-arch",
+   "from": "arch",
+   "to": "t_arch",
+   "label": "SQL"
+  },
+  {
+   "id": "r-ml",
+   "from": "router",
+   "to": "ml"
+  },
+  {
+   "id": "s-ml",
+   "from": "ml",
+   "to": "t_ml",
    "label": "SQL"
   },
   {
@@ -339,14 +464,14 @@
    "label": "SQL"
   },
   {
-   "id": "r-ml",
+   "id": "r-avisos",
    "from": "router",
-   "to": "ml"
+   "to": "avisos"
   },
   {
-   "id": "s-ml",
-   "from": "ml",
-   "to": "t_ml",
+   "id": "s-avisos",
+   "from": "avisos",
+   "to": "t_avisos",
    "label": "SQL"
   }
  ],
@@ -355,24 +480,24 @@
    "dot": "cyan",
    "title": "Entrada",
    "items": [
-    "Todo pasa por api(): /api/salud sin sesión; login y pantallas/entrar antes de la sesión",
-    "Un POST sin JSON responde 415 (con SameSite=Strict frena CSRF)"
+    "Todo pasa por api() en index.js: /api/salud sin sesión; login y pantallas/entrar antes de la sesión",
+    "Un POST sin JSON responde 415 (con SameSite=Strict frena CSRF); un dato malo, 400"
    ]
   },
   {
    "dot": "rose",
    "title": "Permisos",
    "items": [
-    "Sin sesión 401; cuenta sin seguridad completa 403",
-    "/api/wip y yield solo con el área; la pantalla solo GET de su WIP"
+    "Sin sesión 401; cuenta sin seguridad completa 403; cada área, solo para quien la tiene",
+    "La pantalla solo lee su WIP; /archivos, total y vínculos son solo de su cuenta"
    ]
   },
   {
    "dot": "emerald",
    "title": "Cruces",
    "items": [
-    "/base vacía y compacta yield_*, wip_*, avisos y ajustes",
-    "/avisos lee wip_cortes; /sesiones y /usuarios usan sesiones"
+    "/v1/ingest guarda en segundo plano con las mismas rutas de WIP y Fallas",
+    "Rutas y tiempos en modo estático: se leen y nadie los cambia sin EDITAR_RUTAS"
    ]
   }
  ]

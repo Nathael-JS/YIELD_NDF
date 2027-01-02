@@ -36,7 +36,7 @@ export function verify(token, secret, now = Date.now()) {
 
 export const cookieOf = (req, name) => (req.headers.cookie ?? '').split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
 
-// Los intentos fallidos de entrar viven en la base (tabla intentos, server/index.js) desde 0.63.
+// Los intentos fallidos de entrar viven en la base (tabla intentos, server/sesion.js) desde 0.63.
 
 // MFA con códigos de 6 dígitos de una app autenticadora (TOTP, RFC 6238: HMAC-SHA1, pasos de 30 s).
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';

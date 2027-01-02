@@ -63,6 +63,8 @@ test('validateFeedback: tipo, texto y adjuntos revisados por sus bytes', async (
   const ok = validateFeedback({ tipo: 'fallo', texto: ' No abre ', archivos: [{ nombre: 'a.png', datos: png }, { nombre: 'b.xlsx', datos: xlsx }] });
   assert.equal(ok.texto, 'No abre'); assert.deepEqual(ok.archivos.map((a) => a.tipo), ['image/png', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
   assert.match(validateFeedback({ tipo: 'fallo', texto: 'x', archivos: [{ nombre: 'a.png', datos: xlsx }] }).error, /no es un PNG/);
+  const macro = Buffer.concat([Buffer.from(xlsx, 'base64'), Buffer.from('xl/vbaProject.bin')]).toString('base64'), viejo = Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0]), Buffer.from('_VBA_PROJECT', 'utf16le')]).toString('base64');
+  for (const a of [{ nombre: 'b.xlsx', datos: macro }, { nombre: 'b.xls', datos: viejo }]) assert.match(validateFeedback({ tipo: 'fallo', texto: 'x', archivos: [a] }).error, /macros/);
   assert.match(validateFeedback({ tipo: 'fallo', texto: 'x', archivos: [{ nombre: 'a.exe', datos: png }] }).error, /solo imágenes/);
   assert.ok(validateFeedback({ tipo: 'otro', texto: 'x' }).error);
   assert.ok(validateFeedback({ tipo: 'feedback', texto: '  ' }).error);

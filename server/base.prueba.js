@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { after, before, test } from 'node:test';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import pg from 'pg';
 import readXlsx from 'read-excel-file/node';
@@ -518,9 +518,12 @@ const RUTAS = {
 const SIN_CUENTA = ['salud', 'login', 'login/codigo', 'logout', 'me', 'pantallas/entrar'];
 test('todas las rutas: permisos, base vacía y datos malos', async () => {
   // ninguna ruta del servidor fuera de la tabla
-  const codigo = ['index', 'wip', 'metricas', 'grafo', 'ingesta', 'eventos', 'conexiones', 'ml', 'chat', 'archivos'].map((f) => readFileSync(new URL(`./${f}.js`, import.meta.url), 'utf8')).join('\n'), anotadas = [...Object.keys(RUTAS), ...SIN_CUENTA];
+  const codigo = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.js') && !/prueba|test/.test(f)).map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n'), anotadas = [...Object.keys(RUTAS), ...SIN_CUENTA];
   const suyas = [...codigo.matchAll(/(?:pathname|path|req\.url)\)? === '\/api\/([^']+)'/g)].map((m) => m[1]);
   assert.ok(suyas.length > 30); assert.deepEqual(suyas.filter((r) => !anotadas.includes(r)), []);
+
+  // ni la API se queda en la caché del navegador ni los buscadores o robots de IA entran
+  const salud = await fetch(`${B}/api/salud`); assert.deepEqual([salud.headers.get('cache-control'), salud.headers.get('x-content-type-options')], ['no-store', 'nosniff']);
 
   await parar(); process.env.ENABLE_DISJUNCTIVE_GRAPH = 'true'; await arrancar('1');
   try {

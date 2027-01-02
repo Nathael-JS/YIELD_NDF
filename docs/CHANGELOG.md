@@ -8,6 +8,18 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.89.0] — 2027-01-02
+
+### Seguridad
+- **Las respuestas de la API no quedan en la caché del navegador**: los equipos son compartidos.
+- **Un Excel con macros no se puede adjuntar** en Comentarios: lo abre un administrador.
+- El CSV de Yield en Base de datos ya no deja pasar fórmulas en el modelo o la estación.
+- Ni buscadores ni robots de IA que respeten las reglas entran al sitio (`robots.txt` y `X-Robots-Tag`).
+
+### Cambiado
+- `server/index.js` dividido por tema (`sesion`, `cuentas`, `yield`, `fallas`, `datos`, `pantallas`, `avisos` y `familias`): pasó de 932 a unas 140 líneas. Ninguna ruta cambia.
+- Diagrama de endpoints al día (`docs/endpoints.html`), con el archivo y las tablas de cada grupo.
+
 ## [2.88.0] — 2027-01-02
 
 ### Agregado

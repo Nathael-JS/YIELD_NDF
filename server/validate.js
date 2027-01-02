@@ -184,6 +184,7 @@ export function validateFeedback(b) {
     const datos = Buffer.from(a.datos, 'base64');
     if (!datos.length || datos.length > MAX_ADJUNTO) return { error: `«${nombre}»: máximo 2 MB por archivo` };
     if (!ADJUNTOS[ext][1](datos)) return { error: `«${nombre}»: el contenido no es un ${ext.toUpperCase()}` };
+    if (ext.startsWith('xls') && (datos.includes('vbaProject') || datos.includes('_VBA_PROJECT', 0, 'utf16le'))) return { error: `«${nombre}»: trae macros; guárdalo sin ellas y vuelve a adjuntarlo` }; // lo abre un administrador
     archivos.push({ nombre, tipo: ADJUNTOS[ext][0], datos });
   }
   return { tipo: b.tipo, texto, archivos };

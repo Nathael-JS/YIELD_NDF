@@ -1053,6 +1053,7 @@ export const MAS: Record<string, string> = {
   'No se guardó en tu cuenta: {} Al cerrar sesión se borra de este equipo.': 'Not saved to your account: {} It is deleted from this computer when you sign out.',
   'Último archivo de cada reporte, por cuenta': 'Latest file of each report, by account',
   'Las rutas y los tiempos están en modo estático: por ahora no se cambian': 'Routes and times are in read-only mode: they cannot be changed for now', 'Hora de carga inválida: revisa el reloj de este equipo': 'Invalid upload time: check the clock on this computer', 'Tipo de archivo desconocido': 'Unknown file type', 'Falta el tipo de archivo': 'The file type is missing',
+  '«{}»: trae macros; guárdalo sin ellas y vuelve a adjuntarlo': '"{}": it contains macros; save it without them and attach it again',
   'Modo estático': 'Read-only mode', 'Las rutas y los tiempos se ven y se usan, pero por ahora no se cambian.': 'Routes and times can be viewed and are used, but cannot be changed for now.', 'Ver una ruta': 'View a route',
   'Quedan en tu cuenta: vuelven al iniciar sesión, en este equipo o en otro': 'They stay in your account: they come back when you sign in, on this computer or another',
   'Sube un Excel o CSV y te dice qué archivo parece ser. Cada confirmación le enseña.': 'Upload an Excel or CSV and it tells you which file it looks like. Every confirmation teaches it.',

@@ -9,10 +9,10 @@ export const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export const RUTAS_EDITABLES = ['1', 'true'].includes(process.env.EDITAR_RUTAS);
 export const ESTATICO = 'Las rutas y los tiempos están en modo estático: por ahora no se cambian';
 
-// respuestas grandes (el detalle de un corte, el resumen de Yield) van comprimidas si el navegador lo acepta
+// los datos no quedan en la caché del navegador (equipos compartidos); las respuestas grandes (el detalle de un corte, el resumen de Yield) van comprimidas si el navegador lo acepta
 export const json = (res, code, body) => {
   const s = JSON.stringify(body), gz = res.gzip && s.length > 2048;
-  res.writeHead(code, { 'content-type': 'application/json', vary: 'accept-encoding', ...(gz ? { 'content-encoding': 'gzip' } : {}) });
+  res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', vary: 'accept-encoding', ...(gz ? { 'content-encoding': 'gzip' } : {}) });
   res.end(gz ? gzipSync(s) : s);
 };
 

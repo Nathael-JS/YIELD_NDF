@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.89.0 | Servidor por temas y revisión de seguridad | `server/index.js` tenía 932 líneas con todo junto | Cada función pasó tal cual a su archivo; en `index.js` quedan los permisos comunes y el reparto de rutas. La prueba de todas las rutas lee ahora todos los archivos del servidor |
 | 2.88.0 | Enlaces de orden en Hora por hora y Subensambles | Eran las dos páginas con filtro de orden que no llevaban a las otras áreas | El mismo `OtrasAreas`; en `VistaSub` entra por `extra`, porque esa vista también se compila para el HTML descargado |
 | 2.87.0 | Los archivos de Yield y WIP se quedan | Al cerrar sesión había que volver a cargarlos | Tabla `archivos_cuenta`, el último de cada reporte por cuenta, con llave foránea a `usuarios`; `recuperarArchivos()` en `store.ts` baja solo los que la base tenga más nuevos y `src/lib/archivos.ts` reintenta los pendientes |
 | 2.86.1 | Saber que cada ruta de la API cuida permisos y aguanta datos vacíos y malos | Una tabla con todas las rutas y lo que contestan; la prueba la recorre y se compara con las rutas que hay en el código | `RUTAS` en `server/base.prueba.js`, `docs/AUDIT_BACKEND.md` |

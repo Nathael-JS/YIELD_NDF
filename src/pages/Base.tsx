@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button, FileChip, HistoryList, KpiTile, Select, type HistoryItem } from '../components/ui.tsx';
+import Papa from 'papaparse';
 import { confirmar } from '../lib/confirmar.ts';
 import { baseAccion, loadBase, loadCargas, loadSummary, respaldoAccion, saveModelos, type Carga, type EstadoBase } from '../lib/db.ts';
 import { parseFile } from '../lib/files.ts';
@@ -35,8 +36,8 @@ export default function Base() {
   };
   const exportCsv = async () => {
     const rows = await loadSummary();
-    const head = 'fecha,modelo,estacion,entradas,primer_pase,primera_falla,segundo_pase';
-    download(`yield-resumen-${new Date().toISOString().slice(0, 10)}.csv`, new Blob([[head, ...rows.map((r) => [r.fecha, r.modelo, r.estacion, r.entradas, r.primer_pase, r.primera_falla, r.segundo_pase].join(','))].join('\n')], { type: 'text/csv' }));
+    const head = ['fecha', 'modelo', 'estacion', 'entradas', 'primer_pase', 'primera_falla', 'segundo_pase'];
+    download(`yield-resumen-${new Date().toISOString().slice(0, 10)}.csv`, new Blob([Papa.unparse([head, ...rows.map((r) => [r.fecha, r.modelo, r.estacion, r.entradas, r.primer_pase, r.primera_falla, r.segundo_pase])], { escapeFormulae: true })], { type: 'text/csv' }));
   };
   const range = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
