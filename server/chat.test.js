@@ -24,7 +24,8 @@ test('asistente: el programa y la prioridad; una acción se propone, no se ejecu
   assert.match(di('Muéstrame el camino crítico')[1], /apagado en el servidor/);
   assert.match(di('camino critico', { ...c, motivo: 'Corte no encontrado' })[1], /No hay programa: Corte no encontrado/);
   const con = { ...c, programa }, [, x, r] = di('Muéstrame el camino crítico', con);
-  assert.match(x, /tarda 27 h en salir.*WC fija el total.*no lo baja.*5 piezas sin tiempo/); assert.match(r.tabla.titulo, /2 de 30 lotes/); assert.deepEqual(r.tabla.filas[1], ['WC', 'MO-2', 'M', '1.5 h']);
+  assert.match(x, /tarda 27 h en terminar.*WC fija el total.*no lo baja.*5 piezas sin tiempo/); assert.match(r.tabla.titulo, /2 de 30 lotes/); assert.deepEqual(r.tabla.filas[1], ['WC', 'MO-2', 'M', '1.5 h']);
+  assert.match(di('camino critico', { ...con, programa: { ...programa, makespan: programa.cota + 60, soloActual: true } })[1], /WC es la que más trabajo pendiente tiene.*solo cuenta la estación/);
   const p = di('¿Qué pasa si priorizo la orden mo-3?', con)[2]; assert.deepEqual(p.acciones, [{ tipo: 'priorizar', label: 'Calcular con MO-3 primero', orden: 'MO-3' }]);
   assert.match(di('prioriza MO-9', con)[1], /Escribe la orden/); // no existe en el programa
   const ya = { ...con, prioridad: { orden: 'MO-3', total: [1620, 1620], termina: [600, 120] } };

@@ -134,7 +134,8 @@ export function validateRuta(b) {
   };
   const retornos = pares(b.retornos ?? [], true), saltos = pares(b.saltos ?? [], false);
   if (!retornos || !saltos) return { error: 'Retorno o salto inválido (deben unir estaciones de la ruta)' };
-  return { model: b.model.trim(), estaciones, retornos, saltos };
+  if (b.modelos !== undefined && !(Array.isArray(b.modelos) && b.modelos.length && b.modelos.length <= 200 && b.modelos.every((m) => corto(m, 80) && /^\S+$/.test(m)))) return { error: 'Modelos inválidos en la ruta' };
+  return { model: b.model.trim(), ...(b.modelos && { modelos: [...new Set(b.modelos)] }), estaciones, retornos, saltos };
 }
 
 // ── Caja de comentarios (0.61): feedback, recomendaciones y fallos con imágenes y Excel ──
@@ -252,7 +253,7 @@ export function validateTiempos({ id = 0, tiempos }) {
   if (!Array.isArray(tiempos) || !tiempos.length || tiempos.length > 2000) return { error: 'Entre 1 y 2000 tiempos' };
   const ya = new Set();
   for (const t of tiempos) {
-    if (!t || !texto(t.station) || !(t.model === undefined || texto(t.model)) || !Number.isFinite(t.segundos) || t.segundos <= 0 || t.segundos > 86400) return { error: 'Tiempo inválido: estación y de 0 a 86400 segundos por pieza' };
+    if (!t || !texto(t.station) || !(t.model === undefined || texto(t.model)) || !Number.isFinite(t.segundos) || t.segundos <= 0 || t.segundos > 86400 || !(t.maquina === undefined || (corto(t.maquina, 40) && /^\S+$/.test(t.maquina)))) return { error: 'Tiempo inválido: estación y de 0 a 86400 segundos por pieza' };
     const k = JSON.stringify([t.station, t.model]);
     if (ya.has(k)) return { error: `${t.station} tiene dos tiempos` };
     ya.add(k);
@@ -298,7 +299,7 @@ export function validateGrafo(b) {
     if (!x || !id(x.id) || x.kind !== kind || !en.has(a) || !en.has(z) || a === z) return { error: 'Flecha inválida: une dos operaciones distintas que existen' };
     if (flechas.has(x.id)) return { error: `La flecha «${x.id}» está repetida` };
     flechas.add(x.id);
-    if (kind === 'conjunctive') continue;
+    if (kind === 'conjunctive') { if (x.espera !== undefined && !num(x.espera, 1e9)) return { error: `La flecha «${x.id}» tiene una espera inválida` }; continue; }
     if (en.get(a) !== x.machineId || en.get(z) !== x.machineId) return { error: `La flecha «${x.id}» une operaciones de otra máquina` };
     if (![undefined, 'ab', 'ba'].includes(x.orientation)) return { error: `La flecha «${x.id}» tiene un sentido inválido` };
   }

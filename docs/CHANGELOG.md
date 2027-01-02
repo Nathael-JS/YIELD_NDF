@@ -8,6 +8,18 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.85.0] — 2027-01-02
+
+### Agregado
+- **Rutas por modelo**: una ruta puede decir qué modelos la siguen (renglón «modelos: A B»); sin él, sigue siendo general. Un modelo va en una sola ruta.
+- **Varias rutas a la vez**: en Base de datos un administrador sube un `.txt` con todas las rutas, ve qué cambia en cada una y las guarda juntas.
+- **Máquinas separadas**: en los tiempos, «@nombre» al final dice que esa máquina no se comparte con otras de la misma estación.
+
+### Cambiado
+- **Programa de WIP**: de un modelo con ruta cuenta todo lo que le falta para terminar, no solo la estación donde está. Las piezas pasan de una en una: la siguiente estación empieza sin esperar al lote entero. Un modelo sin ruta se calcula como antes; con demasiados lotes para la ruta completa también, y la pantalla lo avisa.
+- El mapa de una ruta con modelos solo cuenta las piezas de esos modelos.
+- `GET` y `POST /api/wip/rutas` traen `modelos` cuando la ruta lo tiene; las flechas conjuntivas del grafo pueden traer `espera` (minutos).
+
 ## [2.84.0] — 2026-12-30
 
 ### Agregado

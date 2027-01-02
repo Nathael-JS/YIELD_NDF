@@ -4,7 +4,7 @@ import type { DisjunctiveGraph, GraphMode, GraphResponse, OperationNode } from '
 
 /** Lo único que lee la pantalla, venga de las rutas de siempre o del grafo disyuntivo. En legacy no hay duraciones ni programa: null y vacío. */
 export interface GrafoVista {
-  mode: GraphMode; nodes: (Omit<OperationNode, 'duration'> & { duration: number | null })[]; arcs: [from: string, to: string][];
+  mode: GraphMode; nodes: (Omit<OperationNode, 'duration'> & { duration: number | null })[]; /** `espera`: la de la flecha conjuntiva, si trae. */ arcs: [from: string, to: string, espera?: number][];
   order: string[]; makespan: number | null; criticalPath: string[];
 }
 
@@ -27,17 +27,17 @@ export function vistaDe(rutas: Ruta[], g?: DisjunctiveGraph, r?: GraphResponse):
   if (!cuadra) return deRutas(rutas);
   return {
     mode: 'disjunctive', nodes: g.nodes, order, makespan, criticalPath,
-    arcs: [...g.conjunctiveArcs.map((c): [string, string] => [c.from, c.to]), ...g.disjunctiveArcs.map((d): [string, string] => (orientations[d.id] === 'ab' ? [d.a, d.b] : [d.b, d.a]))],
+    arcs: [...g.conjunctiveArcs.map((c): [string, string, number?] => (c.espera === undefined ? [c.from, c.to] : [c.from, c.to, c.espera])), ...g.disjunctiveArcs.map((d): [string, string] => (orientations[d.id] === 'ab' ? [d.a, d.b] : [d.b, d.a]))],
   };
 }
 
 /** En cuántos minutos termina el último lote de una orden, siguiendo el programa. */
 export function terminaOrden(v: Pick<GrafoVista, 'nodes' | 'arcs' | 'order'>, orden: string) {
-  const nodo = new Map(v.nodes.map((n) => [n.id, n])), fin = new Map<string, number>(), antes = new Map<string, string[]>();
-  for (const [a, b] of v.arcs) (antes.get(b) ?? antes.set(b, []).get(b)!).push(a);
+  const nodo = new Map(v.nodes.map((n) => [n.id, n])), fin = new Map<string, number>(), antes = new Map<string, [string, number][]>(), dura = (id: string) => nodo.get(id)!.duration ?? 0;
+  for (const [a, b, espera] of v.arcs) (antes.get(b) ?? antes.set(b, []).get(b)!).push([a, espera ?? dura(a)]);
   let ultimo = 0;
   for (const id of v.order) {
-    const n = nodo.get(id)!, t = (antes.get(id) ?? []).reduce((m, a) => Math.max(m, fin.get(a)!), 0) + (n.duration ?? 0);
+    const n = nodo.get(id)!, t = (antes.get(id) ?? []).reduce((m, [a, w]) => Math.max(m, fin.get(a)! - dura(a) + w), 0) + dura(id);
     fin.set(id, t); if (ordenDe(n) === orden) ultimo = Math.max(ultimo, t);
   }
   return ultimo;

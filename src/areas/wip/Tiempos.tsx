@@ -19,10 +19,10 @@ export default function TiemposWip() {
   return (
     <section className="yc-card yc-pad app-sec app-rutas" aria-labelledby="tiempos-t">
       <h2 id="tiempos-t" className="app-h3">Tiempos por estación · WIP</h2>
-      <p className="app-muted">Segundos por pieza del estudio de tiempos, ya entre piezas por ciclo y máquinas. El grafo de WIP los usa para ordenar los lotes; una estación sin tiempo queda fuera. Solo un administrador los cambia.</p>
+      <p className="app-muted">Segundos por pieza del estudio de tiempos, ya entre piezas por ciclo y máquinas. El grafo de WIP los usa para ordenar los lotes; una estación sin tiempo queda fuera. Con @nombre, esa máquina no se comparte con las demás. Solo un administrador los cambia.</p>
       {d.usuario && <span className="app-muted">{d.tiempos.length} tiempos · guardados por {d.usuario} · {shortDate(new Date(d.guardado!))}</span>}
       <label className="yc-field">Tiempos (uno por renglón: estación, modelo si aplica y segundos)
-        <textarea className="yc-input app-rutas-txt" value={texto} onChange={(e) => { setTexto(e.target.value); setMsg(undefined); }} spellCheck={false} rows={12} readOnly={!admin} placeholder={'FT 60\nICT MODELO-1 45.5'} />
+        <textarea className="yc-input app-rutas-txt" value={texto} onChange={(e) => { setTexto(e.target.value); setMsg(undefined); }} spellCheck={false} rows={12} readOnly={!admin} placeholder={'FT 60\nICT MODELO-1 45.5 @SWB'} />
       </label>
       {texto.trim() && error && <p role="alert"><Badge tone="bad">Tiempos</Badge> {error}</p>}
       {admin && <div className="yc-row"><Button variant="primary" disabled={busy || !!error} onClick={guardar}>Guardar tiempos</Button></div>}

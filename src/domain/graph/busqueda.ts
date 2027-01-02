@@ -7,9 +7,9 @@ export interface Opciones { rule?: Regla; maxIterations?: number; maxElapsedMs?:
 /** La orden de un lote: `jobId` es orden|modelo. */
 export const ordenDe = (n: { jobId: string }) => n.jobId.split('|')[0];
 
-/** Las flechas que ya obligan un orden: todas las conjuntivas y las disyuntivas con sentido. */
-const dirigidas = (g: DisjunctiveGraph): [string, string][] => [
-  ...g.conjunctiveArcs.map((c): [string, string] => [c.from, c.to]),
+/** Las flechas que ya obligan un orden: todas las conjuntivas (con su espera) y las disyuntivas con sentido. */
+const dirigidas = (g: DisjunctiveGraph): [string, string, number?][] => [
+  ...g.conjunctiveArcs.map((c): [string, string, number?] => [c.from, c.to, c.espera]),
   ...g.disjunctiveArcs.flatMap((d): [string, string][] => (d.orientation ? [d.orientation === 'ab' ? [d.a, d.b] : [d.b, d.a]] : [])),
 ];
 
@@ -26,12 +26,12 @@ export function isAcyclic(g: DisjunctiveGraph) { try { topologicalSort(g); retur
 
 /** Camino más largo en minutos: cuánto tarda todo y qué operaciones lo deciden. */
 export function computeMakespanAndCriticalPath(g: DisjunctiveGraph, topo: string[]) {
-  const dura = new Map(g.nodes.map((n) => [n.id, n.duration])), fin = new Map(dura), previo = new Map<string, string>(), sigue = new Map<string, string[]>(topo.map((x) => [x, []]));
-  for (const [a, b] of dirigidas(g)) sigue.get(a)!.push(b);
+  const dura = new Map(g.nodes.map((n) => [n.id, n.duration])), fin = new Map(dura), previo = new Map<string, string>(), sigue = new Map<string, [string, number][]>(topo.map((x) => [x, []]));
+  for (const [a, b, espera] of dirigidas(g)) sigue.get(a)!.push([b, espera ?? dura.get(a)!]);
   let ultimo = topo[0];
   for (const a of topo) {
     if (fin.get(a)! > fin.get(ultimo)!) ultimo = a;
-    for (const b of sigue.get(a)!) { const t = fin.get(a)! + dura.get(b)!; if (t > fin.get(b)!) { fin.set(b, t); previo.set(b, a); } }
+    for (const [b, w] of sigue.get(a)!) { const t = fin.get(a)! - dura.get(a)! + w + dura.get(b)!; if (t > fin.get(b)!) { fin.set(b, t); previo.set(b, a); } }
   }
   const criticalPath: string[] = [];
   for (let x: string | undefined = ultimo; x !== undefined; x = previo.get(x)) criticalPath.unshift(x);
@@ -45,15 +45,15 @@ const cargas = (g: DisjunctiveGraph, k: 'machineId' | 'jobId') => { const m = ne
 export function buildInitialSolution(g: DisjunctiveGraph, rule: Regla = 'SPT', priority?: string): DisjunctiveGraph {
   const carga = cargas(g, 'machineId'), llego = (n: OperationNode) => String(n.metadata?.llego ?? '');
   const antes = (a: OperationNode, b: OperationNode) => (rule === 'FIFO' ? (llego(a) < llego(b) ? -1 : llego(a) > llego(b) ? 1 : 0) : rule === 'BOTTLENECK' ? carga.get(b.machineId)! - carga.get(a.machineId)! : 0) || a.duration - b.duration || (a.id < b.id ? -1 : 1);
-  const faltan = new Map(g.nodes.map((n) => [n.id, 0])), sigue = new Map<string, string[]>(g.nodes.map((n) => [n.id, []])), listo = new Map(g.nodes.map((n) => [n.id, 0])), libre = new Map<string, number>(), lugar = new Map<string, number>(), nodo = new Map(g.nodes.map((n) => [n.id, n]));
-  for (const c of g.conjunctiveArcs) { sigue.get(c.from)!.push(c.to); faltan.set(c.to, faltan.get(c.to)! + 1); }
+  const faltan = new Map(g.nodes.map((n) => [n.id, 0])), sigue = new Map<string, [string, number?][]>(g.nodes.map((n) => [n.id, []])), listo = new Map(g.nodes.map((n) => [n.id, 0])), libre = new Map<string, number>(), lugar = new Map<string, number>(), nodo = new Map(g.nodes.map((n) => [n.id, n]));
+  for (const c of g.conjunctiveArcs) { sigue.get(c.from)!.push([c.to, c.espera]); faltan.set(c.to, faltan.get(c.to)! + 1); }
   const lista = g.nodes.filter((n) => !faltan.get(n.id)), inicio = (n: OperationNode) => Math.max(listo.get(n.id)!, libre.get(n.machineId) ?? 0);
   while (lista.length) {
     let k = 0;
     for (let i = 1; i < lista.length; i++) { const d = Number(ordenDe(lista[k]) === priority) - Number(ordenDe(lista[i]) === priority) || inicio(lista[i]) - inicio(lista[k]); if (d < 0 || (!d && antes(lista[i], lista[k]) < 0)) k = i; }
-    const [n] = lista.splice(k, 1), fin = inicio(n) + n.duration;
+    const [n] = lista.splice(k, 1), empieza = inicio(n), fin = empieza + n.duration;
     lugar.set(n.id, lugar.size); libre.set(n.machineId, fin);
-    for (const b of sigue.get(n.id)!) { listo.set(b, Math.max(listo.get(b)!, fin)); faltan.set(b, faltan.get(b)! - 1); if (!faltan.get(b)) lista.push(nodo.get(b)!); }
+    for (const [b, espera] of sigue.get(n.id)!) { listo.set(b, Math.max(listo.get(b)!, empieza + (espera ?? n.duration))); faltan.set(b, faltan.get(b)! - 1); if (!faltan.get(b)) lista.push(nodo.get(b)!); }
   }
   if (lugar.size < g.nodes.length) throw new Error('El grafo tiene un ciclo');
   return { ...g, disjunctiveArcs: g.disjunctiveArcs.map((d) => ({ ...d, orientation: lugar.get(d.a)! < lugar.get(d.b)! ? 'ab' : 'ba' })) };

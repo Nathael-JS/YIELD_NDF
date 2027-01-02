@@ -46,6 +46,8 @@ test('validateRuta: estaciones únicas, retornos desde una reparación y saltos 
   const { validateRuta } = await import('./validate.js');
   const ok = { model: ' SA1 ', estaciones: [{ station: 'A', rep: true }, { station: 'B' }, { station: 'C', x: 1 }], retornos: [['R_A', 'C']], saltos: [['A', 'C']] };
   assert.deepEqual(validateRuta(ok), { model: 'SA1', estaciones: [{ station: 'A', rep: true }, { station: 'B', rep: false }, { station: 'C', rep: false }], retornos: [['R_A', 'C']], saltos: [['A', 'C']] });
+  assert.deepEqual(validateRuta({ ...ok, modelos: ['M1', 'M1', 'M2'] }).modelos, ['M1', 'M2']);
+  for (const modelos of [[], 'M1', ['M 1'], [''], [1]]) assert.ok(validateRuta({ ...ok, modelos }).error);
   assert.ok(validateRuta({ ...ok, model: '' }).error);
   assert.ok(validateRuta({ ...ok, estaciones: [{ station: 'A' }, { station: 'A' }] }).error);
   assert.ok(validateRuta({ ...ok, estaciones: [{ station: 'R_A' }] }).error);

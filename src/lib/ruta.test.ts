@@ -14,6 +14,18 @@ test('textoARuta / rutaATexto: ida y vuelta, retornos y saltos, errores claros',
   assert.match(textoARuta('M', '').error, /no tiene estaciones/);
 });
 
+test('ruta con modelos: ida y vuelta, varias en un texto y el mapa solo cuenta los suyos', async () => {
+  const { mapaDe, textoARutas } = await import('./ruta.ts');
+  const r = textoARuta('M', 'modelos: M1, M2\nA\nB').ruta;
+  assert.deepEqual([r.modelos, rutaATexto(r)], [['M1', 'M2'], 'modelos: M1 M2\nA\nB']);
+  assert.match(textoARuta('M', 'modelos:\nA').error, /faltan los modelos/);
+  const mapa = mapaDe(r, [{ station: 'A', hours: 1, model: 'M1' }, { station: 'A', hours: 1, model: 'M9' }], () => ({ stage: 'S', board: 'B' }));
+  assert.deepEqual([mapa.nodes[0].n, mapa.fuera], [1, 0]);
+  const t = textoARutas('# nota\r\nruta: UNO\r\nmodelos: M1\r\nA\r\n\r\nruta: DOS\r\nB');
+  assert.deepEqual([t.error, t.rutas.map((x) => [x.model, x.modelos, x.estaciones.length])], ['', [['UNO', ['M1'], 1], ['DOS', undefined, 1]]]);
+  for (const [x, e] of [['A\nruta: U\nA', /antes de la primera/], ['ruta:\nA', /no tiene nombre/], ['ruta: U\nA A', /U: Renglón/], ['ruta: U\nA\nruta: U\nB', /U está repetida/], ['ruta: U\nmodelos: M\nA\nruta: V\nmodelos: M\nB', /M está en dos rutas/]] as const) assert.match(textoARutas(x).error, e);
+});
+
 test('mapaDe: piezas por estación (holds con su estación), reparación debajo, bandas e índices', async () => {
   const { mapaDe } = await import('./ruta.ts');
   const r = textoARuta('M', 'A R\nB\nC R\nR_C > A\nA > C').ruta;
