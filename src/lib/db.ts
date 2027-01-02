@@ -63,7 +63,7 @@ const encargar = async <T>(tipo: string, datos: unknown, recibido?: Recibido) =>
 };
 
 export const DEPTOS = ['Calidad', 'Producto', 'Pruebas', 'IT', 'Producción'] as const;
-export interface Sesion { metas?: { fpy: number; min: number; wip?: number }; areas?: AreaId[]; depto?: string | null; nombre: string; usuario: string; sesion: string; admin: boolean; principal: boolean; mfa: boolean; debeCambiar: boolean; mfaPendiente: boolean }
+export interface Sesion { /** Las rutas y los tiempos de WIP se pueden cambiar (EDITAR_RUTAS en el servidor). */ rutasEditables?: boolean; metas?: { fpy: number; min: number; wip?: number }; areas?: AreaId[]; depto?: string | null; nombre: string; usuario: string; sesion: string; admin: boolean; principal: boolean; mfa: boolean; debeCambiar: boolean; mfaPendiente: boolean }
 /** Con MFA activo, el primer paso devuelve un ticket de 5 min para el código. */
 export const apiLogin = (usuario: string, clave: string) => post<Sesion | { paso: 'codigo'; ticket: string }>('/api/login', { usuario, clave });
 export const apiCodigo = (ticket: string, codigo: string) => post<Sesion>('/api/login/codigo', { ticket, codigo });
@@ -206,6 +206,13 @@ export const loadVinculos = (desde = '') => call<{ vinculos: { nombre: string; c
 /** `version`: la de la base que ya va sumada en `t`. `choque`: otro equipo guardó entre tanto y no se guardó este. */
 export const saveVinculos = (t: ParsedFile & { nombre: string; cargado: string; version?: string }, recibido?: Recibido) => encargar<{ piezas: number; choque: boolean }>('VINCULOS', t, recibido);
 export const dropVinculos = () => call('/api/wip/enlaces', { method: 'DELETE' });
+/** Último archivo de cada reporte de Yield y WIP de esta cuenta (src/lib/archivos.ts). */
+export type Copiado = 'TCQS' | 'FALLAS' | 'QM' | 'DFAN' | 'WIP' | 'WIPMO';
+export const loadArchivos = () => call<{ archivos: { tipo: Copiado; cargado: string }[] }>('/api/archivos').then((b) => b.archivos);
+export const loadArchivo = (tipo: Copiado) => call<{ archivo: { nombre: string; cargado: string; datos: ParsedFile } | null }>(`/api/archivos?tipo=${tipo}`).then((b) => b.archivo);
+/** `antiguo`: la base ya tiene uno cargado después y se queda ese. */
+export const saveArchivo = (t: ParsedFile & { tipo: Copiado; nombre: string; cargado: string }) => postGz<{ antiguo: boolean }>('/api/archivos', t);
+export const dropArchivo = (tipo: Copiado) => call(`/api/archivos?tipo=${tipo}`, { method: 'DELETE' });
 export const saveCargaVinc = (c: CargaVinc) => post<{ corte: string; parcial: boolean }>('/api/wip/vinculos', c);
 
 // ── Respaldo general del sistema (0.66, super administrador) ──
@@ -263,7 +270,7 @@ export const borrarConexion = (archivo: string) => post('/api/v1/ingest/similari
 export const borrarFamilia = (clave: string) => post('/api/v1/familias', { accion: 'borrar', clave });
 export const borrarEjemploMl = (id: number) => post('/api/ml/ejemplos', { accion: 'borrar', id });
 /** Tablas que se pueden vaciar (la configuración —estructura, rutas, ajustes, accesos— y las cuentas, no). */
-export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['wip_sub_dias', 'Subensambles por día'], ['wip_vinc_cargas', 'Totales de vínculos por carga'], ['wip_totales', 'Último total de subensambles'], ['wip_vinculos', 'Vínculos de subensambles'], ['eventos_serial', 'Historia por serial (no va en el respaldo)'], ['yield_resumen', 'Resumen de Yield'],
+export const TABLAS_DATOS: [string, string][] = [['wip_cortes', 'Cortes del WIP'], ['wip_hxh', 'Movimientos HxH'], ['wip_hxh_dias', 'HxH por día'], ['wip_sub_dias', 'Subensambles por día'], ['wip_vinc_cargas', 'Totales de vínculos por carga'], ['wip_totales', 'Último total de subensambles'], ['archivos_cuenta', 'Último archivo de cada reporte, por cuenta'], ['wip_vinculos', 'Vínculos de subensambles'], ['eventos_serial', 'Historia por serial (no va en el respaldo)'], ['yield_resumen', 'Resumen de Yield'],
   ['yield_cargas', 'Historial de cargas de Yield'], ['yield_modelos', 'Modelos del proyecto'], ['yield_comentarios', 'Comentarios de gráficas'],
   ['comentarios', 'Caja de comentarios (con adjuntos)'], ['comentario_archivos', 'Adjuntos de comentarios'], ['avisos', 'Avisos']];
 

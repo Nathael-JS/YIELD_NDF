@@ -292,7 +292,7 @@ function useAutoSave(records: ReturnType<typeof useData>['records']) {
     const { savedKey, user, setDb } = useApp.getState();
     // sin lista de modelos se guardan todos los del TCQS (records ya viene sin filtrar); lo que viene de la base ya está guardado
     // se espera la lista de modelos: si no, al recargar se guardaría primero con todos los modelos y luego otra vez
-    if (!ready || !tcqs || !records.length || tcqs.name.startsWith('Base ·') || !user) return;
+    if (!ready || !tcqs || !records.length || tcqs.enBase || tcqs.name.startsWith('Base ·') || !user) return;
     const key = `${tcqs.name}|${tcqs.loadedAt}|${bom?.archivo}|${bom?.guardado_en}`;
     if (key === savedKey) return;
     setDb(['info', 'Guardando en la base…'], key);

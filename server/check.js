@@ -20,6 +20,7 @@ const ESPERADO = {
   archivado_corridas: ['id', 'simulacro', 'dias', 'hasta', 'antes', 'archivadas', 'despues', 'historico', 'creada'],
   conflictos: ['dueno', 'tipo', 'serial', 'etapa', 'fuente', 'valor', 'wip', 'minutos'], // vista
   wip_vinculos: ['dueno', 'nombre', 'cargado', 'datos'],
+  archivos_cuenta: ['dueno', 'tipo', 'nombre', 'cargado', 'datos', 'guardado'],
   wip_cortes: ['id', 'archivo', 'usuario', 'corte', 'piezas', 'terminadas', 'resumen', 'subida', 'detalle', 'fin'],
 };
 const INDICES = ['yield_comentarios_grafica'];

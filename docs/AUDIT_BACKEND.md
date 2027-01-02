@@ -44,6 +44,7 @@ Agregados después de la auditoría (al 2 de enero, 2.86.1):
 | `/api/v1/ml/modelos`, `/api/v1/ml/retrain` | GET, POST; POST. Solo administrador | Versiones del clasificador | `server/ml.js` |
 | `/api/ml/chat` | POST | Asistente de WIP | `server/chat.js` |
 | `/api/wip/enlaces` | GET, POST, DELETE | Vínculos de series, solo los propios | `server/wip.js` |
+| `/api/archivos` | GET, POST, DELETE | Último archivo de cada reporte de Yield y WIP, solo los propios | `server/archivos.js` |
 | `/api/wip/graph/{health,tiempos,disjunctive,schedule}` | GET; GET y POST; POST; POST | Programa de WIP, con `ENABLE_DISJUNCTIVE_GRAPH` | `server/grafo.js` |
 
 **Cada ruta se prueba sola** (`npm run test:db`, «todas las rutas»): sin sesión, sin el área, con la base vacía, con datos de otra cuenta, con datos malos y desde una pantalla de piso. Una ruta nueva que no esté en la tabla `RUTAS` de `server/base.prueba.js` hace fallar la prueba. Un dato malo da siempre 4xx con su explicación; un 500 es una falla del servidor.

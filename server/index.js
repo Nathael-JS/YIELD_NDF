@@ -8,7 +8,8 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { checkPassword, checkTotp, cookieOf, hashPassword, HOURS, newSecret, otpUri, sign, verify } from './auth.js';
 import { db, METAS, own, PRINCIPAL, purge, ready, tx } from './base.js';
-import { body, DAY, deError, json, VE, visibles } from './comun.js';
+import { body, DAY, deError, json, RUTAS_EDITABLES, VE, visibles } from './comun.js';
+import { archivos } from './archivos.js';
 import { conexiones } from './conexiones.js';
 import { eventos, reporte } from './eventos.js';
 import { chatWip } from './chat.js';
@@ -96,7 +97,7 @@ async function reparaciones(req, res, s, url) {
 }
 
 const AREAS = ['wip', 'yield', 'fallas'], DEPTOS = ['Calidad', 'Producto', 'Pruebas', 'IT', 'Producción'];
-const me = (s) => ({ metas: METAS, areas: s.areas, depto: s.depto, nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
+const me = (s) => ({ metas: METAS, rutasEditables: RUTAS_EDITABLES, areas: s.areas, depto: s.depto, nombre: s.nombre, usuario: s.usuario, sesion: s.sid, admin: s.admin, principal: s.principal, mfa: s.mfa, debeCambiar: s.debeCambiar, mfaPendiente: s.mfaPendiente });
 const strong = (c) => typeof c === 'string' && c.length >= 12 && c.length <= 200;
 const WEAK = 'La contraseña debe tener al menos 12 caracteres';
 
@@ -180,8 +181,8 @@ async function accounts(req, res, me) {
     await db.query('update usuarios set mfa = null, mfa_nuevo = null where id = $1', [id]);
     await db.query('delete from sesiones where uid = $1', [id]);
   } else if (b.accion === 'borrar') {
-    await db.query('delete from usuarios where id = $1', [id]);
-    await db.query('delete from wip_vinculos where dueno = $1', [t.usuario]); // con series: otra cuenta con el mismo nombre no las hereda
+    // lo que trae series se va con la cuenta, todo o nada: otra con el mismo nombre no lo hereda (archivos_cuenta cae por su llave foránea)
+    await tx(async (c) => { for (const q of ['wip_vinculos where dueno = $1', 'wip_totales where dueno = $1', 'usuarios where usuario = $1']) await c.query(`delete from ${q}`, [t.usuario]); });
   } else return json(res, 400, { error: 'Acción desconocida' });
   return json(res, 200, {});
 }
@@ -262,7 +263,8 @@ async function uso(req, res, me) {
 const RESPALDO = ['yield_cargas', 'yield_resumen', 'yield_modelos', 'yield_comentarios',
   'wip_flujo', 'wip_rutas', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_totales', 'wip_vinculos', 'fallas', 'reparaciones', 'accesos', 'ajustes', 'avisos', 'comentarios', 'comentario_archivos', 'ml_ejemplos', 'ml_modelos', 'familias_archivo'];
 // la historia por serial (2.71) crece con cada carga y no cabría al restaurar: no va en el respaldo, y borrar todo no la toca. Se vacía por tabla
-const APARTE = ['eventos_serial'];
+// los archivos de cada cuenta (2.87) tampoco: son copias que se vuelven a cargar, y su llave foránea pide que la cuenta exista. Borrar todo sí los quita
+const APARTE = ['eventos_serial', 'archivos_cuenta'];
 const CONFIG = ['wip_flujo', 'wip_rutas', 'ajustes', 'accesos', 'ml_ejemplos', 'ml_modelos', 'familias_archivo']; // lo aprendido y lo confirmado no se borran con los datos
 
 /** Estado y limpieza de la base (solo administradores; borrar, respaldo general y cargarlo: solo el super administrador). */
@@ -282,7 +284,7 @@ async function database(req, res, me) {
       db.query('select pg_database_size(current_database())::bigint as bytes'),
       // conteo exacto (n_live_tup de pg_stat se actualiza con retraso); son tablas chicas
       db.query(`select t as tabla, (xpath('/row/c/text()', query_to_xml('select count(*) as c from ' || t, false, true, '')))[1]::text::int as filas,
-        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_totales', 'wip_vinculos', 'eventos_serial', 'wip_flujo', 'wip_rutas', 'fallas', 'reparaciones', 'comentarios', 'comentario_archivos', 'avisos', 'accesos', 'ajustes', 'sesiones', 'intentos']) as t`),
+        pg_total_relation_size(t::regclass)::bigint as bytes from unnest(array['yield_resumen', 'yield_cargas', 'yield_respaldos', 'yield_modelos', 'yield_comentarios', 'usuarios', 'wip_cortes', 'wip_hxh', 'wip_hxh_dias', 'wip_sub_dias', 'wip_vinc_cargas', 'wip_totales', 'wip_vinculos', 'archivos_cuenta', 'eventos_serial', 'wip_flujo', 'wip_rutas', 'fallas', 'reparaciones', 'comentarios', 'comentario_archivos', 'avisos', 'accesos', 'ajustes', 'sesiones', 'intentos']) as t`),
       db.query(`select to_char(min(fecha), 'YYYY-MM-DD') desde, to_char(max(fecha), 'YYYY-MM-DD') hasta, count(*)::int filas from yield_resumen`),
     ]);
     return json(res, 200, { bytes: Number(g.bytes), tablas: tablas.map((t) => ({ ...t, bytes: Number(t.bytes) })), resumen: r });
@@ -318,7 +320,7 @@ async function database(req, res, me) {
       const ts = d ? RESPALDO.filter((t) => Array.isArray(d.tablas[t])) : RESPALDO.filter((t) => !CONFIG.includes(t));
       // con otros ejemplos, las versiones del clasificador de ahora apuntarían a los que no son (respaldo anterior a 2.75): se van también
       const sobran = ts.includes('ml_ejemplos') && !ts.includes('ml_modelos') ? ', ml_modelos' : '';
-      await c.query(`truncate ${ts.join(', ')}, ingesta_trabajos${sobran} restart identity`);
+      await c.query(`truncate ${ts.join(', ')}, ingesta_trabajos${d ? '' : ', archivos_cuenta'}${sobran} restart identity`);
       if (d) for (const t of ts) {
         const xs = Array.isArray(d.tablas[t]) ? d.tablas[t] : [];
         if (xs.length) filas[t] = (await c.query(`insert into ${t} select * from json_populate_recordset(null::${t}, $1)`, [JSON.stringify(xs)])).rowCount;
@@ -853,6 +855,7 @@ async function api(req, res) {
   if (url.pathname === '/api/v1/ingest' || url.pathname.startsWith('/api/v1/jobs/')) return ingesta(req, res, s, url, destino);
   if (url.pathname === '/api/v1/normalize/report') return reporte(req, res, s, url);
   if (url.pathname.startsWith('/api/v1/metrics/')) return metricas(req, res, s, url);
+  if (url.pathname === '/api/archivos') return archivos(req, res, s, url);
   if (url.pathname === '/api/v1/parametros') return parametrosApi(req, res, s);
   if (url.pathname === '/api/uso') return uso(req, res, s);
   if (url.pathname === '/api/feedback') return feedback(req, res, s, url);

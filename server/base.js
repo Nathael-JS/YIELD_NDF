@@ -223,6 +223,9 @@ create table if not exists wip_vinc_cargas (dueno text not null, corte text not 
 create table if not exists wip_totales (dueno text not null, corte text not null, nombre text not null, cargado text not null, datos jsonb not null, primary key (dueno, corte));
 -- 2.78: los vínculos de cada cuenta (SMT, SWB y MGMT ya sumados): una fila por cuenta; datos = solo las 6 columnas que se usan
 create table if not exists wip_vinculos (dueno text primary key, nombre text not null, cargado text not null, datos jsonb not null);
+-- 2.87: el último archivo de cada reporte de Yield y WIP de cada cuenta; con series: se borra con su cuenta (llave foránea)
+create table if not exists archivos_cuenta (dueno text not null references usuarios (usuario) on delete cascade, tipo text not null, nombre text not null, cargado text not null, datos jsonb not null,
+  guardado timestamptz not null default now(), primary key (dueno, tipo));
 -- 2.31: entradas y salidas de reparación por hora (regla: cruceRep en server/hxh.js). null = esa hora es de antes y ya no tiene sus movimientos
 alter table wip_hxh_dias add column if not exists rep_in int;
 alter table wip_hxh_dias add column if not exists rep_out int;
