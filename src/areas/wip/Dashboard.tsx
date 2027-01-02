@@ -15,7 +15,7 @@ import { SEMAFORO, TURNOS } from '../../lib/tiempos.ts';
 import { claveTurno, contra, cuello, desfasados, detalleWip, filtrar, flujoDe, local, lugarDe, nivel, readWip, rumboWip, semana, sinHuecos, turno, urgente, type Filtro, type Paso } from '../../lib/wip.ts';
 import { PageHead, useMenu } from '../../pages/Layout.tsx';
 import { useApp } from '../../store.ts';
-import { Apartado, deLista, dur, FILTRO0, Filtros, n, QuitarFiltros, Seriales, type Lista } from './wipParts.tsx';
+import { Apartado, deLista, dur, FILTRO0, Filtros, n, OtrasAreas, QuitarFiltros, Seriales, type Lista } from './wipParts.tsx';
 import { useFiltro } from '../../lib/filtro.ts';
 import { KpiCard } from '../../design-system/index.tsx';
 
@@ -182,6 +182,7 @@ export default function Dashboard({ dueno, etapa, filtros, tabla }: { dueno?: st
         <section className="yc-card app-wip-filters" aria-label="Filtros">
           <Filtros f={f} set={setF} opciones={opciones} conFlujo={pasos.length > 0} />
           <QuitarFiltros n={nFiltros} onClick={() => { setF(FILTRO0); setLista('linea'); }} />
+          <OtrasAreas mos={f.mo} />
         </section>
       )}
       {d.aviso && <p className="app-muted" role="status"><Badge tone="warn">{verAntiguo ? 'Datos antiguos' : 'Aviso'}</Badge> {d.aviso}</p>}

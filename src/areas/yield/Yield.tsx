@@ -26,10 +26,10 @@ export default function Yield() {
   const { records, models, from, to } = useData();
   const period = useApp((s) => s.period), setPeriod = useApp((s) => s.setPeriod);
   const loc = useLocation(), nav = useNavigate();
-  const desde = (loc.state as { mo?: string } | null)?.mo; // orden elegida en el buscador (Ctrl K)
+  const desde = (loc.state as { mo?: string | string[] } | null)?.mo; // orden elegida en el buscador (Ctrl K), en WIP o en Fallas
   const [f, setF] = useFiltro('yield', FILTROY0);
   // por loc.key: elegir la misma orden otra vez vuelve a filtrar; se borra el estado para que recargar no la reponga
-  useEffect(() => { if (desde) { setF({ ...FILTROY0, mo: [desde] }); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
+  useEffect(() => { if (desde) { setF({ ...FILTROY0, mo: [desde].flat() }); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
   const [pick, setPick] = useState<string>(); // clave del periodo; sin elegir = el último con datos
   // a la vista, el último archivo guardado en la base (db cambia al guardar una carga)
   const db = useApp((s) => s.db), [ult, setUlt] = useState<Carga>();
@@ -96,6 +96,7 @@ export default function Yield() {
       <section className="app-db-hola" aria-label="Resumen">
         <div>
           {(ult || !models) && <p className="app-muted">{ult && <span>{`Último archivo: ${ult.archivo} (${shortDate(new Date(ult.guardado_en))}, ${ult.usuario})`}</span>} {!models && <Badge tone="warn">Sin filtro de proyecto</Badge>}</p>}
+          {f.mo.length > 0 && fil.lista.some((r) => r.mo.includes(',')) && <p className="app-muted" role="status"><Badge tone="info">Orden</Badge> Estos datos de la base juntan varias órdenes por día, modelo y estación: las cifras incluyen a las que pasaron con la elegida.</p>}
           {(fil.activos > 0 || db) && <p className="app-muted" role="status">{fil.activos ? 'Con filtros' : ''}{fil.activos && db ? ' · ' : ''}{db ? <><Badge tone={db[0]}>Historial</Badge> {db[1]} {db[0] === 'ok' && <Link to="/yield/historial">Ver historial</Link>}</> : null}</p>}
         </div>
         <div className="yc-row"><Link className="yc-btn yc-btn-secondary" to="/yield/descargas">Descargar reporte</Link></div>

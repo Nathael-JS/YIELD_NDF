@@ -1,7 +1,7 @@
 // Piezas del WIP que comparten la página y el reporte HTML (sin Motion: el HTML se dibuja sin JavaScript).
 import type { FiltroY } from '../../lib/analisis.ts';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, KpiTile, MultiSelect, Segmented } from '../../components/ui.tsx';
 import { loadWipCorte, loadWipCortes, type WipDetalle } from '../../lib/db.ts';
 import { modelKey, pctText } from '../../lib/tcqs.ts';
@@ -10,6 +10,7 @@ import { UnitIcon } from '../../components/flow.tsx';
 import { useT } from '../../lib/i18n.ts';
 import { useApp, useData } from '../../store.ts';
 import { Ventana } from '../../pages/Layout.tsx';
+import { areasDe, useArea, type AreaId } from '../../areas.ts';
 
 import { num as n } from '../../lib/chart.ts';
 export { n };
@@ -205,7 +206,13 @@ export function FiltrosY({ f, set, opciones }: { f: FiltroY; set: (f: FiltroY) =
 }
 /** Los filtros de Yield en su tarjeta, con «Quitar filtros» (Yield y Comparativas). */
 export function BarraFiltrosY({ f, set, opciones, activos }: { f: FiltroY; set: (f: FiltroY) => void; opciones: Record<keyof FiltroY, string[]>; activos: number }) {
-  return <section className="yc-card app-wip-filters" aria-label="Filtros"><FiltrosY f={f} set={set} opciones={opciones} /><QuitarFiltros n={activos} onClick={() => set({ model: [], mo: [], group: [] })} /></section>;
+  return <section className="yc-card app-wip-filters" aria-label="Filtros"><FiltrosY f={f} set={set} opciones={opciones} /><QuitarFiltros n={activos} onClick={() => set({ model: [], mo: [], group: [] })} /><OtrasAreas mos={f.mo} /></section>;
+}
+const DE_ORDEN: Record<AreaId, [string, string]> = { wip: ['/wip/piezas', 'Ver su WIP'], yield: ['/yield', 'Ver su yield'], fallas: ['/fallas', 'Ver sus fallas'] };
+/** De las órdenes del filtro a las mismas en las otras áreas de la cuenta. */
+export function OtrasAreas({ mos }: { mos: string[] }) {
+  const aqui = useArea().id, areas = areasDe(useApp((s) => s.cuenta.areas)).filter((a) => a.id !== aqui);
+  return mos.length && areas.length ? <nav className="app-otras" aria-label="La misma orden en otras áreas">{areas.map(({ id }) => <Link key={id} className="yc-link" to={DE_ORDEN[id][0]} state={{ mo: mos }}>{DE_ORDEN[id][1]}</Link>)}</nav> : null;
 }
 /** Las vistas por hora, cada una con su dirección: la página principal, comparar días y la reproducción con las llegadas. En la TV no salen (nadie toca). */
 export function VistasHoras() {

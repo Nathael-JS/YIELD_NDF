@@ -1,3 +1,4 @@
+import type { ParsedFile } from '../lib/files.ts';
 import { ChartDefs } from '../components/charts.tsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Esqueleto } from '../components/ui.tsx';
@@ -145,6 +146,7 @@ function Buscador({ opciones }: { opciones: (q: string) => Opcion[] }) {
 }
 
 /** Órdenes distintas del TCQS cargado (MO_NUMBER puede traer varias separadas por coma). */
+const ordenesArchivo = (f?: ParsedFile) => { const i = f?.headers.findIndex((h) => h.trim().toUpperCase() === 'MO_NUMBER') ?? -1; return i < 0 ? [] : [...new Set(f!.rows.map((r) => String(r[i] ?? '').trim()))].filter(Boolean).sort(); };
 const ordenesDe = (rs: Rec[]) => [...new Set(rs.flatMap((r) => r.mo.split(',')).filter(Boolean))].sort();
 
 export default function Layout() {
@@ -172,7 +174,8 @@ export default function Layout() {
   const disponibles = useMemo(() => areasDe(permitidas), [permitidas]);
   const ordenes = useMemo(() => ordenesDe(records), [records]);
   // las órdenes de subensamble salen de los vínculos: muchas ya no vienen en el WIP
-  const vinc = useApp((s) => s.files.VINCULOS), deSub = useMemo(() => { const i = vinc?.headers.findIndex((h) => h.toUpperCase() === 'MO_NUMBER') ?? -1; return i < 0 ? [] : [...new Set(vinc!.rows.map((r) => String(r[i] ?? '').trim()))].filter(Boolean).sort(); }, [vinc]);
+  const vinc = useApp((s) => s.files.VINCULOS), deSub = useMemo(() => ordenesArchivo(vinc), [vinc]);
+  const qc = useApp((s) => s.files.QC), deFallas = useMemo(() => ordenesArchivo(qc), [qc]);
   // Ctrl 1, 2 y 3 abren las vistas principales del área; 1, 2 y 3 solos cambian de área (fuera de campos de texto). Con Alt no: AltGr llega como Ctrl + Alt
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
@@ -205,6 +208,7 @@ export default function Layout() {
     // órdenes solo al escribir: con miles, la lista sin filtro no sirve
     const casan = (xs: string[]) => (escrito.length < 2 ? [] : xs.filter((o) => o.toLowerCase().includes(escrito.toLowerCase())).slice(0, 8));
     const deOrden: Opcion[] = [...casan(ordenes).map((o) => ({ grupo: t('Órdenes'), label: o, hint: 'Yield', run: () => go('/yield', { state: { mo: o } }) })),
+      ...(disponibles.some((a) => a.id === 'fallas') ? casan(deFallas) : []).map((o) => ({ grupo: t('Órdenes'), label: o, hint: t('Fallas'), run: () => go('/fallas', { state: { mo: [o] } }) })),
       ...(wip ? casan(deSub) : []).map((o) => ({ grupo: t('Órdenes'), label: o, hint: t('Subensambles'), run: () => go('/wip/subensambles', { state: { mo: o } }) }))];
     // seriales (0.86): no se cargan aquí; se abre WIP · piezas ya filtrado por lo escrito
     const serial = escrito.replace(/\s+/g, '').toUpperCase();

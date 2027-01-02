@@ -8,6 +8,18 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.86.0] — 2027-01-02
+
+### Agregado
+- **De una orden a sus otras áreas**: con una orden en los filtros, WIP, Yield, NDF y Fallas muestran «Ver su WIP», «Ver su yield» y «Ver sus fallas», y abren la otra página con esa orden ya puesta. Solo aparecen las áreas de la cuenta. El buscador (Ctrl K) también abre una orden en Fallas.
+- **Fallas**: filtro de orden (una o varias) y «Quitar filtros». Con una orden puesta no hay tasa: las entradas no se separan por orden.
+
+### Cambiado
+- **Filtros de Fallas conectados**, como en WIP y Yield: cada uno ofrece solo lo que hay con los demás. Si lo elegido no pasó por ICT, la página no se queda en ICT con cero fallas.
+
+### Corregido
+- **Yield desde la base**: elegir una orden dejaba fuera las filas donde venía junto con otras. Ahora se encuentran, y un aviso dice que esas cifras incluyen a las demás órdenes de la fila.
+
 ## [2.85.0] — 2027-01-02
 
 ### Agregado

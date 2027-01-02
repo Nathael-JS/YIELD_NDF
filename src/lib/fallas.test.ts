@@ -1,10 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cambios, categoria, deQc, frases, grano, picos, reporte, responsable } from './fallas.ts';
+import { cambios, categoria, deQc, frases, grano, opcionesFallas, picos, reporte, responsable } from './fallas.ts';
 import type { Reparacion } from './reparaciones.ts';
 
 const d = (x: Partial<Reparacion>): Reparacion => ({ prueba: '2026-12-01 08:00:00', serial: 'DEMO1', modelo: 'DEMO-A', mo: 'MO1', estacion: 'ICT', tester: 'ICT-DEMO-01', linea: 'L1',
   codigo: 'T1', descripcion: 'demo open', rc: 'RC01', rcDesc: '', refdes: 'R101', pn: 'RES000001', reparada: '', ...x });
+
+test('opcionesFallas: cada filtro ofrece lo que dejan los demás; ICT solo si lo hay', () => {
+  const rs = [d({}), d({ mo: 'MO2', linea: 'L2', descripcion: 'demo short' }), d({ mo: 'MO3', modelo: 'DEMO-B', estacion: 'FT', linea: 'L3' })];
+  const sin = { modelo: '', mo: [], linea: '', desde: '', hasta: '', rc: '', tester: '' };
+  const a = opcionesFallas(rs, sin);
+  assert.deepEqual([a.est, a.opciones.mo, a.opciones.estacion, a.opciones.modelo], ['ICT', ['MO1', 'MO2'], ['FT', 'ICT'], ['DEMO-A']]);
+  const b = opcionesFallas(rs, { ...sin, mo: ['MO3'] }); // la orden no pasó por ICT: no se queda en cero
+  assert.deepEqual([b.est, b.opciones.linea, b.opciones.modelo], ['', ['L3'], ['DEMO-B']]);
+  const c = opcionesFallas(rs, { ...sin, est: '', desc: 'demo short' });
+  assert.deepEqual([c.opciones.mo, c.descripciones], [['MO2'], [['demo open', 2], ['demo short', 1]]]); // la descripción elegida no quita las otras
+  assert.deepEqual(opcionesFallas(rs, { ...sin, desde: '2026-12-02' }).opciones.mo, []);
+});
 
 test('deQc: una falla por fila, en el día de la prueba', () => {
   const fs = deQc([d({}), d({ descripcion: '', prueba: '2026-12-02 23:59:00' })]);

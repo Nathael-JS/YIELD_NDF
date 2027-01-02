@@ -2,15 +2,16 @@
 // y de la misma fuente RefDes, tester, código RC y tiempo a reparar (2.9).
 // Los datos vienen de la base (se guardan al cargar el QC en esta área); sin base, del archivo cargado en este equipo.
 import { Fragment, useEffect, useMemo, useState, type ComponentProps } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BarChart, ParetoChart, PieChart, TrendChart } from '../../components/charts.tsx';
-import { Badge, ChartCarousel, Esqueleto, KpiTile, Select, type CarouselSlide } from '../../components/ui.tsx';
+import { Badge, ChartCarousel, Esqueleto, KpiTile, MultiSelect, Select, type CarouselSlide } from '../../components/ui.tsx';
 import { Cambio, KpiCard } from '../../design-system/index.tsx';
+import { OtrasAreas, QuitarFiltros } from '../wip/wipParts.tsx';
 import ChartZoom from '../yield/ChartZoom.tsx';
 import type { Slide } from '../yield/slides.tsx';
 import { num as n } from '../../lib/chart.ts';
 import { loadReparaciones, type CambioFallas, type ReparacionDb } from '../../lib/db.ts';
-import { cambios, categoria, deQc, frases, grano, picos, reporte, type Entrada, type Reporte } from '../../lib/fallas.ts';
+import { cambios, categoria, deQc, frases, grano, opcionesFallas, picos, reporte, type Entrada, type FiltroF, type Reporte } from '../../lib/fallas.ts';
 import Papa from 'papaparse';
 import { download } from '../../lib/download.ts';
 import { useFiltro } from '../../lib/filtro.ts';
@@ -69,47 +70,48 @@ export function CambioCarga({ c }: { c: CambioFallas }) {
 }
 
 type KpiTileProps = ComponentProps<typeof KpiTile>;
-type F = { est?: string; desc?: string; modelo: string; linea: string; desde: string; hasta: string; rc: string; tester: string; top?: string; pn?: string; refdes?: string };
+type F = FiltroF & { top?: string };
+const SIN: F = { modelo: '', mo: [], linea: '', desde: '', hasta: '', rc: '', tester: '' };
 /** Lo que se filtra con un clic en las tablas del reporte. */
 export type Clave = 'pn' | 'refdes' | 'tester' | 'rc' | 'modelo';
-/** Filtros: estación (ICT si hay), descripción (la más frecuente), modelo, línea, código RC, tester y fechas. `undefined` = el valor automático. */
+/** Filtros conectados (cada uno ofrece lo que dejan los demás): estación (ICT si hay), descripción, modelo, orden, línea, código RC, tester y fechas. `undefined` = el valor automático. */
 export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
-  const [f, setF] = useFiltro<F>('fallas-reporte', { modelo: '', linea: '', desde: '', hasta: '', rc: '', tester: '' });
+  const [f, setF] = useFiltro<F>('fallas-reporte', SIN);
   const ops = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort();
   const estaciones = ops(rs.map((x) => x.estacion));
-  const est = f.est ?? (estaciones.includes('ICT') ? 'ICT' : '');
-  const enEst = rs.filter((x) => !est || x.estacion === est);
-  const cuenta = new Map<string, number>();
-  for (const x of enEst) cuenta.set(x.descripcion, (cuenta.get(x.descripcion) ?? 0) + 1);
-  const descs = [...cuenta].sort((a, b) => b[1] - a[1]).map(([d]) => d);
+  const { est, opciones: op, descripciones } = useMemo(() => opcionesFallas(rs, f), [rs, f]), cuenta = new Map(descripciones);
   // como el HTML: de entrada todas las descripciones de la estación y el modelo
   const desc = f.desc ?? '';
   const fechas = rs.map((x) => x.prueba.slice(0, 10)).sort(), desde = f.desde || fechas[0] || '', hasta = f.hasta || fechas.at(-1) || '';
-  // la tasa: entradas del mismo rango; el TCQS no trae línea ni código RC, y por tester no se cruza: con esos filtros no hay tasa
-  const parcial = f.linea ? 'línea' : f.rc ? 'código RC' : f.tester ? 'tester' : '';
-  const q = { est, desc, modelo: f.modelo, linea: f.linea, rc: f.rc, tester: f.tester, pn: f.pn ?? '', refdes: f.refdes ?? '', desde, hasta, parcial, inicio: fechas[0] ?? '' };
+  // la tasa: entradas del mismo rango; el TCQS no trae línea ni código RC, y por orden y tester no se cruza: con esos filtros no hay tasa
+  const parcial = f.mo.length ? 'orden' : f.linea ? 'línea' : f.rc ? 'código RC' : f.tester ? 'tester' : '';
+  const q = { est, desc, modelo: f.modelo, mo: f.mo, linea: f.linea, rc: f.rc, tester: f.tester, pn: f.pn ?? '', refdes: f.refdes ?? '', desde, hasta, parcial, inicio: fechas[0] ?? '' };
   // memo: así el reporte (y el del periodo anterior) solo se recalcula cuando cambian los datos o un filtro
   const { reps, filtradas, ent, antes, comparado } = useMemo(() => filtrar(rs, entradas, q),
-    [rs, entradas, est, desc, f.modelo, f.linea, f.rc, f.tester, f.pn, f.refdes, desde, hasta, parcial, fechas[0]]);
+    [rs, entradas, est, desc, f.modelo, f.mo, f.linea, f.rc, f.tester, f.pn, f.refdes, desde, hasta, parcial, fechas[0]]);
   // para el HTML de todas: los mismos filtros, una estación y un modelo a la vez («» = todos los modelos) y todas sus descripciones.
   // Con un solo modelo, «todos» y ese modelo serían la misma sección
   const mods = ops(rs.map((x) => x.modelo)), modelos = f.modelo ? [f.modelo] : mods.length > 1 ? ['', ...mods] : [''];
   const porEstacion = () => estaciones.flatMap((e) => modelos.map((m) => ({ est: e, modelo: m, ...filtrar(rs, entradas, { ...q, est: e, modelo: m, desc: '' }) })))
     .filter((x) => x.reps.length);
   const set = (p: Partial<F>) => setF({ ...f, ...p });
-  const todos = (xs: string[], label = 'Todas') => [{ value: '', label }, ...xs.map((x) => ({ value: x, label: x }))];
+  // lo elegido sigue a la vista aunque con los demás filtros ya no haya ninguna
+  const todos = (xs: string[], v = '', label = 'Todas') => [{ value: '', label }, ...(v && !xs.includes(v) ? [v, ...xs] : xs).map((x) => ({ value: x, label: x }))];
+  const activos = [f.modelo, f.mo.length, f.est !== undefined, f.desc, f.linea, f.rc, f.tester, f.top, f.desde, f.hasta, f.pn, f.refdes].filter(Boolean).length;
   const controles = (
     <div className="app-wip-filters">
-      <Select label="Modelo" value={f.modelo} onChange={(v) => set({ modelo: v })} options={todos(ops(rs.map((x) => x.modelo)), 'Todos')} />
-      <Select label="Estación" value={est} onChange={(v) => set({ est: v, desc: undefined })} options={todos(estaciones)} />
+      <Select label="Modelo" value={f.modelo} onChange={(v) => set({ modelo: v })} options={todos(op.modelo, f.modelo, 'Todos')} />
+      <MultiSelect label="Orden" todos="Todas" value={f.mo} options={op.mo} onChange={(mo) => set({ mo })} />
+      <Select label="Estación" value={est} onChange={(v) => set({ est: v })} options={todos(op.estacion, est)} />
+      <QuitarFiltros n={activos} onClick={() => setF(SIN)} />
       {/* el resto de filtros, plegado: abierto si alguno está puesto */}
       <details className="app-codes app-fallas-mas" open={!!(f.desc || f.linea || f.rc || f.tester || f.top || f.desde || f.hasta || f.pn || f.refdes)}>
         <summary>Más filtros</summary>
         <div className="app-wip-filters">
-          <Select label="Descripción (ERROR_DESC)" value={desc} onChange={(v) => set({ desc: v })} options={todos(descs).map((o) => (o.value ? { ...o, label: `${o.label.replace(/\\n/g, ' · ')} (${n(cuenta.get(o.value)!)})` } : o))} />
-          <Select label="Línea" value={f.linea} onChange={(v) => set({ linea: v })} options={todos(ops(rs.map((x) => x.linea)))} />
-          <Select label="Código RC" value={f.rc} onChange={(v) => set({ rc: v })} options={todos(ops(enEst.map((x) => x.rc)), 'Todos')} />
-          <Select label="Tester" value={f.tester} onChange={(v) => set({ tester: v })} options={todos(ops(enEst.map((x) => x.tester)), 'Todos')} />
+          <Select label="Descripción (ERROR_DESC)" value={desc} onChange={(v) => set({ desc: v })} options={todos(descripciones.map(([d]) => d), desc).map((o) => (o.value ? { ...o, label: `${o.label.replace(/\\n/g, ' · ')} (${n(cuenta.get(o.value) ?? 0)})` } : o))} />
+          <Select label="Línea" value={f.linea} onChange={(v) => set({ linea: v })} options={todos(op.linea, f.linea)} />
+          <Select label="Código RC" value={f.rc} onChange={(v) => set({ rc: v })} options={todos(op.rc, f.rc, 'Todos')} />
+          <Select label="Tester" value={f.tester} onChange={(v) => set({ tester: v })} options={todos(op.tester, f.tester, 'Todos')} />
           <Select label="Top N" value={f.top ?? ''} onChange={(v) => set({ top: v })} options={[{ value: '', label: 'Como el reporte (12 · 20 · 15)' }, ...['10', '15', '20', '30'].map((x) => ({ value: x, label: x }))]} />
           <label className="yc-field">Desde<input className="yc-input" type="date" value={desde} onChange={(e) => set({ desde: e.target.value })} /></label>
           <label className="yc-field">Hasta<input className="yc-input" type="date" value={hasta} onChange={(e) => set({ hasta: e.target.value })} /></label>
@@ -120,18 +122,18 @@ export function useFiltrosFallas(rs: Reparacion[], entradas: Entrada[]) {
       </details>
     </div>
   );
-  const resto = [f.modelo, f.linea && `línea ${f.linea}`, f.rc && `RC ${f.rc}`, f.tester && `tester ${f.tester}`, f.pn && `P/N ${f.pn}`, f.refdes && `posición ${f.refdes}`];
+  const resto = [f.modelo, f.mo.length > 0 && `orden ${f.mo.join(', ')}`, f.linea && `línea ${f.linea}`, f.rc && `RC ${f.rc}`, f.tester && `tester ${f.tester}`, f.pn && `P/N ${f.pn}`, f.refdes && `posición ${f.refdes}`];
   const alcanceTodas = ['todas las estaciones y modelos (se eligen en el archivo)', 'todas las descripciones', ...resto].filter(Boolean).join(' · ');
   const alcance = [est || 'todas las estaciones', desc.replace(/\\n/g, ' · ') || 'todas las descripciones', ...resto].filter(Boolean).join(' · ');
-  const sinTasa = parcial ? `con filtro de ${parcial} no hay tasa: el TCQS no se separa así` : undefined;
-  return { reps, filtradas, ent, sinTasa, desde, hasta, controles, alcance, g: grano(desde, hasta), top: f.top ? Number(f.top) : undefined, antes, comparado, porEstacion, alcanceTodas, pick: (k: Clave, v: string) => set({ [k]: v }) };
+  const sinTasa = parcial ? `con filtro de ${parcial} no hay tasa: las entradas no se separan así` : undefined;
+  return { reps, filtradas, ent, sinTasa, desde, hasta, controles, alcance, g: grano(desde, hasta), top: f.top ? Number(f.top) : undefined, antes, comparado, porEstacion, alcanceTodas, mo: f.mo, soloOrden: (mo: string[]) => setF({ ...SIN, mo, est: '' }), pick: (k: Clave, v: string) => set({ [k]: v }) };
 }
 
-type Q = { est: string; desc: string; modelo: string; linea: string; rc: string; tester: string; pn: string; refdes: string; desde: string; hasta: string; parcial: string; inicio: string };
+type Q = { est: string; desc: string; modelo: string; mo: string[]; linea: string; rc: string; tester: string; pn: string; refdes: string; desde: string; hasta: string; parcial: string; inicio: string };
 /** Las fallas con los filtros, sus entradas del TCQS y el periodo anterior del mismo largo (para «qué cambió»). */
 function filtrar(rs: Reparacion[], entradas: Entrada[], q: Q) {
   const { est, desc, desde, hasta, inicio } = q;
-  const pasa = (x: Reparacion, de: string, a: string) => (!est || x.estacion === est) && (!desc || x.descripcion === desc) && (!q.modelo || x.modelo === q.modelo)
+  const pasa = (x: Reparacion, de: string, a: string) => (!est || x.estacion === est) && (!desc || x.descripcion === desc) && (!q.modelo || x.modelo === q.modelo) && (!q.mo.length || q.mo.includes(x.mo))
     && (!q.linea || x.linea === q.linea) && (!q.rc || x.rc === q.rc) && (!q.tester || x.tester === q.tester)
     && (!q.pn || x.pn === q.pn) && (!q.refdes || x.refdes === q.refdes) && x.prueba.slice(0, 10) >= de && x.prueba.slice(0, 10) <= a;
   const entDe = (de: string, a: string) => (q.parcial ? [] : entradas.filter((e) => e.fecha >= de && e.fecha <= a));
@@ -341,7 +343,10 @@ export function CuerpoFallas({ r, rr, sinTasa, carrusel, ra, rango, zoom, pick }
 
 export default function ReporteFallas() {
   const { rs, entradas, err, cargando, deBase, cambio } = useFallas();
-  const { reps, filtradas, ent, sinTasa, controles, alcance, g, top, antes, comparado, desde, hasta, pick } = useFiltrosFallas(rs, entradas);
+  const { reps, filtradas, ent, sinTasa, controles, alcance, g, top, antes, comparado, desde, hasta, pick, mo, soloOrden } = useFiltrosFallas(rs, entradas);
+  // orden que llega de WIP o Yield: todas sus fallas, en cualquier estación
+  const loc = useLocation(), nav = useNavigate(), deOtra = (loc.state as { mo?: string[] } | null)?.mo;
+  useEffect(() => { if (deOtra) { soloOrden(deOtra); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
   const r = useMemo(() => reporte(filtradas, ent, g, top), [filtradas, ent, g, top]), rr = useMemo(() => reporteRep(reps), [reps]);
   const ra = useMemo(() => antes && reporte(antes.filtradas, antes.ent, g, top), [antes, g, top]);
   return (
@@ -352,6 +357,7 @@ export default function ReporteFallas() {
         <p className="app-muted">{deBase ? 'Datos de la base' : 'Datos del archivo cargado (no están en la base)'} · {alcance}</p>
         {cambio && <CambioCarga c={cambio} />}
         {controles}
+        <OtrasAreas mos={mo} />
         {comparado && <p className="app-muted">{comparado}</p>}
         {reps.length ? <CuerpoFallas r={r} rr={rr} sinTasa={sinTasa} carrusel ra={ra} rango={antes?.rango} zoom={{ desde, hasta, alcance }} pick={pick} /> : <p className="yc-card app-empty">Ninguna falla con estos filtros.</p>}
       </>}

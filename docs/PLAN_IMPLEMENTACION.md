@@ -141,10 +141,10 @@ Todos se agregan; ninguno actual cambia.
 | 1 | WIP conectado: SMT con SWB y MGMT, filtros conectados, carga sin ventanas | Hecha en la 2.77.0 |
 | 2 | Guardar los vínculos en la base (se perdían al cerrar sesión) | Hecha en la 2.78.0 |
 | 3 | Asistente que explica en frases lo que trae cada archivo | Hecha en la 2.79.0 |
-| 4 | Yield y Fallas con las mismas conexiones | Pendiente |
+| 4 | Yield y Fallas con las mismas conexiones | Hecha en la 2.86.0 |
 | 5 | Endpoints: en cada entrega, y repaso al final | En curso |
 
-## Grafo disyuntivo de WIP (terminado; sigue la entrega 4)
+## Grafo disyuntivo de WIP (terminado)
 
 En Node, con ruta propia; las rutas `/api/wip/` no cambian. JSON en camelCase, el mismo tipo en los dos lados.
 

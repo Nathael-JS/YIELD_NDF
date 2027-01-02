@@ -30,6 +30,9 @@ test('filtrarY: cascada modelo → orden → estación', async () => {
   const r = filtrarY(xs, { model: ['M1'], mo: [], group: [] });
   assert.equal(r.lista.length, 2); assert.deepEqual(r.opciones.mo, ['O1', 'O2']); assert.deepEqual(r.opciones.model, ['M1', 'M2']); assert.equal(r.activos, 1);
   assert.equal(filtrarY(xs, { model: ['M1'], mo: ['O9'], group: [] }).lista.length, 0); // orden que no existe: vacío, sin fallar
+  // de la base: varias órdenes en la misma fila
+  const db = [{ model: 'M1', mo: 'O1,O2', group: 'FT' }, { model: 'M1', mo: 'O3', group: 'FT' }], f = { model: [], mo: ['O2'], group: [] }, { cumple } = await import('./analisis.ts');
+  assert.deepEqual([filtrarY(db, f).lista.length, filtrarY(db, f).opciones.mo, db.map(cumple(f))], [1, ['O1', 'O2', 'O3'], [true, false]]);
 });
 
 test('validarQm: entradas por estación, la de mayor diferencia primero', () => {
