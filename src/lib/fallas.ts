@@ -1,5 +1,6 @@
 // Reporte de fallas: fallas del QC por P/N (ERROR_ITEM_CODE), descripción (ERROR_DESC), línea y periodo,
 // con la tasa contra las entradas del TCQS (mismo día × modelo × estación).
+import { facetas } from './facetas.ts';
 import { idFalla, type Reparacion } from './reparaciones.ts';
 import { periodOf } from './tcqs.ts';
 import type { Period } from '../components/ui.tsx';
@@ -196,4 +197,19 @@ export function picos(a: Reporte, b: Reporte): [string, number, number][] {
   const prev = new Map([...b.discretos, ...b.paretoRefdes]);
   return [...a.discretos, ...a.paretoRefdes].map(([k, x]): [string, number, number] => [k, prev.get(k) ?? 0, x])
     .filter(([, p, x]) => x >= 2 * p && x - p >= 5).sort((x, y) => y[2] - y[1] - (x[2] - x[1])).slice(0, 3);
+}
+
+/** Filtros del Reporte de fallas. `est` y las fechas sin valor son automáticos. */
+export interface FiltroF { est?: string; desc?: string; modelo: string; mo: string[]; linea: string; desde: string; hasta: string; rc: string; tester: string; pn?: string; refdes?: string }
+const CAMPOSF = ['modelo', 'mo', 'estacion', 'descripcion', 'linea', 'rc', 'tester', 'pn', 'refdes'] as const;
+/** Lo que ofrece cada filtro con lo elegido en los demás, como en WIP y Yield; la estación (ICT si hay) y cuántas fallas trae cada descripción. */
+export function opcionesFallas(rs: Reparacion[], f: FiltroF) {
+  const una = (v?: string) => (v ? [v] : []), de = (x: Reparacion, k: (typeof CAMPOSF)[number]) => x[k];
+  const puestos = { modelo: una(f.modelo), mo: f.mo, estacion: [] as string[], descripcion: una(f.desc), linea: una(f.linea), rc: una(f.rc), tester: una(f.tester), pn: una(f.pn), refdes: una(f.refdes) };
+  const xs = f.desde || f.hasta ? rs.filter((x) => { const d = x.prueba.slice(0, 10); return (!f.desde || d >= f.desde) && (!f.hasta || d <= f.hasta); }) : rs;
+  const todas = facetas(xs, CAMPOSF, puestos, de).opciones, estaciones = todas.estacion, est = f.est ?? (estaciones.includes('ICT') ? 'ICT' : '');
+  const con = { ...puestos, estacion: una(est) }, r = facetas(xs, CAMPOSF, con, de), cuenta = new Map<string, number>();
+  for (const x of f.desc ? facetas(xs, CAMPOSF, { ...con, descripcion: [] }, de).lista : r.lista) cuenta.set(x.descripcion, (cuenta.get(x.descripcion) ?? 0) + 1);
+  // la estación automática no esconde nada: elegir algo que no pasó por ICT la quita sola
+  return { est, opciones: f.est === undefined ? todas : r.opciones, descripciones: [...cuenta].filter(([d]) => d).sort((a, b) => b[1] - a[1]) };
 }

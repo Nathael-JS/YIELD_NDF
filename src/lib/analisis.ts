@@ -85,8 +85,10 @@ export function pareto<T extends { qty: number }>(xs: T[], label: (x: T) => stri
 export interface FiltroY { model: string[]; mo: string[]; group: string[] }
 export const FILTROY0: FiltroY = { model: [], mo: [], group: [] };
 const CAMPOSY = ['model', 'mo', 'group'] as const;
+/** La base guarda juntas las órdenes de un día × modelo × estación («O1,O2»): cada una es una opción. */
+const valorY = (x: { model: string; mo: string; group: string }, c: keyof FiltroY) => (c === 'mo' ? x.mo.split(',') : x[c]);
 export function filtrarY<T extends { model: string; mo: string; group: string }>(xs: T[], f: FiltroY) {
-  return facetas(xs, CAMPOSY, f, (x, c) => x[c]);
+  return facetas(xs, CAMPOSY, f, valorY);
 }
 /** ¿La fila pasa el filtro? (todos los campos con algo elegido) */
-export const cumple = (f: FiltroY) => (x: { model: string; mo: string; group: string }) => CAMPOSY.every((c) => !f[c].length || f[c].includes(x[c]));
+export const cumple = (f: FiltroY) => (x: { model: string; mo: string; group: string }) => CAMPOSY.every((c) => !f[c].length || [valorY(x, c)].flat().some((v) => f[c].includes(v)));

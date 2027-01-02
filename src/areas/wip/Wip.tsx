@@ -7,7 +7,7 @@ import { loadWipHxh, type WipMov } from '../../lib/db.ts';
 import { PageHead } from '../../pages/Layout.tsx';
 import { modelKey, pctText } from '../../lib/tcqs.ts';
 import FlujoPiezas, { LeyendaTiempo, masVieja, type Detalle } from './FlujoPiezas.tsx';
-import { ETIQUETA, FILTRO0, Filtros, type St, n, OrderTable, Seriales, useWip } from './wipParts.tsx';
+import { ETIQUETA, FILTRO0, Filtros, type St, n, OrderTable, OtrasAreas, Seriales, useWip } from './wipParts.tsx';
 import { porTurno, useDatos } from './Dashboard.tsx';
 import Produccion from './Produccion.tsx';
 import { descargarHoras, useHoras, VENTANAS_HORAS } from './useHoras.ts';
@@ -102,9 +102,10 @@ function WipView() {
   const [quien, setQuien] = useState<string>(), [sel, setSel] = useState(0), datos = useDatos(sel, quien), { pasos, cortes, duenos, fallo } = datos;
   const [f, setF] = useFiltro<Filtro>('wip-piezas', FILTRO0), [q, setQ] = useFiltro('wip-piezas-q', ''), [win, setWin] = useFiltro<Ventana>('wip-piezas-win', 'todo');
   // serial que llega desde Ctrl K (0.86): se pone en el buscador y se limpia el estado para que «atrás» no lo repita
-  const loc = useLocation(), nav = useNavigate(), { serial: deK, abre } = (loc.state ?? {}) as { serial?: string; abre?: string };
+  const loc = useLocation(), nav = useNavigate(), { serial: deK, abre, mo: deOrden } = (loc.state ?? {}) as { serial?: string; abre?: string; mo?: string[] };
   const [vista, setVista] = useState<'estacion' | 'orden'>('estacion'), [elegido, setDetalle] = useFiltro<Detalle>('wip-piezas-detalle', 'resumen'), [grupo, setGrupo] = useFiltro<Grupo | ''>('wip-piezas-grupo', ''), [marcas, setMarcas] = useFiltro<Marca[]>('wip-piezas-marcas', []);
   useEffect(() => { if (deK) { setQ(deK); setGrupo(''); setMarcas([]); setSel(0); setQuien(undefined); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]);
+  useEffect(() => { if (deOrden) { setF({ ...FILTRO0, mo: deOrden }); setQ(''); setWin('todo'); setGrupo(''); setMarcas([]); setSel(0); setQuien(undefined); nav(loc.pathname + loc.hash, { replace: true, state: null }); } }, [loc.key]); // desde Yield o Fallas
   const [open, setOpen] = useState<string>(), [ver, setVer] = useState<{ titulo: string; ps: Pieza[] }>();
   const [verFiltros, setVerFiltros] = useState(false); // simple (0.89): los filtros se abren a pedido; el serial queda a la vista
   const [winH, setWinH] = useFiltro<VentanaHoras | undefined>('wip-piezas-horas', undefined), tabla = useRef<HTMLElement>(null), menu = useRef<HTMLDetailsElement>(null);
@@ -256,6 +257,7 @@ function WipView() {
         <Button aria-expanded={verFiltros} onClick={() => setVerFiltros(!verFiltros)}><span>Filtros</span>{abiertos > 0 && <b className="app-db-n">{abiertos}</b>}</Button>
         {chips.length > 0 && <ul aria-label="Filtros activos">{chips.map((c) => <li key={c.k}><button type="button" className="app-fp-chip" title="Quitar este filtro" onClick={c.quitar}><span>{c.campo}</span> <b>{c.valor}</b> <span aria-hidden>×</span></button></li>)}
           <li><Button variant="quiet" onClick={quitarTodo}>Quitar todos</Button></li></ul>}
+        <OtrasAreas mos={f.mo} />
       </section>
 
       {verFiltros && <section className="yc-card app-wip-filters" aria-label="Filtros">

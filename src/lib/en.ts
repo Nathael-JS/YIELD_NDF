@@ -1523,4 +1523,7 @@ export const MAS: Record<string, string> = {
   '{} sin usar, con datos que faltan o no cuadran': '{} not used, with data missing or not matching',
   '{#} órdenes': '{} orders',
   '{#} fallas': '{} failures',
+  'Ver su WIP': 'See its WIP', 'Ver su yield': 'See its yield', 'Ver sus fallas': 'See its failures', 'La misma orden en otras áreas': 'The same order in other areas',
+  'Estos datos de la base juntan varias órdenes por día, modelo y estación: las cifras incluyen a las que pasaron con la elegida.': 'This database data groups several orders per day, board and station: the figures include the ones that ran with the chosen one.',
+  'orden {}': 'order {}', 'con filtro de {} no hay tasa: las entradas no se separan así': 'no rate with the {} filter: inputs are not split that way', 'código RC': 'RC code', 'línea': 'line',
 };
