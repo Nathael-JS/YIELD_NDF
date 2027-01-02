@@ -462,6 +462,70 @@ test('una conexión que cierra la base no tumba el servidor', async () => {
   assert.equal((await fetch(`${B}/api/salud`)).status, 200);
 });
 
+// Todas las rutas de la API: [área que piden, GET y POST {} de una cuenta con las tres áreas y la base vacía]. Una ruta nueva va aquí
+const RUTAS = {
+  accesos: ['', 200, 400], avisos: ['', 200, 403], base: ['', 403, 403], cargas: ['yield', 200, 404], chat: ['', 200, 400], comentarios: ['', 400, 400], feedback: ['', 200, 400],
+  'ml/chat': ['wip', 405, 422], 'ml/ejemplos': ['', 200, 400], modelos: ['', 200, 403], pantallas: ['', 200, 400], reparaciones: ['fallas', 200, 400], respaldos: ['yield', 200, 400], resumen: ['yield', 200, 400],
+  'seguridad/clave': ['', 405, 400], 'seguridad/mfa/iniciar': ['', 405, 400], 'seguridad/mfa/confirmar': ['', 405, 400], sesiones: ['', 200, 400], uso: ['', 403, 400], usuarios: ['', 403, 403],
+  'v1/familias': ['', 200, 403], 'v1/ingest': ['', 405, 400], 'v1/ingest/similarity': ['', 403, 400], 'v1/jobs/00000000-0000-4000-8000-000000000000': ['', 404, 405],
+  'v1/metrics/yield': ['yield', 200, 405], 'v1/metrics/ndf': ['yield', 200, 405], 'v1/metrics/wip': ['wip', 404, 405], 'v1/metrics/hxh': ['wip', 404, 405], 'v1/metrics/pareto': ['fallas', 200, 405],
+  'v1/ml/modelos': ['', 403, 403], 'v1/ml/retrain': ['', 403, 403], 'v1/normalize/report': ['', 403, 405], 'v1/parametros': ['', 200, 403],
+  'wip/cortes': ['wip', 200, 400], 'wip/dias': ['wip', 400, 405], 'wip/enlaces': ['wip', 200, 400], 'wip/flujo': ['wip', 200, 405], 'wip/hxh': ['wip', 400, 405], 'wip/rutas': ['wip', 200, 403],
+  'wip/sub': ['wip', 400, 400], 'wip/total': ['wip', 200, 400], 'wip/vinculos': ['wip', 400, 400], 'wip/graph/health': ['wip', 200, 405], 'wip/graph/tiempos': ['wip', 200, 403],
+  'wip/graph/disjunctive': ['wip', 405, 422], 'wip/graph/schedule': ['wip', 405, 422], nada: ['', 404, 404], 'wip/nada': ['wip', 404, 404],
+};
+const SIN_CUENTA = ['salud', 'login', 'login/codigo', 'logout', 'me', 'pantallas/entrar'];
+test('todas las rutas: permisos, base vacía y datos malos', async () => {
+  // ninguna ruta del servidor fuera de la tabla
+  const codigo = ['index', 'wip', 'metricas', 'grafo', 'ingesta', 'eventos', 'conexiones', 'ml', 'chat'].map((f) => readFileSync(new URL(`./${f}.js`, import.meta.url), 'utf8')).join('\n'), anotadas = [...Object.keys(RUTAS), ...SIN_CUENTA];
+  const suyas = [...codigo.matchAll(/(?:pathname|path|req\.url)\)? === '\/api\/([^']+)'/g)].map((m) => m[1]);
+  assert.ok(suyas.length > 30); assert.deepEqual(suyas.filter((r) => !anotadas.includes(r)), []);
+
+  await parar(); process.env.ENABLE_DISJUNCTIVE_GRAPH = 'true'; await arrancar('1');
+  try {
+    await q.query("truncate wip_cortes, wip_hxh, wip_hxh_dias, wip_sub_dias, wip_vinc_cargas, wip_totales, wip_vinculos, wip_rutas, reparaciones, yield_resumen, yield_cargas, yield_respaldos, accesos, pantallas; delete from intentos; delete from ajustes");
+    await q.query("update usuarios set admin = false, debe_cambiar = false, mfa = null, areas = '{wip,yield,fallas}' where usuario in ('demo', 'jefa.prueba')");
+    const con = async (u, c, ip) => ({ cookie: (await entrar(u, c, ip)).headers.get('set-cookie').split(';')[0] }), h = await con('demo', CLAVE, '10.15.0.1'), jefa = await con('jefa.prueba', 'temporal-de-prueba', '10.15.0.2');
+    const lee = (r, x = h) => fetch(`${B}/api/${r}`, { headers: x }).then((y) => y.status), manda = (r, c, x = h) => post(`/api/${r}`, c, x).then((y) => y.status), todas = Object.entries(RUTAS);
+    const cada = async (f) => Object.fromEntries(await Promise.all(todas.map(async ([r, v]) => [r, await f(r, v)])));
+
+    assert.deepEqual(await cada(async (r) => [await lee(r, {}), await manda(r, {}, {})]), await cada(() => [401, 401])); // sin sesión
+    assert.deepEqual(await cada(async (r, [a]) => [a, await lee(r), await manda(r, {})]), RUTAS); // base vacía
+    await q.query("update usuarios set areas = '{}' where usuario = 'demo'"); // sin áreas: ni leer ni escribir
+    assert.deepEqual(await cada(async (r, [a]) => a && [await lee(r), await manda(r, {})]), await cada((r, [a]) => a && [403, 403]));
+    assert.deepEqual(await Promise.all(['WIP', 'SUBTOTAL', 'VINCULOS', 'QC'].map((t) => manda(`v1/ingest?tipo=${t}`, {}))), [403, 403, 403, 403]);
+    await q.query("update usuarios set areas = '{wip,yield,fallas}' where usuario = 'demo'");
+
+    // lo de otra cuenta no se lee ni se borra, aunque se sepa su número
+    await q.query("insert into reparaciones (dueno, prueba, serial, modelo, mo, estacion, tester, linea, codigo, descripcion, rc, rc_desc, refdes, pn, archivo, usuario) values ('jefa.prueba', '2026-12-01', 'S1', 'M1', 'O1', 'FT', '', '', 'E1', '', '', '', '', '', 'qc.csv', 'x')");
+    const { rows: [corte] } = await q.query("insert into wip_cortes (archivo, usuario, corte, piezas, terminadas, resumen, dueno) values ('w', 'x', '2026-12-01 08:00', 0, 0, '[]', 'jefa.prueba') returning id");
+    const { rows: [resp] } = await q.query("insert into yield_respaldos (motivo, usuario, datos) values ('manual', 'jefa.prueba', '{}') returning id");
+    const { rows: [job] } = await q.query("insert into ingesta_trabajos (id, dueno, tipo) values (gen_random_uuid(), 'jefa.prueba', 'QC') returning id");
+    assert.deepEqual([await lee(`wip/cortes?id=${corte.id}`), await lee(`v1/metrics/wip?id=${corte.id}`), await lee(`respaldos?id=${resp.id}`), await manda('respaldos', { accion: 'restaurar', id: resp.id }), await lee(`v1/jobs/${job.id}`)], [404, 404, 404, 404, 404]);
+    const borra = await fetch(`${B}/api/reparaciones?archivo=qc.csv&dueno=jefa.prueba`, { method: 'DELETE', headers: h });
+    assert.deepEqual([(await borra.json()).borradas, (await (await fetch(`${B}/api/reparaciones`, { headers: h })).json()).filas, await lee(`wip/cortes?id=${corte.id}`, jefa)], [0, [], 200]);
+
+    // datos malos, también de un administrador: siempre 4xx con su explicación, nunca «Error del servidor»
+    await q.query("update usuarios set admin = true, mfa = 'x' where usuario = 'jefa.prueba'");
+    const nulo = 'x\u0000', acciones = [undefined, 'crear', 'borrar', 'restaurar', 'cerrar', 'pedir', 'dar', 'quitar', 'enlace', 'editar'];
+    const malos = ['null', '[]', '5', '{', '', ...acciones.flatMap((accion) => [{ accion, id: 9e18, carga: 9e18, sid: nulo, usuario: nulo, nombre: nulo, texto: nulo, tipo: 'X_\u0000', clave: nulo, para: nulo, grafica: nulo, dueno: nulo, lector: nulo, archivo: nulo, modelos: [nulo], areas: [nulo] },
+      { accion, id: {}, carga: [], sid: {}, usuario: [], nombre: 5, texto: {}, tipo: [], clave: {}, para: 7, filas: [null], rows: [null], headers: [null], resumen: [null], detalle: [null], tiempos: [null], corte: '2026-02-31 10:00' }])].map((x) => (typeof x === 'string' ? x : JSON.stringify(x)));
+    const consultas = ['?id=99999999999999999999', '?id=abc', '?desde=2026-02-31&hasta=2026-02-31', '?desde=x', '?archivo=%00&corte=%00&dueno=%00&con=%00&grafica=%00&nombre=%00&tipo=%00'], fallas = [];
+    const ve = async (r, que, res) => { const t = await res.text(); if (res.status >= 500 || (res.status >= 400 && !JSON.parse(t).error)) fallas.push(`${r} ${que.slice(0, 80)} → ${res.status}`); };
+    for (const x of [h, jefa]) await Promise.all([...Object.keys(RUTAS), ...SIN_CUENTA.filter((r) => r !== 'logout' && r !== 'salud')].map(async (r) => {
+      for (const c of consultas) await ve(r, c, await fetch(`${B}/api/${r}${c}`, { headers: x }));
+      for (const body of malos) await ve(r, body, await fetch(`${B}/api/${r}`, { method: 'POST', headers: { ...x, 'content-type': 'application/json' }, body }));
+    }));
+    assert.deepEqual(fallas, []);
+
+    // una pantalla de piso (enlace sin contraseña) solo lee el WIP de su dueño
+    const pan = (c) => post('/api/pantallas', { nombre: 'tv-prueba', ...c }, jefa); assert.equal((await pan({ accion: 'crear' })).status, 200);
+    const { k } = await (await pan({ accion: 'enlace' })).json(), e = await post('/api/pantallas/entrar', { nombre: 'tv-prueba', k }, { 'x-forwarded-for': '10.15.0.3' });
+    const tv = { cookie: e.headers.get('set-cookie').split(';')[0], 'x-yc-pantalla': '1' }, puede = ['wip/cortes', 'wip/hxh', 'wip/dias', 'wip/flujo', 'wip/rutas'];
+    assert.deepEqual(await cada(async (r) => [await lee(r, tv), await manda(r, {}, tv)]), await cada((r, [, get]) => [puede.includes(r) ? get : 403, 403]));
+  } finally { delete process.env.ENABLE_DISJUNCTIVE_GRAPH; }
+});
+
 // El texto exacto de cada respuesta de WIP, congelado con la 2.79.0 (server/contrato-wip.json). Lo que cambia en cada corrida (id, horas, versión) va como «*».
 // Solo si se cambia el contrato a propósito: ACTUALIZAR_CONTRATO=1 npm run test:db
 async function contratoWip() {

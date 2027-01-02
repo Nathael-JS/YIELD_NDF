@@ -8,6 +8,14 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.86.1] — 2027-01-02
+
+### Corregido
+- **Datos malos en la API**: una fecha que no existe, un número que no cabe o un carácter nulo daban «Error del servidor» en 18 rutas, entre ellas el inicio de sesión. Ahora se rechazan con un aviso de que el dato no es válido, sin llenar el registro de errores. Lo mismo con una dirección mal formada.
+
+### Agregado
+- Prueba de todas las rutas de la API: permisos, base vacía, datos de otra cuenta, datos malos y pantallas de piso. Una ruta nueva sin anotar la hace fallar.
+
 ## [2.86.0] — 2027-01-02
 
 ### Agregado

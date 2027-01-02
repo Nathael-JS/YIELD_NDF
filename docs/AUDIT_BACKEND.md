@@ -32,6 +32,22 @@ Todos piden sesión salvo `/api/salud`, el login y la entrada de pantallas. Ning
 | `/api/wip/sub`, `/api/wip/vinculos`, `/api/wip/total` | GET, POST (`total` también DELETE) | Subensambles por día, total de vínculos, último total | `server/wip.js` |
 | `/api/wip/rutas`, `/api/wip/flujo` | GET, POST (`flujo` solo GET) | Rutas y estructura de flujo | `server/wip.js` |
 
+Agregados después de la auditoría (al 2 de enero, 2.86.1):
+
+| Ruta | Métodos | Para qué | Archivo |
+| --- | --- | --- | --- |
+| `/api/v1/ingest`, `/api/v1/jobs/<id>` (`/stream`) | POST; GET | Guardar en segundo plano y seguir el avance; el trabajo solo lo ve quien lo pidió o un administrador | `server/ingesta.js` |
+| `/api/v1/ingest/similarity` | POST; GET solo administrador | Con qué reportes se conecta un archivo | `server/conexiones.js` |
+| `/api/v1/familias`, `/api/v1/parametros` | GET; POST solo administrador | Columnas de cada archivo; parámetros de análisis | `server/index.js`, `server/metricas.js` |
+| `/api/v1/normalize/report` | GET, solo administrador | Qué no cuadra entre los archivos | `server/eventos.js` |
+| `/api/v1/metrics/{yield,ndf,wip,hxh,pareto}` | GET | Métricas calculadas en el servidor | `server/metricas.js` |
+| `/api/v1/ml/modelos`, `/api/v1/ml/retrain` | GET, POST; POST. Solo administrador | Versiones del clasificador | `server/ml.js` |
+| `/api/ml/chat` | POST | Asistente de WIP | `server/chat.js` |
+| `/api/wip/enlaces` | GET, POST, DELETE | Vínculos de series, solo los propios | `server/wip.js` |
+| `/api/wip/graph/{health,tiempos,disjunctive,schedule}` | GET; GET y POST; POST; POST | Programa de WIP, con `ENABLE_DISJUNCTIVE_GRAPH` | `server/grafo.js` |
+
+**Cada ruta se prueba sola** (`npm run test:db`, «todas las rutas»): sin sesión, sin el área, con la base vacía, con datos de otra cuenta, con datos malos y desde una pantalla de piso. Una ruta nueva que no esté en la tabla `RUTAS` de `server/base.prueba.js` hace fallar la prueba. Un dato malo da siempre 4xx con su explicación; un 500 es una falla del servidor.
+
 Todos los endpoints tienen quien los llame en `src`. Además los usan `npm run check` (`server/check.js`) y el robot de la laptop, que carga por la página.
 
 ## Cálculos en el back

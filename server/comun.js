@@ -19,9 +19,13 @@ export async function bruto(req, limit) {
   for await (const c of req) { size += c.length; if (size > limit) throw muyGrande(limit); parts.push(c); }
   return Buffer.concat(parts);
 }
+// PostgreSQL no acepta el dato: número que no cabe, fecha que no existe, texto mal formado o con un carácter nulo (también dentro de un JSON)
+const DATO_MALO = ['22003', '22007', '22008', '22021', '22P02', '22P05'];
 /** Un error de una ruta → [código, respuesta]; lo que no es de quien pide se registra y no se le cuenta. */
 export function deError(e) {
   if (e.code === 413 || e instanceof SyntaxError || e instanceof URIError) return [e.code === 413 ? 413 : 400, { error: e.message }]; // JSON o dirección mal formados
+  if (DATO_MALO.includes(e.code)) return [400, { error: 'Un dato no es válido: revisa fechas, números y caracteres raros' }];
+  if (e.code === 'ERR_INVALID_URL') return [400, { error: 'Dirección inválida' }];
   console.error(e);
   return [500, { error: 'Error del servidor' }];
 }

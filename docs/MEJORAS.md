@@ -14,6 +14,7 @@ Qué se mejoró, cómo se hizo y qué se usó; después, lo pendiente y lo que n
 
 | Versión | Mejora | Cómo se hizo | Qué se usó |
 | --- | --- | --- | --- |
+| 2.86.1 | Saber que cada ruta de la API cuida permisos y aguanta datos vacíos y malos | Una tabla con todas las rutas y lo que contestan; la prueba la recorre y se compara con las rutas que hay en el código | `RUTAS` en `server/base.prueba.js`, `docs/AUDIT_BACKEND.md` |
 | 2.86.0 | Seguir una orden por las tres áreas sin volver a filtrarla | Fallas usa las mismas facetas que WIP y Yield; los enlaces llevan la orden en el estado de la navegación y la página destino la pone en sus filtros | `opcionesFallas`, `OtrasAreas`, `filtrarY` |
 | 2.85.0 | Programar el WIP con todo lo que le falta a cada pieza, no solo con la estación donde está | Cada ruta dice sus modelos y el lote recorre el resto de ella; la flecha conjuntiva lleva una espera para que las piezas pasen de una en una. Las rutas y los tiempos reales se cargan desde un archivo y no van en el repositorio | `construirGrafo`, `busqueda.ts` (`espera`), `textoARutas`, `Rutas.tsx`; sin dependencias ni tablas nuevas |
 | 2.84.0 | Preguntar por el WIP y simular qué pasa si se adelanta una orden, sin sacar datos de la planta | Reglas propias: el servidor reconoce el tema y contesta con el resumen que manda la pantalla; las acciones solo corren si el usuario las pulsa. La prioridad fija las flechas de esa orden y la búsqueda no las voltea | `server/chat.js`, `src/areas/asistente/`, `localSearch` (`priority`), `terminaOrden`; sin dependencias |
