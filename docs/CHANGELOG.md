@@ -20,6 +20,9 @@ Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md
 - `server/index.js` dividido por tema (`sesion`, `cuentas`, `yield`, `fallas`, `datos`, `pantallas`, `avisos` y `familias`): pasó de 932 a unas 140 líneas. Ninguna ruta cambia.
 - Diagrama de endpoints al día (`docs/endpoints.html`), con el archivo y las tablas de cada grupo.
 
+### Corregido
+- Quitar de la carga un periodo abierto desde el historial ya no borra de tu cuenta el último TCQS.
+
 ## [2.88.0] — 2027-01-02
 
 ### Agregado

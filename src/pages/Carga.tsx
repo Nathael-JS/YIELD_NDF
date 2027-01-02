@@ -283,12 +283,13 @@ function Fila({ type, label, obligatorio, accept, hint, multiple, entrega, expli
     }
   }
   async function borrar() {
+    const copiado = esCopiado(type) && !f!.name.startsWith('Base ·'); // un periodo abierto del historial no es el archivo de la cuenta: ese se queda
     if (!(await (type === 'SUBTOTAL' ? confirmar(`¿Borrar ${f!.name} de este equipo y de la base? También se borra la carga anterior.`)
       : type === 'VINCULOS' ? confirmar(`¿Borrar ${f!.name} de este equipo y de la base?`)
-      : confirmar(`¿Quitar ${f!.name} de ${esCopiado(type) ? 'este equipo y de tu cuenta' : 'la carga'}? Lo guardado en el historial no se borra.`, 'Quitar')))) return;
+      : confirmar(`¿Quitar ${f!.name} de ${copiado ? 'este equipo y de tu cuenta' : 'la carga'}? Lo guardado en el historial no se borra.`, 'Quitar')))) return;
     setAyuda(undefined); setDb(undefined); setSub(undefined); setCopia(undefined); removeFile(type); recordar(`trabajo-${type}`, undefined);
     if (type === 'SUBTOTAL' || type === 'VINCULOS') (type === 'SUBTOTAL' ? dropTotales() : guardando.then(dropVinculos)).catch((e) => setDb(['warn', `No se borró de la base: ${e.message} Volverá al iniciar sesión.`]));
-    if (esCopiado(type)) quitarCopia(type).catch((e) => setCopia(['warn', `No se borró de la base: ${e.message} Volverá al iniciar sesión.`]));
+    if (copiado) quitarCopia(type).catch((e) => setCopia(['warn', `No se borró de la base: ${e.message} Volverá al iniciar sesión.`]));
   }
   const elegir = (fs: File[], ...mas: { antes: NonNullable<typeof f> }[]) => { if (fs.length) seguir(fs.length).then((si) => { if (si) load(...fs, ...mas); }); };
   const mal = ayuda && ayuda.tono !== 'ok';
