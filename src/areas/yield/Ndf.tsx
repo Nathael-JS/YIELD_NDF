@@ -6,7 +6,7 @@ import { byLabel, classify, ndfStations, readFails, top80, type Estado, type Fai
 import { modelKey, pctText, type Rec } from '../../lib/tcqs.ts';
 import { cumple, FILTROY0, filtrarY, type FiltroY } from '../../lib/analisis.ts';
 import { DefectPareto } from './Defect.tsx';
-import { FiltrosY, OtrasAreas } from '../wip/wipParts.tsx';
+import { FiltrosY, OtrasAreas, VariasOrdenes } from '../wip/wipParts.tsx';
 import { useApp, useData } from '../../store.ts';
 import { NeedTcqs, PageHead, Ventana } from '../../pages/Layout.tsx';
 import { useFiltro } from '../../lib/filtro.ts';
@@ -214,6 +214,7 @@ export default function Ndf() {
               options={[{ value: ALL, label: 'Todos los testers' }, ...[...new Set(inStation.map((m) => m.tester))].sort()]} />
             {(fil.activos || f.group.length || tester) ? <Button variant="quiet" onClick={() => pickF(FILTROY0)}>Quitar filtros</Button> : null}
             <OtrasAreas mos={f.mo} />
+            <VariasOrdenes f={f} rs={recs} />
           </div>
           <Segmented label="2do nivel" value={lvl2} onChange={setLvl2}
             options={[{ value: 'tester', label: 'Testers del 80 %' }, { value: 'codigo', label: 'Códigos del 80 %' }]} />

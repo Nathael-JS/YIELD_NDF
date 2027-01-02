@@ -207,8 +207,9 @@ export function opcionesFallas(rs: Reparacion[], f: FiltroF) {
   const una = (v?: string) => (v ? [v] : []), de = (x: Reparacion, k: (typeof CAMPOSF)[number]) => x[k];
   const puestos = { modelo: una(f.modelo), mo: f.mo, estacion: [] as string[], descripcion: una(f.desc), linea: una(f.linea), rc: una(f.rc), tester: una(f.tester), pn: una(f.pn), refdes: una(f.refdes) };
   const xs = f.desde || f.hasta ? rs.filter((x) => { const d = x.prueba.slice(0, 10); return (!f.desde || d >= f.desde) && (!f.hasta || d <= f.hasta); }) : rs;
-  const estaciones = facetas(xs, CAMPOSF, puestos, de).opciones.estacion, est = f.est ?? (estaciones.includes('ICT') ? 'ICT' : '');
-  const con = { ...puestos, estacion: una(est) }, { opciones, lista } = facetas(xs, CAMPOSF, con, de), cuenta = new Map<string, number>();
-  for (const x of f.desc ? facetas(xs, CAMPOSF, { ...con, descripcion: [] }, de).lista : lista) cuenta.set(x.descripcion, (cuenta.get(x.descripcion) ?? 0) + 1);
-  return { est, opciones, descripciones: [...cuenta].filter(([d]) => d).sort((a, b) => b[1] - a[1]) };
+  const todas = facetas(xs, CAMPOSF, puestos, de).opciones, estaciones = todas.estacion, est = f.est ?? (estaciones.includes('ICT') ? 'ICT' : '');
+  const con = { ...puestos, estacion: una(est) }, r = facetas(xs, CAMPOSF, con, de), cuenta = new Map<string, number>();
+  for (const x of f.desc ? facetas(xs, CAMPOSF, { ...con, descripcion: [] }, de).lista : r.lista) cuenta.set(x.descripcion, (cuenta.get(x.descripcion) ?? 0) + 1);
+  // la estación automática no esconde nada: elegir algo que no pasó por ICT la quita sola
+  return { est, opciones: f.est === undefined ? todas : r.opciones, descripciones: [...cuenta].filter(([d]) => d).sort((a, b) => b[1] - a[1]) };
 }

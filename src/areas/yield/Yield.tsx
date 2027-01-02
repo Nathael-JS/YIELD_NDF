@@ -10,7 +10,7 @@ import { PageHead } from '../../pages/Layout.tsx';
 import { useUnidades } from './Ndf.tsx';
 import { slides } from './slides.tsx';
 import { cumple, FILTROY0, filtrarY } from '../../lib/analisis.ts';
-import { BarraFiltrosY } from '../wip/wipParts.tsx';
+import { BarraFiltrosY, VariasOrdenes } from '../wip/wipParts.tsx';
 import { useFiltro } from '../../lib/filtro.ts';
 
 export const ALL = 'Todos los modelos';
@@ -96,7 +96,7 @@ export default function Yield() {
       <section className="app-db-hola" aria-label="Resumen">
         <div>
           {(ult || !models) && <p className="app-muted">{ult && <span>{`Último archivo: ${ult.archivo} (${shortDate(new Date(ult.guardado_en))}, ${ult.usuario})`}</span>} {!models && <Badge tone="warn">Sin filtro de proyecto</Badge>}</p>}
-          {f.mo.length > 0 && fil.lista.some((r) => r.mo.includes(',')) && <p className="app-muted" role="status"><Badge tone="info">Orden</Badge> Estos datos de la base juntan varias órdenes por día, modelo y estación: las cifras incluyen a las que pasaron con la elegida.</p>}
+          <VariasOrdenes f={f} rs={fil.lista} />
           {(fil.activos > 0 || db) && <p className="app-muted" role="status">{fil.activos ? 'Con filtros' : ''}{fil.activos && db ? ' · ' : ''}{db ? <><Badge tone={db[0]}>Historial</Badge> {db[1]} {db[0] === 'ok' && <Link to="/yield/historial">Ver historial</Link>}</> : null}</p>}
         </div>
         <div className="yc-row"><Link className="yc-btn yc-btn-secondary" to="/yield/descargas">Descargar reporte</Link></div>

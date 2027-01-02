@@ -204,6 +204,10 @@ export function FiltrosY({ f, set, opciones }: { f: FiltroY; set: (f: FiltroY) =
       onChange={(v) => set({ ...f, [k]: v })} />
   ))}</>;
 }
+/** La base no separa las cifras por orden: se dice al filtrar por una que viene junto con otras. */
+export function VariasOrdenes({ f, rs }: { f: FiltroY; rs: { mo: string }[] }) {
+  return f.mo.length > 0 && rs.some((r) => r.mo.includes(',')) ? <p className="app-muted" role="status"><Badge tone="info">Orden</Badge> Estos datos de la base juntan varias órdenes por día, modelo y estación: las cifras incluyen a las que pasaron con la elegida.</p> : null;
+}
 /** Los filtros de Yield en su tarjeta, con «Quitar filtros» (Yield y Comparativas). */
 export function BarraFiltrosY({ f, set, opciones, activos }: { f: FiltroY; set: (f: FiltroY) => void; opciones: Record<keyof FiltroY, string[]>; activos: number }) {
   return <section className="yc-card app-wip-filters" aria-label="Filtros"><FiltrosY f={f} set={set} opciones={opciones} /><QuitarFiltros n={activos} onClick={() => set({ model: [], mo: [], group: [] })} /><OtrasAreas mos={f.mo} /></section>;

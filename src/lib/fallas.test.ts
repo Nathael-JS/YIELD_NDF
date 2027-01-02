@@ -10,7 +10,8 @@ test('opcionesFallas: cada filtro ofrece lo que dejan los demás; ICT solo si lo
   const rs = [d({}), d({ mo: 'MO2', linea: 'L2', descripcion: 'demo short' }), d({ mo: 'MO3', modelo: 'DEMO-B', estacion: 'FT', linea: 'L3' })];
   const sin = { modelo: '', mo: [], linea: '', desde: '', hasta: '', rc: '', tester: '' };
   const a = opcionesFallas(rs, sin);
-  assert.deepEqual([a.est, a.opciones.mo, a.opciones.estacion, a.opciones.modelo], ['ICT', ['MO1', 'MO2'], ['FT', 'ICT'], ['DEMO-A']]);
+  assert.deepEqual([a.est, a.opciones.mo, a.opciones.estacion, a.opciones.modelo], ['ICT', ['MO1', 'MO2', 'MO3'], ['FT', 'ICT'], ['DEMO-A', 'DEMO-B']]); // ICT es automática: no esconde MO3
+  assert.deepEqual(opcionesFallas(rs, { ...sin, est: 'ICT' }).opciones.mo, ['MO1', 'MO2']);
   const b = opcionesFallas(rs, { ...sin, mo: ['MO3'] }); // la orden no pasó por ICT: no se queda en cero
   assert.deepEqual([b.est, b.opciones.linea, b.opciones.modelo], ['', ['L3'], ['DEMO-B']]);
   const c = opcionesFallas(rs, { ...sin, est: '', desc: 'demo short' });
