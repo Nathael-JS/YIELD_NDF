@@ -7,14 +7,24 @@ import type { ConjunctiveArc, DisjunctiveArc, DisjunctiveGraph, OperationNode } 
 export interface Tiempo { station: string; model?: string; segundos: number; maquina?: string }
 export interface PiezaWip { serial: string; model: string; mo: string; station: string; at: string }
 /** Lo que no entra al grafo, en piezas (`sinTiempo`: ni su estación ni lo que le falta de su ruta tiene tiempo); `sinOrden`: lotes sin flecha conjuntiva porque ninguna ruta trae su estación junto con otra de su orden. */
-export interface Fuera { noLinea: number; sinTiempo: Record<string, number>; sinOrden: number }
+export interface Fuera { noLinea: number; sinTiempo: Record<string, number>; sinOrden: number; /** Con la ruta completa pasaba de MAX_FLECHAS: cuenta solo la estación donde está cada pieza. */ soloActual?: boolean }
 export const MAX_FLECHAS = 50000;
 
-/** El WIP como grafo. Un nodo es un lote: las piezas de una orden y modelo que pasan por una estación, y dura piezas × segundos.
+/** El WIP como grafo; si con las rutas completas salen demasiadas flechas, solo con la estación donde está cada pieza (`fuera.soloActual`).
+ * shortcut: el tope cuida la memoria del servidor (unos 340 MB con 50 mil); si se llega seguido, mandar las disyuntivas por estación y no por par. */
+export function construirGrafo(ps: PiezaWip[], tiempos: Tiempo[], rutas: Ruta[]) {
+  try { return armar(ps, tiempos, rutas); } catch (e) {
+    if (!(e instanceof RangeError) || !rutas.some((r) => r.modelos)) throw e;
+    const { graph, fuera } = armar(ps, tiempos, rutas.map(({ modelos: _, ...r }) => r));
+    return { graph, fuera: { ...fuera, soloActual: true } };
+  }
+}
+
+/** Un nodo es un lote: las piezas de una orden y modelo que pasan por una estación, y dura piezas × segundos.
  * Si el modelo está en una ruta (`modelos`), el lote recorre todo lo que le falta de ella; si no, solo la estación donde está.
  * shortcut: cada lote recorre la línea principal entera, sin los saltos; quitar las opcionales cuando se sepa qué modelo las salta.
  * Es una capa aparte: no toca las piezas ni las fórmulas de WIP. */
-export function construirGrafo(ps: PiezaWip[], tiempos: Tiempo[], rutas: Ruta[]): { graph: DisjunctiveGraph; fuera: Fuera } {
+function armar(ps: PiezaWip[], tiempos: Tiempo[], rutas: Ruta[]): { graph: DisjunctiveGraph; fuera: Fuera } {
   const clave = (station: string, model = '') => JSON.stringify([station, model]), seg = new Map(tiempos.map((t) => [clave(t.station, t.model), t])), de = (station: string, model: string) => seg.get(clave(station, model)) ?? seg.get(clave(station));
   const suya = new Map<string, string[]>(); // modelo → las estaciones de su ruta
   for (const r of rutas) for (const m of r.modelos ?? []) if (!suya.has(m)) suya.set(m, r.estaciones.map((e) => e.station));

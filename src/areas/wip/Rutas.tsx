@@ -46,6 +46,9 @@ export default function RutasWip() {
   }
   /** Un .txt con varias rutas: se comparan por nombre con las guardadas y se guardan una por una o todas. */
   async function leerTexto(f: File) {
+    let rutas: WipRuta[]; // se vuelven a pedir: sin las guardadas todo saldría como «Nueva» y se reemplazaría sin avisar
+    loadWipRutas.olvidar();
+    try { rutas = await loadWipRutas(); setRutas(rutas); } catch (e) { setRes(undefined); setDeTexto(false); return setMsg(['warn', `Sin conexión con la base: ${(e as Error).message}`]); }
     const { rutas: rs, error: mal } = textoARutas(await f.text()), nombres = new Set(rs.map((r) => r.model));
     const ya = rs.map((r) => rutas.find((x) => !nombres.has(x.model) && x.modelos?.some((m) => r.modelos?.includes(m)))?.model).find(Boolean);
     if (mal || ya || !rs.length) { setRes(undefined); setDeTexto(false); return setMsg(['bad', mal || (ya ? `Uno de sus modelos ya está en la ruta «${ya}»` : 'El archivo no trae rutas: cada una empieza con «ruta: NOMBRE»')]); }
@@ -94,7 +97,7 @@ export default function RutasWip() {
       <FileChip type="Validar ruta" accept="image/png,image/jpeg,image/webp" multiple onFile={validarImagenes} status={busy === 'Leyendo…' ? 'comparing' : res && !deTexto ? 'loaded' : 'empty'}
         meta={busy === 'Leyendo…' ? 'Leyendo las imágenes…' : 'Capturas del diagrama de ruta del MES (todas las de una o varias rutas): se leen aquí y se comparan con las guardadas'} />
       {admin && <FileChip type="Varias rutas" accept=".txt,text/plain" status={deTexto ? 'loaded' : 'empty'} onFile={leerTexto} meta="Un archivo .txt con varias rutas: cada una empieza con «ruta: NOMBRE» y sigue como en el editor de abajo" />}
-      {admin && res && res.filter((x) => x.estado !== 'coincide').length > 1 && <div className="yc-row"><Button variant="primary" disabled={!!busy} onClick={guardarTodas}>Guardar todas</Button></div>}
+      {admin && deTexto && res && res.filter((x) => x.estado !== 'coincide').length > 1 && <div className="yc-row"><Button variant="primary" disabled={!!busy} onClick={guardarTodas}>Guardar todas</Button></div>}
       {res && (
         <ul className="app-rutas-res" aria-label="Resultado de la validación">
           {res.map((r) => (

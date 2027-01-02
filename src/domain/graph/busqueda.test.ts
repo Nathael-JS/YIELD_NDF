@@ -73,6 +73,12 @@ test('construirGrafo con la ruta del modelo: recorre lo que le falta y las pieza
   const s = buildInitialSolution(g); assert.equal(total(s), 7); // ICT 0-3, FT 1-7: no espera al lote entero
 });
 
+test('construirGrafo: con demasiadas flechas en la ruta completa, solo la estación donde está y lo dice', () => {
+  const E = Array.from({ length: 20 }, (_, i) => `S${i}`), { graph: g, fuera } = construirGrafo(Array.from({ length: 72 }, (_, i) => ({ serial: `${i}`, model: 'M', mo: `O${i}`, station: 'S0', at: '' })), E.map((station) => ({ station, segundos: 60 })),
+    [{ model: 'R', modelos: ['M'], estaciones: E.map((station) => ({ station, rep: false })), retornos: [], saltos: [] }]);
+  assert.deepEqual([g.nodes.length, g.disjunctiveArcs.length, fuera.soloActual], [72, 2556, true]);
+});
+
 test('textoATiempos / tiemposATexto: ida y vuelta y errores claros', () => {
   const { tiempos, error } = textoATiempos('FT 60\n# comentario\n\n ICT  M-1\t45.5 \nICT 50');
   assert.deepEqual([error, tiempos], ['', [{ station: 'FT', segundos: 60 }, { station: 'ICT', model: 'M-1', segundos: 45.5 }, { station: 'ICT', segundos: 50 }]]);

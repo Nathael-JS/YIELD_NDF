@@ -29,6 +29,7 @@ export function GraphSchedulePanel({ archivo, corte, vez }: { archivo: string; c
           <Dato label="Estación que manda" valor={manda[0]} nota={`${h(manda[1])} de trabajo pendiente`} fuente="WIP guardado y tiempos por estación" formula="La que suma más trabajo: piezas que están o van a pasar por ella × segundos por pieza." />
           <Dato label="Lotes" valor={n(g.nodes.length)} nota={sinTiempo ? `${n(sinTiempo)} piezas sin tiempo quedaron fuera` : undefined} fuente="WIP guardado" formula="Un lote son las piezas de una orden y modelo que pasan por una estación." />
         </dl>
+        {g.fuera?.soloActual && <p className="app-muted">Son demasiados lotes para calcular la ruta completa: solo cuenta la estación donde está cada pieza.</p>}
         {g.metricas && g.makespan! <= g.metricas.lowerBound + 1e-6 && <p className="app-muted">{`Reordenar no lo baja: ${manda[0]} fija el total. Ayuda sumarle capacidad.`}</p>}
         <h3 className="app-item-k">Camino crítico</h3>
         <ol className="app-critico" translate="no">{g.criticalPath.slice(0, VISTOS).map((id) => { const x = por.get(id)!; return <li key={id}><b>{x.machineId}</b> <span>{x.jobId.replace('|', ' · ')}</span> <span>{h(x.duration ?? 0)}</span></li>; })}</ol>

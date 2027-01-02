@@ -161,6 +161,8 @@ Duraciones: tiempo estándar por pieza del estudio (hoja Juliet, segundos), ya e
 
 Rutas: un modelo que está en una ruta (`modelos`) recorre todo lo que le falta de ella; si no está en ninguna, solo cuenta la estación donde está y su orden se deduce de las guardadas. Cuando una estación del MES junta varias operaciones del estudio, vale la más lenta. Las operaciones que el estudio trae por separado son máquinas separadas (`@nombre`), como ICT, que es una por tarjeta. Las rutas y los tiempos reales los carga un administrador.
 
+Si la ruta completa pasa de 50 mil flechas (unas 72 órdenes al inicio de la misma ruta de 20 estaciones), cuenta solo la estación actual y lo avisa.
+
 Límites: cada lote pasa por la línea principal entera, sin los saltos; un ensamble no espera a sus subensambles; los dos lados de una misma línea SMT cuentan como máquinas distintas; las estaciones sin tiempo no suman; las piezas en reparación, hold o bonepile quedan fuera (`fuera` las cuenta).
 
 ## Fuera de alcance
