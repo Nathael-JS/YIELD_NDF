@@ -8,6 +8,8 @@ import type { Cell, ParsedFile } from './files.ts';
 export const text = (v: Cell) => (v == null ? '' : String(v).trim());
 
 export const REQUIRED = ['WORK_DATE', 'MODEL_NAME', 'MO_NUMBER', 'GROUP_NAME', 'STATION_NAME', 'INPUT_QTY', 'FIRST_PASS_QTY', 'FIRST_FAIL_QTY', 'SECOND_PASS_QTY'] as const;
+/** Las que usa la app: las obligatorias y las que solo comprueban las fórmulas (congruence). */
+export const TCQS_COLUMNAS: readonly string[] = [...REQUIRED, 'FAIL_QTY', 'REFAIL_QTY', 'FPRATE', 'RETESTRATE', 'FINAL_YIELD_RATE'];
 // las cambia un administrador (Base de datos); llegan con la sesión (/api/me) y se aplican con setMetas
 export let META_FPY = 95;
 export let MIN_SAMPLE = 10; // menos entradas que esto no basta para juzgar una estación

@@ -13,7 +13,7 @@ import { useApp } from '../../store.ts';
 import MatrizSub, { type VerSub } from './MatrizSub.tsx';
 import PorEmpacar from './PorEmpacar.tsx';
 import SubHistorial from './SubHistorial.tsx';
-import { n, Seriales, useWip } from './wipParts.tsx';
+import { n, OtrasAreas, Seriales, useWip } from './wipParts.tsx';
 
 /** Dos preguntas distintas: qué falta por empacar (del total de subensambles) y qué no se ha usado en un ensamble (del WIP y los vínculos).
  * Con los dos archivos se elige; con uno, sale la suya. */
@@ -74,6 +74,7 @@ function SinConsumir({ dias, err, vista, f, setF }: { dias?: SubDia[]; err?: str
       {todas.length > 0 && <section className="yc-card app-wip-filters" aria-label="Filtros">
         {CAMPOS.map((k) => <MultiSelect key={k} label={ROTULO[k][0]} todos={ROTULO[k][1]} value={f[k]} options={opciones[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}
         {activos > 0 && <Button variant="quiet" className="app-wip-clear" onClick={() => setF(SIN)}><span>Quitar filtros</span>{` (${activos})`}</Button>}
+        <OtrasAreas mos={[...new Set([...f.mo, ...f.enMo])]} />
       </section>}
       {!vinc ? <p className="yc-card app-empty">Falta el archivo de vínculos (qué series ya se usaron). Súbelo en {carga}.</p>
         : read === undefined ? <Esqueleto />

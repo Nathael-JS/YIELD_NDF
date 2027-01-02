@@ -1,6 +1,6 @@
 // Los cortes de tiempo de la planta, en un solo lugar: colores por horas en la estación y horario de los turnos.
 // Las frases sueltas («más de 100 h») y sus traducciones (en.ts) van escritas: si cambia un corte, buscar «100 h» y «20 h».
-// El servidor repite el horario en `TURNO_SQL` (server/index.js); tiempos.test.ts avisa si dejan de coincidir.
+// El servidor repite el horario en `TURNO_SQL` (server/wip.js); tiempos.test.ts avisa si dejan de coincidir.
 
 /** Horas en la estación: verde antes de `ok`, naranja antes de `warn`, rojo desde ahí; urgente pasando de `urgente`. */
 export const LIMITES = { ok: 2, warn: 20, urgente: 100 };

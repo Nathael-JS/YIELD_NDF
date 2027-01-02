@@ -8,6 +8,38 @@ Un cambio de componente se publica primero en el artefacto y después se copia a
 
 Los errores encontrados y cómo se corrigieron están en [ERRORES.md](ERRORES.md); las mejoras y cómo se hicieron, en [MEJORAS.md](MEJORAS.md).
 
+## [2.89.0] — 2027-01-02
+
+### Seguridad
+- **Las respuestas de la API no quedan en la caché del navegador**: los equipos son compartidos.
+- **Un Excel con macros no se puede adjuntar** en Comentarios: lo abre un administrador.
+- El CSV de Yield en Base de datos ya no deja pasar fórmulas en el modelo o la estación.
+- Ni buscadores ni robots de IA que respeten las reglas entran al sitio (`robots.txt` y `X-Robots-Tag`).
+
+### Cambiado
+- `server/index.js` dividido por tema (`sesion`, `cuentas`, `yield`, `fallas`, `datos`, `pantallas`, `avisos` y `familias`): pasó de 932 a unas 140 líneas. Ninguna ruta cambia.
+- Diagrama de endpoints al día (`docs/endpoints.html`), con el archivo y las tablas de cada grupo.
+
+### Corregido
+- Quitar de la carga un periodo abierto desde el historial ya no borra de tu cuenta el último TCQS.
+
+## [2.88.0] — 2027-01-02
+
+### Agregado
+- **Enlaces de orden en Hora por hora y Subensambles**: con una orden en los filtros salen «Ver su yield» y «Ver sus fallas», como en las demás páginas. En «Sin usar en un ensamble» también cuentan las órdenes del ensamble. El HTML descargado no los lleva.
+
+## [2.87.0] — 2027-01-02
+
+### Agregado
+- **Los archivos de Yield y WIP se quedan en tu cuenta**: TCQS, fallas, TCQS por línea, fallas DFAN, WIP por pieza y WIP por orden vuelven al iniciar sesión, en este equipo o en otro. Se guarda el último de cada uno, solo con las columnas que la app usa. Si no hay conexión, se avisa y se reintenta al abrir la app. Tabla `archivos_cuenta` y ruta `/api/archivos`; solo los ve su cuenta.
+
+### Cambiado
+- **Rutas y tiempos de WIP en modo estático**: se ven y se usan, pero nadie los cambia, ni un administrador. Se vuelven a abrir con `EDITAR_RUTAS=true` en el servidor.
+- Quitar un archivo de Yield o WIP lo borra también de tu cuenta; el historial no cambia.
+
+### Corregido
+- **Al borrar una cuenta quedaba su total de subensambles** (con series), y otra creada con el mismo nombre lo recibía. Ahora se va todo junto con la cuenta.
+
 ## [2.86.1] — 2027-01-02
 
 ### Corregido

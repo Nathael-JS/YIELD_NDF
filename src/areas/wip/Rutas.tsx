@@ -18,7 +18,7 @@ const cambios = (antes: Ruta, r: Ruta) => { const [a, b] = [antes, r].map((x) =>
 const ESTADO = { coincide: ['ok', 'Coincide'], cambia: ['warn', 'Cambia'], nueva: ['info', 'Nueva'] } as const;
 
 export default function RutasWip() {
-  const admin = useApp((s) => s.admin);
+  const jefe = useApp((s) => s.admin), editables = useApp((s) => !!s.cuenta.rutasEditables), admin = jefe && editables; // modo estático: solo se ven
   const [rutas, setRutas] = useState<WipRuta[]>([]), [pasos, setPasos] = useState<Paso[]>([]), [sel, setSel] = useState('');
   const [res, setRes] = useState<Resultado[]>(), [deTexto, setDeTexto] = useState(false), [nombre, setNombre] = useState(''), [texto, setTexto] = useState(''), [msg, setMsg] = useState<[Tone, string]>(), [busy, setBusy] = useState<string>();
   const recargar = () => loadWipRutas().then(setRutas, (e) => setMsg(['warn', `Sin conexión con la base: ${e.message}`]));
@@ -94,8 +94,9 @@ export default function RutasWip() {
     <section className="yc-card yc-pad app-sec app-rutas" aria-labelledby="rutas-t">
       <h2 id="rutas-t" className="app-h3">Rutas de flujo · WIP</h2>
       <p className="app-muted">Como el diagrama de ruta del MES: la línea de estaciones en orden, sus reparaciones (R_), los retornos y los saltos. Una ruta con modelos solo cuenta las piezas de esos modelos; sin ellos, las de todos. Resumen las dibuja con las piezas del corte. Solo un administrador las cambia.</p>
-      <FileChip type="Validar ruta" accept="image/png,image/jpeg,image/webp" multiple onFile={validarImagenes} status={busy === 'Leyendo…' ? 'comparing' : res && !deTexto ? 'loaded' : 'empty'}
-        meta={busy === 'Leyendo…' ? 'Leyendo las imágenes…' : 'Capturas del diagrama de ruta del MES (todas las de una o varias rutas): se leen aquí y se comparan con las guardadas'} />
+      {!editables && <p className="app-muted" role="status"><Badge tone="info">Modo estático</Badge> Las rutas y los tiempos se ven y se usan, pero por ahora no se cambian.</p>}
+      {editables && <FileChip type="Validar ruta" accept="image/png,image/jpeg,image/webp" multiple onFile={validarImagenes} status={busy === 'Leyendo…' ? 'comparing' : res && !deTexto ? 'loaded' : 'empty'}
+        meta={busy === 'Leyendo…' ? 'Leyendo las imágenes…' : 'Capturas del diagrama de ruta del MES (todas las de una o varias rutas): se leen aquí y se comparan con las guardadas'} />}
       {admin && <FileChip type="Varias rutas" accept=".txt,text/plain" status={deTexto ? 'loaded' : 'empty'} onFile={leerTexto} meta="Un archivo .txt con varias rutas: cada una empieza con «ruta: NOMBRE» y sigue como en el editor de abajo" />}
       {admin && deTexto && res && res.filter((x) => x.estado !== 'coincide').length > 1 && <div className="yc-row"><Button variant="primary" disabled={!!busy} onClick={guardarTodas}>Guardar todas</Button></div>}
       {res && (
@@ -118,7 +119,7 @@ export default function RutasWip() {
           ))}
         </ul>
       )}
-      <h3 className="app-h3">Editar una ruta</h3>
+      <h3 className="app-h3">{admin ? 'Editar una ruta' : 'Ver una ruta'}</h3>
       <div className="app-rutas-head">
         <Select label="Ruta" value={sel} onChange={(v) => { setSel(v); setMsg(undefined); }} options={[{ value: '', label: `Elige una ruta (${rutas.length})` }, ...rutas.map((r) => r.model), ...(admin ? [{ value: NUEVA, label: '+ Nueva ruta' }] : [])]} />
         {guardada && <span className="app-muted">{guardada.estaciones.length} estaciones · guardada por {guardada.usuario}{guardada.guardada ? ` · ${shortDate(new Date(guardada.guardada))}` : ''}</span>}

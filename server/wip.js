@@ -1,6 +1,6 @@
 // Área WIP: /api/wip/ (rutas, flujo, HxH por día, subensambles, vínculos, total y cortes).
 import { db, tx } from './base.js';
-import { body, DAY, json, VE, visibles } from './comun.js';
+import { body, DAY, ESTATICO, json, RUTAS_EDITABLES, VE, visibles } from './comun.js';
 import { aplicarCambios, cruceRep, movimientos, termina } from './hxh.js';
 import { eventosWip } from './eventos.js';
 import { validateCorte, validateRuta, validateSub, validateTotal, validateVinc, validateVinculos } from './validate.js';
@@ -44,6 +44,7 @@ export async function wip(req, res, me, url) {
     }
     if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
     if (!me.admin) return json(res, 403, { error: 'Solo un administrador cambia las rutas' });
+    if (!RUTAS_EDITABLES) return json(res, 403, { error: ESTATICO });
     const b = await body(req);
     // sin estaciones = borrar la guardada (vuelve a valer la base o lo que enseña el WIP)
     if (typeof b?.model === 'string' && Array.isArray(b.estaciones) && !b.estaciones.length) {

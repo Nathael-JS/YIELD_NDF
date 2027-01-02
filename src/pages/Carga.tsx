@@ -13,6 +13,7 @@ import { loadMl, loadWipCortes, MAX_FALLAS, MAX_PIEZAS_CORTE, saveEjemploMl, sav
 import { readQc } from '../lib/reparaciones.ts';
 import { leerHojas, mergeParsed, parseFile, soloColumnas } from '../lib/files.ts';
 import { ensambles, unirVinculos } from '../lib/ensambles.ts';
+import { esCopiado, guardarCopia, quitarCopia } from '../lib/archivos.ts';
 import { porEmpacar, relevo, SIN_FILTRO, SUBTOTAL_COLUMNAS } from '../lib/empaque.ts';
 import { cambiosWip, detalleWip, local, readWip, readWipMo, resumenSub, resumenWip, subensambles, VINC_COLUMNAS, WIP_COLUMNAS, WIPMO_REQUIRED } from '../lib/wip.ts';
 import { shortDate, useApp, type FileType, type LoadedFile, totalListo, deBase } from '../store.ts';
@@ -124,7 +125,7 @@ function Fila({ type, label, obligatorio, accept, hint, multiple, entrega, expli
   const f = useApp((s) => s.files[type]), t = useT();
   const usuario = useApp((s) => s.cuenta.usuario), setFile = useApp((s) => s.setFile), removeFile = useApp((s) => s.removeFile);
   const actualizar = useRef<HTMLInputElement>(null), [detalle, setDetalle] = useState(false);
-  const [busy, setBusy] = useState(false), [db, setDb] = useState<[Tone, string]>(), [sub, setSub] = useState<[Tone, string]>();
+  const [busy, setBusy] = useState(false), [db, setDb] = useState<[Tone, string]>(), [sub, setSub] = useState<[Tone, string]>(), [copia, setCopia] = useState<[Tone, string]>();
   useEffect(() => { if (db && !enMarcha(db[1])) alGuardar(); }, [db]);
   // el asistente: qué hizo o qué falta y, si el archivo es otro reporte, a dónde llevarlo
   const [ayuda, setAyuda] = useState<Ayuda>(), { key } = useLocation(), ultima = useRef(0), puesta = useRef(0);
@@ -215,6 +216,13 @@ function Fila({ type, label, obligatorio, accept, hint, multiple, entrega, expli
       }
       if (type === 'VINCULOS') f.pendiente = true;
       setFile(type, f); recordar(`trabajo-${type}`, undefined);
+      // el archivo queda en la base para volver al iniciar sesión; si falla, se sigue usando aquí y se reintenta al abrir la app
+      if (esCopiado(type)) {
+        const poner = (x: [Tone, string]) => { if (useApp.getState().files[type] === f) setCopia(x); };
+        setCopia(undefined);
+        guardarCopia(type, f, () => useApp.getState().files[type] === f).then((x) => poner(x.antiguo ? ['warn', 'La base ya tiene uno cargado después: al iniciar sesión volverá ese.'] : ['ok', 'Guardado en tu cuenta: vuelve al iniciar sesión.']),
+          (e) => poner(['warn', `No se guardó en tu cuenta: ${e.message} Al cerrar sesión se borra de este equipo.`]));
+      }
       saveEjemploMl(type, rasgos(todo.headers, todo.rows), true).catch(() => {}); // aprende de la carga correcta; sin base no pasa nada
       if (type === 'WIP' || type === 'VINCULOS' || type === 'WIPMO') guardarSub();
       if (rel) { const e = porEmpacar(rel.t, SIN_FILTRO); setSub(['ok', `${e.empacadas.toLocaleString('es-MX')} de ${e.total.toLocaleString('es-MX')} empacadas; faltan ${e.faltan.length.toLocaleString('es-MX')}.`]);
@@ -275,11 +283,13 @@ function Fila({ type, label, obligatorio, accept, hint, multiple, entrega, expli
     }
   }
   async function borrar() {
+    const copiado = esCopiado(type) && !f!.name.startsWith('Base ·'); // un periodo abierto del historial no es el archivo de la cuenta: ese se queda
     if (!(await (type === 'SUBTOTAL' ? confirmar(`¿Borrar ${f!.name} de este equipo y de la base? También se borra la carga anterior.`)
       : type === 'VINCULOS' ? confirmar(`¿Borrar ${f!.name} de este equipo y de la base?`)
-      : confirmar(`¿Quitar ${f!.name} de la carga? Lo guardado en el historial no se borra.`, 'Quitar')))) return;
-    setAyuda(undefined); setDb(undefined); setSub(undefined); removeFile(type); recordar(`trabajo-${type}`, undefined);
+      : confirmar(`¿Quitar ${f!.name} de ${copiado ? 'este equipo y de tu cuenta' : 'la carga'}? Lo guardado en el historial no se borra.`, 'Quitar')))) return;
+    setAyuda(undefined); setDb(undefined); setSub(undefined); setCopia(undefined); removeFile(type); recordar(`trabajo-${type}`, undefined);
     if (type === 'SUBTOTAL' || type === 'VINCULOS') (type === 'SUBTOTAL' ? dropTotales() : guardando.then(dropVinculos)).catch((e) => setDb(['warn', `No se borró de la base: ${e.message} Volverá al iniciar sesión.`]));
+    if (copiado) quitarCopia(type).catch((e) => setCopia(['warn', `No se borró de la base: ${e.message} Volverá al iniciar sesión.`]));
   }
   const elegir = (fs: File[], ...mas: { antes: NonNullable<typeof f> }[]) => { if (fs.length) seguir(fs.length).then((si) => { if (si) load(...fs, ...mas); }); };
   const mal = ayuda && ayuda.tono !== 'ok';
@@ -307,6 +317,7 @@ function Fila({ type, label, obligatorio, accept, hint, multiple, entrega, expli
         : !ayuda && <small>{conFormato(t(hint)) /* traducido antes de partir: la traducción de la página va por nodo de texto */}</small>}
       {ayuda && <Aviso a={ayuda} tipo={type} cerrar={() => setAyuda(undefined)} />}
       {db && <p className="app-muted" role="status"><Badge tone={db[0]}>Historial</Badge> {enMarcha(db[1]) && <span className="yc-spin" aria-hidden="true" />}{db[1]}</p>}
+      {copia && <p className="app-muted" role="status"><Badge tone={copia[0]}>Tu cuenta</Badge> {copia[1]}</p>}
       {sub && <p className="app-muted" role="status"><Badge tone={sub[0]}>Subensambles</Badge> {sub[1]}</p>}
     </FileSlotCard>
   );
@@ -373,7 +384,7 @@ function Lista({ area }: { area: Area }) {
 
   return (
     <>
-      <PageHead title="Cargar archivos" sub={area.id === 'fallas' ? 'Las fallas se guardan en la base, sin quién reparó, proveedor ni lote' : area.id === 'yield' ? 'El resumen del TCQS se guarda solo en la base, con los modelos de Juliet' : 'Se guardan en este equipo hasta que cierres sesión'} />
+      <PageHead title="Cargar archivos" sub={area.id === 'fallas' ? 'Las fallas se guardan en la base, sin quién reparó, proveedor ni lote' : area.id === 'yield' ? 'El resumen del TCQS va al historial, con los modelos de Juliet; los archivos vuelven al iniciar sesión' : 'Quedan en tu cuenta: vuelven al iniciar sesión, en este equipo o en otro'} />
       <section className="app-carga" aria-label="Archivos">
         <div className={`app-carga-suelta${encima ? ' is-over' : ''}`}>
           <Icon d={I.carga} />

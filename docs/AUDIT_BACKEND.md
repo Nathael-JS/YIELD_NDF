@@ -15,18 +15,18 @@ Todos piden sesión salvo `/api/salud`, el login y la entrada de pantallas. Ning
 
 | Ruta | Métodos | Para qué | Archivo |
 | --- | --- | --- | --- |
-| `/api/salud` | GET | Estado del servidor y de la base | `server/index.js` |
-| `/api/login`, `/api/login/codigo`, `/api/logout`, `/api/me` | POST, GET | Sesión y MFA | `server/index.js` |
-| `/api/seguridad/clave`, `/api/seguridad/mfa/iniciar`, `/api/seguridad/mfa/confirmar` | POST | Contraseña y MFA | `server/index.js` |
-| `/api/usuarios`, `/api/accesos`, `/api/sesiones` | GET, POST | Cuentas, datos compartidos, sesiones abiertas | `server/index.js` |
-| `/api/resumen` | GET, POST | Yield por día × modelo × estación | `server/index.js` |
-| `/api/cargas`, `/api/respaldos` | GET, POST | Historial de Yield y respaldos de 7 días | `server/index.js` |
-| `/api/reparaciones` | GET, POST, DELETE | QC, con entradas del TCQS y «qué cambió» | `server/index.js` |
-| `/api/modelos` | GET, POST | Modelos del proyecto | `server/index.js` |
-| `/api/base` | GET, POST | Espacio, respaldo general, vaciado, retención | `server/index.js` |
-| `/api/ml/ejemplos` | GET, POST | Rasgos para reconocer archivos | `server/index.js` |
-| `/api/pantallas`, `/api/pantallas/entrar` | GET, POST | Pantallas de piso | `server/index.js` |
-| `/api/avisos`, `/api/chat`, `/api/comentarios`, `/api/feedback`, `/api/uso` | GET, POST | Campana, metas, chat, comentarios y visitas | `server/index.js` |
+| `/api/salud` | GET | Estado del servidor y de la base | `server/datos.js` |
+| `/api/login`, `/api/login/codigo`, `/api/logout`, `/api/me` | POST, GET | Sesión y MFA | `server/sesion.js` |
+| `/api/seguridad/clave`, `/api/seguridad/mfa/iniciar`, `/api/seguridad/mfa/confirmar` | POST | Contraseña y MFA | `server/sesion.js` |
+| `/api/usuarios`, `/api/accesos`, `/api/sesiones` | GET, POST | Cuentas, datos compartidos, sesiones abiertas | `server/cuentas.js`, `server/sesion.js` |
+| `/api/resumen` | GET, POST | Yield por día × modelo × estación | `server/yield.js` |
+| `/api/cargas`, `/api/respaldos` | GET, POST | Historial de Yield y respaldos de 7 días | `server/yield.js` |
+| `/api/reparaciones` | GET, POST, DELETE | QC, con entradas del TCQS y «qué cambió» | `server/fallas.js` |
+| `/api/modelos` | GET, POST | Modelos del proyecto | `server/yield.js` |
+| `/api/base` | GET, POST | Espacio, respaldo general, vaciado, retención | `server/datos.js` |
+| `/api/ml/ejemplos` | GET, POST | Rasgos para reconocer archivos | `server/familias.js` |
+| `/api/pantallas`, `/api/pantallas/entrar` | GET, POST | Pantallas de piso | `server/pantallas.js` |
+| `/api/avisos`, `/api/chat`, `/api/comentarios`, `/api/feedback`, `/api/uso` | GET, POST | Campana, metas, chat, comentarios y visitas | `server/avisos.js`, `server/yield.js` |
 | `/api/wip/cortes` | GET, POST | Cortes del WIP: resumen, piezas y HxH | `server/wip.js` |
 | `/api/wip/hxh`, `/api/wip/dias` | GET | Movimientos por hora; HxH por día | `server/wip.js` |
 | `/api/wip/sub`, `/api/wip/vinculos`, `/api/wip/total` | GET, POST (`total` también DELETE) | Subensambles por día, total de vínculos, último total | `server/wip.js` |
@@ -38,12 +38,13 @@ Agregados después de la auditoría (al 2 de enero, 2.86.1):
 | --- | --- | --- | --- |
 | `/api/v1/ingest`, `/api/v1/jobs/<id>` (`/stream`) | POST; GET | Guardar en segundo plano y seguir el avance; el trabajo solo lo ve quien lo pidió o un administrador | `server/ingesta.js` |
 | `/api/v1/ingest/similarity` | POST; GET solo administrador | Con qué reportes se conecta un archivo | `server/conexiones.js` |
-| `/api/v1/familias`, `/api/v1/parametros` | GET; POST solo administrador | Columnas de cada archivo; parámetros de análisis | `server/index.js`, `server/metricas.js` |
+| `/api/v1/familias`, `/api/v1/parametros` | GET; POST solo administrador | Columnas de cada archivo; parámetros de análisis | `server/familias.js`, `server/metricas.js` |
 | `/api/v1/normalize/report` | GET, solo administrador | Qué no cuadra entre los archivos | `server/eventos.js` |
 | `/api/v1/metrics/{yield,ndf,wip,hxh,pareto}` | GET | Métricas calculadas en el servidor | `server/metricas.js` |
 | `/api/v1/ml/modelos`, `/api/v1/ml/retrain` | GET, POST; POST. Solo administrador | Versiones del clasificador | `server/ml.js` |
 | `/api/ml/chat` | POST | Asistente de WIP | `server/chat.js` |
 | `/api/wip/enlaces` | GET, POST, DELETE | Vínculos de series, solo los propios | `server/wip.js` |
+| `/api/archivos` | GET, POST, DELETE | Último archivo de cada reporte de Yield y WIP, solo los propios | `server/archivos.js` |
 | `/api/wip/graph/{health,tiempos,disjunctive,schedule}` | GET; GET y POST; POST; POST | Programa de WIP, con `ENABLE_DISJUNCTIVE_GRAPH` | `server/grafo.js` |
 
 **Cada ruta se prueba sola** (`npm run test:db`, «todas las rutas»): sin sesión, sin el área, con la base vacía, con datos de otra cuenta, con datos malos y desde una pantalla de piso. Una ruta nueva que no esté en la tabla `RUTAS` de `server/base.prueba.js` hace fallar la prueba. Un dato malo da siempre 4xx con su explicación; un 500 es una falla del servidor.
@@ -108,7 +109,6 @@ Las diferencias D1, D2 y D4 a D10 están en [AUDIT_FRONT.md](AUDIT_FRONT.md#disc
 | Tabla `fallas` y su índice | Ningún `select`, `insert` ni `delete` en `server`. Sin uso desde 2.9 | **Mantener hasta confirmar** | **Alto si tiene datos:** revisar en producción y respaldar antes |
 | Columna `usuarios.ml` | Solo la crea `server/base.js` y la revisa `server/check.js` | Mantener hasta confirmar | Bajo |
 | Reglas repetidas en SQL (D12, D13) | El llenado inicial solo corre si faltan datos | Mantener | Ninguno |
-| `docs/endpoints.*` y `docs/arquitectura.*` | Todavía mencionan Pallets, que ya no existe | Actualizar | Ninguno |
 
 No hay funciones del servidor sin uso. `totp`, `TOTAL_COLUMNAS`, `MAX_ADJUNTO` y `TIPOS_COMENTARIO` se exportan sin necesidad, pero se usan en su archivo.
 

@@ -1,6 +1,6 @@
 // Grafo disyuntivo de WIP (2.81), detrás de ENABLE_DISJUNCTIVE_GRAPH. Las demás rutas de /api/wip/ no pasan por aquí.
 import { db } from './base.js';
-import { body, json, VE, visibles } from './comun.js';
+import { body, ESTATICO, json, RUTAS_EDITABLES, VE, visibles } from './comun.js';
 import { validateGrafo, validateProgramar, validateTiempos } from './validate.js';
 
 const MAX = 16 * 1024 * 1024; // 5000 lotes y 50 mil flechas de cada tipo
@@ -19,6 +19,7 @@ export async function grafo(req, res, me, url) {
   if (cual === 'tiempos' && req.method === 'GET') { const t = await guardados(); return json(res, 200, { tiempos: t?.valor ?? [], usuario: t?.usuario, guardado: t?.guardado }); }
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
   if (cual === 'tiempos' && !me.admin) return json(res, 403, { error: 'Solo un administrador cambia los tiempos' });
+  if (cual === 'tiempos' && !RUTAS_EDITABLES) return json(res, 403, { error: ESTATICO });
   let b, m;
   try { b = await body(req, MAX); } catch (e) { if (!(e instanceof SyntaxError)) throw e; return json(res, 422, { error: 'Se esperaba un objeto JSON' }); }
   if (cual === 'tiempos') {

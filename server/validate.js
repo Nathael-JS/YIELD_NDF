@@ -91,6 +91,25 @@ export function validateTotal(b, ahora = Date.now()) {
   const v = tabla(b, TOTAL_COLUMNAS, 8, 50000);
   return v.error ? v : { corte: b.corte, ...v };
 }
+/** Reportes de Yield y WIP que se guardan por cuenta (2.87): el área que piden y las columnas que se aceptan, las mismas de COLUMNAS (src/lib/archivos.ts).
+ * El WIP por orden trae una columna por estación: se acepta cualquier nombre corto, salvo las notas. */
+export const ARCHIVOS = {
+  TCQS: { area: 'yield', min: 9, columnas: ['WORK_DATE', 'MODEL_NAME', 'MO_NUMBER', 'GROUP_NAME', 'STATION_NAME', 'INPUT_QTY', 'FIRST_PASS_QTY', 'FIRST_FAIL_QTY', 'SECOND_PASS_QTY', 'FAIL_QTY', 'REFAIL_QTY', 'FPRATE', 'RETESTRATE', 'FINAL_YIELD_RATE'] },
+  FALLAS: { area: 'yield', min: 8, columnas: ['MO_NUMBER', 'MODEL_NAME', 'SERIAL_NUMBER', 'GROUP_NAME', 'STATION_NAME', 'ERROR_CODE', 'ERROR_DESC', 'IN_STATION_TIME'] },
+  QM: { area: 'yield', min: 10, columnas: ['WORK_DATE', 'LINE_NAME', 'MODEL_NAME', 'MO_NUMBER', 'GROUP_NAME', 'TARGET_QTY', 'INPUT_QTY', 'FIRST_PASS_QTY', 'FIRST_FAIL_QTY', 'SECOND_PASS_QTY'] },
+  DFAN: { area: 'yield', min: 8, columnas: ['WORK_DATE', 'SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'GROUP_NAME', 'TEST_CODE', 'ERROR_DESC', 'LOCATION', 'QTY'] },
+  WIP: { area: 'wip', min: 7, columnas: ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'ERROR_FLAG', 'HOUR', 'GROUP_NAME', 'LINE_NAME'] },
+  WIPMO: { area: 'wip', min: 6, columnas: null },
+};
+export function validateArchivo(b, ahora = Date.now()) {
+  if (!Object.hasOwn(ARCHIVOS, b?.tipo)) return { error: 'Tipo de archivo desconocido' };
+  // una hora futura (reloj mal puesto) ganaría siempre: ningún archivo de después se guardaría
+  if (corteMalo(typeof b.cargado === 'string' ? b.cargado.slice(0, 16) : '', ahora)) return { error: 'Hora de carga inválida: revisa el reloj de este equipo' };
+  const { columnas, min } = ARCHIVOS[b.tipo];
+  if (!columnas && !(Array.isArray(b.headers) && b.headers.length <= 300 && b.headers.every((h) => corto(h, 60) && h.trim() && h.toUpperCase() !== 'NOTE'))) return { error: 'Columnas inválidas' };
+  const v = tabla(b, columnas ?? b.headers.map((h) => h.toUpperCase()), min, 150000, 500); // las descripciones de falla pasan de 80
+  return v.error ? v : { tipo: b.tipo, ...v };
+}
 /** Las de los vínculos: las mismas de VINC_COLUMNAS (src/lib/wip.ts); las 3 primeras son obligatorias. */
 const VINC_COLUMNAS = ['SERIAL_NUMBER', 'MODEL_NAME', 'SN_LINK', 'MO_NUMBER', 'GROUP_NAME', 'IN_STATION_TIME'];
 export function validateVinculos(b) {
@@ -99,14 +118,14 @@ export function validateVinculos(b) {
   const hs = v.datos.headers.map((h) => h.toUpperCase());
   return VINC_COLUMNAS.slice(0, 3).every((h) => hs.includes(h)) ? v : { error: 'Columnas inválidas' };
 }
-/** Un archivo ya leído: nombre, hora de carga y solo las `columnas` permitidas (al menos `min`), con celdas chicas y hasta `max` filas. */
-function tabla(b, columnas, min, max) {
+/** Un archivo ya leído: nombre, hora de carga y solo las `columnas` permitidas (al menos `min`), con celdas de hasta `largo` y hasta `max` filas. */
+function tabla(b, columnas, min, max, largo = 80) {
   if (!corto(b.nombre, 300) || !b.nombre.trim()) return { error: 'Nombre de archivo inválido' };
   if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(b.cargado ?? '')) return { error: 'Hora de carga inválida' };
   const { headers: h, rows } = b, n = Array.isArray(h) ? h.length : 0;
   if (n < min || n > columnas.length || !h.every((x) => typeof x === 'string' && columnas.includes(x.toUpperCase())) || new Set(h.map((x) => x.toUpperCase())).size !== n) return { error: 'Columnas inválidas' };
   if (!Array.isArray(rows) || !rows.length || rows.length > max) return { error: `Entre 1 y ${max.toLocaleString('en-US')} filas` };
-  const celda = (v) => v === null || typeof v === 'boolean' || Number.isFinite(v) || corto(v, 80);
+  const celda = (v) => v === null || typeof v === 'boolean' || Number.isFinite(v) || corto(v, largo);
   const i = rows.findIndex((r) => !Array.isArray(r) || r.length !== n || !r.every(celda));
   return i < 0 ? { nombre: b.nombre, cargado: b.cargado, datos: { headers: h, rows } } : { error: `Fila ${i + 1} inválida` };
 }
@@ -165,6 +184,7 @@ export function validateFeedback(b) {
     const datos = Buffer.from(a.datos, 'base64');
     if (!datos.length || datos.length > MAX_ADJUNTO) return { error: `«${nombre}»: máximo 2 MB por archivo` };
     if (!ADJUNTOS[ext][1](datos)) return { error: `«${nombre}»: el contenido no es un ${ext.toUpperCase()}` };
+    if (ext.startsWith('xls') && (datos.includes('vbaProject') || datos.includes('_VBA_PROJECT', 0, 'utf16le'))) return { error: `«${nombre}»: trae macros; guárdalo sin ellas y vuelve a adjuntarlo` }; // lo abre un administrador
     archivos.push({ nombre, tipo: ADJUNTOS[ext][0], datos });
   }
   return { tipo: b.tipo, texto, archivos };

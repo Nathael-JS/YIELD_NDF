@@ -1,0 +1,3 @@
+# Aplicación interna: nada que indexar ni con qué entrenar
+User-agent: *
+Disallow: /

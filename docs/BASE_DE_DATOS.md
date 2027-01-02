@@ -79,6 +79,7 @@ sudo -u postgres psql -c "create role yield_app login password 'CAMBIAR'" -c "cr
 | `ADMIN_PASSWORD` | Contraseña **temporal** para crear la cuenta principal la primera vez. Después se borra | una clave larga |
 | `APP_ENV` | Opcional (2.71): `sandbox` en un servidor de pruebas (Render y Neon): no guarda la historia por serial. Sin ella, sí | `sandbox` |
 | `ENABLE_DISJUNCTIVE_GRAPH` | Opcional (2.80): `true` enciende el grafo disyuntivo de WIP. Sin ella, todo sigue igual |
+| `EDITAR_RUTAS` | Opcional (2.87): `true` deja que un administrador cambie las rutas y los tiempos de WIP. Sin ella están en modo estático: solo se ven |
 | `DEMO` | Opcional (2.55): `1` activa la cuenta de prueba `demo`, con contraseña pública. Sin ella se desactiva al arrancar y se cierran sus sesiones. Nunca en producción | vacío |
 | `SESSION_SECRET` | Firma las sesiones. Sin ella, las sesiones se pierden al reiniciar. En Render se genera sola | 64 caracteres al azar |
 | `PORT` | Puerto (Render lo pone solo) | `3001` |
@@ -184,6 +185,7 @@ El servidor las crea al arrancar; `npm run check` revisa que estén todas con su
 | `wip_vinc_cargas` | Total de cada carga de vínculos (2.46): por usuario y corte (la fecha más reciente del archivo), piezas en STOCKIN y en ASSY. Sin series ni órdenes. El mismo corte se guarda una vez |
 | `wip_totales` | Último total de subensambles y el anterior (2.48), por usuario y corte: nombre, hora de carga y las 9 columnas que se usan, **con series**. Solo los lee su cuenta desde la app; al guardar uno nuevo se borra el más viejo de los tres. Entra en el respaldo general |
 | `wip_vinculos` | Vínculos de subensambles ya sumados (2.78): una fila por usuario con nombre, hora de carga y las 6 columnas que se usan, **con series**. Solo los lee su cuenta; hasta 200,000 piezas. Se borran con «Borrar archivo» o con la cuenta. Entra en el respaldo general |
+| `archivos_cuenta` | Último archivo de cada reporte de Yield y WIP (2.87): una fila por cuenta y tipo (llave primaria `dueno`, `tipo`) con nombre, hora de carga y las columnas que se usan, **con series**. Solo lo lee su cuenta. `dueno` es llave foránea a `usuarios`: se borra con la cuenta. No entra en el respaldo general (se vuelve a cargar); «Borrar todo» sí lo quita |
 | `pantallas` | Pantallas de piso (0.67, en pruebas): qué vista muestra cada una, de qué usuario, la etapa, el mensaje, quién la creó, la huella de su enlace (0.68, nunca la llave) y cuándo se vio por última vez. Máximo 8 |
 | `uso` | Visitas por día y página (2.43), **sin usuario**. Se borran a los 90 días y no entran en el respaldo general. Lo que cada quien suele abrir se queda en su navegador |
 | `ml_ejemplos` | ML (0.71, experimental): ejemplos confirmados con su tipo y **solo rasgos** (palabras de los encabezados y formas como `A9`), nunca valores; tope de 5000. Desde 2.40 aprende de cada carga correcta y `usuarios.ml` ya no se usa. Su calidad y los ejemplos dudosos se ven y se borran en Base de datos (0.72) |

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { after, before, test } from 'node:test';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import pg from 'pg';
 import readXlsx from 'read-excel-file/node';
@@ -20,7 +20,7 @@ assert.match(new URL(URL_BASE || 'x:').pathname, /_test$/, 'TEST_DATABASE_URL de
 const q = new pg.Client(URL_BASE), CLAVE = 'yield2026';
 let srv;
 const arrancar = async (DEMO) => {
-  srv = spawn(process.execPath, ['server/index.js'], { stdio: 'ignore', env: { ...process.env, DATABASE_URL: URL_BASE, MIGRATION_URL: '', PORT, DEMO, SESSION_SECRET: 'solo-para-pruebas', ADMIN_USER: 'jefa.prueba', ADMIN_PASSWORD: 'temporal-de-prueba' } });
+  srv = spawn(process.execPath, ['server/index.js'], { stdio: 'ignore', env: { ...process.env, DATABASE_URL: URL_BASE, MIGRATION_URL: '', PORT, DEMO, SESSION_SECRET: 'solo-para-pruebas', ADMIN_USER: 'jefa.prueba', ADMIN_PASSWORD: 'temporal-de-prueba', EDITAR_RUTAS: process.env.EDITAR_RUTAS ?? 'true' } });
   for (let i = 0; i < 100; i++) { if ((await fetch(`${B}/api/salud`).then((r) => r.json(), () => ({}))).base) return; await new Promise((r) => setTimeout(r, 100)); } // salud espera a que la base quede lista
   throw new Error('El servidor no arrancó');
 };
@@ -462,9 +462,50 @@ test('una conexión que cierra la base no tumba el servidor', async () => {
   assert.equal((await fetch(`${B}/api/salud`)).status, 200);
 });
 
+test('archivos de Yield y WIP: vuelven a su cuenta, solo con sus áreas y columnas, y se van con ella', async () => {
+  await q.query("update usuarios set admin = false, debe_cambiar = false, mfa = null, areas = '{wip,yield,fallas}' where usuario in ('demo', 'jefa.prueba'); delete from intentos");
+  const con = async (u, c, ip) => ({ cookie: (await entrar(u, c, ip)).headers.get('set-cookie').split(';')[0] }), h = await con('demo', CLAVE, '10.16.0.1'), jefa = await con('jefa.prueba', 'temporal-de-prueba', '10.16.0.2');
+  const pide = async (r = '', x = h, method = 'GET') => { const y = await fetch(`${B}/api/archivos${r}`, { method, headers: x }); return [y.status, await y.json()]; }, manda = async (b, x = h) => { const r = await post('/api/archivos', b, x); return [r.status, (await r.json()).antiguo]; };
+  const hs = ['SERIAL_NUMBER', 'MODEL_NAME', 'MO_NUMBER', 'SECTION_NAME', 'WIP_GROUP', 'IN_STATION_TIME', 'ERROR_FLAG'], wip = (cargado, serie = 'S1') => ({ tipo: 'WIP', nombre: 'w.xlsx', cargado, headers: hs, rows: [[serie, 'M1', 'O1', 'SI', 'FT', '2026-12-01T07:30:00.000Z', 0]] });
+  assert.deepEqual(await manda(wip('2026-12-01 10:00:00')), [200, false]);
+  assert.deepEqual(await manda(wip('2026-12-01 09:00:00', 'VIEJA')), [200, true]); // llegó después pero se cargó antes
+  assert.deepEqual(await manda(wip('2026-12-01 11:00:00', 'S2')), [200, false]);
+  assert.deepEqual((await pide())[1].archivos, [{ tipo: 'WIP', cargado: '2026-12-01 11:00:00' }]);
+  assert.equal((await pide('?tipo=WIP'))[1].archivo.datos.rows[0][0], 'S2');
+  // columnas privadas, hora futura, notas del WIP por orden y tipos raros no entran
+  for (const mal of [{ ...wip('2026-12-01 12:00:00'), headers: [...hs, 'EMP_NO'], rows: [[...wip('').rows[0], 'x']] }, wip('2999-01-01 00:00:00'), wip('x'), { ...wip('2026-12-01 12:00:00'), tipo: 'QC' }, { ...wip('2026-12-01 12:00:00'), tipo: 'constructor' },
+    { tipo: 'WIPMO', nombre: 'm', cargado: '2026-12-01 12:00:00', headers: ['MO', 'MODEL', 'SAP_MODEL_NAME', 'PLAN_CODE', 'MO QTY', 'ON_LINE', 'NOTE'], rows: [[1, 2, 3, 4, 5, 6, 'x']] }]) assert.equal((await manda(mal))[0], 400);
+  assert.equal((await manda({ tipo: 'WIPMO', nombre: 'm', cargado: '2026-12-01 12:00:00', headers: ['MO', 'MODEL', 'SAP_MODEL_NAME', 'PLAN_CODE', 'MO QTY', 'ON_LINE', 'FT'], rows: [['O1', 'M1', '', '', '5', '', '2']] }))[0], 200);
+  // otra cuenta no los ve, tampoco un administrador; sin el área, ni leer, ni guardar, ni borrar
+  await q.query("update usuarios set admin = true, mfa = 'x' where usuario = 'jefa.prueba'");
+  assert.deepEqual([(await pide('', jefa))[1].archivos, (await pide('?tipo=WIP', jefa))[1].archivo, (await pide('?tipo=WIP', jefa, 'DELETE'))[1].borradas], [[], null, 0]);
+  await q.query("update usuarios set areas = '{yield}' where usuario = 'demo'");
+  assert.deepEqual([(await pide())[1].archivos, (await pide('?tipo=WIP'))[0], (await pide('?tipo=WIP', h, 'DELETE'))[0], (await manda(wip('2026-12-01 12:00:00')))[0]], [[], 403, 403, 403]);
+  await q.query("update usuarios set areas = '{wip,yield,fallas}' where usuario = 'demo'");
+  assert.deepEqual([(await pide('?tipo=WIP', h, 'DELETE'))[1].borradas, (await pide('?tipo=WIP'))[1].archivo], [1, null]);
+  // al borrar la cuenta se va todo lo suyo con series: otra con el mismo nombre no lo hereda
+  const { rows: [t] } = await q.query("insert into usuarios (usuario, nombre, clave) values ('temporal', 't', 'x') returning id");
+  await q.query("insert into archivos_cuenta (dueno, tipo, nombre, cargado, datos) values ('temporal', 'WIP', 'w', '2026-12-01 10:00:00', '{}'); insert into wip_totales values ('temporal', '2026-12-01 10:00', 'w', '2026-12-01 10:00:00', '{}'); insert into wip_vinculos values ('temporal', 'w', '2026-12-01 10:00:00', '{}')");
+  assert.equal((await post('/api/usuarios', { accion: 'borrar', id: t.id }, jefa)).status, 200);
+  assert.deepEqual((await q.query("select (select count(*)::int from archivos_cuenta where dueno = 'temporal') a, (select count(*)::int from wip_totales where dueno = 'temporal') t, (select count(*)::int from wip_vinculos where dueno = 'temporal') v")).rows[0], { a: 0, t: 0, v: 0 });
+});
+
+test('modo estático: las rutas y los tiempos se leen pero ni un administrador los cambia', async () => {
+  await parar(); process.env.EDITAR_RUTAS = ''; process.env.ENABLE_DISJUNCTIVE_GRAPH = 'true'; await arrancar('1');
+  try {
+    await q.query("update usuarios set admin = false, mfa = null, debe_cambiar = false where usuario = 'jefa.prueba'; delete from intentos");
+    const e = await entrar('jefa.prueba', 'temporal-de-prueba', '10.17.0.1'), h = { cookie: e.headers.get('set-cookie').split(';')[0] }, n = async () => (await q.query("select (select count(*)::int from wip_rutas) r, (select count(*)::int from ajustes where clave = 'tiempos') t")).rows[0], antes = await n();
+    assert.equal((await e.json()).rutasEditables, false);
+    await q.query("update usuarios set admin = true, mfa = 'x' where usuario = 'jefa.prueba'");
+    const ruta = { model: 'RX', estaciones: [{ station: 'A', rep: false }], retornos: [], saltos: [] };
+    for (const [u, b] of [['/api/wip/rutas', ruta], ['/api/wip/rutas', { ...ruta, estaciones: [] }], ['/api/wip/graph/tiempos', { tiempos: [{ station: 'A', segundos: 1 }] }]]) { const r = await post(u, b, h); assert.equal(r.status, 403); assert.match((await r.json()).error, /modo estático/); }
+    assert.deepEqual([await n(), (await fetch(`${B}/api/wip/rutas`, { headers: h })).status, (await fetch(`${B}/api/wip/graph/tiempos`, { headers: h })).status], [antes, 200, 200]);
+  } finally { delete process.env.EDITAR_RUTAS; delete process.env.ENABLE_DISJUNCTIVE_GRAPH; await parar(); await arrancar('1'); }
+});
+
 // Todas las rutas de la API: [área que piden, GET y POST {} de una cuenta con las tres áreas y la base vacía]. Una ruta nueva va aquí
 const RUTAS = {
-  accesos: ['', 200, 400], avisos: ['', 200, 403], base: ['', 403, 403], cargas: ['yield', 200, 404], chat: ['', 200, 400], comentarios: ['', 400, 400], feedback: ['', 200, 400],
+  accesos: ['', 200, 400], archivos: ['', 200, 400], avisos: ['', 200, 403], base: ['', 403, 403], cargas: ['yield', 200, 404], chat: ['', 200, 400], comentarios: ['', 400, 400], feedback: ['', 200, 400],
   'ml/chat': ['wip', 405, 422], 'ml/ejemplos': ['', 200, 400], modelos: ['', 200, 403], pantallas: ['', 200, 400], reparaciones: ['fallas', 200, 400], respaldos: ['yield', 200, 400], resumen: ['yield', 200, 400],
   'seguridad/clave': ['', 405, 400], 'seguridad/mfa/iniciar': ['', 405, 400], 'seguridad/mfa/confirmar': ['', 405, 400], sesiones: ['', 200, 400], uso: ['', 403, 400], usuarios: ['', 403, 403],
   'v1/familias': ['', 200, 403], 'v1/ingest': ['', 405, 400], 'v1/ingest/similarity': ['', 403, 400], 'v1/jobs/00000000-0000-4000-8000-000000000000': ['', 404, 405],
@@ -477,9 +518,12 @@ const RUTAS = {
 const SIN_CUENTA = ['salud', 'login', 'login/codigo', 'logout', 'me', 'pantallas/entrar'];
 test('todas las rutas: permisos, base vacía y datos malos', async () => {
   // ninguna ruta del servidor fuera de la tabla
-  const codigo = ['index', 'wip', 'metricas', 'grafo', 'ingesta', 'eventos', 'conexiones', 'ml', 'chat'].map((f) => readFileSync(new URL(`./${f}.js`, import.meta.url), 'utf8')).join('\n'), anotadas = [...Object.keys(RUTAS), ...SIN_CUENTA];
+  const codigo = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.js') && !/prueba|test/.test(f)).map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n'), anotadas = [...Object.keys(RUTAS), ...SIN_CUENTA];
   const suyas = [...codigo.matchAll(/(?:pathname|path|req\.url)\)? === '\/api\/([^']+)'/g)].map((m) => m[1]);
   assert.ok(suyas.length > 30); assert.deepEqual(suyas.filter((r) => !anotadas.includes(r)), []);
+
+  // ni la API se queda en la caché del navegador ni los buscadores o robots de IA entran
+  const salud = await fetch(`${B}/api/salud`); assert.deepEqual([salud.headers.get('cache-control'), salud.headers.get('x-content-type-options')], ['no-store', 'nosniff']);
 
   await parar(); process.env.ENABLE_DISJUNCTIVE_GRAPH = 'true'; await arrancar('1');
   try {
