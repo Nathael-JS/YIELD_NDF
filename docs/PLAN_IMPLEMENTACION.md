@@ -142,7 +142,7 @@ Todos se agregan; ninguno actual cambia.
 | 2 | Guardar los vínculos en la base (se perdían al cerrar sesión) | Hecha en la 2.78.0 |
 | 3 | Asistente que explica en frases lo que trae cada archivo | Hecha en la 2.79.0 |
 | 4 | Yield y Fallas con las mismas conexiones | Hecha en la 2.86.0 |
-| 5 | Endpoints: en cada entrega, y repaso al final | En curso |
+| 5 | Endpoints: en cada entrega, y repaso al final | Hecha en la 2.86.1 |
 
 ## Grafo disyuntivo de WIP (terminado)
 
