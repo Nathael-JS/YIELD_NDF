@@ -38,7 +38,7 @@ export function contestar(pregunta, c) {
   if (tema === 'programa' || tema === 'prioridad') {
     if (!p) return { tema, textos: [c.motivo ? `No hay programa: ${c.motivo}` : 'El programa está apagado en el servidor. Un administrador lo enciende.', 'Lo demás del WIP sí lo puedo explicar.'], fuente: wip, acciones: c.motivo ? [ACCION.programar] : [] };
     const conOrden = p.critico.map((x) => x.orden).filter(Boolean);
-    if (tema === 'programa') return { tema, textos: [`El trabajo que ya espera tarda ${h(p.makespan)} en salir.`, `${p.manda.station} fija el total: tiene ${h(p.manda.minutos)} de trabajo en espera.`,
+    if (tema === 'programa') return { tema, textos: [`El WIP de hoy tarda ${h(p.makespan)} en terminar lo que le falta.`, `${p.manda.station} fija el total: tiene ${h(p.manda.minutos)} de trabajo pendiente.`,
       p.makespan <= p.cota + 0.01 ? 'Cambiar el orden no lo baja; ayuda sumarle capacidad a esa estación.' : `Con otro orden no podría bajar de ${h(p.cota)}.`, ...(p.sinTiempo ? [`${de(p.sinTiempo)} sin tiempo quedaron fuera.`] : [])],
       tabla: { titulo: p.criticoTotal > p.critico.length ? `Camino crítico: ${p.critico.length} de ${n(p.criticoTotal)} lotes` : 'Camino crítico', columnas: ['Estación', 'Orden', 'Modelo', 'Tiempo'], filas: p.critico.map((x) => [x.station, x.orden, x.modelo, h(x.minutos)]) },
       fuente: prog, acciones: [ACCION.programar, ...(p.critico.length > 1 ? conOrden.slice(-1).map(priorizar) : [])] };

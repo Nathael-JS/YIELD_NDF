@@ -144,7 +144,7 @@ Todos se agregan; ninguno actual cambia.
 | 4 | Yield y Fallas con las mismas conexiones | Pendiente |
 | 5 | Endpoints: en cada entrega, y repaso al final | En curso |
 
-## Grafo disyuntivo de WIP (en pausa la entrega 4)
+## Grafo disyuntivo de WIP (terminado; sigue la entrega 4)
 
 En Node, con ruta propia; las rutas `/api/wip/` no cambian. JSON en camelCase, el mismo tipo en los dos lados.
 
@@ -155,11 +155,13 @@ En Node, con ruta propia; las rutas `/api/wip/` no cambian. JSON en camelCase, e
 | 2b | Tiempos por estación en la base, los cambia un administrador | Hecha en la 2.82.0 |
 | 3a | Cargar archivos en tarjetas, resumen del WIP y programa sugerido | Hecha en la 2.83.0 |
 | 3b | Asistente de WIP con reglas propias (`POST /api/ml/chat`) y prioridad de una orden en el programa | Hecha en la 2.84.0 |
-| Extra | Rehacer las rutas completas a partir del archivo de tiempos | Sigue |
+| Extra | Rutas completas por modelo y programa con todo lo que falta de la ruta | Hecha en la 2.85.0 |
 
 Duraciones: tiempo estándar por pieza del estudio (hoja Juliet, segundos), ya entre piezas por ciclo y máquinas; se guardan en la base (`ajustes`, clave `tiempos`). El de una línea SMT vale para sus estaciones de SPI a IPQC. `ASSY_VI` y `LINK_CARRIER_B` siguen en su ruta sin tiempo. Falta confirmar qué operación del estudio es cada estación del MES. El estudio no va en el repositorio.
 
-Límites: solo cuenta el trabajo que ya está en cada estación, no el que le falta por recorrer; dentro de una orden, el lote de adelante espera al de atrás; las piezas en reparación, hold o bonepile y las estaciones sin tiempo quedan fuera (`fuera` las cuenta); la ruta de cada orden se deduce de las guardadas.
+Rutas: un modelo que está en una ruta (`modelos`) recorre todo lo que le falta de ella; si no está en ninguna, solo cuenta la estación donde está y su orden se deduce de las guardadas. Cuando una estación del MES junta varias operaciones del estudio, vale la más lenta. Las operaciones que el estudio trae por separado son máquinas separadas (`@nombre`), como ICT, que es una por tarjeta. Las rutas y los tiempos reales los carga un administrador.
+
+Límites: cada lote pasa por la línea principal entera, sin los saltos; un ensamble no espera a sus subensambles; los dos lados de una misma línea SMT cuentan como máquinas distintas; las estaciones sin tiempo no suman; las piezas en reparación, hold o bonepile quedan fuera (`fuera` las cuenta).
 
 ## Fuera de alcance
 

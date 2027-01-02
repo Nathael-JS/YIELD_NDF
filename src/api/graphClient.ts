@@ -32,7 +32,7 @@ export const loadProgramaWip = (w: { archivo: string; corte: string; usuario?: s
   if (!c) throw new Error('Este WIP todavía no está guardado en el historial.');
   return { id: c.id };
 }, o);
-/** La estación con más trabajo en espera, en minutos. */
+/** La estación con más trabajo pendiente, en minutos. */
 export function mandaDe(g: Pick<GrafoWip, 'nodes'>) {
   const m = new Map<string, number>();
   for (const x of g.nodes) m.set(x.machineId, (m.get(x.machineId) ?? 0) + (x.duration ?? 0));

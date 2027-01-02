@@ -93,6 +93,14 @@ Sigue a [WIP.md](WIP.md) (W1–W7 terminados). Todo va a **un solo PR**, que se 
 - La estructura de flujo y las rutas viven en la base: se siembran al arrancar (`server/semilla/`). La estructura ya no se carga.
 - **Rutas generales,** para todos los modelos: el Dashboard dibuja todas, siempre completas; los filtros cambian los conteos, no la ruta.
 - **Nueva ruta desde la imagen del MES** (OCR en el navegador): estaciones, reparaciones y retornos. Los saltos y las líneas que cruzan de una imagen a otra se agregan a mano.
+- **Rutas por modelo (2.85):** con un renglón «modelos: A B» la ruta es solo de esos modelos: el mapa cuenta sus piezas y el programa las lleva hasta el final. Un modelo nuevo se agrega a su ruta; mientras, solo sale en las generales. Varias rutas se suben en un `.txt`:
+
+  ```
+  ruta: NOMBRE
+  modelos: MODELO-1 MODELO-2
+  ESTACION_1 R
+  STOCKIN
+  ```
 - **Árbol del flujo rediseñado:** etapa → board → chips de estación.
 
 ## Fase 2c (0.58, 28 nov)

@@ -7,6 +7,8 @@ import { nivel, urgente } from './wip.ts';
 export interface Ruta {
   /** Nombre de la ruta (en la base, columna `modelo`): «Final Assy · SA029400». */
   model: string;
+  /** Los modelos que la siguen. Sin ellos es general: cuenta las piezas de todos. */
+  modelos?: string[];
   /** Línea principal, en orden; `rep`: tiene estación de reparación R_<estación>. */
   estaciones: { station: string; rep: boolean }[];
   /** [reparación, estación]: de esa reparación la pieza puede regresar a esa estación. */
@@ -22,9 +24,9 @@ export const base = (s: string) => s.replace(/^(R_|HOLD-)/, '');
 
 /** Lo que dibuja `RouteMap`: cada estación con sus piezas (los holds HOLD-X cuentan en X) y su reparación,
  * las bandas de etapa y board (`lugar`, la misma ubicación de los filtros) y los retornos y saltos como índices. */
-export function mapaDe<P extends { station: string; hours: number }>(r: Ruta, ps: P[], lugar: (station: string) => { stage: string; board: string }) {
+export function mapaDe<P extends { station: string; hours: number; model?: string }>(r: Ruta, ps: P[], lugar: (station: string) => { stage: string; board: string }) {
   const de = new Map<string, P[]>();
-  for (const p of ps) { const k = esRep(p.station) ? p.station : base(p.station); (de.get(k) ?? de.set(k, []).get(k)!).push(p); }
+  for (const p of ps) if (!r.modelos || r.modelos.includes(p.model ?? '')) { const k = esRep(p.station) ? p.station : base(p.station); (de.get(k) ?? de.set(k, []).get(k)!).push(p); }
   const parada = (station: string): RouteStop => {
     // el color es el de la pieza de en medio, como en «Por etapa y board» (`flujoDe`); las urgentes se cuentan aparte
     const hs = (de.get(station) ?? []).map((p) => p.hours).sort((a, b) => a - b);
@@ -52,11 +54,13 @@ export function mapaDe<P extends { station: string; hours: number }>(r: Ruta, ps
 }
 
 /** Texto editable de la ruta (Base de datos):
+ *   modelos: M1 M2         ← solo si no es para todos
  *   ASSY_SA_SWB R          ← estación; «R» si tiene reparación
  *   R_ASSY_CHASSIS > ASSY_SA_SWB   ← retorno de reparación
  *   FATP_VI > KANBAN_IN    ← salto de la línea */
 export function rutaATexto(r: Ruta) {
   return [
+    ...(r.modelos ? [`modelos: ${r.modelos.join(' ')}`] : []),
     ...r.estaciones.map((e) => `${e.station}${e.rep ? ' R' : ''}`),
     ...r.retornos.map(([a, b]) => `${a} > ${b}`),
     ...r.saltos.map(([a, b]) => `${a} > ${b}`),
@@ -70,6 +74,8 @@ export function textoARuta(model: string, texto: string): { ruta: Ruta; error: s
   texto.split(/\r?\n/).forEach((linea, i) => {
     const t = linea.trim();
     if (!t || t.startsWith('#')) return;
+    const ms = /^modelos:(.*)$/i.exec(t)?.[1].split(/[\s,]+/).filter(Boolean);
+    if (ms) { if (ms.length) r.modelos = [...new Set([...(r.modelos ?? []), ...ms])]; else errores.push(`Renglón ${i + 1}: faltan los modelos`); return; }
     const flecha = t.split(/\s*>\s*/);
     if (flecha.length === 2) {
       const [a, b] = flecha;
@@ -85,4 +91,14 @@ export function textoARuta(model: string, texto: string): { ruta: Ruta; error: s
   for (const [a, b] of [...r.retornos, ...r.saltos]) if (!en.has(base(a)) || !en.has(b)) errores.push(`«${a} > ${b}»: ${!en.has(base(a)) ? base(a) : b} no está en la línea`);
   if (!r.estaciones.length) errores.push('La ruta no tiene estaciones');
   return { ruta: r, error: errores.slice(0, 3).join(' · ') };
+}
+
+/** Varias rutas en un solo texto: cada una empieza con «ruta: NOMBRE» y sigue como en `textoARuta`. */
+export function textoARutas(texto: string): { rutas: Ruta[]; error: string } {
+  const [antes, ...partes] = texto.split(/^[ \t]*ruta:/im), errores = antes.split(/\r?\n/).some((l) => l.trim() && !l.trim().startsWith('#')) ? ['Hay renglones antes de la primera «ruta:»'] : [];
+  const rutas = partes.map((p) => { const [nombre, ...resto] = p.split(/\r?\n/), { ruta, error } = textoARuta(nombre.trim(), resto.join('\n')); if (!ruta.model) errores.push('Una ruta no tiene nombre'); else if (error) errores.push(`${ruta.model}: ${error}`); return ruta; });
+  const repe = (xs: string[]) => xs.find((x, i) => xs.indexOf(x) !== i), r = repe(rutas.map((x) => x.model)), m = repe(rutas.flatMap((x) => x.modelos ?? []));
+  if (r) errores.push(`La ruta ${r} está repetida`);
+  if (m) errores.push(`${m} está en dos rutas`);
+  return { rutas, error: errores.slice(0, 3).join(' · ') };
 }
